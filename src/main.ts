@@ -321,8 +321,9 @@ async function doBattle(attacker: Unit, defender: Unit) {
     if (ev.guardSkillName) toast(`${byUid.get(ev.targetUid)!.name}「${ev.guardSkillName}」發動！`, 1200);
     displayHp.set(ev.targetUid, ev.targetHpAfter);
     if (ev.healed) displayHp.set(ev.actorUid, ev.actorHpAfter);
-    await battleScene.playStrike(ev, byUid, () => {
-      setHudHp(ev.targetUid, ev.targetHpAfter);
+    await battleScene.playStrike(ev, byUid, (partialHp) => {
+      // 連斬逐段扣血時 partialHp 為該段扣完的 HP，否則用事件最終 HP
+      setHudHp(ev.targetUid, partialHp ?? ev.targetHpAfter);
       if (ev.healed) setHudHp(ev.actorUid, ev.actorHpAfter);
     });
   }
