@@ -105,10 +105,11 @@ export class BattleScene {
     if (isMagic) sfx.magic(); else sfx.slash();
 
     // 必殺蓄力：魔法陣 + 光柱 + 畫面暗化聚焦
-    if (ev.skillName) await this.chargeUp(actor);
+    if (ev.skillName) { sfx.charge(); await this.chargeUp(actor); }
 
     if (!isMagic && !isBow) {
       // 蓄勢後退 → 高速衝刺（殘影）→ 跳躍斬擊
+      sfx.whoosh();
       const home = actor.root.x;
       await tween(150, (t) => { actor.root.x = home - actor.facing * 46 * easeOut(t); actor.img.rotation = -actor.facing * 0.07 * t; });
       const dashX = target.homeX - actor.facing * 225;
@@ -144,6 +145,7 @@ export class BattleScene {
       this.floatText(target.root.x, H - 450, 'MISS', 46, 0xbfe6ff);
       await wait(460);
     } else {
+      sfx.clash(); sfx.impact(big);
       if (ev.crit) { sfx.crit(); this.floatText(W / 2, 196, 'CRITICAL', 58, 0xffd23c); }
       else sfx.hit();
       this.shake(big ? 17 : 9, big ? 460 : 300);

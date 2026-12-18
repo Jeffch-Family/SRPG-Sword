@@ -121,6 +121,32 @@ function bass(midi: number, dur: number, vol = 0.11, delay = 0) {
   tone(mf(midi) / 2, dur, { type: 'sine', vol: vol * 0.7, delay, verb: 0.05 });
 }
 function snare(delay = 0, vol = 0.07) { noise(0.13, vol, 1900, delay, 'highpass'); noise(0.08, vol * 0.7, 900, delay); }
+function kick(delay = 0, vol = 0.16) { tone(120, 0.16, { type: 'sine', vol, delay, slideTo: 44, verb: 0.05 }); }
+function cymbal(delay = 0, vol = 0.05) { noise(0.9, vol, 7200, delay, 'highpass'); noise(0.5, vol * .6, 9800, delay + .01, 'highpass'); }
+/** 合唱墊：鋸齒+方波微失諧經帶通，營造管弦合唱氛圍（原創合成）。 */
+function choir(midi: number, dur: number, vol = 0.028, delay = 0) {
+  if (!ctx) return;
+  const t = ctx.currentTime + delay;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol, t + Math.min(0.5, dur * .45));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  f.connect(g).connect(out(0.65));
+  for (const det of [-9, -3, 4, 10]) {
+    const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = mf(midi); o.detune.value = det;
+    o.connect(f); o.start(t); o.stop(t + dur + .05);
+  }
+}
+/** 命中瞬間壓低整體音量再回升，讓打擊感穿透 BGM。 */
+export function duck(amount = 0.45, ms = 260) {
+  if (!ctx || !master) return;
+  const t = ctx.currentTime;
+  master.gain.cancelScheduledValues(t);
+  master.gain.setValueAtTime(master.gain.value, t);
+  master.gain.exponentialRampToValueAtTime(0.9 * (1 - amount), t + 0.015);
+  master.gain.exponentialRampToValueAtTime(0.9, t + ms / 1000);
+}
 function timpani(midi: number, delay = 0, vol = 0.16) {
   tone(mf(midi), 0.55, { type: 'sine', vol, delay, slideTo: mf(midi) * 0.82, verb: 0.4 });
   noise(0.06, vol * 0.35, 500, delay, 'lowpass');
@@ -133,12 +159,31 @@ export const sfx = {
   cancel: () => { tone(587, 0.12, { type: 'triangle', vol: 0.07, slideTo: 440 }); },
   move: () => { noise(0.09, 0.035, 700, 0, 'lowpass'); noise(0.09, 0.03, 620, 0.11, 'lowpass'); },
   slash: () => {
-    noise(0.24, 0.22, 2800); noise(0.18, 0.14, 4200, 0.03);
-    tone(2100, 0.2, { type: 'sawtooth', vol: 0.035, slideTo: 380, verb: 0.35 });
+    noise(0.26, 0.24, 2800); noise(0.2, 0.16, 4600, 0.03); noise(0.16, 0.1, 1500, 0.01);
+    tone(2600, 0.22, { type: 'sawtooth', vol: 0.04, slideTo: 340, verb: 0.4 });
+    tone(5200, 0.14, { type: 'sine', vol: 0.025, slideTo: 1800, delay: 0.02, verb: 0.45 });
+  },
+  whoosh: () => { noise(0.34, 0.13, 900); noise(0.3, 0.1, 2400, 0.06); },
+  clash: () => {
+    [2840, 3710, 4630, 5890].forEach((f, i) => tone(f, 0.34 - i * 0.05, { type: 'sine', vol: 0.05 - i * 0.009, delay: i * 0.008, verb: 0.55 }));
+    noise(0.12, 0.2, 5200, 0, 'highpass');
+  },
+  impact: (big = false) => {
+    duck(big ? 0.55 : 0.4, big ? 380 : 260);
+    kick(0, big ? 0.3 : 0.22); timpani(big ? 33 : 38, 0, big ? 0.3 : 0.22);
+    noise(0.2, 0.26, 1100); noise(0.14, 0.16, 3800, 0.01, 'highpass');
+    tone(big ? 98 : 130, 0.34, { type: 'sine', vol: 0.22, slideTo: 42, verb: 0.2 });
+    if (big) { cymbal(0.02, 0.07); brass(72, 0.55, 0.08, 0.03); brass(79, 0.6, 0.08, 0.1); }
+  },
+  charge: () => {
+    [57, 64, 69, 76, 81].forEach((m, i) => harp(m, 0.08, i * 0.09));
+    strings(69, 0.9, 0.04, 0.05); choir(69, 0.9, 0.03, 0.05);
+    noise(0.6, 0.07, 3200, 0.1);
   },
   hit: () => {
-    noise(0.16, 0.24, 950); timpani(41, 0, 0.2);
-    tone(220, 0.22, { type: 'square', vol: 0.07, slideTo: 80 });
+    noise(0.18, 0.26, 950); timpani(41, 0, 0.22); kick(0, 0.18);
+    tone(220, 0.24, { type: 'square', vol: 0.075, slideTo: 76 });
+    tone(1560, 0.12, { type: 'sine', vol: 0.03, slideTo: 620, verb: 0.4 });
   },
   crit: () => {
     noise(0.4, 0.3, 3400); tone(2400, 0.34, { type: 'sawtooth', vol: 0.07, slideTo: 240, verb: 0.5 });
@@ -223,17 +268,34 @@ export function playBgm(mode: BgmMode) {
     if (s === 0) {
       bass(bar.bass, stepDur * 7.5, 0.1);
       for (const c of bar.chord) strings(c, stepDur * 8, 0.032);
-      if (conf.drums) timpani(bar.bass + 12, 0, 0.1);
+      if (mode === 'battle' || mode === 'title') for (const c of bar.chord) choir(c + 12, stepDur * 8, 0.02);
+      if (conf.drums) { timpani(bar.bass + 12, 0, 0.1); if (mode === 'battle') cymbal(0, 0.035); }
+    }
+    // 戰鬥：弦樂十六分音符 ostinato 推進緊張感；地圖：低音弦樂撥奏
+    if (mode === 'battle') {
+      const ost = bar.chord[s % bar.chord.length] + 12;
+      strings(ost, stepDur * 0.92, 0.045);
+      strings(ost + 12, stepDur * 0.92, 0.02);
+      if (s % 2 === 1) strings(bar.chord[(s + 1) % bar.chord.length] + 12, stepDur * 0.45, 0.03, stepDur / 2);
+    } else if (mode === 'map' && s % 2 === 0) {
+      tone(mf(bar.chord[(s / 2) % bar.chord.length]), stepDur * 0.8, { type: 'triangle', vol: 0.05, verb: 0.2 });
     }
     if (s === 4) bass(bar.bass + 7, stepDur * 3.5, 0.07);
     // 豎琴琶音（和弦音上行下行）
     const arp = [...bar.chord, bar.chord[1] + 12, bar.chord[2] + 12, bar.chord[1] + 12, bar.chord[0] + 12];
     harp(arp[s] + 12, 0.045);
     const mel = bar.melody[s];
-    if (mel) brass(mel, stepDur * 1.9, mode === 'battle' ? 0.06 : 0.055);
+    if (mel) {
+      brass(mel, stepDur * 1.9, mode === 'battle' ? 0.065 : 0.055);
+      if (mode === 'battle' || mode === 'map') brass(mel - 5, stepDur * 1.7, 0.028); // 銅管和聲
+      strings(mel + 12, stepDur * 1.8, 0.018); // 弦樂八度疊加
+    }
     if (conf.drums) {
-      if (s % 2 === 0) snare(0, 0.028);
-      if (s === 6) { snare(0, 0.04); snare(stepDur / 2, 0.035); }
+      if (s % 4 === 0) kick(0, mode === 'battle' ? 0.13 : 0.09);
+      if (s % 4 === 2) snare(0, mode === 'battle' ? 0.055 : 0.04);
+      if (mode === 'battle' && s % 2 === 1) snare(stepDur / 2, 0.022); // 軍鼓碎擊
+      if (s === 6) { snare(0, 0.045); snare(stepDur / 2, 0.04); }
+      if (s === 7 && mode === 'battle') { snare(0, 0.05); snare(stepDur / 3, 0.045); snare(stepDur * 2 / 3, 0.05); } // 過門
     }
     step++;
   };
