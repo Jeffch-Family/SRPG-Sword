@@ -1,24 +1,29 @@
 import type { StatKey, Unit } from './types';
 import type { Rng } from './rng';
 
-export interface LevelUpResult { level: number; gains: Partial<Record<StatKey, number>> }
+export interface LevelUpResult { level: number; gains: Partial<Record<StatKey, number>>; statsAfter?: Record<StatKey, number> }
 export const LEVEL_CAP = 20;
 const STAT_KEYS: StatKey[] = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res'];
+
+/** 多段成長判定：>100% 必+1、餘數再擲可+2；>200% 類推（每滿100必+1）。 */
+export function rollGrowthGain(rate: number, rng: Rng): number {
+  let gain = Math.floor(rate / 100);
+  if (rate % 100 > 0 && rng.roll100() < rate % 100) gain += 1;
+  return gain;
+}
 
 function rollLevelUp(unit: Unit, rng: Rng): LevelUpResult {
   unit.level += 1;
   const gains: Partial<Record<StatKey, number>> = {};
   for (const k of STAT_KEYS) {
-    const rate = unit.growthRates[k] ?? 0;
-    let gain = Math.floor(rate / 100);
-    if (rng.roll100() < rate % 100) gain += 1;
+    const gain = rollGrowthGain(unit.growthRates[k] ?? 0, rng);
     if (gain > 0) {
       gains[k] = gain;
       if (k === 'hp') { unit.maxHp += gain; unit.hp += gain; unit.stats.hp = unit.maxHp; }
       else unit.stats[k] += gain;
     }
   }
-  return { level: unit.level, gains };
+  return { level: unit.level, gains, statsAfter: { ...unit.stats, hp: unit.maxHp } };
 }
 
 /** 加經驗，exp>=100 升級（可連升），上限 20（滿級 exp 歸零不再累積）。 */

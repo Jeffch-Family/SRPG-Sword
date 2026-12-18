@@ -290,6 +290,80 @@
   .fc-hit { font-size: clamp(11px,1.35cqw,17px); white-space: nowrap; margin-top: 0.3cqh; }
   #fc-weapon { bottom: 15cqh; }
   #fc-actions { bottom: 4cqh; }
+
+  /* ===== 階段2.0 對話/Cut-in/升級/Boss戰前 ===== */
+  #stage.in-dialogue #debug, #stage.in-battle #debug { display:none !important; }
+  #dialogue { background:none; z-index:20; }
+  #dialogue .dlg-bg { opacity:1; }
+  #dialogue .dlg-shade { position:absolute; inset:0; background:rgba(0,0,0,.5); backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px); }
+  #dialogue .dlg-vignette { position:absolute; inset:0; background:linear-gradient(180deg,rgba(4,10,26,.32),transparent 34%,transparent 62%,rgba(4,10,26,.55)); }
+  #dialogue .dlg-portrait { bottom:17cqh; height:79cqh; max-width:42cqw; object-fit:contain; object-position:bottom center;
+    filter:drop-shadow(0 10px 22px rgba(0,0,0,.65)); transform-origin:50% 100%; transition:filter .25s,transform .25s; }
+  #dialogue .dlg-portrait.left { left:2.5cqw; } #dialogue .dlg-portrait.right { right:2.5cqw; }
+  #dialogue .dlg-portrait.speaking { transform:scale(1.03); }
+  #dialogue .dlg-portrait.dim { filter:brightness(.45) saturate(.6) drop-shadow(0 8px 18px rgba(0,0,0,.8)); transform:scale(.97) translateY(1.2cqh); }
+  #dlg-box { left:4cqw; right:4cqw; bottom:0; height:26cqh; min-height:0; z-index:4;
+    background:linear-gradient(165deg,rgba(5,18,40,.94),rgba(9,38,72,.9));
+    border-top:2px solid #35c4ff; box-shadow:0 -8px 34px rgba(0,0,0,.55), inset 0 0 34px rgba(53,196,255,.16);
+    clip-path:polygon(2.2cqw 0,calc(100% - 2.2cqw) 0,100% 3.2cqh,100% 100%,0 100%,0 3.2cqh);
+    padding:2.4cqh 4.5cqw 1.6cqh; }
+  #dlg-box::before,#dlg-box::after { content:""; position:absolute; top:1.1cqh; width:1.15cqw; height:1.15cqw;
+    background:linear-gradient(135deg,#bff1ff,#1e9bff); transform:rotate(45deg); box-shadow:0 0 12px #35c4ff; }
+  #dlg-box::before { left:2.4cqw; } #dlg-box::after { right:2.4cqw; }
+  #dlg-name { display:inline-block; font-size:clamp(14px,1.9cqw,24px); margin:0 0 .7cqh; padding:.35cqh 2.6cqw .35cqh 1.6cqw;
+    background:linear-gradient(90deg,rgba(13,111,184,.95),rgba(53,196,255,.35) 82%,transparent);
+    clip-path:polygon(0 0,100% 0,92% 100%,0 100%); letter-spacing:.14em; }
+  #dlg-name:empty { display:none; }
+  #dlg-text { font-size:clamp(14px,1.85cqw,23px); line-height:1.5; min-height:0; max-height:11.5cqh; overflow:hidden; }
+  #dlg-next { position:absolute; right:4.5cqw; bottom:1.2cqh; font-size:clamp(11px,1.25cqw,15px); }
+  #dlg-tools { top:1.6cqh; right:1.4cqw; z-index:6; }
+  #dlg-log { bottom:28cqh; }
+  /* Cut-in 眼神特寫斜切光帶 */
+  #cutin { z-index:30; }
+  #cutin .ci-band { position:absolute; left:-4cqw; right:-4cqw; top:34cqh; height:30cqh; overflow:hidden;
+    clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);
+    box-shadow:0 0 44px rgba(53,196,255,.75); animation:ci-band-in .3s cubic-bezier(.16,1.15,.3,1); }
+  #cutin .ci-band img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 24%;
+    filter:saturate(1.25) contrast(1.08); transform:scale(1.12); animation:ci-eye-zoom 1.15s ease-out forwards; }
+  #cutin .ci-band .ci-tint { position:absolute; inset:0; mix-blend-mode:screen; opacity:.26; }
+  #cutin .ci-band .ci-edge { position:absolute; inset:0; box-shadow:inset 0 0 0 2px rgba(190,240,255,.9), inset 0 -26px 34px rgba(0,20,50,.55), inset 0 18px 26px rgba(255,255,255,.18); }
+  @keyframes ci-band-in { from { transform:translateX(9cqw) skewX(-4deg); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes ci-eye-zoom { from { transform:scale(1.22); } to { transform:scale(1.1); } }
+  #cutin .ci-user { left:7cqw; bottom:auto; top:58.5cqh; font-size:clamp(15px,2.2cqw,28px); animation:ci-text-in .38s .08s cubic-bezier(.16,1.2,.3,1) backwards; }
+  #cutin .ci-name { left:6.4cqw; bottom:auto; top:63cqh; font-size:clamp(28px,4.8cqw,62px); animation:ci-text-in .4s .16s cubic-bezier(.16,1.2,.3,1) backwards; }
+  @keyframes ci-text-in { from { transform:translateX(-7cqw); opacity:0; } to { transform:none; opacity:1; } }
+  /* 升級面板八圍 */
+  #levelup { min-width:min(620px,92cqw); }
+  .lu-grid { display:grid; grid-template-columns:1fr 1fr; gap:.8cqh 2.2cqw; margin:1.6cqh auto .6cqh; max-width:52cqw; text-align:left; }
+  .lu-stat { display:flex; align-items:center; gap:.8cqw; padding:.75cqh 1.2cqw; white-space:nowrap;
+    background:linear-gradient(100deg,rgba(16,55,100,.72),rgba(16,55,100,.22));
+    clip-path:polygon(1cqw 0,100% 0,calc(100% - 1cqw) 100%,0 100%); font-size:clamp(13px,1.7cqw,21px); }
+  .lu-stat .lu-dia { width:.85cqw; height:.85cqw; min-width:8px; min-height:8px; flex:none; transform:rotate(45deg);
+    background:rgba(140,190,230,.35); }
+  .lu-stat .lu-label { width:4.2cqw; color:#bfeaff; font-weight:800; }
+  .lu-stat .lu-val { font-weight:900; min-width:2.6cqw; text-align:right; }
+  .lu-stat .lu-gain { color:#ffe27a; font-weight:900; opacity:0; text-shadow:0 0 12px rgba(255,210,60,.9); }
+  .lu-stat.lit { background:linear-gradient(100deg,rgba(120,86,8,.85),rgba(255,210,60,.28)); box-shadow:inset 0 0 18px rgba(255,210,60,.45); }
+  .lu-stat.lit .lu-dia { background:linear-gradient(135deg,#fff3b0,#ffb03c); box-shadow:0 0 12px #ffd23c; }
+  .lu-stat.lit .lu-gain { opacity:1; animation:lu-pop .35s cubic-bezier(.16,1.4,.3,1); }
+  @keyframes lu-pop { from { transform:scale(1.9); } to { transform:scale(1); } }
+  /* Boss 戰前立繪台詞（戰鬥畫面內） */
+  #boss-talk { inset:0; display:none; z-index:26; background:linear-gradient(180deg,rgba(2,6,18,.18),rgba(2,6,18,.52)); }
+  #boss-talk img { position:absolute; bottom:15cqh; height:82cqh; max-width:44cqw; object-fit:contain; object-position:bottom;
+    filter:drop-shadow(0 12px 26px rgba(0,0,0,.75)); animation:ci-text-in .4s ease-out; }
+  #boss-talk img.left { left:2cqw; } #boss-talk img.right { right:2cqw; }
+  #boss-talk .bt-box { position:absolute; left:5cqw; right:5cqw; bottom:0; height:24cqh; padding:2.2cqh 4.5cqw;
+    background:linear-gradient(165deg,rgba(24,6,14,.94),rgba(64,12,24,.9)); border-top:2px solid #ff5a6a;
+    clip-path:polygon(2.2cqw 0,calc(100% - 2.2cqw) 0,100% 3.2cqh,100% 100%,0 100%,0 3.2cqh); }
+  #boss-talk .bt-name { font-size:clamp(14px,1.9cqw,24px); font-weight:900; color:#ffb3ba; letter-spacing:.14em; margin-bottom:.7cqh; }
+  #boss-talk .bt-text { font-size:clamp(14px,1.85cqw,23px); line-height:1.5; }
+  #boss-talk .bt-next { position:absolute; right:4.5cqw; bottom:1.2cqh; color:#ffb3ba; animation:blink 1s infinite; }
+  #battle-exp { position:absolute; left:50%; bottom:5cqh; transform:translateX(-50%); display:flex; align-items:center; gap:1cqw;
+    white-space:nowrap; font-weight:800; font-size:clamp(13px,1.6cqw,19px); color:#dff3ff; text-shadow:0 2px 5px #000;
+    background:linear-gradient(90deg,transparent,rgba(5,20,45,.88) 16%,rgba(5,20,45,.88) 84%,transparent); padding:1cqh 4cqw; }
+  #battle-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
+  #battle-exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
 </style>
 </head>
 <body>
@@ -308,6 +382,7 @@
     <div id="forecast" class="overlay"></div>
     <div id="battle-hud" class="overlay"></div>
     <div id="cutin" class="overlay"></div>
+    <div id="boss-talk" class="overlay clickable"></div>
     <div id="dialogue" class="overlay clickable"></div>
     <div id="prep" class="overlay"></div>
     <div id="levelup" class="center-panel overlay clickable"></div>

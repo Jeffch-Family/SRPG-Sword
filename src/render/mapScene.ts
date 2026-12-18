@@ -149,9 +149,42 @@ export class MapScene {
         obj.poly([px+30,py+6,px+20,py+24,px+40,py+24]).fill(0xeef4fa);
       }
     }
-    // 平常網格：淡細線
-    for(let x=0;x<=ch.map.width;x++)g.moveTo(MAP_X+x*TILE,MAP_Y).lineTo(MAP_X+x*TILE,MAP_Y+ch.map.height*TILE).stroke({width:1,color:0xffffff,alpha:.07});
-    for(let y=0;y<=ch.map.height;y++)g.moveTo(MAP_X,MAP_Y+y*TILE).lineTo(MAP_X+ch.map.width*TILE,MAP_Y+y*TILE).stroke({width:1,color:0xffffff,alpha:.07});
+    // 彎曲河流緞帶：沿河格中心平滑曲線覆蓋方塊切邊（泥岸→沙岸→水體→亮面）
+    const riverPts:{x:number;y:number}[]=[];
+    for(let y=0;y<ch.map.height;y++)for(let x=0;x<ch.map.width;x++)
+      if(terrId(x,y)==='river'||terrId(x,y)==='bridge')
+        riverPts.push({x:MAP_X+x*TILE+TILE/2,y:MAP_Y+y*TILE+TILE/2});
+    if(riverPts.length>=2){
+      const ribbon=(wdt:number,col:number,al:number)=>{
+        g.moveTo(riverPts[0].x,riverPts[0].y-TILE*.7);
+        for(let i=0;i<riverPts.length;i++){
+          const p=riverPts[i], n=riverPts[Math.min(i+1,riverPts.length-1)];
+          const mx=(p.x+n.x)/2+Math.sin(i*1.7)*9, my=(p.y+n.y)/2;
+          g.quadraticCurveTo(p.x+Math.sin(i*2.3)*7,p.y,mx,my);
+        }
+        g.lineTo(riverPts[riverPts.length-1].x,riverPts[riverPts.length-1].y+TILE*.7);
+        g.stroke({width:wdt,color:col,alpha:al,cap:'round',join:'round'});
+      };
+      ribbon(58,0x7d6a45,.95); ribbon(50,0xb39b68,.95); ribbon(42,0x17598f,1);
+      ribbon(34,0x2273b8,.92); ribbon(20,0x3d97d6,.55);
+      // 岸邊泥石散布
+      for(let i=0;i<90;i++){
+        const p=riverPts[Math.floor(hash(i,31)*riverPts.length)];
+        const side=hash(i,32)>.5?1:-1;
+        g.circle(p.x+side*(23+hash(i,33)*9),p.y+(hash(i,34)-.5)*52,1.6+hash(i,35)*2.8)
+          .fill({color:i%3?0x8d929c:0x6e5638,alpha:.95});
+      }
+    }
+    // 森林樹冠跨格連續色塊（手繪感，壓在物件層下）
+    for(let y=0;y<ch.map.height;y++)for(let x=0;x<ch.map.width;x++)if(terrId(x,y)==='forest'){
+      const px=MAP_X+x*TILE,py=MAP_Y+y*TILE;
+      for(let i=0;i<5;i++)
+        g.ellipse(px+8+hash(x*7+i,y)*46,py+10+hash(x,y*7+i)*42,17+hash(i,x+y)*13,12+hash(i,y)*8)
+          .fill({color:i%2?0x1c5233:0x27663f,alpha:.5});
+    }
+    // 平常網格：幾乎透明，僅選取範圍亮青/紅
+    for(let x=0;x<=ch.map.width;x++)g.moveTo(MAP_X+x*TILE,MAP_Y).lineTo(MAP_X+x*TILE,MAP_Y+ch.map.height*TILE).stroke({width:1,color:0xffffff,alpha:.035});
+    for(let y=0;y<=ch.map.height;y++)g.moveTo(MAP_X,MAP_Y+y*TILE).lineTo(MAP_X+ch.map.width*TILE,MAP_Y+y*TILE).stroke({width:1,color:0xffffff,alpha:.035});
     g.rect(MAP_X-3,MAP_Y-3,ch.map.width*TILE+6,ch.map.height*TILE+6).stroke({width:3,color:0x35c4ff,alpha:.8});
     this.terrainLayer.addChild(g,obj);
   }

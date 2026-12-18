@@ -8,13 +8,14 @@ import { buyItem, sellItem } from './core/shop';
 import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
-import { forecast, resolveCombat, healAmount } from './core/combat';
+import { forecast, resolveCombat } from './core/combat';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait } from './render/mapScene';
 import { BattleScene } from './render/battleScene';
-import { sfx, unlockAudio, playBgm } from './audio/sfx';
+import { sfx, unlockAudio, playBgm, duckHold, restoreBgm } from './audio/sfx';
+import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
 
@@ -259,38 +260,86 @@ function updateBattleHud(units: Unit[]) {
 
 async function showCutIn(unit: Unit, skillName: string) {
   const el = $('cutin');
-  el.innerHTML = `<div class="ci-dark"></div><div class="ci-bg"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div><img src="${portraitUrl(unit)}" alt="">
+  const theme = unit.charId === 'sister_mio'
+    ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
+    : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
+  el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
+    <div class="ci-band"><img src="${portraitUrl(unit)}" alt=""><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
     <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
   el.style.display = 'block';
-  sfx.cutin();
-  await wait(1250); // 滑入+定格0.5s+技能名
+  duckHold(0.32); // Cut-in 瞬間 BGM 壓至32%，命中後0.4s恢復
+  sfx.cutin(); // 滑入同步閃光キラーン
+  await wait(1150);
   el.style.display = 'none';
 }
 
 async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
+  const keys = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res'] as const;
   for (const r of results) {
-    const gains = Object.entries(r.gains).filter(([, v]) => (v ?? 0) > 0)
-      .map(([k, v]) => `${statNames[k]} <b>+${v}</b>`).join('　') || '能力沒有提升…';
+    const after = r.statsAfter ?? { ...unit.stats, hp: unit.maxHp };
     const el = $('levelup');
     el.innerHTML = `<h2>LEVEL UP!</h2>
       <div class="gain">${unit.name}　Lv.${r.level - 1} ▶ <b>Lv.${r.level}</b></div>
-      <div class="gain" style="margin-top:10px">${gains}</div>
-      <div style="margin-top:16px;color:#8df3ff">點擊繼續</div>`;
+      <div class="lu-grid">${keys.map((k) => {
+        const gain = r.gains[k] ?? 0;
+        return `<div class="lu-stat" data-stat="${k}"><span class="lu-dia"></span>
+          <span class="lu-label">${statNames[k]}</span>
+          <span class="lu-val">${after[k] - gain}</span>
+          <span class="lu-gain">${gain ? `+${gain}` : ''}</span></div>`;
+      }).join('')}</div>
+      <div style="margin-top:10px;color:#8df3ff">點擊繼續</div>`;
     el.style.display = 'block';
     sfx.levelup();
-    Object.values(r.gains).filter((v) => (v ?? 0) > 0).forEach((_, i) => setTimeout(() => sfx.ding(i * 2), 650 + i * 260));
-    await new Promise<void>((resolve) => { el.onclick = () => resolve(); setTimeout(resolve, 4200); });
+    let skipped = false;
+    let animDone = false;
+    const clickP = new Promise<void>((resolve) => {
+      el.onclick = () => { if (!animDone && !skipped) skipped = true; else resolve(); };
+    });
+    // 逐項點亮金色 +1/+2，se_ding 同步加值
+    let dingIdx = 0;
+    for (const k of keys) {
+      const gain = r.gains[k] ?? 0;
+      if (!gain) continue;
+      if (!skipped) await wait(300);
+      const row = el.querySelector(`[data-stat="${k}"]`)!;
+      row.classList.add('lit');
+      (row.querySelector('.lu-val') as HTMLElement).textContent = String(after[k]);
+      sfx.ding(dingIdx++);
+    }
+    if (!Object.values(r.gains).some((v) => (v ?? 0) > 0)) {
+      el.querySelector('.lu-grid')!.insertAdjacentHTML('afterend', '<div class="gain">能力沒有提升…</div>');
+    }
+    animDone = true;
+    await Promise.race([clickP, wait(5200)]);
+    el.onclick = null;
     el.style.display = 'none';
   }
 }
 
-async function doBattle(attacker: Unit, defender: Unit) {
-  // Boss 首次交戰前對話
-  if (!bossDialogueDone && (attacker.isBoss || defender.isBoss)) {
-    bossDialogueDone = true;
-    hideCommands();
-    await playDialogueById(data.chapter.dialogues?.boss);
+async function playBossTalk() {
+  const def = data.chapter.dialogues?.boss ? data.dialogues.get(data.chapter.dialogues.boss) : undefined;
+  if (!def) return;
+  const el = $('boss-talk');
+  for (const line of def.lines) {
+    const speaker = line.speaker ? data.characters.get(line.speaker) : undefined;
+    const side = line.side ?? (speaker?.faction === 'enemy' ? 'right' : 'left');
+    el.innerHTML = `${line.speaker && PORTRAITS_CUT[line.speaker]
+      ? `<img class="${side}" src="${PORTRAITS_CUT[line.speaker]}" alt="">` : ''}
+      <div class="bt-box"><div class="bt-name">${speaker?.name ?? ''}</div>
+      <div class="bt-text">${line.text}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
+    el.style.display = 'block';
+    await new Promise<void>((resolve) => {
+      const t = setTimeout(resolve, 3600);
+      el.onclick = () => { clearTimeout(t); resolve(); };
+    });
   }
+  el.onclick = null;
+  el.style.display = 'none';
+}
+
+async function doBattle(attacker: Unit, defender: Unit) {
+  const bossFirst = !bossDialogueDone && (attacker.isBoss || defender.isBoss);
+  if (bossFirst) bossDialogueDone = true;
   mode = 'battle';
   hideCommands();
   mapScene.clearHighlights();
@@ -315,10 +364,10 @@ async function doBattle(attacker: Unit, defender: Unit) {
   };
   setHudHp(attacker.uid, hpBefore.get(attacker.uid)!);
   setHudHp(defender.uid, hpBefore.get(defender.uid)!);
+  if (bossFirst) await playBossTalk(); // 戰鬥畫面內 Boss 立繪+專屬台詞，播完再交鋒
   const byUid = new Map(state.units.map((u) => [u.uid, u]));
   for (const ev of result.events) {
     if (ev.skillName && ev.cutIn) await showCutIn(byUid.get(ev.actorUid)!, ev.skillName);
-    if (ev.guardSkillName) toast(`${byUid.get(ev.targetUid)!.name}「${ev.guardSkillName}」發動！`, 1200);
     displayHp.set(ev.targetUid, ev.targetHpAfter);
     if (ev.healed) displayHp.set(ev.actorUid, ev.actorHpAfter);
     await battleScene.playStrike(ev, byUid, (partialHp) => {
@@ -327,7 +376,47 @@ async function doBattle(attacker: Unit, defender: Unit) {
       if (ev.healed) setHudHp(ev.actorUid, ev.actorHpAfter);
     });
   }
-  await wait(350);
+  await wait(300);
+  // 結算 EXP 條（一般攻擊/反擊擊殺/反擊命中皆給我方參戰者）
+  let expUnit: Unit | null = null;
+  let expAmount = 0;
+  if (attacker.faction === 'player' && attacker.alive) { expUnit = attacker; expAmount = result.expGained; }
+  else if (defender.faction === 'player' && defender.alive) {
+    expUnit = defender;
+    expAmount = result.attackerDied ? 30
+      : result.events.some((e) => e.actorUid === defender.uid && e.hit) ? 10 : 1;
+  }
+  let levelUps: LevelUpResult[] = [];
+  if (expUnit && expAmount > 0) {
+    const expBefore = expUnit.exp;
+    levelUps = gainExp(expUnit, expAmount, state.rng);
+    const expAfter = expUnit.exp;
+    $('battle-hud').insertAdjacentHTML('beforeend',
+      `<div id="battle-exp"><span>${expUnit.name} EXP +${expAmount}</span>
+       <div class="exp-track"><i id="battle-exp-fill" style="width:${expBefore}%"></i></div>
+       <span id="battle-exp-num">${expBefore}</span></div>`);
+    const fill = $('battle-exp-fill'), num = $('battle-exp-num');
+    const animateExp = async (from: number, to: number, ms: number) => {
+      const t0 = performance.now();
+      await new Promise<void>((resolve) => {
+        const step = (now: number) => {
+          const t = Math.min(1, (now - t0) / ms);
+          const v = Math.round(from + (to - from) * t);
+          fill.style.width = `${v}%`; num.textContent = String(v);
+          if (t < 1) requestAnimationFrame(step); else resolve();
+        };
+        requestAnimationFrame(step);
+      });
+    };
+    sfx.ding(0);
+    if (levelUps.length) {
+      await animateExp(expBefore, 100, 700);
+      await wait(240);
+      fill.style.width = '0%'; num.textContent = '0';
+      if (expAfter > 0) await animateExp(0, expAfter, 420);
+    } else await animateExp(expBefore, expAfter, 700);
+    await wait(320);
+  }
   $('battle-hud').style.display = 'none';
   $('stage').classList.remove('in-battle');
   battleScene.hide();
@@ -344,12 +433,8 @@ async function doBattle(attacker: Unit, defender: Unit) {
       u.goldDrop = 0;
     }
   }
-  // 經驗與升級（我方攻擊或反擊擊殺都給攻擊方；防守方是我方時給防守方一半）
-  let levelUps: LevelUpResult[] = [];
-  if (attacker.faction === 'player' && attacker.alive) levelUps = gainExp(attacker, result.expGained, state.rng);
-  else if (defender.faction === 'player' && defender.alive && result.attackerDied) levelUps = gainExp(defender, 30, state.rng);
   refreshHud();
-  if (levelUps.length) await showLevelUps(attacker.faction === 'player' ? attacker : defender, levelUps);
+  if (levelUps.length && expUnit) await showLevelUps(expUnit, levelUps);
 
   if (await checkEnd()) return;
   if (attacker.faction === 'player') {
@@ -363,11 +448,13 @@ async function doHeal(healer: Unit, target: Unit) {
   hideCommands();
   mapScene.clearHighlights();
   const hpBefore = target.hp;
-  const amount = Math.min(healAmount(data, healer), target.maxHp - target.hp);
-  target.hp += amount;
-  const staffItem = equippedItem(data, healer); if (staffItem) staffItem.uses = Math.max(0, staffItem.uses - 1);
+  const forceSkill = ($('dbg-skill') as HTMLInputElement).checked;
+  const healResult = resolveCombat(data, data.chapter, healer, target, state.rng, { forceSkill });
+  const healEv = healResult.events[0];
+  const amount = healEv?.healed ?? 0;
+  const critHeal = !!healEv?.skillName;
   const expBefore = healer.exp;
-  const ups = gainExp(healer, 15, state.rng);
+  const ups = gainExp(healer, healResult.expGained, state.rng);
   const expAfter = healer.exp;
   // 切換實機戰鬥畫面：左受治療隊友、右牧師（地形背景依隊友格）
   const terr = terrainAt(data, data.chapter, target.x, target.y);
@@ -384,17 +471,18 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-bar"><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
-    + side(healer, 'right', healer.hp, `治療杖　回復 ${amount}`)
+    + side(healer, 'right', healer.hp, critHeal ? `聖光奇蹟　回復 ${amount}` : `治療杖　回復 ${amount}`)
     + `<div id="heal-exp"><span>${healer.name} EXP</span>
        <div class="exp-track"><i id="heal-exp-fill" style="width:${expBefore}%"></i></div>
        <span id="heal-exp-num">${expBefore}</span></div>`;
   hud.style.display = 'block';
+  if (critHeal && healEv.skillName) await showCutIn(healer, healEv.skillName);
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
     const num = document.querySelector(`[data-hp="${target.uid}"]`);
     const bar = document.querySelector(`[data-bar="${target.uid}"]`) as HTMLElement | null;
     if (num) num.textContent = String(target.hp);
     if (bar) { bar.style.transition = 'width .85s ease'; bar.style.width = `${target.hp / target.maxHp * 100}%`; }
-  });
+  }, critHeal);
   // 底部 EXP 條跑完（滿100→升級，歸零後跑到剩餘）
   const fill = $('heal-exp-fill'), num = $('heal-exp-num');
   const animateExp = async (from: number, to: number, ms: number) => {
@@ -501,7 +589,7 @@ async function checkEnd(): Promise<boolean> {
   syncPartyFromBattle(campaign, state.units);
   playBgm('prep');
   sfx.fanfare();
-  await playDialogueById(data.chapter.dialogues?.ending);
+  await playDialogueById(data.chapter.dialogues?.ending, 'story');
   const next = nextChapterId(campaign.chapterId);
   const el = $('result');
   el.innerHTML = `<h2>勝利！</h2>
@@ -574,20 +662,21 @@ interface DlgState {
   lines: DialogueLine[]; idx: number; log: { name: string; text: string }[];
   auto: boolean; fast: boolean; typing: boolean; timer: number | null; done: () => void;
   left: string | null; right: string | null;
+  kind: 'story' | 'field';
 }
 let dlg: DlgState | null = null;
 
-function playDialogueById(id: string | undefined): Promise<void> {
+function playDialogueById(id: string | undefined, kind: 'story' | 'field' = 'field'): Promise<void> {
   const def = id ? data.dialogues.get(id) : undefined;
   if (!def) return Promise.resolve();
-  return playDialogue(def.lines);
+  return playDialogue(def.lines, kind);
 }
 
-function playDialogue(lines: DialogueLine[]): Promise<void> {
+function playDialogue(lines: DialogueLine[], kind: 'story' | 'field' = 'field'): Promise<void> {
   return new Promise((resolve) => {
     mode = 'dialogue';
     $('stage').classList.add('in-dialogue');
-    dlg = { lines, idx: 0, log: [], auto: false, fast: false, typing: false, timer: null, done: resolve, left: null, right: null };
+    dlg = { lines, idx: 0, log: [], auto: false, fast: false, typing: false, timer: null, done: resolve, left: null, right: null, kind };
     renderDialogueLine();
   });
 }
@@ -606,13 +695,15 @@ function renderDialogueLine() {
     if (side === 'left') dlg.left = line.speaker; else dlg.right = line.speaker;
   }
   const portrait = (charId: string | null, side: string) => {
-    if (!charId || !IMAGES[charId]) return '';
+    if (!charId || !PORTRAITS_CUT[charId]) return '';
     const speaking = line.speaker === charId;
     const expr = speaking && line.expression && line.expression !== 'normal' ? ` expr-${line.expression}` : '';
-    return `<img class="dlg-portrait ${side}${speaking ? '' : ' dim'}${expr}" src="${IMAGES[charId]}" alt="">`;
+    return `<img class="dlg-portrait ${side}${speaking ? ' speaking' : ' dim'}${expr}" src="${PORTRAITS_CUT[charId]}" alt="">`;
   };
   el.innerHTML = `
-    <img class="dlg-bg" src="${IMAGES['bg_plain']}" alt="">
+    ${dlg.kind === 'story'
+      ? `<img class="dlg-bg" src="${IMAGES['bg_plain']}" alt=""><div class="dlg-vignette"></div>`
+      : '<div class="dlg-shade"></div>'}
     ${portrait(dlg.left, 'left')}${portrait(dlg.right, 'right')}
     <div id="dlg-tools">
       <button data-tool="log">LOG</button>
@@ -766,7 +857,7 @@ async function chapterFlow(skipOpening = false) {
   refreshHud();
   if (!skipOpening) {
     playBgm('prep');
-    await playDialogueById(data.chapter.dialogues?.opening);
+    await playDialogueById(data.chapter.dialogues?.opening, 'story');
   }
   showPrep();
 }

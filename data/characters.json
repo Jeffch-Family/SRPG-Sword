@@ -76,6 +76,7 @@
       "lance": "C"
     },
     "skillIds": [
+      "barton_charge",
       "aegis_guard"
     ],
     "inventory": [
@@ -161,6 +162,7 @@
       "staff": "C"
     },
     "skillIds": [
+      "mio_holy",
       "miracle"
     ],
     "inventory": [

@@ -16,6 +16,12 @@
       "lck": 30,
       "def": 24,
       "res": 22
+    },
+    "growthBonuses": {
+      "hp": 30,
+      "str": 10,
+      "skl": 15,
+      "spd": 15
     }
   },
   {
@@ -46,6 +52,12 @@
         "spd": 2,
         "def": 2
       }
+    },
+    "growthBonuses": {
+      "hp": 35,
+      "str": 15,
+      "def": 15,
+      "spd": 5
     }
   },
   {
@@ -65,6 +77,12 @@
       "lck": 30,
       "def": 22,
       "res": 22
+    },
+    "growthBonuses": {
+      "hp": 20,
+      "skl": 25,
+      "spd": 15,
+      "lck": 10
     }
   },
   {
@@ -84,6 +102,12 @@
       "lck": 30,
       "def": 20,
       "res": 28
+    },
+    "growthBonuses": {
+      "hp": 15,
+      "mag": 20,
+      "res": 25,
+      "lck": 15
     }
   },
   {
@@ -105,6 +129,12 @@
       "lck": 30,
       "def": 20,
       "res": 26
+    },
+    "growthBonuses": {
+      "hp": 15,
+      "mag": 25,
+      "skl": 10,
+      "res": 15
     }
   },
   {
@@ -124,6 +154,12 @@
       "lck": 28,
       "def": 24,
       "res": 22
+    },
+    "growthBonuses": {
+      "hp": 30,
+      "str": 10,
+      "def": 15,
+      "skl": 5
     }
   },
   {
@@ -143,6 +179,12 @@
       "lck": 28,
       "def": 23,
       "res": 20
+    },
+    "growthBonuses": {
+      "hp": 40,
+      "str": 20,
+      "def": 5,
+      "lck": 5
     }
   },
   {
@@ -162,6 +204,12 @@
       "lck": 28,
       "def": 29,
       "res": 22
+    },
+    "growthBonuses": {
+      "hp": 45,
+      "str": 15,
+      "def": 25,
+      "res": 5
     }
   }
 ]

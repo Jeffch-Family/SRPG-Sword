@@ -126,7 +126,7 @@ export function healAmount(data: GameData, unit: Unit): number {
  * 每擊判定 on_attack 技能（extra_strike 追加一擊，該追加擊不再觸發 extra_strike；
  * damage_multiplier / crit_boost / heal_on_hit）與 on_defend 技能
  * （guard 減傷；miracle 致命留 1HP，每場戰鬥一次）。
- * forceSkill=true 時攻擊技能必發動（Debug 用；guard/miracle 仍正常擲骰）。
+ * forceSkill=true 時攻擊/反擊/治療技能必發動（Debug 用；guard/miracle 仍正常擲骰）。
  * 單擲命中/必殺。武器耐久每擊 -1（未命中也扣）。
  * 經驗只算攻擊方：擊殺 30+max(0,等級差)*3（Boss +60）；
  * 未擊殺但有命中 10；全未命中 1。staff 治療：回復 healAmount、經驗 15。
@@ -138,14 +138,17 @@ export function resolveCombat(
   const events: StrikeEvent[] = [];
   const atkW = equippedWeapon(data, attacker);
 
-  // staff 治療路徑
+  // staff 治療路徑（治療必殺 on_heal 判定，Debug force 必觸發；溢出回滿）
   if (atkW?.type === 'staff') {
-    const amount = Math.min(healAmount(data, attacker), defender.maxHp - defender.hp);
+    const skill = rollSkill(data, attacker, 'on_heal', rng, !!opts?.forceSkill);
+    const mult = skill?.type === 'heal_multiplier' ? skill.value : 1;
+    const amount = Math.min(Math.ceil(healAmount(data, attacker) * mult), defender.maxHp - defender.hp);
     defender.hp += amount;
     const staffItem = equippedItem(data, attacker); if (staffItem) staffItem.uses = Math.max(0, staffItem.uses - 1);
     events.push({
-      actorUid: attacker.uid, targetUid: defender.uid, hit: true, crit: false,
+      actorUid: attacker.uid, targetUid: defender.uid, hit: true, crit: !!skill,
       damage: 0, healed: amount, targetHpAfter: defender.hp, actorHpAfter: attacker.hp,
+      skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
     });
     return { events, expGained: 15, defenderDied: false, attackerDied: false };
   }
@@ -161,7 +164,7 @@ export function resolveCombat(
     const calc = calcSide(data, chapter, actor, target, weapon, targetWeapon);
 
     // 攻擊技能（每擊最多一個，依 skillIds 順序）
-    let skill = rollSkill(data, actor, 'on_attack', rng, !!opts?.forceSkill && actor === attacker);
+    let skill = rollSkill(data, actor, 'on_attack', rng, !!opts?.forceSkill); // 反擊同走主動必殺判定
     if (skill?.type === 'extra_strike' && isExtra) skill = null;
     let critRate = calc.crit;
     if (skill?.type === 'crit_boost') critRate = clamp100(critRate + skill.value);

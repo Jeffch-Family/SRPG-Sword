@@ -97,11 +97,29 @@ export function playBgm(mode: BgmMode) {
 }
 
 /** 命中瞬間壓低 BGM 讓打擊穿透（真實音檔版 ducking） */
-export function duck(amount = 0.4, ms = 260) {
+let duckTimer: number | null = null;
+let duckHeld = false;
+function setBgmVol(ratio: number) {
   const el = bgmEls[bgmActive];
-  if (!el) return;
-  el.volume = BGM_VOL * (1 - amount);
-  window.setTimeout(() => { if (bgmMode !== 'off') el.volume = BGM_VOL; }, ms);
+  if (el) el.volume = BGM_VOL * ratio;
+}
+export function duck(amount = 0.4, ms = 260) {
+  if (duckHeld) return; // Cut-in ducking 期間不被短 duck 蓋掉
+  setBgmVol(1 - amount);
+  if (duckTimer !== null) clearTimeout(duckTimer);
+  duckTimer = window.setTimeout(() => { if (bgmMode !== 'off' && !duckHeld) setBgmVol(1); }, ms);
+}
+/** Cut-in 瞬間 BGM 壓至 30-35% 並保持，命中後 restoreBgm(400) 恢復。 */
+export function duckHold(ratio = 0.32) {
+  duckHeld = true;
+  if (duckTimer !== null) { clearTimeout(duckTimer); duckTimer = null; }
+  setBgmVol(ratio);
+}
+export function restoreBgm(delayMs = 400) {
+  if (!duckHeld) return;
+  duckHeld = false;
+  if (duckTimer !== null) clearTimeout(duckTimer);
+  duckTimer = window.setTimeout(() => { if (bgmMode !== 'off') setBgmVol(1); }, delayMs);
 }
 
 const lastPlay = new Map<string, number>();
@@ -130,7 +148,9 @@ export const sfx = {
   whoosh: () => playSe('whoosh', 0.7),
   clash: () => playSe('clash', 0.9),
   impact: (big = false) => { duck(big ? 0.5 : 0.35, big ? 360 : 240); playSe('hit', big ? 1 : 0.9, big ? 0.82 : 1); },
-  charge: () => playSe('charge', 0.85),
+  charge: () => playSe('charge', 0.95),
+  guard: () => { playSe('clash', 1, 1.25); playSe('crit', 0.35, 1.6); },
+  holy: () => { playSe('heal', 0.95); playSe('ding', 0.8, 1.3); },
   hit: () => playSe('hit', 0.9),
   crit: () => playSe('crit', 1),
   miss: () => playSe('miss', 0.75),

@@ -76,3 +76,18 @@ direct file: https://maou.audio/dl/<slug>/maou_<slug>.mp3
 | se_fanfare.ogg | se_jingle01 | ワンポイント（ジングル） | 4.50 s, -2.5 dB |
 
 Previous OpenGameArt CC0 audio was fully replaced 2026-12-18.
+
+## 階段2.0 必殺 SE 升級（2026-12-18）
+
+- `se_cutin.ogg`：効果音ラボ「きらーん1（目が光る音）」
+  https://soundeffect-lab.info/sound/anime/mp3/eye-shine1.mp3
+  （分類頁 https://soundeffect-lab.info/sound/anime/ ），裁 1.15 s、
+  highpass 900 Hz、loudnorm。規約 https://soundeffect-lab.info/agreement/
+  商用無料・クレジット不要・改変可・再配布/直リンク/AI学習禁止；
+  本遊戲僅嵌入播放，不直鏈、不再配布素材本身。
+- `se_crit.ogg`：効果音ラボ「刀で斬る5（切れ味抜群の刀）」
+  https://soundeffect-lab.info/sound/battle/mp3/katana-slash5.mp3
+  疊加舊魔王魂 se_battle05 低通尾音與 55 Hz 低頻衝擊，裁 0.9 s。
+- `se_charge.ogg`：魔王魂 se_magical24
+  https://maou.audio/se_magical24/ ，裁 0.15–1.45 s 疊高四度層，
+  能量聚集感（頻譜重心上升挑選，未實際聆聽）。

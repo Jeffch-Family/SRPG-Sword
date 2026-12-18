@@ -29,12 +29,15 @@ export function makeUnit(
     skl: def.baseStats.skl, spd: def.baseStats.spd, lck: def.baseStats.lck,
     def: def.baseStats.def, res: def.baseStats.res,
   };
-  // 敵方指定 level 高於基礎時，依成長率期望值粗略補強（佔位平衡）
+  // 最終成長率 = 角色基礎成長 + 職業成長加成
+  const growthRates: Record<string, number> = {};
+  for (const k of Object.keys(stats)) growthRates[k] = (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0);
+  // 敵方指定 level 高於基礎時，依最終成長率期望值粗略補強（佔位平衡）
   const level = member?.level ?? deploy.level ?? def.level;
   if (!member && level > def.level) {
     const ups = level - def.level;
     for (const k of Object.keys(stats) as (keyof Stats)[]) {
-      stats[k] += Math.floor(((def.growthRates[k] ?? 0) / 100) * ups);
+      stats[k] += Math.floor(((growthRates[k] ?? 0) / 100) * ups);
     }
   }
   const maxHp = member?.maxHp ?? stats.hp;
@@ -49,7 +52,7 @@ export function makeUnit(
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, ai: deploy.ai,
     acted: false, alive: true,
-    growthRates: { ...def.growthRates }, portrait: def.portrait,
+    growthRates, portrait: def.portrait,
   };
 }
 
@@ -173,7 +176,9 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, ai: su.ai,
       acted: su.acted, alive: su.alive,
-      growthRates: { ...def.growthRates }, portrait: def.portrait,
+      growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
+        (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0)])),
+      portrait: def.portrait,
     };
   });
   return {

@@ -18,6 +18,7 @@ export interface CharacterDef {
 export interface ClassDef {
   id: string; name: string; movType: MovType; baseMov: number;
   usableWeapons: string[]; statCaps?: Record<string, number>;
+  growthBonuses?: Partial<Record<StatKey, number>>;
   promotion?: { to: string; levelReq: number; bonuses: Record<string, number> };
   [key: string]: unknown;
 }

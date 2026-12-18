@@ -85,5 +85,30 @@
     "value": 1,
     "cutIn": false,
     "description": "反擊時先於對方追擊出手"
+  },
+  {
+    "id": "barton_charge",
+    "name": "蒼晶衝鋒",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 2,
+    "cutIn": true,
+    "description": "騎槍衝鋒，該擊傷害變為2倍"
+  },
+  {
+    "id": "mio_holy",
+    "name": "聖光奇蹟",
+    "type": "heal_multiplier",
+    "trigger": "on_heal",
+    "activation": {
+      "formula": "skl",
+      "bonus": 5
+    },
+    "value": 1.8,
+    "cutIn": true,
+    "description": "治療量變為1.8倍（溢出回滿）"
   }
 ]
