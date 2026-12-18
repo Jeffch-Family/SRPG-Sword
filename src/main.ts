@@ -574,6 +574,7 @@ function playDialogueById(id: string | undefined): Promise<void> {
 function playDialogue(lines: DialogueLine[]): Promise<void> {
   return new Promise((resolve) => {
     mode = 'dialogue';
+    $('stage').classList.add('in-dialogue');
     dlg = { lines, idx: 0, log: [], auto: false, fast: false, typing: false, timer: null, done: resolve, left: null, right: null };
     renderDialogueLine();
   });
@@ -682,6 +683,7 @@ function endDialogue() {
   const done = dlg.done;
   dlg = null;
   $('dialogue').style.display = 'none';
+  $('stage').classList.remove('in-dialogue');
   done();
 }
 
@@ -759,6 +761,7 @@ async function chapterFlow(skipOpening = false) {
 
 function startBattle() {
   $('prep').style.display = 'none';
+  $('stage').classList.remove('in-prep');
   setChapter(data, campaign.chapterId);
   mapScene.setChapter();
   state = createGame(data, undefined, { deployment, party: campaign.party });
@@ -789,7 +792,8 @@ function showPrep() {
   playBgm('prep');
   mapScene.root.visible = true;
   renderPrep();
-  $('prep').style.display = 'block';
+  $('stage').classList.add('in-prep');
+  $('prep').style.display = 'flex';
   refreshHud();
 }
 
@@ -840,7 +844,7 @@ function prepDeployHtml(): string {
   }
   return `<div class="prep-col"><h4>出擊成員（${deployment.length}/${maxDeploy}）點選成員後點綠格換位</h4>${rows}</div>
     <div class="prep-col"><h4>地圖配置（綠框＝出擊格）</h4>
-      <div id="prep-minimap" style="grid-template-columns:repeat(${data.chapter.map.width},22px)">${cells}</div>
+      <div id="prep-minimap" style="grid-template-columns:repeat(${data.chapter.map.width},1.9cqw)">${cells}</div>
       <div class="sub" style="margin-top:10px;color:#9fd0f2">勝利條件：擊敗 Boss　敗北條件：主角倒下</div></div>`;
 }
 

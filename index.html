@@ -232,6 +232,44 @@
   #heal-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
   #heal-exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
+
+  /* 階段1.8 prep/HUD 對位全面修復 */
+  #prep { flex-direction: column; }
+  #prep-head { flex: none; padding: 1.6cqh 3cqw 0.4cqh; }
+  #prep-head h2 { font-size: clamp(18px,2.6cqw,30px); white-space: nowrap; }
+  #prep-tabs { flex: none; position: relative; z-index: 2; gap: 0.8cqw; padding: 0.8cqh 3cqw 1.2cqh; }
+  #prep-tabs button { white-space: nowrap; font-size: clamp(12px,1.5cqw,17px); padding: 1.1cqh 2.8cqw; }
+  #prep-body { position: relative; left: auto; right: auto; top: auto; bottom: auto; flex: 1; min-height: 0; margin: 0 3cqw; gap: 1.6cqw; }
+  .prep-col { min-width: 0; padding: 1.4cqh 1.2cqw; }
+  .prep-col h4 { font-size: clamp(12px,1.4cqw,16px); white-space: nowrap; overflow: hidden; }
+  .prep-row { font-size: clamp(12px,1.35cqw,15px); gap: 0.7cqw; }
+  .prep-row > div { min-width: 0; }
+  .prep-row b, .prep-row .sub { white-space: nowrap; }
+  .prep-row .right { flex: none; white-space: nowrap; }
+  .prep-btn { white-space: nowrap; font-size: clamp(11px,1.25cqw,14px); padding: 0.6cqh 1.2cqw; }
+  #prep-foot { position: relative; left: auto; right: auto; bottom: auto; flex: none; padding: 1.4cqh 0 2.2cqh; }
+  #prep-minimap div { width: 1.9cqw; height: 1.9cqw; }
+  /* 地圖 HUD 分區不重疊 */
+  #terrain-info { left: 0.6cqw; top: 1.2cqh; max-width: 27cqw; white-space: nowrap; overflow: hidden; font-size: clamp(11px,1.3cqw,14px); padding: 0.8cqh 2.2cqw 0.8cqh 1cqw; z-index: 6; }
+  #gold-bar { left: 0.6cqw; top: 6.9cqh; font-size: clamp(12px,1.4cqw,15px); padding: 0.7cqh 2.2cqw 0.7cqh 1cqw; z-index: 6; white-space: nowrap; }
+  #party-list { top: 12.8cqh; width: 13.6cqw; }
+  .party-row .php { font-size: 1cqw; }
+  .hpbar { width: 6.9cqw; }
+  #turn-banner { top: 1.4cqh; font-size: clamp(15px,2cqw,22px); z-index: 6; white-space: nowrap; }
+  #end-turn { right: 1cqw; top: 1.2cqh; font-size: clamp(12px,1.4cqw,15px); padding: 0.9cqh 1.8cqw; white-space: nowrap; }
+  #suspend-btn { right: 1cqw; top: 7.4cqh; font-size: clamp(12px,1.4cqw,15px); padding: 0.9cqh 1.8cqw; white-space: nowrap; }
+  #unit-card { top: 13.8cqh; width: 21cqw; z-index: 7; }
+  #weapon-bar { left: 37cqw; bottom: 2.2cqh; max-width: 38cqw; white-space: nowrap; overflow: hidden; padding: 0.9cqh 3cqw; font-size: clamp(12px,1.5cqw,16px); z-index: 6; }
+  #commands { right: 1cqw; bottom: 2.2cqh; gap: 0.8cqw; z-index: 7; }
+  .cmd-btn { width: 6.2cqw; height: 6.2cqw; min-width: 48px; min-height: 48px; font-size: clamp(11px,1.25cqw,15px); white-space: nowrap; }
+  .cmd-btn .ico { font-size: clamp(16px,2.1cqw,26px); }
+  /* 標題/整備/對話隱藏地圖 UI */
+  #stage.in-prep #party-list, #stage.in-prep #unit-card, #stage.in-prep #terrain-info,
+  #stage.in-prep #gold-bar, #stage.in-prep #turn-banner, #stage.in-prep #commands,
+  #stage.in-prep #weapon-bar, #stage.in-prep #end-turn, #stage.in-prep #suspend-btn,
+  #stage.in-dialogue #party-list, #stage.in-dialogue #unit-card, #stage.in-dialogue #terrain-info,
+  #stage.in-dialogue #gold-bar, #stage.in-dialogue #turn-banner, #stage.in-dialogue #commands,
+  #stage.in-dialogue #weapon-bar, #stage.in-dialogue #end-turn, #stage.in-dialogue #suspend-btn { display: none !important; }
 </style>
 </head>
 <body>
