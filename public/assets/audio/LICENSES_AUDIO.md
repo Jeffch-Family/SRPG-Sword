@@ -1,74 +1,78 @@
 # Audio Licenses / 音檔授權記錄
 
-All audio in this folder is derived from real recordings / compositions released
-under **CC0 1.0 (public domain dedication)** — https://creativecommons.org/publicdomain/zero/1.0/
-No attribution is legally required; authors are credited here for provenance.
-Downloaded 2026-12-18 from OpenGameArt.org. No copyrighted game music/SE
-(e.g. TearRing Saga) was used or copied.
+音楽：魔王魂（作曲：森田交一）— https://maou.audio/
+（舊網址 maoudamashii.jokersounds.com 已轉至 maou.audio；分類頁
+https://maou.audio/category/bgm/ 、https://maou.audio/category/se/ ）
+
+Downloaded 2026-12-18 from 魔王魂. No copyrighted game music/SE
+(e.g. TearRing Saga) was used or copied; the reference video was used
+only as a mood/volume reference.
+
+## 魔王魂 利用規約（2026-12-18 確認，https://maou.audio/rule/ ）
+
+- 全曲無料、商用・非商用問わず無料。YouTube 収益化、TV、ゲーム販売 OK。
+- 改変・加工 OK（キー・テンポ・アレンジ・切り貼り自由）。
+- 報告・登録不要。クレジット表記は必須ではないが推奨：「音楽：魔王魂」
+  （本ゲームはタイトル画面と本ファイルに表記）。
+- 禁止は3つだけ：①「自分が作った」と偽ること（JASRAC 登録含む）
+  ②曲そのものを素材として再配布・販売すること（ゲームへの組み込みは OK）
+  ③AI によるアレンジ・AI 学習への利用。
+- 本プロジェクトでは曲をゲーム内 BGM/SE として組み込み、ループ用に
+  切り貼り・音量調整のみ行った。素材としての再配布はしない。
+
+## 効果音ラボ 規約（2026-12-18 確認，https://soundeffect-lab.info/agreement/ ）
+
+今回は魔王魂のみ使用（効果音ラボ未使用）。参考として確認済み：
+商用無料、クレジット・リンク不要、改変可、再配布禁止・直リンク禁止・
+AI 学習禁止。将来 SE を差し替える場合の候補。
 
 ## Processing (all files, ffmpeg)
 
-- BGM: trimmed to a loop segment; the segment tail is crossfaded (qsin, 4–5 s)
-  into the segment head at the file start so the end wraps seamlessly to the
-  beginning. Two-pass `loudnorm` to I=-16 LUFS / TP=-1.5 dBTP (measured
-  ≈ -16.4 LUFS after MP3 encode), encoded MP3 128 kbps, 44.1 kHz stereo.
-  `bgm_victory.mp3` is an exception: fanfare intro acrossfaded into the
-  reprise, intended to loop as a whole (fanfare repeats each loop).
-- SE: trimmed (long reverb tails cut), 60 ms fade-out, peak-normalized to the
-  target peak noted per file (UI softer, impacts louder), encoded Ogg Vorbis
-  q4, 44.1 kHz stereo. Layered files mix two CC0 sources as noted.
+- BGM: trimmed to a loop segment; tail crossfaded (qsin, 4 s) into head
+  for seamless looping, `loudnorm` I=-16 LUFS / TP=-1.5 dBTP,
+  MP3 128 kbps 44.1 kHz stereo (embedded base64 copy re-encoded 96 kbps).
+- SE: trimmed, 60 ms fade-out, peak-normalized per file,
+  Ogg Vorbis q4 44.1 kHz. SE selection by category + spectral analysis
+  (dominant frequency / duration); not auditioned by ear — user to confirm.
 
 ## BGM
 
-| File | Source work / author | License | Source page | Direct file downloaded | Processing |
-|---|---|---|---|---|---|
-| bgm_title.mp3 | "A Legend Will Rise (Orchestral)" — CodeManu | CC0 | https://opengameart.org/content/a-legend-will-rise-orchestral | https://opengameart.org/sites/default/files/A%20Legend%20Will%20Rise.mp3 | 0:00–0:52 segment, 48 s loop, 4 s loop crossfade |
-| bgm_prep.mp3 | "A Legend Will Rise (Orchestral)" — CodeManu (same source as title, different segment) | CC0 | https://opengameart.org/content/a-legend-will-rise-orchestral | (same as above) | 0:16–0:60 segment, 40 s loop, 4 s loop crossfade |
-| bgm_map.mp3 | "Treasure Hunter" — TAD (orchestral loop) | CC0 | OpenGameArt "Treasure Hunter" by TAD | https://opengameart.org/sites/default/files/treasure_hunter_0.mp3 | 0:00–1:05 segment, 60 s loop, 5 s loop crossfade |
-| bgm_battle.mp3 | "Battle Theme" — Wolfgang_ | CC0 | https://opengameart.org/content/battle-theme-0 | https://opengameart.org/sites/default/files/Battle.mp3 | 0:44–1:40 segment, 52 s loop, 4 s loop crossfade |
-| bgm_boss.mp3 | "Knight Templar" — iamoneabe (epic loop, author loop point 56 s) | CC0 | https://opengameart.org/content/knight-templar-0 | https://opengameart.org/sites/default/files/knight_templar_0.mp3 | 0:04–1:00 segment, 52 s loop, 4 s loop crossfade |
-| bgm_victory.mp3 | "Victory Fanfare" — ARoachIFoundOnMyPillow + "Hero's Reprise" — nene | CC0 / CC0 | https://opengameart.org/content/victory-fanfare ; https://opengameart.org/content/heros-reprise | https://opengameart.org/sites/default/files/fanfare1.mp3 ; https://opengameart.org/sites/default/files/hero_reprise.ogg | Fanfare 0–4.6 s acrossfade 0.8 s into Hero's Reprise 0–23.8 s, 27.6 s total |
+| File | 魔王魂 曲名 | Source page | Direct file | Segment |
+|---|---|---|---|---|
+| bgm_title.mp3 | ファンタジー01「Vast world」 | https://maou.audio/bgm_fantasy01/ | https://maou.audio/dl/bgm_fantasy01/maou_bgm_fantasy01.mp3 | 0:06–1:02, 52 s loop |
+| bgm_prep.mp3 | ファンタジー12「戦術的構想」 | https://maou.audio/bgm_fantasy12/ | https://maou.audio/dl/bgm_fantasy12/maou_bgm_fantasy12.mp3 | 0:06–0:58, 48 s loop |
+| bgm_map.mp3 | オーケストラ17「進撃」 | https://maou.audio/bgm_orchestra17/ | https://maou.audio/dl/bgm_orchestra17/maou_bgm_orchestra17.mp3 | 0:04–1:00, 52 s loop |
+| bgm_battle.mp3 | ファンタジー15「駆け抜ける戦場の嵐」 | https://maou.audio/bgm_fantasy15/ | https://maou.audio/dl/bgm_fantasy15/maou_bgm_fantasy15.mp3 | 0:04–0:56, 48 s loop |
+| bgm_boss.mp3 | オーケストラ12「魔法大戦」 | https://maou.audio/bgm_orchestra12/ | https://maou.audio/dl/bgm_orchestra12/maou_bgm_orchestra12.mp3 | 0:06–1:02, 52 s loop |
+| bgm_victory.mp3 | オーケストラ23「be proudly」 | https://maou.audio/bgm_orchestra23/ | https://maou.audio/dl/bgm_orchestra23/maou_bgm_orchestra23.mp3 | 0:00–0:40, 36 s loop |
 
 ## SE
 
-Source packs (all CC0, OpenGameArt):
+All from 魔王魂 効果音 categories （システム音 / 戦闘効果音 / 魔法 / ワンポイント）.
+Source page pattern: https://maou.audio/<slug>/ ,
+direct file: https://maou.audio/dl/<slug>/maou_<slug>.mp3
 
-- [RPG] "RPG Sound Pack" — artisticdude — https://opengameart.org/content/rpg-sound-pack — file `rpg_sound_pack.zip`
-- [80RPG] "80 CC0 RPG SFX" — rubberduck — https://opengameart.org/content/80-cc0-rpg-sfx — file `80-CC0-RPG-SFX_0.zip`
-- [SWORD] "20 Sword Sound Effects (Attacks and Clashes)" — StarNinjas — https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes — files `sword_-_starninjas.zip`, `sword_clash_-_starninjas_0.zip`
-- [MELEE] "3 Melee sounds" — remaxim — https://opengameart.org/content/3-melee-sounds — file `melee sounds.zip`
-- [WOBBLE] "Level up, power up, Coin get (13 Sounds)" — wobbleboxx — OpenGameArt, file `SoundPack01.zip`
-- [MAGIC] "Magic Spell SFX" — JaggedStone — https://opengameart.org/content/magic-spell-sfx — file `magical_1.ogg`
-- [HEAL] "Magic Words + Healing Sound Effect" — Spring Spring — https://opengameart.org/content/magic-words-healing-sound-effect — file `health_restore.wav`
-- [FANFARE] "Victory Fanfare" — ARoachIFoundOnMyPillow — https://opengameart.org/content/victory-fanfare — file `fanfare1.mp3`
-
-Direct downloads were from `https://opengameart.org/sites/default/files/<file>`
-(file names as listed above, URL-escaped where needed).
-
-| File | Source | Original file | Processing / target peak |
+| File | 魔王魂 slug | Category | Trim / peak |
 |---|---|---|---|
-| se_cursor.ogg | [RPG] artisticdude | interface/interface1.wav | trim 0.19 s, peak -6 dB |
-| se_confirm.ogg | [RPG] artisticdude | interface/interface2.wav | trim 0.45 s, peak -4 dB |
-| se_cancel.ogg | [WOBBLE] wobbleboxx | Downer01.aif (descending) | trim 0.8 s, peak -4 dB |
-| se_move.ogg | [RPG] artisticdude | inventory/chainmail1.wav (armour movement) | trim 0.5 s, peak -5 dB |
-| se_sword_slash.ogg | [SWORD] StarNinjas | sword.3.ogg | trim 0.62 s, peak -2 dB |
-| se_whoosh.ogg | [MELEE] remaxim | sword sound.wav | trim 0.54 s, peak -3 dB |
-| se_clash.ogg | [SWORD] StarNinjas | sword_clash.1.ogg | trim 0.95 s, peak -1.5 dB |
-| se_hit.ogg | [80RPG] rubberduck (layered) | metal_01.ogg (lowpass 3.5 kHz) + blade_01.ogg (-4 dB) | mix, trim 0.58 s, peak -1.5 dB |
-| se_crit.ogg | [SWORD] StarNinjas + [80RPG] rubberduck (layered) | sword_clash.6.ogg + item_gem_01.ogg (highpass 3 kHz, -6 dB, +40 ms) | mix, trim 1.1 s, peak -1.5 dB |
-| se_miss.ogg | [SWORD] StarNinjas | sword.6.ogg (air swing) | trim 0.54 s, peak -3 dB |
-| se_magic.ogg | [MAGIC] JaggedStone | magical_1.ogg | trim 1.61 s, peak -2.5 dB |
-| se_heal.ogg | [HEAL] Spring Spring | health_restore.wav | trim 2.4 s, peak -3 dB |
-| se_charge.ogg | [WOBBLE] wobbleboxx | Rise05.aif (rising charge) | trim 1.9 s, peak -3 dB |
-| se_cutin.ogg | [WOBBLE] wobbleboxx + [RPG] artisticdude (layered) | Rise01.aif + battle/sword-unsheathe.wav (-5 dB, +60 ms) | mix, trim 1.2 s, peak -2 dB |
-| se_levelup.ogg | [WOBBLE] wobbleboxx | Upper01.aif | trim 2.4 s, peak -2.5 dB |
-| se_ding.ogg | [80RPG] rubberduck | item_gem_01.ogg | trim 0.25 s, peak -5 dB |
-| se_coin.ogg | [80RPG] rubberduck | item_coins_02.ogg | trim 0.62 s, peak -4 dB |
-| se_death.ogg | [80RPG] rubberduck | creature_die_01.ogg | trim 1.06 s, peak -2.5 dB |
-| se_turn.ogg | [80RPG] rubberduck | misc_01.ogg | trim 0.34 s, peak -4 dB |
-| se_fanfare.ogg | [FANFARE] ARoachIFoundOnMyPillow | fanfare1.mp3 | trim 4.6 s, peak -2.5 dB |
+| se_cursor.ogg | se_system17 | システム音 | 0.25 s, -6 dB |
+| se_confirm.ogg | se_system16 | システム音 | 0.47 s, -4 dB |
+| se_cancel.ogg | se_system07 | システム音 | 0.60 s, -4 dB |
+| se_turn.ogg | se_system13 | システム音 | 0.47 s, -4 dB |
+| se_move.ogg | se_system18 | システム音 | 0.29 s, -5 dB |
+| se_sword_slash.ogg | se_battle09 | 戦闘効果音 | 0.37 s, -2 dB |
+| se_whoosh.ogg | se_magic_wind02 | 魔法（風） | 0.65 s, -3 dB |
+| se_clash.ogg | se_battle10 | 戦闘効果音 | 0.57 s, -1.5 dB |
+| se_hit.ogg | se_battle06 | 戦闘効果音 | 0.39 s, -1.5 dB |
+| se_crit.ogg | se_battle05 | 戦闘効果音 | 1.20 s, -1.5 dB |
+| se_miss.ogg | se_battle11 | 戦闘効果音 | 0.21 s, -3 dB |
+| se_magic.ogg | se_magical01 | 魔法 | 1.80 s, -2.5 dB |
+| se_heal.ogg | se_chime10 | ワンポイント（チャイム） | 1.49 s, -3 dB |
+| se_charge.ogg | se_magical25 | 魔法 | 1.60 s, -3 dB |
+| se_cutin.ogg | se_system12 | システム音 | 0.94 s, -2 dB |
+| se_levelup.ogg | se_jingle12 | ワンポイント（ジングル） | 2.17 s, -2.5 dB |
+| se_ding.ogg | se_chime13 | ワンポイント（チャイム） | 0.40 s, -5 dB |
+| se_coin.ogg | se_onepoint01 | ワンポイント | 0.80 s, -4 dB |
+| se_death.ogg | se_magic_darkness01 | 魔法（闇） | 1.20 s, -2.5 dB |
+| se_fanfare.ogg | se_jingle01 | ワンポイント（ジングル） | 4.50 s, -2.5 dB |
 
-## Sizes
-
-26 audio files, 4,871,598 bytes total (4.65 MiB; ≈6.19 MiB as base64).
-Largest single BGM is bgm_map.mp3 at 938 KiB (< 1.5 MB).
+Previous OpenGameArt CC0 audio was fully replaced 2026-12-18.
