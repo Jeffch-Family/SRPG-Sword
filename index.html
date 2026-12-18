@@ -8,27 +8,27 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: #eaf6ff; }
   #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 30%, #1b2a52 0%, #05070f 70%); }
-  #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16/9; overflow: hidden; box-shadow: 0 0 60px rgba(63,169,245,.35); touch-action: none; user-select: none; container-type: size; }
+  #stage { position: relative; width: min(100vw, 177.78vh); width: min(100dvw, 177.78dvh); max-height: 100dvh; aspect-ratio: 16/9; overflow: hidden; box-shadow: 0 0 60px rgba(63,169,245,.35); touch-action: none; user-select: none; container-type: size; }
   #pixi { position: absolute; inset: 0; }
   #pixi canvas { display: block; }
   .overlay { position: absolute; pointer-events: none; }
   .overlay button, .clickable { pointer-events: auto; cursor: pointer; }
 
   /* 左側頭像列表 */
-  #party-list { left: 0.6%; top: 12%; width: 11.5%; display: flex; flex-direction: column; gap: 6px; }
-  .party-row { position: relative; height: 64px; background: linear-gradient(100deg, rgba(10,25,50,.88), rgba(20,60,110,.55) 70%, transparent); clip-path: polygon(0 0, 100% 0, 88% 100%, 0 100%); border-left: 3px solid #3fa9f5; overflow: hidden; }
-  .party-row img { position: absolute; left: 0; top: -8px; width: 64px; height: 80px; object-fit: cover; object-position: top; }
-  .party-row .pname { position: absolute; left: 68px; top: 6px; font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px #000; }
-  .party-row .php { position: absolute; left: 68px; top: 30px; font-size: 12px; color: #bfe6ff; }
-  .hpbar { position: absolute; left: 68px; top: 48px; width: 62%; height: 6px; background: rgba(0,0,0,.6); transform: skewX(-18deg); }
+  #party-list { left: 0.5cqw; top: 13cqh; width: 11.8cqw; display: flex; flex-direction: column; gap: 0.9cqh; }
+  .party-row { position: relative; height: 10.5cqh; min-height: 44px; background: linear-gradient(100deg, rgba(10,25,50,.92), rgba(20,60,110,.62) 72%, rgba(20,60,110,.12)); clip-path: polygon(0 0, 100% 0, 90% 100%, 0 100%); border-left: 0.35cqw solid #3fa9f5; overflow: hidden; }
+  .party-row img { position: absolute; left: 0; top: 0; width: 4.4cqw; height: 100%; object-fit: cover; object-position: top center; filter: saturate(1.45) contrast(1.06) brightness(1.08); clip-path: polygon(0 0, 100% 0, 82% 100%, 0 100%); }
+  .party-row .pname { position: absolute; left: 4.9cqw; top: 0.7cqh; font-size: 1.45cqw; line-height: 1.15; font-weight: 800; white-space: nowrap; text-shadow: 0 1px 3px #000; }
+  .party-row .php { position: absolute; left: 4.9cqw; top: 3.6cqh; font-size: 1.05cqw; white-space: nowrap; color: #bfe6ff; }
+  .hpbar { position: absolute; left: 4.9cqw; bottom: 1.1cqh; width: 5.6cqw; height: 0.95cqh; min-height: 4px; background: rgba(0,0,0,.65); transform: skewX(-18deg); }
   .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #27c4ff, #7df0ff); transition: width .5s; }
-  .party-row.acted { filter: grayscale(.8) brightness(.6); }
-  .party-row.dead { filter: grayscale(1) brightness(.4); }
+  .party-row.acted { filter: grayscale(.55) brightness(.72); }
+  .party-row.dead { filter: grayscale(1) brightness(.45); }
 
   /* 右上數值卡 */
   #unit-card { right: 1%; top: 7%; width: 21%; background: linear-gradient(160deg, rgba(240,248,255,.96), rgba(190,220,245,.94)); color: #10233c; clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 84% 92%, 76% 100%, 68% 92%, 60% 100%, 52% 92%, 44% 100%, 36% 92%, 28% 100%, 20% 92%, 12% 100%, 4% 92%, 0 100%); padding: 8px 12px 20px; display: none; }
   #unit-card .uc-head { display: flex; gap: 10px; align-items: center; }
-  #unit-card img { width: 54px; height: 54px; object-fit: cover; object-position: top; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  #unit-card img { filter: saturate(1.4) contrast(1.05) brightness(1.07); width: 54px; height: 54px; object-fit: cover; object-position: top; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
   #unit-card .uc-name { font-size: 19px; font-weight: 800; }
   #unit-card .uc-sub { font-size: 13px; color: #33506e; }
   #unit-card .uc-hpbar { height: 8px; background: #9db8cf; margin: 6px 0 8px; transform: skewX(-18deg); }
@@ -72,7 +72,7 @@
   .bh-side { position: absolute; top: 2.5%; display: flex; align-items: flex-start; gap: 10px; }
   .bh-side.left { left: 1.5%; } .bh-side.right { right: 1.5%; flex-direction: row-reverse; text-align: right; }
   .bh-dia { width: 104px; height: 104px; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); border: none; overflow: hidden; flex: none; }
-  .bh-dia img { width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(1.25); }
+  .bh-dia img { filter: saturate(1.4) contrast(1.05) brightness(1.07); width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(1.25); }
   .bh-name { font-size: 19px; font-weight: 800; text-shadow: 0 2px 5px #000; }
   .bh-hpnum { font-size: 26px; font-weight: 800; text-shadow: 0 2px 5px #000; }
   .bh-bar { width: 230px; height: 11px; background: rgba(0,0,0,.65); transform: skewX(-18deg); margin: 3px 0; }
@@ -142,7 +142,7 @@
   .prep-col { flex: 1; overflow-y: auto; background: rgba(6,20,42,.72); border: 1px solid rgba(53,196,255,.45); padding: 12px; }
   .prep-col h4 { color: #8df3ff; letter-spacing: .25em; margin-bottom: 10px; font-size: 16px; }
   .prep-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin-bottom: 6px; background: linear-gradient(100deg, rgba(16,55,100,.75), rgba(16,55,100,.25)); border-left: 3px solid #3fa9f5; cursor: pointer; font-size: 15px; }
-  .prep-row img { width: 42px; height: 42px; object-fit: cover; object-position: top; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
+  .prep-row img { filter: saturate(1.4) contrast(1.05) brightness(1.07); width: 42px; height: 42px; object-fit: cover; object-position: top; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
   .prep-row.sel { outline: 2px solid #ffe27a; }
   .prep-row.bench { opacity: .55; }
   .prep-row .sub { color: #9fd0f2; font-size: 13px; }

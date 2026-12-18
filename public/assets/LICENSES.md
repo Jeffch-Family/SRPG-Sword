@@ -6,3 +6,5 @@
 - 地圖地形、點陣小人、UI：程式繪製（PixiJS Graphics + CSS），無外部素材。
 - 音效/BGM：Web Audio 合成，無外部檔案。之後若換免費素材（魔王魂/DOVA-SYNDROME 等），
   逐項在此記錄來源站、作者、曲名、URL、授權與下載日期。
+
+- 地圖點陣角色 sprite sheet: AI 生成原創（2026-12-18），去背裁切後 base64 內嵌 src/assets/sprites.ts，PNG 存 public/assets/sprites/（本機）

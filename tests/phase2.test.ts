@@ -159,3 +159,25 @@ describe('save / suspend', () => {
     expect(data.shops.get('chapter02')?.armory).toContain('steel_sword');
   });
 });
+
+describe('chapter01 deployment (regression: 4th member visible)', () => {
+  it('deploys all 4 player units incl. sister_mio at unique in-bounds tiles', () => {
+    const data = loadGameData('chapter01');
+    const c = newCampaign(data);
+    const slots = data.chapter.deploySlots ?? [];
+    const deployment = c.party.map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
+    const state = createGame(data, 5, { deployment, party: c.party });
+    const players = state.units.filter((u) => u.faction === 'player' && u.alive);
+    expect(players.map((u) => u.charId).sort()).toEqual(['barton', 'kai', 'nia', 'sister_mio']);
+    const tiles = new Set(players.map((u) => `${u.x},${u.y}`));
+    expect(tiles.size).toBe(4);
+    for (const u of players) {
+      expect(u.x).toBeGreaterThanOrEqual(0); expect(u.x).toBeLessThan(data.chapter.map.width);
+      expect(u.y).toBeGreaterThanOrEqual(0); expect(u.y).toBeLessThan(data.chapter.map.height);
+      expect(u.acted).toBe(false);
+    }
+    const mio = players.find((u) => u.charId === 'sister_mio')!;
+    expect(mio).toBeDefined();
+    expect(slots.length).toBeGreaterThanOrEqual(4);
+  });
+});
