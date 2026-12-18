@@ -157,6 +157,20 @@ describe('forecast', () => {
     const f = forecast(data, chapter, kai, brigand);
     expect(f.attacker.damage).toBe(9);
     expect(f.attacker.hit).toBe(93);
+    // 明細須與計算一致：劍>斧 相剋+15/+1；目標森林迴避+20 防+1
+    expect(f.attacker.mods).toMatchObject({ triangleHit: 15, triangleDmg: 1,
+      targetTerrainName: '森林', targetTerrainAvoid: 20, targetTerrainDef: 1 });
+    // 反擊方相剋反轉，目標（凱）所在格地形
+    expect(f.defender?.mods?.triangleHit).toBe(-15);
+    expect(f.defender?.mods?.triangleDmg).toBe(-1);
+  });
+  it('forecast mods on plain: no triangle vs bow, terrain zero', () => {
+    const { data, byUid, chapter } = setup();
+    const kai = byUid('kai'); const archer = byUid('enemy_archer_1');
+    place(kai, 5, 11); place(archer, 7, 11);
+    const f = forecast(data, chapter, kai, archer);
+    expect(f.attacker.mods).toMatchObject({ triangleHit: 0, triangleDmg: 0,
+      targetTerrainAvoid: 0, targetTerrainDef: 0 });
   });
 });
 

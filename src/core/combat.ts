@@ -18,7 +18,12 @@ export function triangleBonus(atkType: string, defType: string): { hit: number; 
   return { hit: 0, dmg: 0 };
 }
 
-interface SideCalc { damage: number; hit: number; crit: number; as: number }
+export interface ForecastMods {
+  triangleHit: number; triangleDmg: number;
+  targetTerrainName: string; targetTerrainAvoid: number; targetTerrainDef: number;
+  effective: boolean;
+}
+interface SideCalc { damage: number; hit: number; crit: number; as: number; mods: ForecastMods }
 
 function calcSide(
   data: GameData, chapter: ChapterDef, atk: Unit, def: Unit,
@@ -37,10 +42,14 @@ function calcSide(
     - (def.stats.spd * 2 + def.stats.lck + terrain.avoidBonus),
   );
   const crit = clamp100(atkWeapon.crit + Math.floor(atk.stats.skl / 2) - def.stats.lck);
-  return { damage, hit, crit, as: attackSpeed(atk, atkWeapon) };
+  return { damage, hit, crit, as: attackSpeed(atk, atkWeapon), mods: {
+    triangleHit: tri.hit, triangleDmg: tri.dmg,
+    targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
+    targetTerrainDef: terrain.defBonus, effective,
+  } };
 }
 
-export interface ForecastSide { damage: number; strikes: number; hit: number; crit: number; hpAfter: number }
+export interface ForecastSide { damage: number; strikes: number; hit: number; crit: number; hpAfter: number; mods: ForecastMods | null }
 export interface Forecast {
   attacker: ForecastSide;
   defender: ForecastSide | null; // null = 不能反擊
@@ -66,9 +75,10 @@ export function forecast(
   // （attacker.hpAfter = 攻擊方被反擊後的 HP；defender.hpAfter = 防守方被攻擊後的 HP），
   // 對應預測面板左右各顯示「目前 HP → 扣血後」。
   let atkDamage = 0, atkStrikes = 1, atkHit = 0, atkCrit = 0;
+  let atkMods: ForecastMods | null = null;
   if (atkW && atkW.type !== 'staff') {
     const c = calcSide(data, chapter, attacker, defender, atkW, defW);
-    atkDamage = c.damage; atkHit = c.hit; atkCrit = c.crit;
+    atkDamage = c.damage; atkHit = c.hit; atkCrit = c.crit; atkMods = c.mods;
     atkStrikes = attackerAS - defenderAS >= 4 ? 2 : 1;
   }
   let defSide: ForecastSide | null = null;
@@ -78,12 +88,12 @@ export function forecast(
     const strikes = defenderAS - attackerAS >= 4 ? 2 : 1;
     defTotalDamage = c.damage * strikes;
     defSide = {
-      damage: c.damage, strikes, hit: c.hit, crit: c.crit,
+      damage: c.damage, strikes, hit: c.hit, crit: c.crit, mods: c.mods,
       hpAfter: Math.max(0, defender.hp - atkDamage * atkStrikes),
     };
   }
   const atkSide: ForecastSide = {
-    damage: atkDamage, strikes: atkStrikes, hit: atkHit, crit: atkCrit,
+    damage: atkDamage, strikes: atkStrikes, hit: atkHit, crit: atkCrit, mods: atkMods,
     hpAfter: Math.max(0, attacker.hp - defTotalDamage),
   };
   return { attacker: atkSide, defender: defSide, attackerAS, defenderAS };

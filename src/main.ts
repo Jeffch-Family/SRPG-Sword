@@ -199,16 +199,26 @@ function showForecast(target: Unit) {
   mapScene.clearHighlights();
   const fc = forecast(data, data.chapter, selected, target);
   const w = equippedWeapon(data, selected);
-  const panel = (u: Unit, side: typeof fc.attacker | null, cls: string) => `
+  const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+  const panel = (u: Unit, side: typeof fc.attacker | null, cls: string) => {
+    const m = side?.mods;
+    const triCls = !m || m.triangleHit === 0 ? 'fc-mod-none' : m.triangleHit > 0 ? 'fc-mod-good' : 'fc-mod-bad';
+    const terBad = !!m && (m.targetTerrainAvoid > 0 || m.targetTerrainDef > 0);
+    const mods = m ? `
+        <div class="fc-mod ${triCls}">相剋 ${m.triangleHit === 0 ? '無' : `命中${sgn(m.triangleHit)} 傷害${sgn(m.triangleDmg)}`}${m.effective ? '　特效×3' : ''}</div>
+        <div class="fc-mod ${terBad ? 'fc-mod-bad' : 'fc-mod-none'}">目標地形 ${m.targetTerrainName} 迴避${sgn(m.targetTerrainAvoid)} 防禦${sgn(m.targetTerrainDef)}</div>`
+      : `<div class="fc-mod fc-mod-none">不能反擊</div>`;
+    return `
     <div class="fc-panel ${cls}">
       <img src="${portraitUrl(u)}" alt="">
       <div class="fc-band">Lv.${u.level}　${u.name}</div>
       <div class="fc-stats">
         <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : u.hp}</div>
         <div class="fc-dmg">${side ? `${side.damage}${side.strikes > 1 ? ` ×${side.strikes}` : ''}` : '—'}</div>
-        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}</div>
+        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}</div>${mods}
       </div>
     </div>`;
+  };
   const el = $('forecast');
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right')}
     <div id="fc-weapon">⚔ ${w?.name ?? '攻擊'}${(() => { const it = equippedItem(data, selected!); return it && w ? `　耐久 ${it.uses}/${w.uses}` : ''; })()}</div>
@@ -217,8 +227,9 @@ function showForecast(target: Unit) {
       <button class="dia-btn cancel" id="fc-back">返回</button>
     </div>`;
   el.style.display = 'block';
-  $('fc-go').onclick = () => { el.style.display = 'none'; void doBattle(selected!, target); };
-  $('fc-back').onclick = () => { el.style.display = 'none'; sfx.cancel(); showCommands(selected!); };
+  $('stage').classList.add('in-forecast');
+  $('fc-go').onclick = () => { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); void doBattle(selected!, target); };
+  $('fc-back').onclick = () => { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showCommands(selected!); };
   sfx.cursor();
 }
 

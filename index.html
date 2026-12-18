@@ -270,6 +270,26 @@
   #stage.in-dialogue #party-list, #stage.in-dialogue #unit-card, #stage.in-dialogue #terrain-info,
   #stage.in-dialogue #gold-bar, #stage.in-dialogue #turn-banner, #stage.in-dialogue #commands,
   #stage.in-dialogue #weapon-bar, #stage.in-dialogue #end-turn, #stage.in-dialogue #suspend-btn { display: none !important; }
+
+  /* 階段1.9 戰前預測面板重排：縮小、截角菱形不裁數字、開啟時隱藏地圖 HUD */
+  #stage.in-forecast #party-list, #stage.in-forecast #unit-card, #stage.in-forecast #terrain-info,
+  #stage.in-forecast #gold-bar, #stage.in-forecast #turn-banner, #stage.in-forecast #commands,
+  #stage.in-forecast #weapon-bar, #stage.in-forecast #end-turn, #stage.in-forecast #suspend-btn { display: none !important; }
+  #forecast { background: linear-gradient(180deg, rgba(4,10,26,.28), rgba(4,10,26,.55)); }
+  .fc-panel { top: 4cqh; width: 28cqw; height: 62cqh;
+    clip-path: polygon(50% 0, 100% 34%, 86% 100%, 14% 100%, 0 34%); }
+  .fc-panel.left { left: 3cqw; } .fc-panel.right { right: 3cqw; }
+  .fc-panel img { top: 1cqh; height: 36cqh; width: 72%; }
+  .fc-band { top: 34.5cqh; font-size: clamp(13px,1.9cqw,24px); padding: 0.7cqh 0; white-space: nowrap; }
+  .fc-stats { top: 41.5cqh; line-height: 1.25; }
+  .fc-mod { font-size: clamp(10px,1.15cqw,15px); font-weight: 700; white-space: nowrap; margin-top: 0.4cqh; }
+  .fc-mod-good { color: #0a7d3c; } .fc-mod-bad { color: #c02b3a; } .fc-mod-none { color: #5a7896; }
+  .fc-hp { font-size: clamp(17px,2.6cqw,34px); white-space: nowrap; }
+  .fc-hp small { font-size: clamp(11px,1.5cqw,19px); }
+  .fc-dmg { font-size: clamp(15px,2.2cqw,28px); white-space: nowrap; }
+  .fc-hit { font-size: clamp(11px,1.35cqw,17px); white-space: nowrap; margin-top: 0.3cqh; }
+  #fc-weapon { bottom: 15cqh; }
+  #fc-actions { bottom: 4cqh; }
 </style>
 </head>
 <body>
