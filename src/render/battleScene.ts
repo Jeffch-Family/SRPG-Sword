@@ -1,7 +1,7 @@
-import { Assets, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { GameData, Unit } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
-import { H, W, makeText, tween, wait } from './mapScene';
+import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx } from '../audio/sfx';
 import { IMAGES } from '../assets/images';
 
@@ -22,7 +22,7 @@ export class BattleScene {
   constructor(private data: GameData) { this.root.visible = false; }
 
   private async tex(url: string): Promise<Texture> {
-    if (!this.textures.has(url)) this.textures.set(url, await Assets.load(url));
+    if (!this.textures.has(url)) this.textures.set(url, await loadTexture(url));
     return this.textures.get(url)!;
   }
 

@@ -1,4 +1,5 @@
-import { Application, Assets, Sprite } from 'pixi.js';
+import { Application, Sprite } from 'pixi.js';
+declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan } from './core/grid';
@@ -11,7 +12,7 @@ import { forecast, resolveCombat, healAmount } from './core/combat';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
-import { MapScene, TILE, MAP_X, MAP_Y, W, H, wait } from './render/mapScene';
+import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait } from './render/mapScene';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm } from './audio/sfx';
 import { IMAGES } from './assets/images';
@@ -976,13 +977,17 @@ function bindPrepBody() {
 
 
 async function init() {
+  const vb = document.createElement('div');
+  vb.textContent = 'v ' + __BUILD_TIME__.slice(0, 16).replace('T', ' ');
+  vb.style.cssText = 'position:fixed;right:6px;bottom:4px;z-index:99;font-size:11px;color:#9fd8ff;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000';
+  document.body.appendChild(vb);
   app = new Application();
   await app.init({ width: W, height: H, background: 0x0a1428, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
   $('pixi').appendChild(app.canvas);
   app.canvas.style.width = '100%'; app.canvas.style.height = '100%';
 
-  await Promise.all(Object.values(SPRITES).map((u) => Assets.load(u).catch(() => null))); // 預載地圖 sprite，避免單位先只剩影子
-  titleBg = new Sprite(await Assets.load(IMAGES['bg_plain']));
+  await Promise.all(Object.values(SPRITES).map((u) => loadTexture(u).catch(() => null))); // 預載地圖 sprite，避免單位先只剩影子
+  titleBg = new Sprite(await loadTexture(IMAGES['bg_plain']));
   titleBg.width = W; titleBg.height = H;
   app.stage.addChild(titleBg);
 

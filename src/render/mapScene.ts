@@ -1,4 +1,4 @@
-import { Application, Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { GameData, Unit } from '../core/types';
 import { terrainAt } from '../core/grid';
 import { SPRITES } from '../assets/sprites';
@@ -200,7 +200,7 @@ export class MapScene {
       body.addChild(spr);
       const fallback = this.fallbackFigure(u); fallback.label = 'fallback';
       body.addChild(fallback);
-      Assets.load<Texture>(url).then((tex) => {
+      loadTexture(url).then((tex) => {
         if (spr.destroyed) return;
         spr.texture = tex;
         applySize();
@@ -270,8 +270,20 @@ export function tween(ms: number, fn: (t: number) => void): Promise<void> {
 
 export const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export async function loadTexture(url: string): Promise<Texture> {
-  return Texture.from(url);
+const texCache = new Map<string, Promise<Texture>>();
+// dataURL 無副檔名，Pixi Assets.load 解析器不可靠（真機回空貼圖）；改用 Image element 載入後建貼圖。
+export function loadTexture(url: string): Promise<Texture> {
+  let p = texCache.get(url);
+  if (!p) {
+    p = new Promise<Texture>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(Texture.from(img));
+      img.onerror = () => reject(new Error('image load failed'));
+      img.src = url;
+    });
+    texCache.set(url, p);
+  }
+  return p;
 }
 
 export function makeText(text: string, size: number, color = 0xffffff, bold = true): Text {
