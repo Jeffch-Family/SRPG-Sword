@@ -51,8 +51,10 @@ export class BattleScene {
     this.root.position.set(0, 0); this.root.scale.set(1); this.root.alpha = 1;
     this.fighters.clear();
     this.bgLayer = new Container(); this.fx = new Container();
-    const bgUrl = (terrainId === 'fort' || terrainId === 'gate' || terrainId === 'wall' || terrainId === 'village')
-      ? IMAGES['bg_fort'] : IMAGES['bg_plain'];
+    const bgUrl = terrainId === 'forest' ? (IMAGES['bg_forest'] ?? IMAGES['bg_plain'])
+      : (terrainId === 'bridge' || terrainId === 'river') ? (IMAGES['bg_bridge'] ?? IMAGES['bg_plain'])
+      : (terrainId === 'fort' || terrainId === 'gate' || terrainId === 'wall' || terrainId === 'village')
+        ? IMAGES['bg_fort'] : IMAGES['bg_plain'];
     const bg = new Sprite(await this.tex(bgUrl));
     bg.anchor.set(0.5); bg.position.set(W / 2, H / 2);
     bg.width = W * 1.06; bg.height = H * 1.06; bg.label = 'bg';
@@ -197,6 +199,60 @@ export class BattleScene {
     }
     this.busy = false;
     await wait(140);
+  }
+
+
+  /** 牧師治療杖演出：右側牧師舉杖詠唱→聖光粒子降落左側隊友→HP回升（onHp 時機） */
+  async playHeal(targetUid: string, healerUid: string, amount: number, onHp: () => void) {
+    const target = this.fighters.get(targetUid);
+    const healer = this.fighters.get(healerUid);
+    if (!target || !healer) return;
+    this.busy = true;
+    this.setFrame(healer, 'windup');
+    sfx.charge();
+    // 詠唱光塵上升
+    for (let i = 0; i < 14; i++) this.risingSpark(healer.root.x + (Math.random() - .5) * 90, GROUND);
+    await wait(520);
+    this.setFrame(healer, 'strike');
+    sfx.heal();
+    // 金/翠綠聖光粒子自上方降落在隊友身上
+    for (let i = 0; i < 42; i++) {
+      const x = target.root.x + (Math.random() - .5) * 130;
+      const y0 = GROUND - 330 - Math.random() * 90;
+      const g = new Graphics().poly([0, -7, 3.5, 0, 0, 7, -3.5, 0])
+        .fill({ color: i % 2 ? 0xffd76a : 0x7dff9a, alpha: .95 });
+      g.position.set(x, y0); g.blendMode = 'add'; this.fx.addChild(g);
+      const delay = Math.random() * 380;
+      void (async () => {
+        await wait(delay);
+        await tween(620, (t) => {
+          g.y = y0 + (GROUND - 30 - y0) * easeIn(t);
+          g.x = x + Math.sin(t * 9 + i) * 7;
+          g.alpha = t < .8 ? 1 : 1 - (t - .8) / .2;
+          g.scale.set(1 + t * .6);
+        });
+        g.destroy();
+      })();
+    }
+    // 聖光柱（細，不蓋住角色）
+    const beam = new Graphics().rect(-16, -300, 32, 300).fill({ color: 0xfff2b0, alpha: .28 });
+    beam.position.set(target.root.x, GROUND - 8); beam.blendMode = 'add'; this.fx.addChild(beam);
+    const ring = new Graphics().ellipse(0, 0, 58, 14).stroke({ width: 3, color: 0x7dff9a, alpha: .95 });
+    ring.position.set(target.root.x, GROUND + 2); ring.blendMode = 'add'; this.fx.addChild(ring);
+    void tween(1050, (t) => {
+      beam.alpha = Math.sin(Math.min(1, t * 1.15) * Math.PI);
+      ring.scale.set(1 + t * .55, 1 + t * .3); ring.alpha = 1 - t;
+    }).then(() => { beam.destroy(); ring.destroy(); });
+    await wait(560);
+    onHp(); // HP 條平滑回升時機
+    this.floatText(target.root.x, GROUND - 285, `+${amount}`, 58, 0x7dff9a);
+    await wait(760);
+    this.setFrame(healer, 'recovery');
+    await wait(220);
+    this.setFrame(healer, 'idle');
+    this.setFrame(target, 'idle');
+    this.busy = false;
+    await wait(160);
   }
 
   private onHit(actor: Fighter, target: Fighter, ev: StrikeEvent, big: boolean, onHp: () => void) {

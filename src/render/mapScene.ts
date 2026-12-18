@@ -26,8 +26,10 @@ export class MapScene {
   private time = 0;
 
   private terrainLayer = new Container();
+  private waterG = new Graphics();
+  private waterTiles: {x:number;y:number}[] = [];
   constructor(private data: GameData) {
-    this.root.addChild(this.terrainLayer, this.highlightLayer, this.unitLayer, this.cursorG);
+    this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.unitLayer, this.cursorG);
     this.drawTerrain();
   }
   /** 切換章節地圖：重繪地形並清除單位 sprite。 */
@@ -41,80 +43,117 @@ export class MapScene {
   }
 
   private drawTerrain() {
-    const g = new Graphics();
     const ch = this.data.chapter;
-    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
-      const t = terrainAt(this.data, ch, x, y);
-      const [c1, c2] = TERRAIN_COLORS[t.id] ?? TERRAIN_COLORS.plain;
-      const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
-      g.rect(px, py, TILE, TILE).fill((x + y) % 2 ? c1 : c2);
-      // 質感：上亮下暗漸層感 + 噪點紋理
-      g.rect(px, py, TILE, TILE * .42).fill({ color: 0xffffff, alpha: .07 });
-      g.rect(px, py + TILE * .72, TILE, TILE * .28).fill({ color: 0x000000, alpha: .13 });
-      const r = hash(x, y);
-      for (let i = 0; i < 7; i++) {
-        const nx = px + 4 + hash(x * 7 + i, y * 3) * 52, ny = py + 4 + hash(x * 3, y * 7 + i) * 52;
-        g.circle(nx, ny, 1.3).fill({ color: i % 2 ? 0xffffff : 0x000000, alpha: .10 });
-      }
-      if (t.id === 'plain' || t.id === 'village') {
-        for (let i = 0; i < 6; i++) {
-          const gx = px + 6 + hash(x * 11 + i, y) * 48, gy = py + 12 + hash(x, y * 11 + i) * 42;
-          g.moveTo(gx, gy).lineTo(gx - 2, gy - 6).moveTo(gx + 3, gy).lineTo(gx + 4, gy - 7)
-            .stroke({ width: 1.6, color: 0x8fd06a, alpha: .8 });
-        }
-        if (r > .82) { g.circle(px + 14 + r * 30, py + 16 + r * 26, 2.6).fill(0xffe9a8); g.circle(px + 14 + r * 30, py + 16 + r * 26, 1.2).fill(0xffb03c); }
-      }
-      if (t.id === 'plain') { g.circle(px + 12 + r * 36, py + 14 + r * 32, 2.2).fill({ color: 0x9fd68a, alpha: .55 }); }
-      if (t.id === 'forest') {
-        for (let i = 0; i < 3; i++) {
-          const tx = px + 12 + hash(x * 3 + i, y) * 36, ty = py + 16 + hash(x, y * 3 + i) * 30;
-          g.ellipse(tx + 3, ty + 9, 12, 4).fill({ color: 0x000000, alpha: .3 });
-          g.poly([tx, ty - 17, tx - 10, ty + 6, tx + 10, ty + 6]).fill(0x14402a);
-          g.poly([tx, ty - 22, tx - 7, ty - 4, tx + 7, ty - 4]).fill(0x1d5c3a);
-          g.rect(tx - 2, ty + 6, 4, 6).fill(0x5a3d22);
-        }
-      }
-      if (t.id === 'river') {
-        g.rect(px, py, TILE, 5).fill({ color: 0xbfeaff, alpha: .28 });
-        g.rect(px, py + TILE - 7, TILE, 7).fill({ color: 0x06283f, alpha: .35 });
-        for (let i = 0; i < 4; i++) g.circle(px + 8 + hash(x * 5 + i, y) * 44, py + 10 + hash(x, y * 5 + i) * 40, 1.6).fill({ color: 0xd8f6ff, alpha: .85 });
-        g.moveTo(px + 4, py + 18 + r * 10).quadraticCurveTo(px + 30, py + 8 + r * 10, px + 56, py + 20 + r * 8)
-          .stroke({ width: 3, color: 0x7fd4ff, alpha: .65 });
-        g.moveTo(px + 4, py + 42).quadraticCurveTo(px + 30, py + 34, px + 56, py + 44)
-          .stroke({ width: 2.5, color: 0x5fb8ee, alpha: .5 });
-      }
-      if (t.id === 'bridge') {
-        g.rect(px, py, TILE, TILE).fill(0x6e5233);
-        for (let i = 0; i < 4; i++) { g.rect(px + 3, py + 6 + i * 14, TILE - 6, 9).fill(0xa87f4e); g.rect(px + 3, py + 6 + i * 14, TILE - 6, 2.5).fill(0xc49a63); }
-        g.rect(px + 1, py, 5, TILE).fill(0x543d22); g.rect(px + TILE - 6, py, 5, TILE).fill(0x543d22);
-        for (let i = 0; i < 3; i++) { g.circle(px + 3.5, py + 10 + i * 20, 2.4).fill(0x8a6a42); g.circle(px + TILE - 3.5, py + 10 + i * 20, 2.4).fill(0x8a6a42); }
-      }
-      if (t.id === 'village') {
-        g.rect(px + 13, py + 26, 34, 24).fill(0xd9c9a8);
-        g.poly([px + 8, py + 27, px + 30, py + 10, px + 52, py + 27]).fill(0x9e4a3a);
-        g.rect(px + 26, py + 36, 9, 14).fill(0x5a3d22);
-      }
-      if (t.id === 'fort' || t.id === 'gate') {
-        g.rect(px + 6, py + 12, TILE - 12, TILE - 16).fill({ color: 0x8b93a1, alpha: .8 });
-        g.poly([px + 30, py + 2, px + 48, py + 10, px + 30, py + 18]).fill(0xc02b3a);
-        g.rect(px + 29, py + 2, 2.5, 30).fill(0x333a44);
-      }
-      if (t.id === 'wall') {
-        g.rect(px + 2, py + 10, TILE - 4, TILE - 12).fill(0x59606c);
-        for (let i = 0; i < 4; i++) g.rect(px + 3 + i * 14, py + 2, 10, 10).fill(0x707888);
-        g.rect(px + 2, py + 10, TILE - 4, 5).fill(0x8b95a5);
-        for (let ry = 0; ry < 3; ry++) for (let rx = 0; rx < 3; rx++)
-          g.rect(px + 5 + rx * 18 + (ry % 2) * 8, py + 20 + ry * 13, 14, 9).stroke({ width: 1.4, color: 0x3c424d, alpha: .8 });
-        g.rect(px + 2, py + TILE - 8, TILE - 4, 6).fill({ color: 0x000000, alpha: .3 });
-      }
-      if (t.id === 'mountain') { g.poly([px + 30, py + 8, px + 8, py + 50, px + 52, py + 50]).fill(0x7d828e); g.poly([px + 30, py + 8, px + 21, py + 24, px + 39, py + 24]).fill(0xeef4fa); }
+    const g = new Graphics();          // 基底層
+    const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）
+    this.waterTiles = [];
+    const terrId = (x:number,y:number)=> (x<0||y<0||x>=ch.map.width||y>=ch.map.height)?'plain':terrainAt(this.data,ch,x,y).id;
+    // 基底：草地大面積明暗斑塊（跨格連續，非色塊平鋪）
+    g.rect(MAP_X,MAP_Y,ch.map.width*TILE,ch.map.height*TILE).fill(0x3a7040);
+    for(let i=0;i<90;i++){
+      const bx=MAP_X+hash(i,7)*ch.map.width*TILE, by=MAP_Y+hash(3,i)*ch.map.height*TILE;
+      g.ellipse(bx,by,50+hash(i,1)*110,26+hash(i,2)*55).fill({color:i%2?0x47854c:0x2f6136,alpha:.35});
     }
-    // 青色發光格線
-    for (let x = 0; x <= ch.map.width; x++) g.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE).stroke({ width: 1.4, color: 0x35e0ff, alpha: .34 });
-    for (let y = 0; y <= ch.map.height; y++) g.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE).stroke({ width: 1.4, color: 0x35e0ff, alpha: .34 });
-    // 邊框
-    g.rect(MAP_X - 3, MAP_Y - 3, ch.map.width * TILE + 6, ch.map.height * TILE + 6).stroke({ width: 3, color: 0x35c4ff, alpha: .8 });
-    this.terrainLayer.addChild(g);
+    // 道路小徑：村莊→橋→城門 的泥土路（找不到則略過）
+    const find=(id:string)=>{for(let y=0;y<ch.map.height;y++)for(let x=0;x<ch.map.width;x++)if(terrId(x,y)===id)return{x,y};return null;};
+    const wp=[find('village'),find('bridge'),find('gate')].filter(Boolean) as {x:number;y:number}[];
+    if(wp.length>=2){
+      const pts=wp.map(p=>({x:MAP_X+p.x*TILE+TILE/2,y:MAP_Y+p.y*TILE+TILE/2}));
+      for(const [wdt,col,al] of [[34,0x8a6f4a,.55],[24,0xa5855c,.7],[13,0xbfa071,.65]] as const){
+        g.moveTo(pts[0].x,pts[0].y);
+        for(let i=1;i<pts.length;i++){const mx=(pts[i-1].x+pts[i].x)/2,my=(pts[i-1].y+pts[i].y)/2+((i%2)?26:-26);g.quadraticCurveTo(mx,my,pts[i].x,pts[i].y);}
+        g.stroke({width:wdt,color:col,alpha:al});
+      }
+      for(let i=0;i<70;i++){const t=hash(i,21);const seg=Math.min(pts.length-2,Math.floor(t*(pts.length-1)));const lt=t*(pts.length-1)-seg;
+        g.circle(pts[seg].x+(pts[seg+1].x-pts[seg].x)*lt+(hash(i,22)-.5)*22,pts[seg].y+(pts[seg+1].y-pts[seg].y)*lt+(hash(i,23)-.5)*22,1.8).fill({color:0x6e5638,alpha:.6});}
+    }
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
+      const t = terrId(x,y);
+      const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+      const r = hash(x, y);
+      if(t==='forest') g.ellipse(px+30,py+32,42,30).fill({color:0x1e4a30,alpha:.55});
+      if(t==='mountain') g.rect(px,py,TILE,TILE).fill({color:0x5c6068,alpha:.85});
+      if(t==='fort'||t==='gate'||t==='wall') g.rect(px,py,TILE,TILE).fill({color:0x565d68,alpha:.9});
+      // 草葉/花（平地森林村莊）
+      if(t==='plain'||t==='village'||t==='forest'){
+        for(let i=0;i<8;i++){const gx=px+5+hash(x*11+i,y)*50,gy=py+10+hash(x,y*11+i)*44;
+          g.moveTo(gx,gy).lineTo(gx-2,gy-6).moveTo(gx+3,gy).lineTo(gx+4,gy-7).stroke({width:1.6,color:0x8fd06a,alpha:.75});}
+        if(r>.84){g.circle(px+14+r*30,py+16+r*26,2.6).fill(0xffe9a8);g.circle(px+14+r*30,py+16+r*26,1.2).fill(0xffb03c);}
+      }
+      if(t==='river'){
+        this.waterTiles.push({x,y});
+        // 水體漸層
+        g.rect(px,py,TILE,TILE).fill(0x1a5c96);
+        g.ellipse(px+30,py+30,34,26).fill({color:0x2a7fc4,alpha:.55});
+        g.ellipse(px+22+r*16,py+20+r*18,18,11).fill({color:0x5fb8ee,alpha:.4});
+        // 河岸自然過渡：鄰接陸地側畫泥沙岸+碎石
+        const bank=(dx:number,dy:number)=>{
+          const n=terrId(x+dx,y+dy); if(n==='river'||n==='bridge')return;
+          if(dx===-1){g.rect(px,py,11,TILE).fill({color:0xa08b5e,alpha:.95});g.rect(px+9,py,5,TILE).fill({color:0xcbb98a,alpha:.8});}
+          if(dx===1){g.rect(px+TILE-11,py,11,TILE).fill({color:0xa08b5e,alpha:.95});g.rect(px+TILE-14,py,5,TILE).fill({color:0xcbb98a,alpha:.8});}
+          if(dy===-1){g.rect(px,py,TILE,11).fill({color:0xa08b5e,alpha:.95});g.rect(px,py+9,TILE,5).fill({color:0xcbb98a,alpha:.8});}
+          if(dy===1){g.rect(px,py+TILE-11,TILE,11).fill({color:0xa08b5e,alpha:.95});g.rect(px,py+TILE-14,TILE,5).fill({color:0xcbb98a,alpha:.8});}
+          for(let i=0;i<5;i++){const sx=px+(dx===-1?3+hash(i,x)*7:dx===1?TILE-10+hash(i,x)*7:6+hash(i,x)*48);
+            const sy=py+(dy===-1?3+hash(y,i)*7:dy===1?TILE-10+hash(y,i)*7:6+hash(y,i)*48);
+            g.circle(sx,sy,2+hash(i,y)*2.4).fill({color:0x8d929c,alpha:.95});}
+          // 蘆葦
+          for(let i=0;i<3;i++){const rx=px+(dx!==0?(dx<0?12:TILE-12):10+hash(i,x+y)*40),ry=py+(dy!==0?(dy<0?12:TILE-4):14+hash(x,i)*36);
+            g.moveTo(rx,ry).lineTo(rx-2,ry-11).moveTo(rx+3,ry).lineTo(rx+5,ry-12).stroke({width:1.8,color:0x5da85e,alpha:.9});}
+        };
+        bank(-1,0);bank(1,0);bank(0,-1);bank(0,1);
+      }
+      if(t==='bridge'){
+        g.rect(px,py,TILE,TILE).fill(0x1a5c96); // 橋下水
+        g.ellipse(px+30,py+30,32,24).fill({color:0x2a7fc4,alpha:.5});
+        obj.ellipse(px+32,py+40,30,12).fill({color:0x000000,alpha:.3});
+        for(let i=0;i<4;i++){obj.rect(px+3,py+6+i*14,TILE-6,9).fill(0xa87f4e);obj.rect(px+3,py+6+i*14,TILE-6,2.5).fill(0xc49a63);}
+        obj.rect(px+1,py,5,TILE).fill(0x543d22);obj.rect(px+TILE-6,py,5,TILE).fill(0x543d22);
+        for(let i=0;i<3;i++){obj.circle(px+3.5,py+10+i*20,2.4).fill(0x8a6a42);obj.circle(px+TILE-3.5,py+10+i*20,2.4).fill(0x8a6a42);}
+      }
+      if(t==='forest'){
+        for(let i=0;i<4;i++){const tx=px+11+hash(x*3+i,y)*38,ty=py+20+hash(x,y*3+i)*28,sc=.85+hash(i,x*y+1)*.5;
+          obj.ellipse(tx+4,ty+12*sc,14*sc,5*sc).fill({color:0x000000,alpha:.35});
+          obj.rect(tx-2,ty+4,4,8).fill(0x5a3d22);
+          obj.poly([tx,ty-20*sc,tx-12*sc,ty+7,tx+12*sc,ty+7]).fill(0x123d27);
+          obj.poly([tx,ty-26*sc,tx-8*sc,ty-3,tx+8*sc,ty-3]).fill(0x1d5c3a);
+          obj.poly([tx,ty-26*sc,tx-4*sc,ty-10,tx+3*sc,ty-10]).fill({color:0x2e7d4f,alpha:.9});}
+      }
+      if(t==='village'){
+        obj.ellipse(px+33,py+52,26,7).fill({color:0x000000,alpha:.35});
+        obj.rect(px+13,py+27,34,24).fill(0xe2d2ae);obj.rect(px+13,py+27,34,5).fill(0xcbb98f);
+        obj.poly([px+7,py+28,px+30,py+9,px+53,py+28]).fill(0x9e4a3a);
+        obj.poly([px+30,py+9,px+53,py+28,px+44,py+28]).fill({color:0x7e382c,alpha:.8});
+        obj.rect(px+26,py+37,9,14).fill(0x5a3d22);obj.rect(px+16,py+34,7,7).fill(0xffe9a8);obj.rect(px+38,py+34,7,7).fill(0xffe9a8);
+      }
+      if(t==='fort'||t==='gate'){
+        obj.ellipse(px+33,py+54,27,7).fill({color:0x000000,alpha:.4});
+        obj.rect(px+7,py+16,TILE-14,TILE-20).fill(0x8b93a1);
+        obj.rect(px+7,py+16,TILE-14,6).fill(0xaeb7c4);
+        for(let i=0;i<3;i++)obj.rect(px+9+i*16,py+8,10,10).fill(0x9aa3b1);
+        obj.rect(px+24,py+34,12,18).fill(0x3c424d);
+        obj.poly([px+30,py-2,px+49,py+6,px+30,py+14]).fill(0xc02b3a);
+        obj.rect(px+29,py-2,2.5,20).fill(0x333a44);
+      }
+      if(t==='wall'){
+        obj.ellipse(px+32,py+54,28,6).fill({color:0x000000,alpha:.35});
+        obj.rect(px+2,py+12,TILE-4,TILE-14).fill(0x59606c);
+        for(let i=0;i<4;i++)obj.rect(px+3+i*14,py+3,10,11).fill(0x707888);
+        obj.rect(px+2,py+12,TILE-4,5).fill(0x8b95a5);
+        for(let ry=0;ry<3;ry++)for(let rx=0;rx<3;rx++)
+          obj.rect(px+5+rx*18+(ry%2)*8,py+22+ry*12,14,9).stroke({width:1.4,color:0x3c424d,alpha:.8});
+      }
+      if(t==='mountain'){
+        obj.ellipse(px+33,py+52,26,7).fill({color:0x000000,alpha:.35});
+        obj.poly([px+30,py+6,px+6,py+52,px+54,py+52]).fill(0x7d828e);
+        obj.poly([px+30,py+6,px+30,py+52,px+54,py+52]).fill({color:0x5f646e,alpha:.85});
+        obj.poly([px+30,py+6,px+20,py+24,px+40,py+24]).fill(0xeef4fa);
+      }
+    }
+    // 平常網格：淡細線
+    for(let x=0;x<=ch.map.width;x++)g.moveTo(MAP_X+x*TILE,MAP_Y).lineTo(MAP_X+x*TILE,MAP_Y+ch.map.height*TILE).stroke({width:1,color:0xffffff,alpha:.07});
+    for(let y=0;y<=ch.map.height;y++)g.moveTo(MAP_X,MAP_Y+y*TILE).lineTo(MAP_X+ch.map.width*TILE,MAP_Y+y*TILE).stroke({width:1,color:0xffffff,alpha:.07});
+    g.rect(MAP_X-3,MAP_Y-3,ch.map.width*TILE+6,ch.map.height*TILE+6).stroke({width:3,color:0x35c4ff,alpha:.8});
+    this.terrainLayer.addChild(g,obj);
   }
 
   setHighlights(move: Set<string>, attack: Set<string>) {
@@ -122,12 +161,12 @@ export class MapScene {
     const g = new Graphics();
     for (const k of attack) {
       const [x, y] = k.split(',').map(Number);
-      g.rect(MAP_X + x * TILE + 2, MAP_Y + y * TILE + 2, TILE - 4, TILE - 4).fill({ color: 0xff3040, alpha: .34 })
+      g.rect(MAP_X + x * TILE + 2, MAP_Y + y * TILE + 2, TILE - 4, TILE - 4).fill({ color: 0xff3040, alpha: .42 })
         .stroke({ width: 2, color: 0xff6070, alpha: .8 });
     }
     for (const k of move) {
       const [x, y] = k.split(',').map(Number);
-      g.rect(MAP_X + x * TILE + 2, MAP_Y + y * TILE + 2, TILE - 4, TILE - 4).fill({ color: 0x22c8ff, alpha: .36 })
+      g.rect(MAP_X + x * TILE + 2, MAP_Y + y * TILE + 2, TILE - 4, TILE - 4).fill({ color: 0x22c8ff, alpha: .44 })
         .stroke({ width: 2, color: 0x8df3ff, alpha: .95 });
     }
     this.highlightLayer.addChild(g);
@@ -243,6 +282,18 @@ export class MapScene {
 
   update(dt: number) {
     this.time += dt;
+    // 河流水波微動
+    const wg=this.waterG; wg.clear();
+    for(const t of this.waterTiles){
+      const px=MAP_X+t.x*TILE, py=MAP_Y+t.y*TILE;
+      for(let i=0;i<2;i++){
+        const off=((this.time*14+i*26+hash(t.x,t.y)*20)%44);
+        wg.moveTo(px+8,py+14+off).quadraticCurveTo(px+30,py+8+off,px+52,py+15+off)
+          .stroke({width:2.2,color:0x9fe0ff,alpha:.38*(1-off/52)});
+      }
+      const sx=px+10+((this.time*22+hash(t.y,t.x)*40)%40);
+      wg.circle(sx,py+16+hash(t.x*3,t.y)*30,1.7).fill({color:0xe8faff,alpha:.75});
+    }
     for (const c of this.unitSprites.values()) {
       const body = c.getChildByLabel('body') as Container | null;
       if (body) {

@@ -207,6 +207,26 @@
   .bh-dia { filter:drop-shadow(0 0 10px rgba(90,200,255,.75)); }
   .bh-bar { box-shadow:0 0 10px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.35); border-radius:2px; overflow:hidden; }
   .bh-bar i { box-shadow:0 0 12px rgba(120,220,255,.8); }
+
+  /* 階段1.7 UI破版修復 */
+  #unit-card { top: 17.5cqh; width: 22cqw; z-index: 8; }
+  #end-turn, #suspend-btn { z-index: 9; white-space: nowrap; }
+  #forecast { z-index: 12; }
+  .fc-panel { top: 4cqh; height: 57cqh; }
+  #fc-weapon { position:absolute; left:50%; bottom:16.5cqh; transform:translateX(-50%); white-space:nowrap;
+    font-size:clamp(13px,1.7cqw,20px); font-weight:800; color:#dff3ff; text-shadow:0 2px 6px #000;
+    background:linear-gradient(90deg,transparent,rgba(5,20,45,.85) 22%,rgba(5,20,45,.85) 78%,transparent); padding:5px 44px; }
+  #fc-actions { bottom: 6.5cqh; gap: 1.6cqw; z-index: 13; }
+  #fc-actions .dia-btn { white-space: nowrap; font-size: clamp(14px,1.8cqw,20px); padding: 1.6cqh 4.2cqw; }
+  .dia-btn { white-space: nowrap; }
+  #stage.in-battle #forecast { display:none !important; }
+  /* 治療 EXP 條 */
+  #heal-exp { position:absolute; left:50%; bottom:5cqh; transform:translateX(-50%); display:flex; align-items:center; gap:1cqw;
+    white-space:nowrap; font-weight:800; font-size:clamp(13px,1.6cqw,19px); color:#dff3ff; text-shadow:0 2px 5px #000;
+    background:linear-gradient(90deg,transparent,rgba(5,20,45,.88) 16%,rgba(5,20,45,.88) 84%,transparent); padding:1cqh 4cqw; }
+  #heal-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
+  #heal-exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
 </style>
 </head>
 <body>

@@ -211,8 +211,9 @@ function showForecast(target: Unit) {
     </div>`;
   const el = $('forecast');
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right')}
+    <div id="fc-weapon">⚔ ${w?.name ?? '攻擊'}${(() => { const it = equippedItem(data, selected!); return it && w ? `　耐久 ${it.uses}/${w.uses}` : ''; })()}</div>
     <div id="fc-actions">
-      <button class="dia-btn" id="fc-go">⚔ ${w?.name ?? '攻擊'}　決定</button>
+      <button class="dia-btn" id="fc-go">決定</button>
       <button class="dia-btn cancel" id="fc-back">返回</button>
     </div>`;
   el.style.display = 'block';
@@ -349,15 +350,68 @@ async function doHeal(healer: Unit, target: Unit) {
   mode = 'battle';
   hideCommands();
   mapScene.clearHighlights();
+  const hpBefore = target.hp;
   const amount = Math.min(healAmount(data, healer), target.maxHp - target.hp);
   target.hp += amount;
-  const w = equippedWeapon(data, healer);
   const staffItem = equippedItem(data, healer); if (staffItem) staffItem.uses = Math.max(0, staffItem.uses - 1);
-  sfx.heal();
-  toast(`${healer.name} 治療 ${target.name}，回復 ${amount} HP`);
+  const expBefore = healer.exp;
   const ups = gainExp(healer, 15, state.rng);
+  const expAfter = healer.exp;
+  // 切換實機戰鬥畫面：左受治療隊友、右牧師（地形背景依隊友格）
+  const terr = terrainAt(data, data.chapter, target.x, target.y);
+  $('stage').classList.add('in-battle');
+  mapScene.root.visible = false;
+  await battleScene.show(target, healer, terr.id);
+  // 治療 HUD：左右血條 + 底部牧師 EXP 條
+  const hud = $('battle-hud');
+  const side = (u: Unit, cls: string, hp: number, label: string) => `
+    <div class="bh-side ${cls}">
+      <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
+      <div><div class="bh-name">${u.name}${u.title ? `・${u.title}` : ''}</div>
+      <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
+      <div class="bh-bar"><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
+      <div class="bh-meta">${label}</div></div></div>`;
+  hud.innerHTML = side(target, 'left', hpBefore, '受治療')
+    + side(healer, 'right', healer.hp, `治療杖　回復 ${amount}`)
+    + `<div id="heal-exp"><span>${healer.name} EXP</span>
+       <div class="exp-track"><i id="heal-exp-fill" style="width:${expBefore}%"></i></div>
+       <span id="heal-exp-num">${expBefore}</span></div>`;
+  hud.style.display = 'block';
+  await battleScene.playHeal(target.uid, healer.uid, amount, () => {
+    const num = document.querySelector(`[data-hp="${target.uid}"]`);
+    const bar = document.querySelector(`[data-bar="${target.uid}"]`) as HTMLElement | null;
+    if (num) num.textContent = String(target.hp);
+    if (bar) { bar.style.transition = 'width .85s ease'; bar.style.width = `${target.hp / target.maxHp * 100}%`; }
+  });
+  // 底部 EXP 條跑完（滿100→升級，歸零後跑到剩餘）
+  const fill = $('heal-exp-fill'), num = $('heal-exp-num');
+  const animateExp = async (from: number, to: number, ms: number) => {
+    const t0 = performance.now();
+    await new Promise<void>((resolve) => {
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / ms);
+        const v = Math.round(from + (to - from) * t);
+        fill.style.width = `${v}%`; num.textContent = String(v);
+        if (t < 1) requestAnimationFrame(step); else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  };
+  sfx.ding(0);
+  if (ups.length) {
+    await animateExp(expBefore, 100, 700);
+    await wait(260);
+    fill.style.width = '0%'; num.textContent = '0';
+    if (expAfter > 0) await animateExp(0, expAfter, 420);
+  } else {
+    await animateExp(expBefore, expAfter, 700);
+  }
+  await wait(420);
+  hud.style.display = 'none';
+  $('stage').classList.remove('in-battle');
+  battleScene.hide();
+  mapScene.root.visible = true;
   refreshHud();
-  await wait(700);
   if (ups.length) await showLevelUps(healer, ups);
   selected = healer;
   await afterAction(healer);
