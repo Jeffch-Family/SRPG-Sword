@@ -13,7 +13,7 @@ only as a mood/volume reference.
 - 全曲無料、商用・非商用問わず無料。YouTube 収益化、TV、ゲーム販売 OK。
 - 改変・加工 OK（キー・テンポ・アレンジ・切り貼り自由）。
 - 報告・登録不要。クレジット表記は必須ではないが推奨：「音楽：魔王魂」
-  （本ゲームはタイトル画面と本ファイルに表記）。
+  （本ゲームは本ファイルに表記）。
 - 禁止は3つだけ：①「自分が作った」と偽ること（JASRAC 登録含む）
   ②曲そのものを素材として再配布・販売すること（ゲームへの組み込みは OK）
   ③AI によるアレンジ・AI 学習への利用。
@@ -41,7 +41,7 @@ AI 学習禁止。将来 SE を差し替える場合の候補。
 |---|---|---|---|---|
 | bgm_title.mp3 | ファンタジー01「Vast world」 | https://maou.audio/bgm_fantasy01/ | https://maou.audio/dl/bgm_fantasy01/maou_bgm_fantasy01.mp3 | 0:06–1:02, 52 s loop |
 | bgm_prep.mp3 | ファンタジー12「戦術的構想」 | https://maou.audio/bgm_fantasy12/ | https://maou.audio/dl/bgm_fantasy12/maou_bgm_fantasy12.mp3 | 0:06–0:58, 48 s loop |
-| bgm_map.mp3 | オーケストラ17「進撃」 | https://maou.audio/bgm_orchestra17/ | https://maou.audio/dl/bgm_orchestra17/maou_bgm_orchestra17.mp3 | 0:04–1:00, 52 s loop |
+| bgm_map.mp3 | オーケストラ20「裸足の勇者」 | https://maou.audio/bgm_orchestra20/ | https://maou.audio/dl/bgm_orchestra20/maou_bgm_orchestra20.mp3 | 0:04–0:56, 48 s loop（2026-12-18 替換原オーケストラ17「進撃」，更明快行軍感） |
 | bgm_battle.mp3 | ファンタジー15「駆け抜ける戦場の嵐」 | https://maou.audio/bgm_fantasy15/ | https://maou.audio/dl/bgm_fantasy15/maou_bgm_fantasy15.mp3 | 0:04–0:56, 48 s loop |
 | bgm_boss.mp3 | オーケストラ12「魔法大戦」 | https://maou.audio/bgm_orchestra12/ | https://maou.audio/dl/bgm_orchestra12/maou_bgm_orchestra12.mp3 | 0:06–1:02, 52 s loop |
 | bgm_victory.mp3 | オーケストラ23「be proudly」 | https://maou.audio/bgm_orchestra23/ | https://maou.audio/dl/bgm_orchestra23/maou_bgm_orchestra23.mp3 | 0:00–0:40, 36 s loop |

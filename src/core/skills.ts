@@ -14,7 +14,8 @@ export function activationRate(skill: SkillDef, unit: Unit): number {
     default: rate = 0;
   }
   rate += a.bonus ?? 0;
-  return Math.max(0, Math.min(100, rate));
+  // 測試調校：發動機率 ×1.5（上限 100%），Debug 100% 仍優先
+  return Math.max(0, Math.min(100, Math.floor(rate * 1.5)));
 }
 
 export function unitSkills(data: GameData, unit: Unit, trigger?: string): SkillDef[] {

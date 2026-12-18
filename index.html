@@ -220,6 +220,11 @@
   #fc-actions .dia-btn { white-space: nowrap; font-size: clamp(14px,1.8cqw,20px); padding: 1.6cqh 4.2cqw; }
   .dia-btn { white-space: nowrap; }
   #stage.in-battle #forecast { display:none !important; }
+  /* 標題畫面隱藏地圖 UI */
+  #stage.in-title #party-list, #stage.in-title #unit-card, #stage.in-title #terrain-info,
+  #stage.in-title #gold-bar, #stage.in-title #turn-banner, #stage.in-title #commands,
+  #stage.in-title #weapon-bar, #stage.in-title #end-turn, #stage.in-title #suspend-btn { display: none !important; }
+  #title-screen { cursor: pointer; }
   /* 治療 EXP 條 */
   #heal-exp { position:absolute; left:50%; bottom:5cqh; transform:translateX(-50%); display:flex; align-items:center; gap:1cqw;
     white-space:nowrap; font-weight:800; font-size:clamp(13px,1.6cqw,19px); color:#dff3ff; text-shadow:0 2px 5px #000;
@@ -231,7 +236,7 @@
 </head>
 <body>
 <div id="app">
-  <div id="stage">
+  <div id="stage" class="in-title">
     <div id="pixi"></div>
     <div id="terrain-info" class="overlay"></div>
     <div id="turn-banner" class="overlay"></div>
@@ -258,7 +263,7 @@
         <button class="dia-btn" id="continue-btn" style="display:none">繼續遊戲</button>
         <button class="dia-btn" id="suspend-btn-title" style="display:none">繼續中斷戰鬥</button>
       </div>
-      <div style="margin-top:18px;font-size:12px;letter-spacing:.2em;color:#9fd8f2;opacity:.85">音楽：魔王魂</div>
+      <div id="title-music-hint" style="margin-top:18px;font-size:13px;letter-spacing:.25em;color:#bfeaff;opacity:.95;text-shadow:0 0 12px #35c4ff">♪ 點一下畫面開啟音樂</div>
     </div>
     <div id="debug">
       <button id="debug-toggle">⚙ DEBUG</button>

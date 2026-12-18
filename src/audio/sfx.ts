@@ -34,7 +34,7 @@ function srcFor(file: string): string {
 function attachFallback(el: HTMLAudioElement, file: string) {
   el.onerror = () => {
     const embedded = AUDIO[file];
-    if (embedded && !el.src.startsWith('data:')) { el.src = embedded; el.load(); }
+    if (embedded && !el.src.startsWith('data:')) { el.src = embedded; el.load(); if (el.dataset.wantPlay) void el.play().catch(() => {}); }
   };
 }
 
@@ -67,6 +67,7 @@ function startBgm(mode: Exclude<BgmMode, 'off'>) {
   attachFallback(next, file);
   next.loop = true;
   next.volume = 0;
+  next.dataset.wantPlay = '1'; prev.dataset.wantPlay = '';
   void next.play().catch(() => { if (AUDIO[file]) { next.src = AUDIO[file]; void next.play().catch(() => {}); } });
   // 淡入淡出交叉切換
   if (fadeTimer !== null) clearInterval(fadeTimer);

@@ -8,6 +8,7 @@ import {
 import { forecast, resolveCombat, triangleBonus, attackSpeed, healAmount } from '../src/core/combat';
 import { gainExp, forceLevelUp } from '../src/core/growth';
 import { decideAi } from '../src/core/ai';
+import { activationRate } from '../src/core/skills';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost } from '../src/core/state';
 import type { Unit } from '../src/core/types';
 
@@ -300,5 +301,16 @@ describe('state: reinforcements / victory / turn', () => {
     expect(state.phase).toBe('player');
     expect(kai.acted).toBe(false);
     expect(kai.hp).toBe(10 + Math.floor(24 * 0.2));
+  });
+});
+
+describe('skill activation x1.5 (test tuning)', () => {
+  it('multiplies rate by 1.5 capped at 100', () => {
+    const { data, byUid } = setup();
+    const kai = byUid('kai');
+    const skl = { id:'t', name:'t', trigger:'on_attack', effect:'extra_strike', activation:{ formula:'skl' } } as never;
+    kai.stats.skl = 20; expect(activationRate(skl, kai)).toBe(30);
+    kai.stats.skl = 80; expect(activationRate(skl, kai)).toBe(100);
+    expect(data.skills.size).toBeGreaterThan(0);
   });
 });

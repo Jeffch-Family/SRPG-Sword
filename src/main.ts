@@ -738,6 +738,7 @@ async function chapterFlow(skipOpening = false) {
   mapScene.setChapter();
   titleBg.visible = false;
   $('title-screen').style.display = 'none';
+  $('stage').classList.remove('in-title');
   bossDialogueDone = false;
   goldEarned = 0;
   // 預設編成：隊伍前 maxDeploy 人依序站出擊格（主角必出擊）
@@ -1118,6 +1119,12 @@ async function init() {
 
   // 標題畫面：新遊戲 / 繼續遊戲（讀檔）/ 繼續中斷戰鬥
   playBgm('title');
+  // 瀏覽器 autoplay 限制：首次互動才解鎖音訊，點標題任意處即播標題曲（按鈕本身也算）
+  $('title-screen').addEventListener('pointerdown', () => {
+    unlockAudio();
+    playBgm('title');
+    const hint = $('title-music-hint'); if (hint) hint.style.display = 'none';
+  });
   const refreshTitle = () => {
     ($('continue-btn') as HTMLElement).style.display = listSlots(storage).some(Boolean) ? 'block' : 'none';
     ($('suspend-btn-title') as HTMLElement).style.display = loadSuspend(storage) ? 'block' : 'none';
@@ -1151,6 +1158,7 @@ async function init() {
     bossDialogueDone = suspend.bossDialogueDone;
     goldEarned = suspend.goldEarned;
     $('title-screen').style.display = 'none';
+  $('stage').classList.remove('in-title');
     titleBg.visible = false;
     mapScene.root.visible = true;
     mode = state.phase === 'enemy' ? 'idle' : 'idle';
