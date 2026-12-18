@@ -1,5 +1,5 @@
 import type { ChapterDef, GameData, Unit, WeaponDef } from './types';
-import { equippedWeapon, manhattan, terrainAt } from './grid';
+import { equippedItem, equippedWeapon, manhattan, terrainAt } from './grid';
 import { rollSkill, unitSkills, activationRate } from './skills';
 import type { Rng } from './rng';
 
@@ -109,7 +109,7 @@ export function healAmount(data: GameData, unit: Unit): number {
 }
 
 /**
- * 戰鬥結算：直接修改 unit.hp/alive/weaponUses。
+ * 戰鬥結算：直接修改 unit.hp/alive 與裝備道具耐久。
  * 順序：攻擊 → 反擊 → 追擊（攻速差>=4 者）。
  * vantage（negate_counter）註明：本順序下反擊本就先於攻擊方追擊，
  * 故 vantage 不需改變順序，僅作為技能存在（不額外判定）。
@@ -132,7 +132,7 @@ export function resolveCombat(
   if (atkW?.type === 'staff') {
     const amount = Math.min(healAmount(data, attacker), defender.maxHp - defender.hp);
     defender.hp += amount;
-    attacker.weaponUses[atkW.id] = Math.max(0, (attacker.weaponUses[atkW.id] ?? 0) - 1);
+    const staffItem = equippedItem(data, attacker); if (staffItem) staffItem.uses = Math.max(0, staffItem.uses - 1);
     events.push({
       actorUid: attacker.uid, targetUid: defender.uid, hit: true, crit: false,
       damage: 0, healed: amount, targetHpAfter: defender.hp, actorHpAfter: attacker.hp,
@@ -192,7 +192,7 @@ export function resolveCombat(
         actor.hp += healed;
       }
     }
-    actor.weaponUses[weapon.id] = Math.max(0, (actor.weaponUses[weapon.id] ?? 0) - 1);
+    const usedItem = equippedItem(data, actor); if (usedItem) usedItem.uses = Math.max(0, usedItem.uses - 1);
     events.push({
       actorUid: actor.uid, targetUid: target.uid, hit, crit, damage,
       skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,

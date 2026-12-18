@@ -1,0 +1,90 @@
+import type { Campaign } from './campaign';
+import type { Unit } from './types';
+
+export const SAVE_VERSION = 1;
+export const SAVE_SLOTS = 3;
+
+export interface SaveData {
+  version: number;
+  savedAt: string; // ISO
+  campaign: Campaign;
+}
+
+export interface SuspendUnit {
+  uid: string; charId: string; faction: 'player' | 'enemy';
+  level: number; exp: number; stats: Unit['stats']; maxHp: number; hp: number;
+  x: number; y: number; inventory: Unit['inventory'];
+  isBoss: boolean; ai?: string; acted: boolean; alive: boolean; goldDrop: number;
+}
+
+export interface SuspendData {
+  version: number;
+  savedAt: string;
+  campaign: Campaign;
+  chapterId: string;
+  turn: number;
+  phase: 'player' | 'enemy';
+  units: SuspendUnit[];
+  eventsDone: number[];
+  bossDialogueDone: boolean;
+  goldEarned: number;
+}
+
+export interface StorageLike {
+  getItem(k: string): string | null;
+  setItem(k: string, v: string): void;
+  removeItem(k: string): void;
+}
+
+const slotKey = (slot: number) => `srpg-sword:save:${slot}`;
+const SUSPEND_KEY = 'srpg-sword:suspend';
+
+function parse<T extends { version: number }>(raw: string | null): T | null {
+  if (!raw) return null;
+  try {
+    const obj = JSON.parse(raw) as T;
+    if (obj.version !== SAVE_VERSION) return null; // 版本不符視為無存檔（未來在此遷移）
+    return obj;
+  } catch { return null; }
+}
+
+export function serializeCampaign(campaign: Campaign, now = new Date()): SaveData {
+  return { version: SAVE_VERSION, savedAt: now.toISOString(), campaign: structuredClone(campaign) };
+}
+
+export function saveToSlot(storage: StorageLike, slot: number, campaign: Campaign): SaveData {
+  const data = serializeCampaign(campaign);
+  storage.setItem(slotKey(slot), JSON.stringify(data));
+  return data;
+}
+
+export function loadFromSlot(storage: StorageLike, slot: number): SaveData | null {
+  return parse<SaveData>(storage.getItem(slotKey(slot)));
+}
+
+export function listSlots(storage: StorageLike): (SaveData | null)[] {
+  return Array.from({ length: SAVE_SLOTS }, (_, i) => loadFromSlot(storage, i));
+}
+
+export function snapshotUnits(units: Unit[]): SuspendUnit[] {
+  return units.map((u) => ({
+    uid: u.uid, charId: u.charId, faction: u.faction,
+    level: u.level, exp: u.exp, stats: { ...u.stats }, maxHp: u.maxHp, hp: u.hp,
+    x: u.x, y: u.y, inventory: u.inventory.map((i) => ({ ...i })),
+    isBoss: u.isBoss, ai: u.ai, acted: u.acted, alive: u.alive, goldDrop: u.goldDrop,
+  }));
+}
+
+export function saveSuspend(storage: StorageLike, data: Omit<SuspendData, 'version' | 'savedAt'>): SuspendData {
+  const full: SuspendData = { ...structuredClone(data), version: SAVE_VERSION, savedAt: new Date().toISOString() };
+  storage.setItem(SUSPEND_KEY, JSON.stringify(full));
+  return full;
+}
+
+export function loadSuspend(storage: StorageLike): SuspendData | null {
+  return parse<SuspendData>(storage.getItem(SUSPEND_KEY));
+}
+
+export function clearSuspend(storage: StorageLike): void {
+  storage.removeItem(SUSPEND_KEY);
+}

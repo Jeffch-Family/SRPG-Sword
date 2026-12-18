@@ -111,6 +111,53 @@
   #title-screen .dia-btn { font-size: clamp(15px, 2cqw, 19px); padding: clamp(10px, 2.4cqh, 16px) clamp(30px, 5.5cqw, 52px); }
   #toast { left: 50%; bottom: 12%; transform: translateX(-50%); background: rgba(6,20,42,.92); border: 1px solid #35c4ff; padding: 10px 30px; font-size: 18px; font-weight: 700; display: none; }
 
+
+  /* 對話系統（第二階段） */
+  #dialogue { background: linear-gradient(180deg, rgba(4,10,26,.18), rgba(4,10,26,.55)); }
+  #dialogue .dlg-bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .55; }
+  #dialogue .dlg-portrait { position: absolute; bottom: 0; height: 96%; max-width: 44%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 0 26px rgba(0,0,0,.75)); transition: filter .25s, transform .25s; }
+  #dialogue .dlg-portrait.left { left: 3%; } #dialogue .dlg-portrait.right { right: 3%; }
+  #dialogue .dlg-portrait.dim { filter: brightness(.45) saturate(.6) drop-shadow(0 0 18px rgba(0,0,0,.8)); transform: scale(.97); }
+  #dialogue .dlg-portrait.expr-smile { filter: brightness(1.08) saturate(1.15) drop-shadow(0 0 26px rgba(255,220,150,.55)); }
+  #dialogue .dlg-portrait.expr-angry { filter: contrast(1.12) saturate(1.25) drop-shadow(0 0 26px rgba(255,80,60,.55)); }
+  #dialogue .dlg-portrait.expr-sad { filter: brightness(.82) saturate(.7) drop-shadow(0 0 22px rgba(90,140,255,.5)); }
+  #dlg-tools { position: absolute; right: 1.2%; top: 2%; display: flex; gap: 8px; z-index: 5; }
+  #dlg-tools button { pointer-events: auto; cursor: pointer; background: linear-gradient(160deg, rgba(10,35,70,.92), rgba(16,70,120,.85)); color: #dff3ff; border: 1px solid #35c4ff; padding: 7px 16px; font-size: 14px; font-weight: 800; letter-spacing: .12em; clip-path: polygon(10% 0,100% 0,90% 100%,0 100%); }
+  #dlg-tools button.on { background: linear-gradient(160deg, #0d6fb8, #35c4ff); color: #fff; }
+  #dlg-log { position: absolute; left: 14%; right: 14%; top: 9%; bottom: 14%; background: rgba(5,16,36,.96); border: 1px solid #35c4ff; padding: 20px 28px; overflow-y: auto; display: none; z-index: 6; pointer-events: auto; }
+  #dlg-log h3 { letter-spacing: .3em; color: #8df3ff; margin-bottom: 12px; }
+  #dlg-log .log-line { margin: 8px 0; line-height: 1.6; font-size: 16px; }
+  #dlg-log .log-name { color: #8df3ff; font-weight: 800; margin-right: 10px; }
+  #dlg-log button { margin-top: 14px; }
+
+  /* 整備畫面 */
+  #prep { inset: 0; display: none; background: radial-gradient(ellipse at 50% 20%, rgba(27,52,102,.97), rgba(4,9,24,.98) 75%); pointer-events: auto; }
+  #prep-head { display: flex; align-items: center; gap: 18px; padding: 2.2cqh 3cqw 1cqh; }
+  #prep-head h2 { font-size: clamp(20px,3cqw,32px); letter-spacing: .3em; text-shadow: 0 0 18px #35c4ff; }
+  #prep-gold { margin-left: auto; font-size: clamp(15px,2cqw,21px); font-weight: 800; color: #ffe27a; }
+  #prep-tabs { display: flex; gap: 10px; padding: 0 3cqw; }
+  #prep-tabs button { cursor: pointer; background: rgba(10,35,70,.85); color: #bfeaff; border: 1px solid rgba(53,196,255,.6); padding: 9px 30px; font-size: 17px; font-weight: 800; letter-spacing: .2em; clip-path: polygon(8% 0,100% 0,92% 100%,0 100%); }
+  #prep-tabs button.on { background: linear-gradient(90deg,#0d6fb8,#35c4ff); color: #fff; }
+  #prep-body { position: absolute; left: 3cqw; right: 3cqw; top: 19cqh; bottom: 13cqh; display: flex; gap: 18px; }
+  .prep-col { flex: 1; overflow-y: auto; background: rgba(6,20,42,.72); border: 1px solid rgba(53,196,255,.45); padding: 12px; }
+  .prep-col h4 { color: #8df3ff; letter-spacing: .25em; margin-bottom: 10px; font-size: 16px; }
+  .prep-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; margin-bottom: 6px; background: linear-gradient(100deg, rgba(16,55,100,.75), rgba(16,55,100,.25)); border-left: 3px solid #3fa9f5; cursor: pointer; font-size: 15px; }
+  .prep-row img { width: 42px; height: 42px; object-fit: cover; object-position: top; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); }
+  .prep-row.sel { outline: 2px solid #ffe27a; }
+  .prep-row.bench { opacity: .55; }
+  .prep-row .sub { color: #9fd0f2; font-size: 13px; }
+  .prep-row .right { margin-left: auto; text-align: right; }
+  .prep-btn { cursor: pointer; background: #14406e; color: #dff3ff; border: 1px solid #35c4ff; padding: 4px 14px; font-weight: 700; }
+  .prep-btn:disabled { opacity: .35; }
+  #prep-foot { position: absolute; left: 0; right: 0; bottom: 2.4cqh; display: flex; justify-content: center; gap: 18px; }
+  #prep-minimap { display: grid; gap: 1px; margin: 0 auto; width: fit-content; }
+  #prep-minimap div { width: 22px; height: 22px; position: relative; }
+  #prep-minimap .slot { outline: 2px solid #37ff8a; outline-offset: -2px; cursor: pointer; }
+  #prep-minimap .who { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; color: #fff; text-shadow: 0 1px 3px #000; }
+  #suspend-btn { position: absolute; right: 1.5%; top: 8.5%; background: linear-gradient(100deg, rgba(8,30,55,.9), rgba(20,70,120,.8)); color: #dff3ff; border: 1px solid #3fa9f5; padding: 8px 18px; font-size: 15px; font-weight: 700; clip-path: polygon(8% 0,100% 0,92% 100%,0 100%); display: none; }
+  #gold-bar { left: 0.6%; top: 7.5%; background: linear-gradient(100deg, rgba(8,30,55,.9), rgba(8,30,55,.35)); padding: 5px 26px 5px 12px; clip-path: polygon(0 0,100% 0,92% 100%,0 100%); font-size: 15px; font-weight: 800; color: #ffe27a; display: none; }
+  #title-menu { display: flex; flex-direction: column; gap: 14px; align-items: center; }
+  #title-menu .dia-btn { min-width: 300px; }
   /* Debug */
   #debug { position: absolute; left: 8px; bottom: 8px; z-index: 50; font-size: 13px; }
   #debug-toggle { background: rgba(20,20,30,.75); color: #9fd8ff; border: 1px solid rgba(120,200,255,.5); padding: 4px 10px; cursor: pointer; }
@@ -133,6 +180,8 @@
     <div id="terrain-info" class="overlay"></div>
     <div id="turn-banner" class="overlay"></div>
     <button id="end-turn" class="overlay clickable" style="display:none">結束回合 ▶</button>
+    <button id="suspend-btn" class="overlay clickable">💾 中斷存檔</button>
+    <div id="gold-bar" class="overlay"></div>
     <div id="party-list" class="overlay"></div>
     <div id="unit-card" class="overlay"></div>
     <div id="weapon-bar" class="overlay"></div>
@@ -141,13 +190,18 @@
     <div id="battle-hud" class="overlay"></div>
     <div id="cutin" class="overlay"></div>
     <div id="dialogue" class="overlay clickable"></div>
+    <div id="prep" class="overlay"></div>
     <div id="levelup" class="center-panel overlay clickable"></div>
     <div id="result" class="center-panel overlay"></div>
     <div id="toast" class="overlay"></div>
     <div id="title-screen" class="overlay">
       <h1>蒼晶戰記</h1>
       <div class="sub">第一章　蒼晶的黎明</div>
-      <button class="dia-btn" id="start-btn">開始遊戲</button>
+      <div id="title-menu">
+        <button class="dia-btn" id="start-btn">新遊戲</button>
+        <button class="dia-btn" id="continue-btn" style="display:none">繼續遊戲</button>
+        <button class="dia-btn" id="suspend-btn-title" style="display:none">繼續中斷戰鬥</button>
+      </div>
     </div>
     <div id="debug">
       <button id="debug-toggle">⚙ DEBUG</button>

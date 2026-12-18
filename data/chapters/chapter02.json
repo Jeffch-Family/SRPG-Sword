@@ -1,0 +1,228 @@
+{
+  "id": "chapter02",
+  "title": "第二章 霧嶺的烽火（佔位）",
+  "map": {
+    "width": 16,
+    "height": 12,
+    "terrain": [
+      "pppppppppppppppp",
+      "ppffppppwwpppppp",
+      "ppffppppwwppffpp",
+      "pppppppppppppppp",
+      "ppppmmpppppppppp",
+      "ppffmmppffpppppp",
+      "ppffppppffpprrpp",
+      "pppppppppppprbpp",
+      "ppppffpppppprrpp",
+      "pvppffpppppppppp",
+      "ppppppppppffpppp",
+      "pppppppppppppppp"
+    ],
+    "legend": {
+      "p": "plain",
+      "f": "forest",
+      "r": "river",
+      "b": "bridge",
+      "v": "village",
+      "t": "fort",
+      "m": "mountain",
+      "g": "gate",
+      "w": "wall"
+    }
+  },
+  "playerDeploy": [
+    {
+      "characterId": "kai",
+      "x": 2,
+      "y": 10
+    },
+    {
+      "characterId": "barton",
+      "x": 1,
+      "y": 10
+    },
+    {
+      "characterId": "nia",
+      "x": 3,
+      "y": 10
+    },
+    {
+      "characterId": "sister_mio",
+      "x": 2,
+      "y": 11
+    },
+    {
+      "characterId": "lise",
+      "x": 1,
+      "y": 11
+    }
+  ],
+  "deploySlots": [
+    {
+      "x": 2,
+      "y": 10
+    },
+    {
+      "x": 1,
+      "y": 10
+    },
+    {
+      "x": 3,
+      "y": 10
+    },
+    {
+      "x": 2,
+      "y": 11
+    },
+    {
+      "x": 1,
+      "y": 11
+    },
+    {
+      "x": 3,
+      "y": 11
+    }
+  ],
+  "maxDeploy": 5,
+  "clearGold": 3000,
+  "dialogues": {
+    "opening": "ch02_opening",
+    "boss": "ch02_boss",
+    "ending": "ch02_ending"
+  },
+  "enemies": [
+    {
+      "characterId": "brigand",
+      "x": 6,
+      "y": 8,
+      "ai": "aggressive",
+      "level": 4,
+      "gold": 180,
+      "inventory": [
+        "hand_axe"
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 7,
+      "y": 6,
+      "ai": "aggressive",
+      "level": 4,
+      "gold": 180,
+      "inventory": [
+        "javelin"
+      ]
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 9,
+      "y": 7,
+      "ai": "stationary",
+      "level": 4,
+      "gold": 180,
+      "inventory": [
+        "iron_bow"
+      ]
+    },
+    {
+      "characterId": "enemy_mage",
+      "x": 10,
+      "y": 5,
+      "ai": "aggressive",
+      "level": 5,
+      "gold": 220,
+      "inventory": [
+        "thunder_tome"
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 11,
+      "y": 8,
+      "ai": "aggressive",
+      "level": 5,
+      "gold": 220,
+      "inventory": [
+        "steel_lance"
+      ]
+    },
+    {
+      "characterId": "brigand",
+      "x": 12,
+      "y": 6,
+      "ai": "aggressive",
+      "level": 5,
+      "gold": 220,
+      "inventory": [
+        "iron_axe"
+      ]
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 13,
+      "y": 4,
+      "ai": "stationary",
+      "level": 5,
+      "gold": 220,
+      "inventory": [
+        "iron_bow"
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 12,
+      "y": 3,
+      "ai": "guard",
+      "level": 6,
+      "gold": 260,
+      "inventory": [
+        "steel_lance"
+      ]
+    },
+    {
+      "characterId": "boss_garem",
+      "x": 14,
+      "y": 1,
+      "ai": "guard",
+      "level": 9,
+      "isBoss": true,
+      "gold": 1500,
+      "inventory": [
+        "steel_lance",
+        "vulnerary"
+      ]
+    }
+  ],
+  "victory": {
+    "type": "defeat_boss"
+  },
+  "defeat": {
+    "type": "lord_falls"
+  },
+  "events": [
+    {
+      "trigger": "turn_start",
+      "turn": 3,
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "soldier",
+          "x": 15,
+          "y": 6,
+          "faction": "enemy",
+          "ai": "aggressive",
+          "level": 5,
+          "gold": 220,
+          "inventory": [
+            "iron_lance"
+          ]
+        }
+      ],
+      "dialogueId": "ch02_reinforce"
+    }
+  ],
+  "bgm": {
+    "map": "synth:map",
+    "battle": "synth:battle"
+  }
+}

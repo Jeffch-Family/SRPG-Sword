@@ -24,7 +24,7 @@ export interface ClassDef {
 export interface WeaponDef {
   id: string; name: string; type: string;
   might: number; hit: number; crit: number; weight: number;
-  range: [number, number]; uses: number; rankReq?: string;
+  range: [number, number]; uses: number; rankReq?: string; price?: number;
   effectiveAgainst?: string[]; magic?: boolean; healAmount?: number;
   [key: string]: unknown;
 }
@@ -42,7 +42,7 @@ export interface TerrainDef {
 }
 export interface DeployDef {
   characterId: string; x: number; y: number;
-  ai?: string; inventory?: string[]; isBoss?: boolean; faction?: string; level?: number;
+  ai?: string; inventory?: string[]; isBoss?: boolean; faction?: string; level?: number; gold?: number;
   [key: string]: unknown;
 }
 export interface ChapterEvent {
@@ -57,6 +57,8 @@ export interface ChapterDef {
   victory: { type: string; [key: string]: unknown };
   defeat: { type: string; [key: string]: unknown };
   events: ChapterEvent[];
+  deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
+  dialogues?: { opening?: string; boss?: string; ending?: string };
   bgm?: { map?: string; battle?: string };
   [key: string]: unknown;
 }
@@ -65,12 +67,21 @@ export interface Unit {
   faction: Faction; level: number; exp: number;
   stats: Stats; maxHp: number; hp: number; mov: number;
   x: number; y: number;
-  inventory: string[]; weaponUses: Record<string, number>;
+  inventory: ItemInstance[];
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; ai?: string;
-  acted: boolean; alive: boolean;
+  acted: boolean; alive: boolean; goldDrop: number;
   growthRates: Record<string, number>; portrait: string;
 }
+/** 道具實例：同一種武器可有多把、各自耐久（商店/倉庫/存檔以此為單位）。 */
+export interface ItemInstance { itemId: string; uses: number }
+export interface ShopDef { chapterId: string; armory: string[]; itemShop: string[] }
+export interface DialogueLine {
+  speaker: string | null; text: string;
+  side?: 'left' | 'right';
+  expression?: 'normal' | 'smile' | 'angry' | 'sad';
+}
+export interface DialogueDef { id: string; lines: DialogueLine[] }
 export interface GameData {
   characters: Map<string, CharacterDef>;
   classes: Map<string, ClassDef>;
@@ -78,4 +89,7 @@ export interface GameData {
   skills: Map<string, SkillDef>;
   terrains: Map<string, TerrainDef>;
   chapter: ChapterDef;
+  chapters: Map<string, ChapterDef>;
+  shops: Map<string, ShopDef>;
+  dialogues: Map<string, DialogueDef>;
 }

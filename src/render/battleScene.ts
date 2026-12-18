@@ -72,7 +72,7 @@ export class BattleScene {
     const actor = this.fighters.get(ev.actorUid);
     const target = this.fighters.get(ev.targetUid);
     if (!actor || !target) return;
-    const weapon = this.data.weapons.get(units.get(ev.actorUid)?.inventory[0] ?? '');
+    const weapon = this.data.weapons.get(units.get(ev.actorUid)?.inventory[0]?.itemId ?? '');
     const isMagic = !!weapon?.magic && weapon.type !== 'staff';
     const isBow = weapon?.type === 'bow';
     if (isMagic) sfx.magic(); else if (isBow) sfx.slash(); else sfx.slash();

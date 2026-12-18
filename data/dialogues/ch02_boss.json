@@ -1,0 +1,17 @@
+{
+  "id": "ch02_boss",
+  "lines": [
+    {
+      "speaker": "boss_garem",
+      "expression": "angry",
+      "text": "（佔位）又是你，蒼晶的小鬼。這次不會讓你過去。",
+      "side": "right"
+    },
+    {
+      "speaker": "kai",
+      "expression": "angry",
+      "text": "那就再分一次勝負！",
+      "side": "left"
+    }
+  ]
+}

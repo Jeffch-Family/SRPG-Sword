@@ -1,0 +1,22 @@
+{
+  "id": "ch02_opening",
+  "lines": [
+    {
+      "speaker": null,
+      "expression": "normal",
+      "text": "（佔位劇本）霧嶺隘口，烽火台的煙直衝雲霄。"
+    },
+    {
+      "speaker": "nia",
+      "expression": "normal",
+      "text": "山道上有伏兵的痕跡，大家跟緊一點。",
+      "side": "right"
+    },
+    {
+      "speaker": "kai",
+      "expression": "normal",
+      "text": "突破隘口，就能看見帝國的補給線了。",
+      "side": "left"
+    }
+  ]
+}

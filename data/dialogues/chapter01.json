@@ -8,22 +8,26 @@
     {
       "speaker": "kai",
       "expression": "normal",
-      "text": "要塞就在前方。巴頓，村民的避難完成了嗎？"
+      "text": "要塞就在前方。巴頓，村民的避難完成了嗎？",
+      "side": "left"
     },
     {
       "speaker": "barton",
       "expression": "normal",
-      "text": "完成了。剩下的，就是把守將葛雷姆趕出去。"
+      "text": "完成了。剩下的，就是把守將葛雷姆趕出去。",
+      "side": "right"
     },
     {
       "speaker": "nia",
       "expression": "normal",
-      "text": "森林裡有弓手的氣息，小心埋伏。"
+      "text": "森林裡有弓手的氣息，小心埋伏。",
+      "side": "right"
     },
     {
       "speaker": "sister_mio",
       "expression": "normal",
-      "text": "願蒼晶的光守護大家。出發吧。"
+      "text": "願蒼晶的光守護大家。出發吧。",
+      "side": "left"
     }
   ]
 }

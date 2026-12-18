@@ -1,7 +1,12 @@
 import { Application, Assets, Sprite } from 'pixi.js';
-import { loadGameData } from './data/loader';
-import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, type GameState } from './core/state';
-import { movementRange, threatRange, targetsInRange, equippedWeapon, terrainAt, manhattan } from './core/grid';
+import { loadGameData, setChapter } from './data/loader';
+import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
+import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan } from './core/grid';
+import { newCampaign, syncPartyFromBattle, nextChapterId, type Campaign, type PartyMember } from './core/campaign';
+import { buyItem, sellItem } from './core/shop';
+import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
+import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
+import type { DialogueLine } from './core/types';
 import { forecast, resolveCombat, healAmount } from './core/combat';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
@@ -9,9 +14,7 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, wait } from './render/mapScene';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm } from './audio/sfx';
-import opening from '../data/dialogues/chapter01.json';
 import { IMAGES } from './assets/images';
-import reinforceDlg from '../data/dialogues/ch01_reinforce.json';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -21,7 +24,7 @@ let mapScene: MapScene;
 let battleScene: BattleScene;
 let titleBg: Sprite;
 
-type Mode = 'title' | 'dialogue' | 'idle' | 'move' | 'command' | 'target' | 'forecast' | 'battle' | 'enemy' | 'removing' | 'over';
+type Mode = 'title' | 'prep' | 'dialogue' | 'idle' | 'move' | 'command' | 'target' | 'forecast' | 'battle' | 'enemy' | 'removing' | 'over';
 let mode: Mode = 'title';
 let selected: Unit | null = null;
 let origin: Pos | null = null;
@@ -30,8 +33,11 @@ let moveTiles = new Map<string, { x: number; y: number; cost: number; path: Pos[
 let pendingTarget: Unit | null = null;
 let pendingAction: 'attack' | 'heal' = 'attack';
 let cursor: Pos = { x: 2, y: 9 };
-let dialogueQueue: { speaker: string | null; text: string }[] = [];
-let dialogueDone: (() => void) | null = null;
+let campaign: Campaign = newCampaign(data);
+let deployment: { charId: string; x: number; y: number }[] = [];
+let bossDialogueDone = false;
+let goldEarned = 0;
+const storage = window.localStorage;
 
 const unitAt = (x: number, y: number) => state.units.find((u) => u.alive && u.x === x && u.y === y);
 const portraitUrl = (u: Unit) => IMAGES[u.charId];
@@ -53,6 +59,10 @@ function refreshHud() {
     </div>`).join('');
   $('turn-banner').textContent = mode === 'enemy' ? '敵方階段' : `第 ${state.turn} 回合`;
   ($('end-turn') as HTMLElement).style.display = (mode === 'idle' || mode === 'move') ? 'block' : 'none';
+  ($('suspend-btn') as HTMLElement).style.display = (mode === 'idle' || mode === 'move') ? 'block' : 'none';
+  const gb = $('gold-bar');
+  gb.textContent = `💰 ${campaign.gold} G`;
+  gb.style.display = ['title', 'prep', 'dialogue'].includes(mode) ? 'none' : 'block';
   mapScene.syncUnits(state.units, selected?.uid);
 }
 
@@ -77,7 +87,7 @@ function showUnitCard(u: Unit | null) {
     <div class="uc-sub" style="margin-top:4px">${terr.name}：迴避+${terr.avoidBonus} 防禦+${terr.defBonus}</div>`;
   card.style.display = 'block';
   const wb = $('weapon-bar');
-  if (w) { wb.textContent = `⚔ ${w.name}　${u.weaponUses[w.id] ?? w.uses}/${w.uses}`; wb.style.display = 'block'; }
+  if (w) { const it = equippedItem(data, u); wb.textContent = `⚔ ${w.name}　${it?.uses ?? w.uses}/${w.uses}`; wb.style.display = 'block'; }
   else wb.style.display = 'none';
   $('terrain-info').textContent = `${terr.name}　物防+${terr.defBonus}　迴避+${terr.avoidBonus}${terr.healPercent ? `　回復${terr.healPercent}%` : ''}`;
 }
@@ -87,7 +97,7 @@ function showCommands(u: Unit) {
   const w = equippedWeapon(data, u);
   const isStaff = w?.type === 'staff';
   const targets = targetsInRange(data, state.units, u);
-  const hasItem = u.inventory.some((id) => data.weapons.get(id)?.type === 'item' && (u.weaponUses[id] ?? 0) > 0);
+  const hasItem = u.inventory.some((i) => data.weapons.get(i.itemId)?.type === 'item' && i.uses > 0);
   box.innerHTML = '';
   const mk = (ico: string, label: string, fn: () => void, disabled = false) => {
     const b = document.createElement('button');
@@ -260,6 +270,12 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
 }
 
 async function doBattle(attacker: Unit, defender: Unit) {
+  // Boss 首次交戰前對話
+  if (!bossDialogueDone && (attacker.isBoss || defender.isBoss)) {
+    bossDialogueDone = true;
+    hideCommands();
+    await playDialogueById(data.chapter.dialogues?.boss);
+  }
   mode = 'battle';
   hideCommands();
   mapScene.clearHighlights();
@@ -300,6 +316,16 @@ async function doBattle(attacker: Unit, defender: Unit) {
   mapScene.root.visible = true;
   playBgm('map');
 
+  // 擊敗敵人獲得金錢
+  for (const u of [attacker, defender]) {
+    if (!u.alive && u.faction === 'enemy' && u.goldDrop > 0) {
+      campaign.gold += u.goldDrop;
+      goldEarned += u.goldDrop;
+      toast(`獲得 ${u.goldDrop} G`, 1600);
+      sfx.coin();
+      u.goldDrop = 0;
+    }
+  }
   // 經驗與升級（我方攻擊或反擊擊殺都給攻擊方；防守方是我方時給防守方一半）
   let levelUps: LevelUpResult[] = [];
   if (attacker.faction === 'player' && attacker.alive) levelUps = gainExp(attacker, result.expGained, state.rng);
@@ -321,7 +347,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const amount = Math.min(healAmount(data, healer), target.maxHp - target.hp);
   target.hp += amount;
   const w = equippedWeapon(data, healer);
-  if (w) healer.weaponUses[w.id] = Math.max(0, (healer.weaponUses[w.id] ?? w.uses) - 1);
+  const staffItem = equippedItem(data, healer); if (staffItem) staffItem.uses = Math.max(0, staffItem.uses - 1);
   sfx.heal();
   toast(`${healer.name} 治療 ${target.name}，回復 ${amount} HP`);
   const ups = gainExp(healer, 15, state.rng);
@@ -334,10 +360,10 @@ async function doHeal(healer: Unit, target: Unit) {
 
 function useItem() {
   if (!selected) return;
-  const itemId = selected.inventory.find((id) => data.weapons.get(id)?.type === 'item' && (selected!.weaponUses[id] ?? 0) > 0);
-  if (!itemId) return;
-  const item = data.weapons.get(itemId)!;
-  selected.weaponUses[itemId]--;
+  const itemInst = selected.inventory.find((i) => data.weapons.get(i.itemId)?.type === 'item' && i.uses > 0);
+  if (!itemInst) return;
+  const item = data.weapons.get(itemInst.itemId)!;
+  itemInst.uses--;
   const amount = Math.min(item.healAmount ?? 10, selected.maxHp - selected.hp);
   selected.hp += amount;
   sfx.heal();
@@ -381,19 +407,45 @@ function finishUnit(unit?: Unit) {
   }
 }
 
+
 async function checkEnd(): Promise<boolean> {
   const r = checkVictory(state);
   if (!r) return false;
   mode = 'over';
-  playBgm('off');
+  clearSuspend(storage);
+  if (r === 'defeat') {
+    playBgm('off');
+    sfx.death();
+    const el = $('result');
+    el.innerHTML = `<h2>敗北…</h2><div class="gain">主角倒下了。調整走位再試一次吧。</div>
+      <div style="margin-top:20px"><button class="dia-btn" id="result-title">回到標題</button></div>`;
+    el.style.display = 'block';
+    $('result-title').onclick = () => location.reload();
+    return true;
+  }
+  // 勝利：過關金錢 → 章末對話 → 結算 → 存檔 → 下一章整備
+  const clearGold = data.chapter.clearGold ?? 0;
+  campaign.gold += clearGold;
+  goldEarned += clearGold;
+  syncPartyFromBattle(campaign, state.units);
+  playBgm('prep');
+  sfx.fanfare();
+  await playDialogueById(data.chapter.dialogues?.ending);
+  const next = nextChapterId(campaign.chapterId);
   const el = $('result');
-  el.innerHTML = r === 'victory'
-    ? `<h2>勝利！</h2><div class="gain">守將葛雷姆被擊敗，要塞奪回了。<br>第 ${state.turn} 回合通關（佔位結算）</div>
-       <div style="margin-top:20px"><button class="dia-btn" onclick="location.reload()">再玩一次</button></div>`
-    : `<h2>敗北…</h2><div class="gain">主角倒下了。調整走位再試一次吧。</div>
-       <div style="margin-top:20px"><button class="dia-btn" onclick="location.reload()">重新挑戰</button></div>`;
+  el.innerHTML = `<h2>勝利！</h2>
+    <div class="gain">${data.chapter.title}<br>第 ${state.turn} 回合通關<br>獲得金錢 <b>${goldEarned} G</b>（含過關獎勵 ${clearGold} G）<br>目前持有 <b>${campaign.gold} G</b></div>
+    <div style="margin-top:20px;display:flex;gap:14px;justify-content:center">
+      ${next ? '<button class="dia-btn" id="result-next">存檔並前往下一章</button>' : '<button class="dia-btn" id="result-next">存檔並回到標題</button>'}
+    </div>`;
   el.style.display = 'block';
-  if (r === 'victory') sfx.levelup(); else sfx.death();
+  $('result-next').onclick = () => {
+    el.style.display = 'none';
+    if (next) {
+      campaign.chapterId = next;
+      void chapterFlow(true);
+    } else location.reload();
+  };
   return true;
 }
 
@@ -427,14 +479,14 @@ async function enemyPhase() {
   // 新回合
   state.turn++;
   startPlayerTurn(state);
-  const reinf = applyReinforcements(state);
+  const reinf = applyReinforcements(state, campaign.party);
   mode = 'idle';
   refreshHud();
   sfx.turn();
   toast(`第 ${state.turn} 回合・我方階段`, 1400);
   if (reinf.units.length) {
     refreshHud();
-    await playDialogue(reinforceDlg.lines as { speaker: string | null; text: string }[]);
+    await playDialogueById(reinf.dialogueId);
   }
   if (await checkEnd()) return;
   mode = 'idle';
@@ -445,32 +497,133 @@ function deselectSilent() {
   mapScene.clearHighlights(); hideCommands(); showUnitCard(null);
 }
 
-function playDialogue(lines: { speaker: string | null; text: string }[]): Promise<void> {
+
+// ===== 劇情對話系統（LOG/AUTO/FAST/SKIP、雙人立繪、打字機）=====
+interface DlgState {
+  lines: DialogueLine[]; idx: number; log: { name: string; text: string }[];
+  auto: boolean; fast: boolean; typing: boolean; timer: number | null; done: () => void;
+  left: string | null; right: string | null;
+}
+let dlg: DlgState | null = null;
+
+function playDialogueById(id: string | undefined): Promise<void> {
+  const def = id ? data.dialogues.get(id) : undefined;
+  if (!def) return Promise.resolve();
+  return playDialogue(def.lines);
+}
+
+function playDialogue(lines: DialogueLine[]): Promise<void> {
   return new Promise((resolve) => {
     mode = 'dialogue';
-    dialogueQueue = [...lines];
-    dialogueDone = resolve;
-    nextDialogueLine();
+    dlg = { lines, idx: 0, log: [], auto: false, fast: false, typing: false, timer: null, done: resolve, left: null, right: null };
+    renderDialogueLine();
   });
 }
-function nextDialogueLine() {
+
+function speakerName(line: DialogueLine): string {
+  return line.speaker ? data.characters.get(line.speaker)?.name ?? '' : '';
+}
+
+function renderDialogueLine() {
+  if (!dlg) return;
   const el = $('dialogue');
-  const line = dialogueQueue.shift();
-  if (!line) {
-    el.style.display = 'none';
-    mode = 'idle';
-    const done = dialogueDone; dialogueDone = null;
-    refreshHud();
-    done?.();
+  const line = dlg.lines[dlg.idx];
+  if (!line) { endDialogue(); return; }
+  if (line.speaker) {
+    const side = line.side ?? (data.characters.get(line.speaker)?.faction === 'enemy' ? 'right' : 'left');
+    if (side === 'left') dlg.left = line.speaker; else dlg.right = line.speaker;
+  }
+  const portrait = (charId: string | null, side: string) => {
+    if (!charId || !IMAGES[charId]) return '';
+    const speaking = line.speaker === charId;
+    const expr = speaking && line.expression && line.expression !== 'normal' ? ` expr-${line.expression}` : '';
+    return `<img class="dlg-portrait ${side}${speaking ? '' : ' dim'}${expr}" src="${IMAGES[charId]}" alt="">`;
+  };
+  el.innerHTML = `
+    <img class="dlg-bg" src="${IMAGES['bg_plain']}" alt="">
+    ${portrait(dlg.left, 'left')}${portrait(dlg.right, 'right')}
+    <div id="dlg-tools">
+      <button data-tool="log">LOG</button>
+      <button data-tool="auto" class="${dlg.auto ? 'on' : ''}">AUTO</button>
+      <button data-tool="fast" class="${dlg.fast ? 'on' : ''}">FAST</button>
+      <button data-tool="skip">SKIP</button>
+    </div>
+    <div id="dlg-log"></div>
+    <div id="dlg-box"><div id="dlg-name">${speakerName(line)}</div>
+    <div id="dlg-text"></div><div id="dlg-next">點擊繼續 ▼</div></div>`;
+  el.style.display = 'block';
+  el.querySelectorAll('#dlg-tools button').forEach((b) => {
+    (b as HTMLElement).onclick = (e) => { e.stopPropagation(); unlockAudio(); dlgTool((b as HTMLElement).dataset.tool!); };
+  });
+  el.onclick = () => { unlockAudio(); advanceDialogue(); };
+  // 打字機
+  const textEl = $('dlg-text');
+  dlg.typing = true;
+  let i = 0;
+  const speed = dlg.fast ? 4 : 28;
+  const type = () => {
+    if (!dlg) return;
+    i++;
+    textEl.textContent = line.text.slice(0, i);
+    if (i < line.text.length) dlg.timer = window.setTimeout(type, speed);
+    else { dlg.typing = false; scheduleAuto(); }
+  };
+  type();
+}
+
+function scheduleAuto() {
+  if (!dlg || !dlg.auto) return;
+  dlg.timer = window.setTimeout(() => advanceDialogue(), dlg.fast ? 500 : 1600);
+}
+
+function advanceDialogue() {
+  if (!dlg) return;
+  if (dlg.timer !== null) { clearTimeout(dlg.timer); dlg.timer = null; }
+  const line = dlg.lines[dlg.idx];
+  if (dlg.typing) { // 先顯示全文
+    dlg.typing = false;
+    $('dlg-text').textContent = line.text;
+    scheduleAuto();
     return;
   }
-  const speakerUnit = line.speaker ? state.units.find((u) => u.charId === line.speaker) : null;
-  const isEnemySide = speakerUnit?.faction === 'enemy';
-  el.innerHTML = `${speakerUnit ? `<img class="${isEnemySide ? 'right' : 'left'}" src="${portraitUrl(speakerUnit)}" alt="">` : ''}
-    <div id="dlg-box"><div id="dlg-name">${speakerUnit ? speakerUnit.name : ''}</div>
-    <div id="dlg-text">${line.text}</div><div id="dlg-next">點擊繼續 ▼</div></div>`;
-  el.style.display = 'block';
-  el.onclick = () => { unlockAudio(); sfx.cursor(); nextDialogueLine(); };
+  dlg.log.push({ name: speakerName(line), text: line.text });
+  dlg.idx++;
+  sfx.cursor();
+  renderDialogueLine();
+}
+
+function dlgTool(tool: string) {
+  if (!dlg) return;
+  if (tool === 'skip') { endDialogue(); return; }
+  if (tool === 'auto') { dlg.auto = !dlg.auto; renderDialogueLineKeepText(); if (!dlg.typing) scheduleAuto(); return; }
+  if (tool === 'fast') { dlg.fast = !dlg.fast; renderDialogueLineKeepText(); return; }
+  if (tool === 'log') {
+    const logEl = $('dlg-log');
+    const cur = dlg.lines[dlg.idx];
+    const all = [...dlg.log, ...(cur ? [{ name: speakerName(cur), text: cur.text }] : [])];
+    logEl.innerHTML = `<h3>對話紀錄</h3>${all.map((l) => `<div class="log-line">${l.name ? `<span class="log-name">${l.name}</span>` : ''}${l.text}</div>`).join('') || '<div class="log-line">尚無紀錄</div>'}
+      <button class="prep-btn" id="dlg-log-close">關閉</button>`;
+    logEl.style.display = 'block';
+    logEl.onclick = (e) => e.stopPropagation();
+    $('dlg-log-close').onclick = (e) => { e.stopPropagation(); logEl.style.display = 'none'; };
+  }
+}
+function renderDialogueLineKeepText() {
+  // 切換 AUTO/FAST 時只更新按鈕狀態，不重打字
+  if (!dlg) return;
+  document.querySelectorAll('#dlg-tools button').forEach((b) => {
+    const t = (b as HTMLElement).dataset.tool;
+    b.classList.toggle('on', (t === 'auto' && dlg!.auto) || (t === 'fast' && dlg!.fast));
+  });
+}
+
+function endDialogue() {
+  if (!dlg) return;
+  if (dlg.timer !== null) clearTimeout(dlg.timer);
+  const done = dlg.done;
+  dlg = null;
+  $('dialogue').style.display = 'none';
+  done();
 }
 
 function onTileClick(x: number, y: number) {
@@ -520,6 +673,305 @@ function onTileClick(x: number, y: number) {
   }
 }
 
+// ===== 章節流程：開場對話 → 整備 → 戰鬥 =====
+async function chapterFlow(skipOpening = false) {
+  setChapter(data, campaign.chapterId);
+  mapScene.setChapter();
+  titleBg.visible = false;
+  $('title-screen').style.display = 'none';
+  bossDialogueDone = false;
+  goldEarned = 0;
+  // 預設編成：隊伍前 maxDeploy 人依序站出擊格（主角必出擊）
+  const slots = data.chapter.deploySlots ?? data.chapter.playerDeploy.map((d) => ({ x: d.x, y: d.y }));
+  const maxDeploy = Math.min(data.chapter.maxDeploy ?? slots.length, slots.length);
+  const lord = campaign.party.find((m) => data.characters.get(m.charId)?.isLord);
+  const ordered = [...(lord ? [lord] : []), ...campaign.party.filter((m) => m !== lord)];
+  deployment = ordered.slice(0, maxDeploy).map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
+  state = createGame(data, undefined, { deployment, party: campaign.party });
+  mapScene.root.visible = true;
+  refreshHud();
+  if (!skipOpening) {
+    playBgm('prep');
+    await playDialogueById(data.chapter.dialogues?.opening);
+  }
+  showPrep();
+}
+
+function startBattle() {
+  $('prep').style.display = 'none';
+  setChapter(data, campaign.chapterId);
+  mapScene.setChapter();
+  state = createGame(data, undefined, { deployment, party: campaign.party });
+  bossDialogueDone = false;
+  goldEarned = 0;
+  mapScene.root.visible = true;
+  mode = 'idle';
+  playBgm('map');
+  refreshHud();
+  mapScene.setCursor(cursor.x, cursor.y);
+  toast(`${data.chapter.title}　點選我方角色開始行動`, 2600);
+}
+
+// ===== 整備畫面 =====
+type PrepTab = 'deploy' | 'items' | 'shop' | 'save';
+let prepTab: PrepTab = 'deploy';
+let prepSelMember: string | null = null;
+let prepSelItem: { from: 'member' | 'convoy'; index: number } | null = null;
+
+const memberName = (charId: string) => data.characters.get(charId)?.name ?? charId;
+const itemLabel = (item: { itemId: string; uses: number }) => {
+  const def = data.weapons.get(item.itemId)!;
+  return `${def.name}（${item.uses}/${def.uses}）`;
+};
+
+function showPrep() {
+  mode = 'prep';
+  playBgm('prep');
+  mapScene.root.visible = true;
+  renderPrep();
+  $('prep').style.display = 'block';
+  refreshHud();
+}
+
+function renderPrep() {
+  const el = $('prep');
+  const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '商店'], ['save', '存檔']];
+  el.innerHTML = `
+    <div id="prep-head"><h2>出擊準備</h2><div>${data.chapter.title}</div>
+      <div id="prep-gold">💰 ${campaign.gold} G</div></div>
+    <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
+    <div id="prep-body">${prepTabHtml()}</div>
+    <div id="prep-foot"><button class="dia-btn" id="prep-start">⚔ 出擊</button></div>`;
+  el.querySelectorAll('#prep-tabs button').forEach((b) => {
+    (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
+  });
+  $('prep-start').onclick = () => { unlockAudio(); sfx.confirm(); startBattle(); };
+  bindPrepBody();
+}
+
+function prepTabHtml(): string {
+  if (prepTab === 'deploy') return prepDeployHtml();
+  if (prepTab === 'items') return prepItemsHtml();
+  if (prepTab === 'shop') return prepShopHtml();
+  return prepSaveHtml();
+}
+
+function prepDeployHtml(): string {
+  const slots = data.chapter.deploySlots ?? [];
+  const maxDeploy = Math.min(data.chapter.maxDeploy ?? slots.length, slots.length);
+  const rows = campaign.party.map((m) => {
+    const dep = deployment.find((d) => d.charId === m.charId);
+    const def = data.characters.get(m.charId)!;
+    return `<div class="prep-row ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
+      <img src="${IMAGES[m.charId] ?? ''}" alt="">
+      <div><b>${def.name}</b>${def.isLord ? ' ◆主角' : ''}<div class="sub">${data.classes.get(def.classId)?.name} Lv.${m.level} HP ${m.maxHp}</div></div>
+      <div class="right">${dep ? `出擊（${dep.x},${dep.y}）` : '待命'}<br>
+      <button class="prep-btn" data-toggle="${m.charId}" ${def.isLord ? 'disabled' : ''}>${dep ? '待命' : '出擊'}</button></div></div>`;
+  }).join('');
+  const terrColor: Record<string, string> = { plain: '#3d7a44', forest: '#24543a', river: '#1d5f9e', bridge: '#8a6a42', village: '#4a7a4e', fort: '#5d6470', gate: '#6a5a48', wall: '#4a4f5a', mountain: '#6b6f7a' };
+  let cells = '';
+  for (let y = 0; y < data.chapter.map.height; y++) for (let x = 0; x < data.chapter.map.width; x++) {
+    const terr = terrainAt(data, data.chapter, x, y);
+    const isSlot = slots.some((s) => s.x === x && s.y === y);
+    const who = deployment.find((d) => d.x === x && d.y === y);
+    const enemy = data.chapter.enemies.some((e) => e.x === x && e.y === y);
+    cells += `<div class="${isSlot ? 'slot' : ''}" data-slot="${x},${y}" style="background:${terrColor[terr.id] ?? '#333'}">
+      ${who ? `<span class="who">${memberName(who.charId)[0]}</span>` : enemy ? '<span class="who" style="color:#ff8090">敵</span>' : ''}</div>`;
+  }
+  return `<div class="prep-col"><h4>出擊成員（${deployment.length}/${maxDeploy}）點選成員後點綠格換位</h4>${rows}</div>
+    <div class="prep-col"><h4>地圖配置（綠框＝出擊格）</h4>
+      <div id="prep-minimap" style="grid-template-columns:repeat(${data.chapter.map.width},22px)">${cells}</div>
+      <div class="sub" style="margin-top:10px;color:#9fd0f2">勝利條件：擊敗 Boss　敗北條件：主角倒下</div></div>`;
+}
+
+function prepItemsHtml(): string {
+  const sel = campaign.party.find((m) => m.charId === prepSelMember) ?? campaign.party[0];
+  prepSelMember = sel.charId;
+  const members = campaign.party.map((m) => {
+    const def = data.characters.get(m.charId)!;
+    return `<div class="prep-row ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
+      <img src="${IMAGES[m.charId] ?? ''}" alt="">
+      <div><b>${def.name}</b><div class="sub">${data.classes.get(def.classId)?.name} Lv.${m.level}　道具 ${m.inventory.length}/${MAX_INVENTORY}</div></div></div>`;
+  }).join('');
+  const inv = sel.inventory.map((item, i) => {
+    const def = data.weapons.get(item.itemId)!;
+    const usable = canUse(data, data.characters.get(sel.charId)!.classId, item.itemId);
+    return `<div class="prep-row ${prepSelItem?.from === 'member' && prepSelItem.index === i ? 'sel' : ''}" data-item="member:${i}">
+      <div><b>${i === 0 ? '◆ ' : ''}${itemLabel(item)}</b>
+      <div class="sub">${usable ? '可裝備' : '不可裝備'}${def.type !== 'item' ? `　威力${def.might} 命中${def.hit} 射程${def.range[0]}-${def.range[1]}` : ''}</div></div>
+      <div class="right"><button class="prep-btn" data-deposit="${i}">存倉庫</button></div></div>`;
+  }).join('') || '<div class="sub">（無道具）</div>';
+  const convoy = campaign.convoy.map((item, i) => `
+    <div class="prep-row ${prepSelItem?.from === 'convoy' && prepSelItem.index === i ? 'sel' : ''}" data-item="convoy:${i}">
+      <div><b>${itemLabel(item)}</b></div>
+      <div class="right"><button class="prep-btn" data-withdraw="${i}">給${memberName(sel.charId)}</button></div></div>`).join('')
+    || '<div class="sub">（倉庫是空的）</div>';
+  return `<div class="prep-col"><h4>成員（點道具再點其他成員＝交換／給予）</h4>${members}</div>
+    <div class="prep-col"><h4>${memberName(sel.charId)} 的道具（第一件為裝備）</h4>${inv}
+      <h4 style="margin-top:16px">輸送隊倉庫（${campaign.convoy.length}）</h4>${convoy}</div>`;
+}
+
+function prepShopHtml(): string {
+  const shop = data.shops.get(campaign.chapterId);
+  const buyRow = (itemId: string) => {
+    const def = data.weapons.get(itemId)!;
+    return `<div class="prep-row"><div><b>${def.name}</b>
+      <div class="sub">耐久${def.uses}${def.type !== 'item' ? `　威力${def.might} 命中${def.hit} 必殺${def.crit} 射程${def.range[0]}-${def.range[1]}` : `　回復${def.healAmount ?? ''}`}</div></div>
+      <div class="right">${def.price} G<br><button class="prep-btn" data-buy="${itemId}" ${campaign.gold < (def.price ?? 0) ? 'disabled' : ''}>購買</button></div></div>`;
+  };
+  const sellRows = campaign.convoy.map((item, i) => `
+    <div class="prep-row"><div><b>${itemLabel(item)}</b><div class="sub">倉庫</div></div>
+    <div class="right"><button class="prep-btn" data-sell="convoy:${i}">賣出</button></div></div>`).join('')
+    + campaign.party.flatMap((m) => m.inventory.map((item, i) => `
+    <div class="prep-row"><div><b>${itemLabel(item)}</b><div class="sub">${memberName(m.charId)} 持有</div></div>
+    <div class="right"><button class="prep-btn" data-sell="member:${m.charId}:${i}">賣出</button></div></div>`)).join('');
+  return `<div class="prep-col"><h4>武器屋</h4>${(shop?.armory ?? []).map(buyRow).join('')}
+      <h4 style="margin-top:16px">道具屋</h4>${(shop?.itemShop ?? []).map(buyRow).join('')}
+      <div class="sub" style="color:#9fd0f2;margin-top:8px">購買的道具送入倉庫（可在道具頁分配）</div></div>
+    <div class="prep-col"><h4>販賣（依耐久折價）</h4>${sellRows || '<div class="sub">（無可賣道具）</div>'}</div>`;
+}
+
+function slotLabel(slot: number): string {
+  const s = listSlots(storage)[slot];
+  if (!s) return `存檔格 ${slot + 1}（空）`;
+  const ch = data.chapters.get(s.campaign.chapterId);
+  const when = new Date(s.savedAt).toLocaleString('zh-TW');
+  return `存檔格 ${slot + 1}：${ch?.title ?? s.campaign.chapterId}　${s.campaign.gold} G　${when}`;
+}
+
+function prepSaveHtml(): string {
+  return `<div class="prep-col"><h4>章節存檔（3 格）</h4>
+    ${[0, 1, 2].map((i) => `<div class="prep-row"><div>${slotLabel(i)}</div>
+      <div class="right"><button class="prep-btn" data-save="${i}">存檔</button>
+      <button class="prep-btn" data-load="${i}" ${listSlots(storage)[i] ? '' : 'disabled'}>讀檔</button></div></div>`).join('')}
+    <div class="sub" style="color:#9fd0f2;margin-top:10px">存檔記錄章節、角色等級／能力／道具耐久、倉庫與金錢。戰鬥中可用「中斷存檔」隨時離開。</div></div>`;
+}
+
+function bindPrepBody() {
+  const el = $('prep');
+  el.querySelectorAll('[data-member]').forEach((row) => {
+    (row as HTMLElement).onclick = () => {
+      unlockAudio();
+      const charId = (row as HTMLElement).dataset.member!;
+      // 道具交換：已選道具且點其他成員 → 給予/交換
+      if (prepTab === 'items' && prepSelItem?.from === 'member' && prepSelMember && charId !== prepSelMember) {
+        const from = campaign.party.find((m) => m.charId === prepSelMember)!;
+        const to = campaign.party.find((m) => m.charId === charId)!;
+        if (tradeItem(from, prepSelItem.index, to, -1)) { sfx.confirm(); toast(`把道具交給 ${memberName(charId)}`); }
+        else { sfx.cancel(); toast('對方道具欄已滿'); }
+        prepSelItem = null;
+        renderPrep();
+        return;
+      }
+      prepSelMember = charId;
+      sfx.cursor();
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-toggle]').forEach((b) => {
+    (b as HTMLElement).onclick = (e) => {
+      e.stopPropagation(); unlockAudio();
+      const charId = (b as HTMLElement).dataset.toggle!;
+      const slots = data.chapter.deploySlots ?? [];
+      const maxDeploy = Math.min(data.chapter.maxDeploy ?? slots.length, slots.length);
+      const idx = deployment.findIndex((d) => d.charId === charId);
+      if (idx >= 0) deployment.splice(idx, 1);
+      else if (deployment.length < maxDeploy) {
+        const free = slots.find((s) => !deployment.some((d) => d.x === s.x && d.y === s.y));
+        if (free) deployment.push({ charId, x: free.x, y: free.y });
+      } else { toast('出擊人數已滿'); sfx.cancel(); return; }
+      sfx.confirm(); renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-slot]').forEach((cell) => {
+    (cell as HTMLElement).onclick = () => {
+      unlockAudio();
+      const [x, y] = (cell as HTMLElement).dataset.slot!.split(',').map(Number);
+      const slots = data.chapter.deploySlots ?? [];
+      if (!slots.some((s) => s.x === x && s.y === y)) return;
+      const occupant = deployment.find((d) => d.x === x && d.y === y);
+      const mine = deployment.find((d) => d.charId === prepSelMember);
+      if (mine && occupant && occupant !== mine) {
+        [mine.x, occupant.x] = [occupant.x, mine.x];
+        [mine.y, occupant.y] = [occupant.y, mine.y];
+        sfx.confirm();
+      } else if (mine) { mine.x = x; mine.y = y; sfx.confirm(); }
+      else if (occupant) prepSelMember = occupant.charId;
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-item]').forEach((row) => {
+    (row as HTMLElement).onclick = () => {
+      unlockAudio();
+      const [from, idx] = (row as HTMLElement).dataset.item!.split(':');
+      const index = Number(idx);
+      // 點自己道具＝裝備（移到最前）
+      if (prepSelItem?.from === 'member' && from === 'member' && prepSelItem.index === index && prepSelMember) {
+        const m = campaign.party.find((x) => x.charId === prepSelMember)!;
+        tradeItem(m, index, m, 0);
+        prepSelItem = null; sfx.confirm(); renderPrep(); return;
+      }
+      prepSelItem = { from: from as 'member' | 'convoy', index };
+      sfx.cursor(); renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-deposit]').forEach((b) => {
+    (b as HTMLElement).onclick = (e) => {
+      e.stopPropagation(); unlockAudio();
+      const m = campaign.party.find((x) => x.charId === prepSelMember)!;
+      if (depositToConvoy(m, Number((b as HTMLElement).dataset.deposit), campaign.convoy)) sfx.confirm();
+      else { sfx.cancel(); toast('倉庫已滿'); }
+      prepSelItem = null; renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-withdraw]').forEach((b) => {
+    (b as HTMLElement).onclick = (e) => {
+      e.stopPropagation(); unlockAudio();
+      const m = campaign.party.find((x) => x.charId === prepSelMember)!;
+      if (withdrawFromConvoy(m, campaign.convoy, Number((b as HTMLElement).dataset.withdraw))) sfx.confirm();
+      else { sfx.cancel(); toast('道具欄已滿'); }
+      prepSelItem = null; renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-buy]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const r = buyItem(data, campaign, (b as HTMLElement).dataset.buy!);
+      if (r.ok) { sfx.coin(); toast('購買完成，已送入倉庫'); } else { sfx.cancel(); toast(r.reason); }
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-sell]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const parts = (b as HTMLElement).dataset.sell!.split(':');
+      const price = parts[0] === 'convoy'
+        ? sellItem(data, campaign, { kind: 'convoy', index: Number(parts[1]) })
+        : sellItem(data, campaign, { kind: 'member', member: campaign.party.find((m) => m.charId === parts[1])!, index: Number(parts[2]) });
+      if (price >= 0) { sfx.coin(); toast(`賣出獲得 ${price} G`); }
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-save]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      saveToSlot(storage, Number((b as HTMLElement).dataset.save), campaign);
+      sfx.confirm(); toast('存檔完成'); renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-load]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const s = listSlots(storage)[Number((b as HTMLElement).dataset.load)];
+      if (!s) return;
+      campaign = s.campaign;
+      sfx.confirm(); toast('讀檔完成');
+      void chapterFlow(true);
+    };
+  });
+}
+
+
 async function init() {
   app = new Application();
   await app.init({ width: W, height: H, background: 0x0a1428, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
@@ -544,7 +996,7 @@ async function init() {
   // 點擊座標轉格
   app.canvas.addEventListener('pointerdown', (e) => {
     unlockAudio();
-    if (mode === 'title' || mode === 'dialogue' || mode === 'battle' || mode === 'enemy' || mode === 'forecast' || mode === 'command' || mode === 'over') return;
+    if (mode === 'title' || mode === 'prep' || mode === 'dialogue' || mode === 'battle' || mode === 'enemy' || mode === 'forecast' || mode === 'command' || mode === 'over') return;
     const rect = app.canvas.getBoundingClientRect();
     const px = (e.clientX - rect.left) / rect.width * W;
     const py = (e.clientY - rect.top) / rect.height * H;
@@ -555,7 +1007,7 @@ async function init() {
   });
 
   window.addEventListener('keydown', (e) => {
-    if (mode === 'dialogue' && (e.key === 'z' || e.key === 'Enter' || e.key === ' ')) { nextDialogueLine(); return; }
+    if (mode === 'dialogue' && (e.key === 'z' || e.key === 'Enter' || e.key === ' ')) { advanceDialogue(); return; }
     if (!['idle', 'move', 'target', 'removing'].includes(mode)) return;
     const dirs: Record<string, Pos> = { ArrowUp: { x: 0, y: -1 }, ArrowDown: { x: 0, y: 1 }, ArrowLeft: { x: -1, y: 0 }, ArrowRight: { x: 1, y: 0 } };
     if (dirs[e.key]) {
@@ -600,19 +1052,65 @@ async function init() {
     if (selected) showUnitCard(selected);
   };
 
+  // 標題畫面：新遊戲 / 繼續遊戲（讀檔）/ 繼續中斷戰鬥
+  playBgm('title');
+  const refreshTitle = () => {
+    ($('continue-btn') as HTMLElement).style.display = listSlots(storage).some(Boolean) ? 'block' : 'none';
+    ($('suspend-btn-title') as HTMLElement).style.display = loadSuspend(storage) ? 'block' : 'none';
+  };
+  refreshTitle();
   $('start-btn').onclick = async () => {
     unlockAudio();
     sfx.confirm();
+    campaign = newCampaign(data);
+    await chapterFlow(false);
+  };
+  $('continue-btn').onclick = () => {
+    unlockAudio();
+    // 直接開存檔選擇（整備存檔頁籤的讀檔介面複用：先載入第一個有資料的格，整備中可再換）
+    const slots = listSlots(storage);
+    const first = slots.find(Boolean);
+    if (!first) return;
+    campaign = first.campaign;
+    sfx.confirm();
+    toast('已讀取存檔，可在整備「存檔」頁籤換其他存檔格');
+    void chapterFlow(true);
+  };
+  $('suspend-btn-title').onclick = () => {
+    unlockAudio();
+    const suspend = loadSuspend(storage);
+    if (!suspend) return;
+    campaign = suspend.campaign;
+    setChapter(data, suspend.chapterId);
+    mapScene.setChapter();
+    state = restoreSuspend(data, suspend);
+    bossDialogueDone = suspend.bossDialogueDone;
+    goldEarned = suspend.goldEarned;
     $('title-screen').style.display = 'none';
     titleBg.visible = false;
     mapScene.root.visible = true;
+    mode = state.phase === 'enemy' ? 'idle' : 'idle';
+    if (state.phase === 'enemy') { state.turn++; startPlayerTurn(state); }
     playBgm('map');
+    sfx.confirm();
+    toast(`中斷存檔還原：第 ${state.turn} 回合`);
     refreshHud();
-    mapScene.setCursor(cursor.x, cursor.y);
-    await playDialogue(opening.lines as { speaker: string | null; text: string }[]);
-    mode = 'idle';
-    toast('點選我方角色開始行動', 2400);
-    refreshHud();
+  };
+  $('suspend-btn').onclick = () => {
+    if (mode !== 'idle' && mode !== 'move') return;
+    unlockAudio();
+    deselectSilent();
+    syncPartyFromBattle(campaign, state.units);
+    saveSuspend(storage, {
+      campaign, chapterId: campaign.chapterId,
+      turn: state.turn, phase: state.phase,
+      units: snapshotUnits(state.units),
+      eventsDone: [...state.reinforcementsDone],
+      bossDialogueDone, goldEarned,
+    });
+    sfx.confirm();
+    toast('中斷存檔完成，回到標題畫面');
+    setTimeout(() => location.reload(), 900);
   };
   refreshHud();
 }

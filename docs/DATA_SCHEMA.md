@@ -157,3 +157,11 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 - **Debug 工具**：core 支援 `resolveCombat(..., { forceSkill: true })`（攻擊技能必發動）
   與 `forceLevelUp(unit, rng)`（直接升級），供開發版 Debug UI 使用。
 - **部署**：本機優先，`vite.config.ts` `base: './'`；階段 1（Vertical Slice）進行中。
+
+## 第二階段資料格式補充
+- `data/shops.json`：`[{chapterId, armory: [weaponId], itemShop: [weaponId]}]`，武器定價在 `weapons.json` 的 `price` 欄位。
+- 章節新增欄位：`deploySlots: [{x,y}]`（綠色出擊格）、`maxDeploy`、`clearGold`、`dialogues: {opening, boss, ending}`（對話 id）；敵人部署可加 `gold`（擊敗掉落）、`level`（高於基礎時依成長率期望補強）。
+- 對話檔 `data/dialogues/*.json`：`{id, lines: [{speaker, side, expression, text}]}`，speaker 為 characterId 或 null（旁白）。
+- 道具實例（程式內/存檔）：`{itemId, uses}`，同一武器多把各自耐久。
+- 存檔格式：`{version, savedAt, campaign: {chapterId, gold, party: [{charId, level, exp, stats, maxHp, inventory}], convoy, recruited}}`；
+  中斷存檔另含 `turn, phase, units[], eventsDone, bossDialogueDone, goldEarned`。

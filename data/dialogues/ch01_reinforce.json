@@ -2,9 +2,16 @@
   "id": "ch01_reinforce",
   "lines": [
     {
+      "speaker": "kai",
+      "expression": "smile",
+      "text": "增援的號角聲……是莉瑟！",
+      "side": "left"
+    },
+    {
       "speaker": "lise",
-      "expression": "normal",
-      "text": "（佔位）讓你們久等了，炎紋魔導士莉瑟，參戰！"
+      "expression": "smile",
+      "text": "（佔位）讓你們久等了，炎紋魔導士莉瑟，參戰！",
+      "side": "right"
     }
   ]
 }

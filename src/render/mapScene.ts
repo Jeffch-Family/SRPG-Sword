@@ -24,9 +24,19 @@ export class MapScene {
   private unitSprites = new Map<string, Container>();
   private time = 0;
 
+  private terrainLayer = new Container();
   constructor(private data: GameData) {
+    this.root.addChild(this.terrainLayer, this.highlightLayer, this.unitLayer, this.cursorG);
     this.drawTerrain();
-    this.root.addChild(this.highlightLayer, this.unitLayer, this.cursorG);
+  }
+  /** 切換章節地圖：重繪地形並清除單位 sprite。 */
+  setChapter() {
+    this.terrainLayer.removeChildren();
+    for (const c of this.unitSprites.values()) c.destroy();
+    this.unitSprites.clear();
+    this.clearHighlights();
+    this.setCursor(null);
+    this.drawTerrain();
   }
 
   private drawTerrain() {
@@ -72,7 +82,7 @@ export class MapScene {
     for (let y = 0; y <= ch.map.height; y++) g.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE).stroke({ width: 1.4, color: 0x35e0ff, alpha: .34 });
     // 邊框
     g.rect(MAP_X - 3, MAP_Y - 3, ch.map.width * TILE + 6, ch.map.height * TILE + 6).stroke({ width: 3, color: 0x35c4ff, alpha: .8 });
-    this.root.addChildAt(g, 0);
+    this.terrainLayer.addChild(g);
   }
 
   setHighlights(move: Set<string>, attack: Set<string>) {
@@ -146,7 +156,7 @@ export class MapScene {
     body.arc(0, -15 * s, 10 * s, Math.PI * 0.95, Math.PI * 2.05).fill(u.faction === 'player' ? theme : 0x3a3f4a);
     body.rect(-10 * s, -17 * s, 20 * s, 5 * s).fill(u.faction === 'player' ? theme : 0x3a3f4a);
     // 武器
-    const w = this.data.weapons.get(u.inventory[0]);
+    const w = this.data.weapons.get(u.inventory[0]?.itemId);
     const wt = w?.type ?? 'sword';
     if (wt === 'bow') body.arc(15, 0, 13, -1.2, 1.2).stroke({ width: 3, color: 0x8a5a2e });
     else if (wt === 'staff' || wt === 'fire' || wt === 'thunder' || wt === 'wind') {

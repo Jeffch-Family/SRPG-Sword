@@ -1,0 +1,35 @@
+[
+  {
+    "chapterId": "chapter01",
+    "armory": [
+      "iron_sword",
+      "iron_lance",
+      "iron_axe",
+      "iron_bow",
+      "javelin",
+      "hand_axe"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "heal_staff",
+      "fire_tome"
+    ]
+  },
+  {
+    "chapterId": "chapter02",
+    "armory": [
+      "steel_sword",
+      "steel_lance",
+      "iron_sword",
+      "iron_lance",
+      "iron_bow",
+      "javelin"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "heal_staff",
+      "fire_tome",
+      "thunder_tome"
+    ]
+  }
+]

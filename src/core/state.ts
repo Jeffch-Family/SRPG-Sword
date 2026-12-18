@@ -1,4 +1,7 @@
 import type { ChapterDef, DeployDef, Faction, GameData, Pos, Stats, Unit } from './types';
+import type { PartyMember } from './campaign';
+import type { SuspendData } from './save';
+import { makeItem } from './inventory';
 import { Rng } from './rng';
 import { moveCostOf, terrainAt } from './grid';
 
@@ -13,26 +16,36 @@ export interface GameState {
 
 export function makeUnit(
   data: GameData, uid: string, deploy: DeployDef, factionOverride?: Faction,
+  member?: PartyMember,
 ): Unit {
   const def = data.characters.get(deploy.characterId);
   if (!def) throw new Error(`makeUnit: unknown character ${deploy.characterId}`);
   const cls = data.classes.get(def.classId);
-  const inventory = [...(deploy.inventory ?? def.inventory)];
-  const weaponUses: Record<string, number> = {};
-  for (const id of inventory) weaponUses[id] = data.weapons.get(id)?.uses ?? 0;
-  const stats: Stats = {
+  const inventory = member
+    ? member.inventory.map((i) => ({ ...i }))
+    : (deploy.inventory ?? def.inventory).map((id) => makeItem(data, id));
+  const stats: Stats = member ? { ...member.stats } : {
     hp: def.baseStats.hp, str: def.baseStats.str, mag: def.baseStats.mag,
     skl: def.baseStats.skl, spd: def.baseStats.spd, lck: def.baseStats.lck,
     def: def.baseStats.def, res: def.baseStats.res,
   };
+  // 敵方指定 level 高於基礎時，依成長率期望值粗略補強（佔位平衡）
+  const level = member?.level ?? deploy.level ?? def.level;
+  if (!member && level > def.level) {
+    const ups = level - def.level;
+    for (const k of Object.keys(stats) as (keyof Stats)[]) {
+      stats[k] += Math.floor(((def.growthRates[k] ?? 0) / 100) * ups);
+    }
+  }
+  const maxHp = member?.maxHp ?? stats.hp;
   return {
     uid, charId: def.id, name: def.name, title: def.title, classId: def.classId,
     faction: factionOverride ?? ((deploy.faction as Faction) ?? (def.faction as Faction)),
-    level: deploy.level ?? def.level, exp: 0,
-    stats, maxHp: def.baseStats.hp, hp: def.baseStats.hp,
+    level, exp: member?.exp ?? 0,
+    stats, maxHp, hp: maxHp,
     mov: def.baseStats.mov ?? cls?.baseMov ?? 5,
     x: deploy.x, y: deploy.y,
-    inventory, weaponUses,
+    inventory, goldDrop: deploy.gold ?? 0,
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, ai: deploy.ai,
     acted: false, alive: true,
@@ -44,7 +57,12 @@ export function makeUnit(
  * 依 chapter 部署。uid：全章（含增援）只出現一次的角色用 charId（如 kai），
  * 重複出現者編號（如 soldier_1, soldier_2）。
  */
-export function createGame(data: GameData, seed?: number): GameState {
+export interface CreateGameOptions {
+  /** 整備編成：charId -> 出擊格。未提供時用 chapter.playerDeploy。 */
+  deployment?: { charId: string; x: number; y: number }[];
+  party?: PartyMember[];
+}
+export function createGame(data: GameData, seed?: number, opts?: CreateGameOptions): GameState {
   const chapter = data.chapter;
   const counts = new Map<string, number>();
   const allDeploys: DeployDef[] = [
@@ -59,8 +77,12 @@ export function createGame(data: GameData, seed?: number): GameState {
     seen.set(charId, n);
     return `${charId}_${n}`;
   };
+  const playerDeploys: DeployDef[] = opts?.deployment
+    ? opts.deployment.map((d) => ({ characterId: d.charId, x: d.x, y: d.y }))
+    : chapter.playerDeploy;
+  const memberOf = (charId: string) => opts?.party?.find((m) => m.charId === charId);
   const units: Unit[] = [
-    ...chapter.playerDeploy.map((d) => makeUnit(data, uidFor(d.characterId), d, 'player')),
+    ...playerDeploys.map((d) => makeUnit(data, uidFor(d.characterId), d, 'player', memberOf(d.characterId))),
     ...chapter.enemies.map((d) => makeUnit(data, uidFor(d.characterId), d, 'enemy')),
   ];
   return {
@@ -83,7 +105,7 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
  * 觸發符合目前 turn 的增援事件（每個 event 只觸發一次），新單位加入 state.units。
  * 回傳 { units: 新單位, dialogueId?: 第一個觸發事件的 dialogueId }。
  */
-export function applyReinforcements(state: GameState): { units: Unit[]; dialogueId?: string } {
+export function applyReinforcements(state: GameState, party?: PartyMember[]): { units: Unit[]; dialogueId?: string } {
   const added: Unit[] = [];
   let dialogueId: string | undefined;
   state.data.chapter.events.forEach((ev, idx) => {
@@ -98,7 +120,7 @@ export function applyReinforcements(state: GameState): { units: Unit[]; dialogue
       while (state.units.some((u) => u.uid === uid) || added.some((u) => u.uid === uid)) {
         uid = `${d.characterId}_${n++}`;
       }
-      const unit = makeUnit(state.data, uid, d);
+      const unit = makeUnit(state.data, uid, d, undefined, party?.find((m) => m.charId === d.characterId));
       state.units.push(unit);
       added.push(unit);
     }
@@ -134,4 +156,28 @@ export function pathCost(data: GameData, chapter: ChapterDef, unit: Unit, path: 
     total += moveCostOf(data, chapter, unit, path[i].x, path[i].y);
   }
   return total;
+}
+
+/** 從中斷存檔還原戰場狀態（data.chapter 需已切換到 suspend 的章節）。 */
+export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: number): GameState {
+  const units: Unit[] = suspend.units.map((su) => {
+    const def = data.characters.get(su.charId)!;
+    const cls = data.classes.get(def.classId);
+    return {
+      uid: su.uid, charId: su.charId, name: def.name, title: def.title, classId: def.classId,
+      faction: su.faction, level: su.level, exp: su.exp,
+      stats: { ...su.stats }, maxHp: su.maxHp, hp: su.hp,
+      mov: def.baseStats.mov ?? cls?.baseMov ?? 5,
+      x: su.x, y: su.y,
+      inventory: su.inventory.map((i) => ({ ...i })), goldDrop: su.goldDrop,
+      skillIds: [...def.skillIds], colorTheme: def.colorTheme,
+      isLord: !!def.isLord, isBoss: su.isBoss, ai: su.ai,
+      acted: su.acted, alive: su.alive,
+      growthRates: { ...def.growthRates }, portrait: def.portrait,
+    };
+  });
+  return {
+    data, units, turn: suspend.turn, phase: suspend.phase,
+    rng: new Rng(seed), reinforcementsDone: new Set(suspend.eventsDone),
+  };
 }

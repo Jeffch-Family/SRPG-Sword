@@ -1,0 +1,23 @@
+{
+  "id": "ch01_boss",
+  "lines": [
+    {
+      "speaker": "boss_garem",
+      "expression": "angry",
+      "text": "（佔位）蒼晶的小鬼，竟敢踏進我的要塞。",
+      "side": "right"
+    },
+    {
+      "speaker": "kai",
+      "expression": "angry",
+      "text": "葛雷姆，把要塞和村民的家還來！",
+      "side": "left"
+    },
+    {
+      "speaker": "boss_garem",
+      "expression": "normal",
+      "text": "想要，就用劍來拿。",
+      "side": "right"
+    }
+  ]
+}

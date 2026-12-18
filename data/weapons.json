@@ -13,7 +13,8 @@
     ],
     "uses": 40,
     "rankReq": "E",
-    "magic": false
+    "magic": false,
+    "price": 460
   },
   {
     "id": "steel_sword",
@@ -29,7 +30,8 @@
     ],
     "uses": 30,
     "rankReq": "D",
-    "magic": false
+    "magic": false,
+    "price": 900
   },
   {
     "id": "iron_lance",
@@ -45,7 +47,8 @@
     ],
     "uses": 40,
     "rankReq": "E",
-    "magic": false
+    "magic": false,
+    "price": 360
   },
   {
     "id": "steel_lance",
@@ -61,7 +64,8 @@
     ],
     "uses": 30,
     "rankReq": "D",
-    "magic": false
+    "magic": false,
+    "price": 980
   },
   {
     "id": "javelin",
@@ -77,7 +81,8 @@
     ],
     "uses": 20,
     "rankReq": "D",
-    "magic": false
+    "magic": false,
+    "price": 800
   },
   {
     "id": "iron_axe",
@@ -93,7 +98,8 @@
     ],
     "uses": 40,
     "rankReq": "E",
-    "magic": false
+    "magic": false,
+    "price": 270
   },
   {
     "id": "hand_axe",
@@ -109,7 +115,8 @@
     ],
     "uses": 20,
     "rankReq": "D",
-    "magic": false
+    "magic": false,
+    "price": 650
   },
   {
     "id": "iron_bow",
@@ -128,7 +135,8 @@
     "magic": false,
     "effectiveAgainst": [
       "flying"
-    ]
+    ],
+    "price": 540
   },
   {
     "id": "fire_tome",
@@ -144,7 +152,8 @@
     ],
     "uses": 40,
     "rankReq": "E",
-    "magic": true
+    "magic": true,
+    "price": 560
   },
   {
     "id": "thunder_tome",
@@ -160,7 +169,8 @@
     ],
     "uses": 35,
     "rankReq": "D",
-    "magic": true
+    "magic": true,
+    "price": 700
   },
   {
     "id": "heal_staff",
@@ -177,7 +187,8 @@
     "uses": 30,
     "rankReq": "E",
     "magic": true,
-    "healAmount": 10
+    "healAmount": 10,
+    "price": 600
   },
   {
     "id": "vulnerary",
@@ -194,6 +205,7 @@
     "uses": 3,
     "rankReq": "E",
     "magic": false,
-    "healAmount": 10
+    "healAmount": 10,
+    "price": 300
   }
 ]

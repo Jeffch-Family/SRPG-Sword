@@ -60,7 +60,8 @@
       "ai": "aggressive",
       "inventory": [
         "iron_axe"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "soldier",
@@ -69,7 +70,8 @@
       "ai": "aggressive",
       "inventory": [
         "iron_lance"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "enemy_archer",
@@ -78,7 +80,8 @@
       "ai": "stationary",
       "inventory": [
         "iron_bow"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "soldier",
@@ -87,7 +90,8 @@
       "ai": "aggressive",
       "inventory": [
         "javelin"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "brigand",
@@ -96,7 +100,8 @@
       "ai": "aggressive",
       "inventory": [
         "hand_axe"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "enemy_mage",
@@ -105,7 +110,8 @@
       "ai": "stationary",
       "inventory": [
         "fire_tome"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "soldier",
@@ -114,7 +120,8 @@
       "ai": "stationary",
       "inventory": [
         "iron_lance"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "enemy_archer",
@@ -123,7 +130,8 @@
       "ai": "stationary",
       "inventory": [
         "iron_bow"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "soldier",
@@ -132,7 +140,8 @@
       "ai": "guard",
       "inventory": [
         "iron_lance"
-      ]
+      ],
+      "gold": 120
     },
     {
       "characterId": "boss_garem",
@@ -143,7 +152,8 @@
       "inventory": [
         "steel_lance",
         "vulnerary"
-      ]
+      ],
+      "gold": 1000
     }
   ],
   "victory": {
@@ -171,5 +181,34 @@
   "bgm": {
     "map": "assets/bgm/map01.ogg",
     "battle": "assets/bgm/battle01.ogg"
+  },
+  "deploySlots": [
+    {
+      "x": 2,
+      "y": 9
+    },
+    {
+      "x": 1,
+      "y": 10
+    },
+    {
+      "x": 3,
+      "y": 10
+    },
+    {
+      "x": 2,
+      "y": 11
+    },
+    {
+      "x": 1,
+      "y": 9
+    }
+  ],
+  "maxDeploy": 5,
+  "clearGold": 2000,
+  "dialogues": {
+    "opening": "ch01_opening",
+    "boss": "ch01_boss",
+    "ending": "ch01_ending"
   }
 }

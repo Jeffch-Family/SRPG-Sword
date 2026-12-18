@@ -1,4 +1,4 @@
-import type { ChapterDef, GameData, Pos, TerrainDef, Unit, WeaponDef } from './types';
+import type { ChapterDef, GameData, ItemInstance, Pos, TerrainDef, Unit, WeaponDef } from './types';
 
 export const keyOf = (x: number, y: number): string => `${x},${y}`;
 export const manhattan = (a: Pos, b: Pos): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -19,12 +19,16 @@ export function moveCostOf(data: GameData, chapter: ChapterDef, unit: Unit, x: n
 }
 
 /** inventory 第一個 type!=='item' 且耐久>0 的武器（staff 也算）。 */
-export function equippedWeapon(data: GameData, unit: Unit): WeaponDef | null {
-  for (const id of unit.inventory) {
-    const w = data.weapons.get(id);
-    if (w && w.type !== 'item' && (unit.weaponUses[id] ?? 0) > 0) return w;
+export function equippedItem(data: GameData, unit: Unit): ItemInstance | null {
+  for (const item of unit.inventory) {
+    const w = data.weapons.get(item.itemId);
+    if (w && w.type !== 'item' && item.uses > 0) return item;
   }
   return null;
+}
+export function equippedWeapon(data: GameData, unit: Unit): WeaponDef | null {
+  const item = equippedItem(data, unit);
+  return item ? data.weapons.get(item.itemId) ?? null : null;
 }
 
 export interface MoveTile { x: number; y: number; cost: number; path: Pos[] }

@@ -165,14 +165,14 @@ describe('resolveCombat', () => {
     const kai = byUid('kai'); const archer = byUid('enemy_archer_1');
     place(kai, 5, 11); place(archer, 6, 11); // bow cannot counter adjacent
     archer.stats.spd = 8; archer.hp = 99; archer.maxHp = 99; // AS 4, diff 3: no follow-up
-    const usesBefore = kai.weaponUses['iron_sword'];
+    const usesBefore = kai.inventory[0].uses;
     const res = resolveCombat(data, chapter, kai, archer, new Rng(1), { forceSkill: true });
     const kaiStrikes = res.events.filter((e) => e.actorUid === 'kai');
     expect(kaiStrikes).toHaveLength(2); // initial + extra
     expect(kaiStrikes[0].skillId).toBe('azure_combo');
     expect(kaiStrikes.every((e) => e.hit)).toBe(true); // hit 100-ish
     expect(res.expGained).toBe(10);
-    expect(kai.weaponUses['iron_sword']).toBe(usesBefore - 2);
+    expect(kai.inventory[0].uses).toBe(usesBefore - 2);
   });
   it('guard halves damage', () => {
     const { data, byUid, chapter } = setup();

@@ -1,0 +1,28 @@
+{
+  "id": "ch01_ending",
+  "lines": [
+    {
+      "speaker": null,
+      "expression": "normal",
+      "text": "（佔位）守將倒下，要塞的旗幟重新升起。"
+    },
+    {
+      "speaker": "barton",
+      "expression": "smile",
+      "text": "村民們可以回家了。",
+      "side": "right"
+    },
+    {
+      "speaker": "kai",
+      "expression": "normal",
+      "text": "但帝國不會就此罷休。整備之後，往霧嶺出發。",
+      "side": "left"
+    },
+    {
+      "speaker": "sister_mio",
+      "expression": "smile",
+      "text": "願蒼晶的光，繼續守護這片土地。",
+      "side": "right"
+    }
+  ]
+}
