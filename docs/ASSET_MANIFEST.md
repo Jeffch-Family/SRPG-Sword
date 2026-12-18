@@ -16,3 +16,13 @@ kai 巴頓 barton 妮雅 nia 米歐 sister_mio 莉瑟 lise / soldier brigand ene
 - 地圖點陣 public/assets/sprites/*.png，嵌入 src/assets/sprites.ts
 - 背景 public/assets/bg/{plain,fort}.webp
 - 音訊：Web Audio 原創合成（src/audio/sfx.ts），無外部檔案、無版權音源；日後可換魔王魂/DOVA/効果音ラボ免費素材並在此記錄授權。
+
+## 階段 1.6（戰鬥小人多幀 + 真實音檔）
+- 戰鬥場改小比例多幀 sprite（高約畫面 32%，Boss 36%），大立繪僅頭像/對話/Cut-in。
+  10 名角色各 8 幀：idle/run1/run2/windup/strike/recovery/hurt/dodge，
+  原圖 public/assets/anim/{id}/{frame}.png，sheet 在 art-src/anim/，
+  切幀工具 tools_slice_anim.py，嵌入 src/assets/anim.ts。
+- 音訊全面真實音檔：public/assets/audio/（bgm_title/map/battle/boss/victory/prep.mp3、
+  se_*.ogg），OpenGameArt CC0，授權與來源見 public/assets/audio/LICENSES_AUDIO.md。
+  系統優先讀外部檔案，線上版以 base64 內嵌後備（src/assets/audio.ts），
+  使用者把同名檔案放進 public/assets/audio/ 即播。程式合成音訊已移除。

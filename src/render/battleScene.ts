@@ -4,10 +4,20 @@ import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx } from '../audio/sfx';
 import { IMAGES } from '../assets/images';
-import { BATTLE } from '../assets/battle';
+import { SPRITES } from '../assets/sprites';
+import { ANIM, type AnimFrame } from '../assets/anim';
 
-interface Fighter { unit: Unit; root: Container; img: Sprite; homeX: number; facing: 1 | -1; baseScale: number; dead: boolean }
+// 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
+// 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
+const GROUND = 612;
+const FIGHTER_H = 232; // 232/720 = 32%
+const BOSS_H = 262;
 
+interface Fighter {
+  unit: Unit; root: Container; img: Sprite; homeX: number; facing: 1 | -1;
+  height: number; dead: boolean; frames: Partial<Record<AnimFrame, Texture>>;
+  frame: AnimFrame; runClock: number;
+}
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
 
@@ -19,10 +29,7 @@ export class BattleScene {
   private textures = new Map<string, Texture>();
   private time = 0;
   private busy = false;
-  private camScale = 1; private camX = W/2; private shakeX = 0; private shakeY = 0;
-  private applyCam(){ this.root.scale.set(this.camScale); this.root.position.set(W/2 - this.camX*this.camScale + this.shakeX, H - H*this.camScale + this.shakeY); }
-  private async zoomTo(focusX:number, scale:number, ms:number){ const s0=this.camScale,x0=this.camX; await tween(ms,(t)=>{ const e=easeOut(t); this.camScale=s0+(scale-s0)*e; this.camX=x0+(focusX-x0)*e; this.applyCam(); }); }
-
+  private shakeX = 0; private shakeY = 0;
   constructor(private data: GameData) { this.root.visible = false; }
 
   private async tex(url: string): Promise<Texture> {
@@ -30,69 +37,84 @@ export class BattleScene {
     return this.textures.get(url)!;
   }
 
+  private setFrame(f: Fighter, name: AnimFrame) {
+    const t = f.frames[name] ?? f.frames.idle;
+    if (!t) return;
+    f.frame = name;
+    f.img.texture = t;
+    const s = f.height / t.height;
+    f.img.scale.set(s * f.facing, s);
+  }
+
   async show(attacker: Unit, defender: Unit, terrainId: string) {
     this.root.removeChildren();
-    this.camScale=1; this.camX=W/2; this.shakeX=0; this.shakeY=0; this.applyCam(); this.root.alpha = 1;
+    this.root.position.set(0, 0); this.root.scale.set(1); this.root.alpha = 1;
     this.fighters.clear();
-    this.bgLayer = new Container();
-    this.fx = new Container();
+    this.bgLayer = new Container(); this.fx = new Container();
     const bgUrl = (terrainId === 'fort' || terrainId === 'gate' || terrainId === 'wall' || terrainId === 'village')
       ? IMAGES['bg_fort'] : IMAGES['bg_plain'];
     const bg = new Sprite(await this.tex(bgUrl));
     bg.anchor.set(0.5); bg.position.set(W / 2, H / 2);
-    bg.width = W * 1.12; bg.height = H * 1.12;
-    bg.label = 'bg';
+    bg.width = W * 1.06; bg.height = H * 1.06; bg.label = 'bg';
     this.bgLayer.addChild(bg);
-    // 光影：斜射光束 + 地面暗角
-    const rays = new Graphics();
-    for (let i = 0; i < 5; i++) {
-      const x = 120 + i * 260;
-      rays.poly([x, -40, x + 90, -40, x - 160, H, x - 280, H]).fill({ color: 0xfff2c8, alpha: 0.055 });
-    }
-    rays.label = 'rays';
-    this.bgLayer.addChild(rays);
+    const shade = new Graphics().rect(0, GROUND - 26, W, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 });
+    this.bgLayer.addChild(shade);
     this.root.addChild(this.bgLayer);
-    const shade = new Graphics().rect(0, H - 200, W, 200).fill({ color: 0x05070f, alpha: .30 });
-    this.root.addChild(shade);
-    await this.addFighter(attacker, 320, 1);
-    await this.addFighter(defender, W - 320, -1);
+    // 拉開對峙距離：左 300 / 右 980，中央留戰場空間
+    await this.addFighter(attacker, 300, 1);
+    await this.addFighter(defender, W - 300, -1);
     this.root.addChild(this.fx);
     this.root.visible = true;
-    // 入場：高速滑入 + 落地衝擊波
+    // 入場：跑步幀交替衝入站位
     const jobs: Promise<void>[] = [];
     for (const f of this.fighters.values()) {
-      const from = f.homeX - f.facing * 520;
-      f.root.x = from; f.root.y = H - 70 - 60;
-      jobs.push(tween(420, (t) => {
-        f.root.x = from + (f.homeX - from) * easeOut(t);
-        f.root.y = H - 70 - Math.sin(t * Math.PI) * 70 - (1 - t) * 20;
-        f.img.rotation = f.facing * (1 - t) * 0.10;
-      }).then(() => { f.img.rotation = 0; this.shockwave(f.homeX, H - 62, 0x8df3ff, 130); this.dust(f.homeX, H - 66, 14); }));
+      const from = f.homeX - f.facing * 430;
+      f.root.x = from;
+      jobs.push(this.runTo(f, f.homeX, 460));
     }
     await Promise.all(jobs);
-    await wait(140);
+    await wait(160);
   }
 
   private async addFighter(unit: Unit, x: number, facing: 1 | -1) {
-    const root = new Container();
-    root.x = x; root.y = H - 70;
-    const shadow = new Graphics().ellipse(0, 10, 125, 21).fill({ color: 0x000000, alpha: .48 });
-    shadow.label = 'shadow';
-    root.addChild(shadow);
-    const img = new Sprite(await this.tex(BATTLE[unit.charId] ?? IMAGES[unit.charId]));
+    const root = new Container(); root.x = x; root.y = GROUND;
+    const shadow = new Graphics().ellipse(0, 6, 62, 11).fill({ color: 0x000000, alpha: .45 });
+    shadow.label = 'shadow'; root.addChild(shadow);
+    const frames: Partial<Record<AnimFrame, Texture>> = {};
+    const sheet = ANIM[unit.charId];
+    if (sheet) {
+      for (const [k, url] of Object.entries(sheet)) frames[k as AnimFrame] = await this.tex(url!);
+    } else {
+      frames.idle = await this.tex(SPRITES[unit.charId] ?? IMAGES[unit.charId]);
+    }
+    const img = new Sprite(frames.idle);
     img.anchor.set(0.5, 1);
-    const scale = (unit.isBoss ? 565 : 500) / img.texture.height;
-    img.scale.set(scale * facing, scale);
     root.addChild(img);
     const theme = parseInt((unit.colorTheme || '#3fa9f5').replace('#', ''), 16);
-    const glow = new Graphics().ellipse(0, 3, 155, 25).stroke({ width: 3.5, color: theme, alpha: .9 });
-    glow.label = 'glow';
-    root.addChild(glow);
+    const glow = new Graphics().ellipse(0, 4, 72, 13).stroke({ width: 2, color: theme, alpha: .85 });
+    glow.label = 'glow'; root.addChild(glow);
     this.root.addChild(root);
-    this.fighters.set(unit.uid, { unit, root, img, homeX: x, facing, baseScale: scale, dead: false });
+    const f: Fighter = { unit, root, img, homeX: x, facing, height: unit.isBoss ? BOSS_H : FIGHTER_H, dead: false, frames, frame: 'idle', runClock: 0 };
+    this.setFrame(f, 'idle');
+    this.fighters.set(unit.uid, f);
   }
 
   hide() { this.root.visible = false; }
+
+  /** 跑步移動：run1/run2 交替 + 前傾，腳步節奏約 95ms/幀 */
+  private async runTo(f: Fighter, destX: number, ms: number) {
+    const from = f.root.x;
+    let last = -1;
+    await tween(ms, (t) => {
+      f.root.x = from + (destX - from) * easeIn(Math.min(1, t * 1.06));
+      f.root.y = GROUND - Math.abs(Math.sin(t * Math.PI * Math.max(2, ms / 190))) * 7;
+      const step = Math.floor(t * ms / 95) % 2;
+      if (step !== last) { last = step; this.setFrame(f, step ? 'run2' : 'run1'); }
+      f.img.rotation = f.facing * 0.05;
+    });
+    f.root.x = destX; f.root.y = GROUND; f.img.rotation = 0;
+    this.setFrame(f, 'idle');
+  }
 
   async playStrike(ev: StrikeEvent, units: Map<string, Unit>, onHp: () => void) {
     const actor = this.fighters.get(ev.actorUid);
@@ -102,299 +124,207 @@ export class BattleScene {
     const weapon = this.data.weapons.get(units.get(ev.actorUid)?.inventory[0]?.itemId ?? '');
     const isMagic = !!weapon?.magic && weapon.type !== 'staff';
     const isBow = weapon?.type === 'bow';
+    const isHeal = weapon?.type === 'staff';
     const big = ev.crit || !!ev.skillName;
-    if (isMagic) sfx.magic(); else sfx.slash();
+    const chestY = GROUND - 150;
 
-    // 必殺蓄力：魔法陣 + 光柱 + 畫面暗化聚焦
     if (ev.skillName) { sfx.charge(); await this.chargeUp(actor); }
 
-    if (!isMagic && !isBow) {
-      // 蓄勢後退 → 高速衝刺（殘影）→ 跳躍斬擊
-      sfx.whoosh(); void this.zoomTo(target.homeX - actor.facing*120, big?1.22:1.13, 260);
-      const home = actor.root.x;
-      await tween(150, (t) => { actor.root.x = home - actor.facing * 46 * easeOut(t); actor.img.rotation = -actor.facing * 0.07 * t; });
-      const dashX = target.homeX - actor.facing * 225;
-      const from = actor.root.x;
-      let ghostAt = 0;
-      await tween(big ? 240 : 200, (t) => {
-        actor.root.x = from + (dashX - from) * easeIn(t);
-        actor.root.y = H - 70 - Math.sin(t * Math.PI) * (big ? 120 : 78);
-        actor.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.16;
-        if (t - ghostAt > 0.14) { ghostAt = t; this.afterimage(actor); }
-      });
-      actor.img.rotation = actor.facing * 0.22;
-      this.slashArc(target, big, actor.facing);
-      this.slashArc(target, big, actor.facing, 0.55);
-      await wait(ev.hit ? (big?100:70) : 70); // Hitstop 頓幀
-      actor.img.rotation = 0;
+    if (!isMagic && !isBow && !isHeal) {
+      // 近戰：蓄力幀 → 跑步衝刺 → 揮斬幀命中 → 收刀幀
+      this.setFrame(actor, 'windup');
+      await tween(170, (t) => { actor.root.x = actor.homeX - actor.facing * 22 * easeOut(t); });
+      sfx.whoosh();
+      const dashX = target.homeX - actor.facing * 118;
+      await this.runTo(actor, dashX, big ? 300 : 340);
+      this.setFrame(actor, 'windup');
+      await wait(90);
+      this.setFrame(actor, 'strike');
+      sfx.slash();
+      this.slashArc(target.root.x - actor.facing * 26, chestY, actor.facing, big);
+      if (ev.hit) {
+        await wait(80); // Hitstop 頓幀
+        this.onHit(actor, target, ev, big, onHp);
+      } else {
+        await wait(60);
+        this.onMiss(target);
+      }
+      await wait(big ? 430 : 360);
+      this.setFrame(actor, 'recovery');
+      await wait(150);
+      // 跑回原位（背向移動仍用跑步幀，翻轉朝向）
+      actor.facing = (actor.facing * -1) as 1 | -1;
+      await this.runTo(actor, actor.homeX, 360);
+      actor.facing = (actor.facing * -1) as 1 | -1;
+      this.setFrame(actor, 'idle');
     } else {
-      // 遠程：拉弓/詠唱後仰 → 投射物拖尾
-      await tween(170, (t) => { actor.img.rotation = -actor.facing * 0.09 * Math.sin(t * Math.PI); actor.root.x = actor.homeX - actor.facing * 26 * Math.sin(t * Math.PI); });
-      actor.img.rotation = 0; actor.root.x = actor.homeX;
-      void this.zoomTo(target.homeX, big?1.18:1.1, 300);
-      await this.projectile(actor, target, isMagic ? 0xff8a3c : 0xeaf6ff, big);
-      if (ev.hit) await wait(big?100:70); // Hitstop
-      if (isMagic) { this.burst(target.root.x, H - 310, 0xff8a3c, big ? 52 : 34); this.shockwave(target.root.x, H - 300, 0xffb03c, 170); }
+      // 遠程：拉弓/詠唱幀 → 釋放幀 → 小投射物
+      this.setFrame(actor, 'windup');
+      if (isMagic || isHeal) sfx.magic();
+      await wait(isMagic ? 300 : 240);
+      this.setFrame(actor, 'strike');
+      if (isBow) sfx.whoosh();
+      await this.projectile(actor, target, isMagic ? 0xff8a3c : isHeal ? 0x7dff9a : 0xeaf6ff, isBow);
+      if (isHeal) {
+        this.sparks(actor.root.x, chestY, 0x7dff9a, 12);
+        if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
+        onHp();
+      } else if (ev.hit) {
+        await wait(80);
+        this.onHit(actor, target, ev, big, onHp);
+        if (isMagic) this.sparks(target.root.x, chestY, 0xff8a3c, big ? 26 : 16);
+      } else this.onMiss(target);
+      await wait(420);
+      this.setFrame(actor, 'recovery');
+      await wait(140);
+      this.setFrame(actor, 'idle');
     }
 
-    if (!ev.hit) {
-      sfx.miss();
-      const tx = target.root.x;
-      void tween(340, (t) => {
-        target.root.x = tx + target.facing * Math.sin(t * Math.PI) * 95;
-        target.root.y = H - 70 - Math.sin(t * Math.PI) * 46;
-        target.img.rotation = target.facing * Math.sin(t * Math.PI) * 0.14;
-      }).then(() => { target.img.rotation = 0; target.root.y = H - 70; });
-      this.floatText(target.root.x, H - 450, 'MISS', 46, 0xbfe6ff);
-      await wait(460);
-    } else {
-      sfx.clash(); sfx.impact(big);
-      if (ev.crit) { sfx.crit(); this.floatText(W / 2, 196, 'CRITICAL', 58, 0xffd23c); }
-      else sfx.hit();
-      this.shake(big ? 17 : 9, big ? 460 : 300);
-      this.hitFlash();
-      this.burst(target.root.x, H - 310, ev.crit ? 0xffd23c : ev.skillName ? 0x7df0ff : 0xffffff, big ? 56 : 30);
-      this.shockwave(target.root.x, H - 300, big ? 0xffd23c : 0x8df3ff, big ? 240 : 160);
-      this.shockwave(target.root.x, H - 64, 0xffffff, big ? 210 : 140);
-      this.dust(target.root.x, H - 66, big ? 24 : 14);
-      if (ev.skillName) this.lightPillar(target.root.x, 0x7df0ff);
-      // 受擊：白閃→紅閃、後退、震動、傾斜
-      const tx = target.root.x;
-      const flash = tween(420, (t) => {
-        target.img.tint = t < 0.18 ? 0xffffff : (Math.floor(t * 14) % 2 ? 0xff6666 : 0xffbbbb);
-        target.root.x = tx + actor.facing * Math.sin(Math.min(1, t * 1.15) * Math.PI) * (big ? 74 : 46)
-          + Math.sin(t * 70) * 5 * (1 - t);
-        target.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.13;
-      }).then(() => { target.img.tint = 0xffffff; target.img.rotation = 0; });
-      this.floatText(target.root.x, H - 460, String(ev.damage), ev.crit ? 98 : 74, ev.crit ? 0xffd23c : 0xffffff);
-      onHp();
-      await wait(big ? 640 : 500);
-      await flash;
-      if (ev.healed) { this.floatText(actor.root.x, H - 450, `+${ev.healed}`, 50, 0x7dff9a); this.burst(actor.root.x, H - 320, 0x7dff9a, 22); }
-    }
-
-    void this.zoomTo(W/2, 1, 380);
-    // 回位（跳回）
-    const from = actor.root.x;
-    if (Math.abs(from - actor.homeX) > 4) {
-      await tween(300, (t) => {
-        actor.root.x = from + (actor.homeX - from) * easeOut(t);
-        actor.root.y = H - 70 - Math.sin(t * Math.PI) * 64;
-        actor.img.rotation = -actor.facing * Math.sin(t * Math.PI) * 0.10;
-      });
-      actor.img.rotation = 0;
-    }
-    actor.root.y = H - 70;
-    target.root.x = target.homeX; target.root.y = H - 70;
+    target.root.x = target.homeX; target.root.y = GROUND;
+    if (!target.dead) this.setFrame(target, 'idle');
 
     if (ev.targetHpAfter <= 0 && !target.dead) {
       target.dead = true;
       sfx.death();
-      this.burst(target.root.x, H - 300, 0xc06aff, 44);
-      this.shockwave(target.root.x, H - 64, 0xc06aff, 220);
-      await tween(700, (t) => {
+      this.setFrame(target, 'hurt');
+      this.sparks(target.root.x, chestY, 0xc06aff, 18);
+      await tween(650, (t) => {
         target.root.alpha = 1 - t;
-        target.root.y = H - 70 + t * 34;
-        target.img.rotation = target.facing * t * 0.35;
-        target.img.tint = 0x888899;
+        target.root.y = GROUND + t * 16;
+        target.img.rotation = target.facing * t * 0.5;
+        target.img.tint = 0x9999aa;
       });
     }
     this.busy = false;
-    await wait(150);
+    await wait(140);
+  }
+
+  private onHit(actor: Fighter, target: Fighter, ev: StrikeEvent, big: boolean, onHp: () => void) {
+    sfx.clash(); sfx.impact(big);
+    if (ev.crit) { sfx.crit(); this.floatText(W / 2, 170, 'CRITICAL', 52, 0xffd23c); }
+    else sfx.hit();
+    this.shake(big ? 7 : 4, big ? 300 : 220);
+    this.sparks(target.root.x - actor.facing * 20, GROUND - 150, ev.crit ? 0xffd23c : 0xffe9a8, big ? 26 : 15);
+    this.setFrame(target, 'hurt');
+    const tx = target.root.x;
+    void tween(380, (t) => {
+      target.img.tint = t < 0.16 ? 0xffdddd : 0xffffff;
+      target.root.x = tx + actor.facing * Math.sin(Math.min(1, t * 1.2) * Math.PI) * (big ? 42 : 28);
+      target.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.07;
+    }).then(() => { target.img.tint = 0xffffff; target.img.rotation = 0; target.root.x = target.homeX; });
+    this.floatText(target.root.x, GROUND - 285, String(ev.damage), ev.crit ? 84 : 62, ev.crit ? 0xffd23c : 0xffffff);
+    onHp();
+    if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
+  }
+
+  private onMiss(target: Fighter) {
+    sfx.miss();
+    this.setFrame(target, 'dodge');
+    const tx = target.root.x;
+    void tween(360, (t) => {
+      target.root.x = tx - target.facing * Math.sin(t * Math.PI) * 64;
+      target.root.y = GROUND - Math.sin(t * Math.PI) * 30;
+    }).then(() => { target.root.x = target.homeX; target.root.y = GROUND; if (!target.dead) this.setFrame(target, 'idle'); });
+    this.floatText(target.root.x, GROUND - 275, 'MISS', 40, 0xbfe6ff);
   }
 
   private async chargeUp(actor: Fighter) {
-    const cx = actor.root.x, cy = H - 66;
-    const ring = new Graphics();
-    ring.ellipse(0, 0, 150, 34).stroke({ width: 5, color: 0x7df0ff, alpha: .95 });
-    ring.ellipse(0, 0, 108, 24).stroke({ width: 3, color: 0xffffff, alpha: .9 });
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * Math.PI * 2;
-      ring.poly([Math.cos(a) * 150, Math.sin(a) * 34 - 12, Math.cos(a) * 150 + 10, Math.sin(a) * 34, Math.cos(a) * 150, Math.sin(a) * 34 + 12, Math.cos(a) * 150 - 10, Math.sin(a) * 34]).fill(0x7df0ff);
-    }
-    ring.position.set(cx, cy);
-    ring.blendMode='add'; this.fx.addChild(ring);
-    this.lightPillar(cx, 0x7df0ff, 520);
-    for (let i = 0; i < 26; i++) this.risingSpark(cx + (Math.random() - .5) * 240, cy);
-    await tween(520, (t) => {
-      ring.rotation = t * 1.4;
-      ring.scale.set(1 + Math.sin(t * Math.PI) * 0.18);
-      ring.alpha = t < .8 ? 1 : 1 - (t - .8) / .2;
-      actor.img.y = -Math.sin(t * Math.PI) * 16;
-    });
-    actor.img.y = 0;
+    this.setFrame(actor, 'windup');
+    const cx = actor.root.x;
+    const ring = new Graphics().ellipse(0, 0, 66, 15).stroke({ width: 2.5, color: 0x7df0ff, alpha: .95 });
+    ring.position.set(cx, GROUND + 2); ring.blendMode = 'add';
+    this.fx.addChild(ring);
+    for (let i = 0; i < 12; i++) this.risingSpark(cx + (Math.random() - .5) * 110, GROUND);
+    await tween(420, (t) => { ring.scale.set(1 + Math.sin(t * Math.PI) * .25, 1); ring.alpha = t < .8 ? 1 : 1 - (t - .8) / .2; });
     ring.destroy();
   }
 
-  private lightPillar(x: number, color: number, ms = 460) {
-    const g = new Graphics();
-    g.poly([-46, 0, 46, 0, 20, -560, -20, -560]).fill({ color, alpha: .38 });
-    g.poly([-16, 0, 16, 0, 7, -560, -7, -560]).fill({ color: 0xffffff, alpha: .55 });
-    g.position.set(x, H - 60);
-    g.blendMode='add'; this.fx.addChild(g);
-    void tween(ms, (t) => { g.alpha = 1 - t; g.scale.x = 1 + t * 1.6; }).then(() => g.destroy());
-  }
-
   private risingSpark(x: number, y: number) {
-    const g = new Graphics().poly([0, -8, 5, 0, 0, 8, -5, 0]).fill({ color: 0x9feaff, alpha: .95 });
-    g.position.set(x, y);
-    g.blendMode='add'; this.fx.addChild(g);
-    const drift = (Math.random() - .5) * 60;
-    void tween(520 + Math.random() * 260, (t) => {
-      g.position.set(x + drift * t, y - t * (240 + Math.random() * 0));
-      g.alpha = 1 - t; g.rotation = t * 6;
-    }).then(() => g.destroy());
+    const g = new Graphics().poly([0, -5, 3, 0, 0, 5, -3, 0]).fill({ color: 0x9feaff, alpha: .9 });
+    g.position.set(x, y); g.blendMode = 'add'; this.fx.addChild(g);
+    void tween(460, (t) => { g.y = y - t * 150; g.alpha = 1 - t; }).then(() => g.destroy());
   }
 
-  private afterimage(f: Fighter) {
-    const ghost = new Sprite(f.img.texture);
-    ghost.anchor.set(0.5, 1);
-    ghost.scale.copyFrom(f.img.scale);
-    ghost.position.set(f.root.x, f.root.y + f.img.y);
-    ghost.rotation = f.img.rotation;
-    ghost.tint = 0x7df0ff; ghost.alpha = 0.42;
-    ghost.blendMode = 'add';
-    this.fx.addChild(ghost);
-    void tween(300, (t) => { ghost.alpha = 0.42 * (1 - t); }).then(() => ghost.destroy());
-  }
-
-  private slashArc(target: Fighter, big: boolean, facing: number, delayScale = 1) {
+  /** 精準小範圍斬擊光弧，貼合武器軌跡（半徑約 72，非巨大圓圈） */
+  private slashArc(x: number, y: number, facing: number, big: boolean) {
     const g = new Graphics();
-    const cx = target.root.x, cy = H - 320;
-    const r = (big ? 215 : 168) * delayScale;
-    g.arc(0, 0, r, facing > 0 ? -2.5 : Math.PI - 0.7, facing > 0 ? 0.7 : Math.PI + 2.5)
-      .stroke({ width: big ? 20 : 13, color: big ? 0xffd23c : 0x9feaff, alpha: .95 });
-    g.arc(0, 0, r * 0.82, facing > 0 ? -2.3 : Math.PI - 0.5, facing > 0 ? 0.5 : Math.PI + 2.3)
-      .stroke({ width: 6, color: 0xffffff, alpha: .95 });
-    g.position.set(cx, cy);
-    g.blendMode='add'; this.fx.addChild(g);
-    void tween(340, (t) => {
-      g.alpha = 1 - t;
-      g.scale.set(1 + t * .38);
-      g.rotation = facing * t * 0.55;
-    }).then(() => g.destroy());
-    // 斬擊十字閃光
-    const flash = new Graphics();
-    flash.poly([-130, 0, 0, -13, 130, 0, 0, 13]).fill({ color: 0xffffff, alpha: .9 });
-    flash.poly([0, -130, 13, 0, 0, 130, -13, 0]).fill({ color: big ? 0xffd23c : 0x9feaff, alpha: .75 });
-    flash.position.set(cx, cy); flash.rotation = -0.6 * facing;
-    flash.blendMode='add'; this.fx.addChild(flash);
-    void tween(260, (t) => { flash.alpha = 1 - t; flash.scale.set(1 + t * .7); }).then(() => flash.destroy());
+    const r = big ? 88 : 72;
+    g.arc(0, 0, r, facing > 0 ? -1.9 : Math.PI - 0.5, facing > 0 ? 0.5 : Math.PI + 1.9)
+      .stroke({ width: big ? 7 : 5, color: big ? 0xffd23c : 0xbfeaff, alpha: .95 });
+    g.arc(0, 0, r * 0.86, facing > 0 ? -1.7 : Math.PI - 0.4, facing > 0 ? 0.4 : Math.PI + 1.7)
+      .stroke({ width: 2.5, color: 0xffffff, alpha: .95 });
+    g.position.set(x, y); g.blendMode = 'add'; this.fx.addChild(g);
+    void tween(220, (t) => { g.alpha = 1 - t; g.rotation = facing * t * 0.5; g.scale.set(1 + t * .12); }).then(() => g.destroy());
   }
 
-  private async projectile(from: Fighter, to: Fighter, color: number, big: boolean) {
+  private async projectile(from: Fighter, to: Fighter, color: number, isBow: boolean) {
     const g = new Graphics();
-    g.circle(0, 0, big ? 17 : 12).fill(0xffffff)
-      .circle(0, 0, big ? 26 : 19).fill({ color, alpha: .55 })
-      .circle(0, 0, big ? 44 : 32).fill({ color, alpha: .20 });
-    const x0 = from.root.x + from.facing * 105, y0 = H - 345;
-    const x1 = to.root.x, y1 = H - 320;
-    g.position.set(x0, y0);
-    g.blendMode='add'; this.fx.addChild(g);
-    await tween(big ? 360 : 300, (t) => {
-      g.position.set(x0 + (x1 - x0) * easeIn(t), y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * 85);
-      g.scale.set(1 + Math.sin(t * Math.PI) * .5);
-      this.spark(g.x, g.y, color);
-      if (big) this.spark(g.x + (Math.random() - .5) * 30, g.y + (Math.random() - .5) * 30, 0xffffff);
+    if (isBow) g.poly([14, 0, -12, -3, -8, 0, -12, 3]).fill(0xeaf6ff);
+    else g.circle(0, 0, 8).fill(0xffffff).circle(0, 0, 14).fill({ color, alpha: .5 });
+    const x0 = from.root.x + from.facing * 52, y0 = GROUND - 158;
+    const x1 = to.root.x - from.facing * 18, y1 = GROUND - 150;
+    g.position.set(x0, y0); g.scale.x = from.facing;
+    g.blendMode = 'add'; this.fx.addChild(g);
+    await tween(280, (t) => {
+      g.position.set(x0 + (x1 - x0) * easeIn(t), y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * (isBow ? 26 : 12));
+      if (!isBow && Math.random() < .7) this.sparks(g.x, g.y, color, 1);
     });
     g.destroy();
   }
 
-  private spark(x: number, y: number, color: number) {
-    const g = new Graphics().circle(0, 0, 4).fill({ color, alpha: .9 });
-    g.position.set(x, y);
-    g.blendMode='add'; this.fx.addChild(g);
-    void tween(340, (t) => { g.alpha = 1 - t; g.y += 1.6; g.scale.set(1 - t * .6); }).then(() => g.destroy());
-  }
-
-  private burst(x: number, y: number, color: number, n: number) {
+  /** 細碎金屬火花：短線段放射，非大圓 */
+  private sparks(x: number, y: number, color: number, n: number) {
     for (let i = 0; i < n; i++) {
-      const g = new Graphics().poly([0, -9, 6, 0, 0, 9, -6, 0]).fill({ color: i % 4 === 0 ? 0xffffff : color, alpha: .96 });
-      g.position.set(x, y);
-      const ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 230;
-      g.blendMode='add'; this.fx.addChild(g);
-      void tween(520 + Math.random() * 300, (t) => {
-        g.position.set(x + Math.cos(ang) * dist * easeOut(t), y + Math.sin(ang) * dist * easeOut(t) + t * t * 120);
-        g.alpha = 1 - t; g.rotation = t * 7;
+      const ang = Math.random() * Math.PI * 2;
+      const len = 7 + Math.random() * 13;
+      const g = new Graphics().moveTo(0, 0).lineTo(Math.cos(ang) * len, Math.sin(ang) * len)
+        .stroke({ width: 2, color: i % 3 === 0 ? 0xffffff : color, alpha: .95 });
+      g.position.set(x, y); g.blendMode = 'add'; this.fx.addChild(g);
+      const dist = 26 + Math.random() * 62;
+      void tween(300 + Math.random() * 160, (t) => {
+        g.position.set(x + Math.cos(ang) * dist * easeOut(t), y + Math.sin(ang) * dist * easeOut(t) + t * t * 46);
+        g.alpha = 1 - t;
       }).then(() => g.destroy());
     }
-  }
-
-  private shockwave(x: number, y: number, color: number, maxR: number) {
-    const g = new Graphics().ellipse(0, 0, 1, 0.32).stroke({ width: 6, color, alpha: .9 });
-    g.position.set(x, y);
-    g.blendMode='add'; this.fx.addChild(g);
-    void tween(480, (t) => {
-      const r = 12 + maxR * easeOut(t);
-      g.scale.set(r, r);
-      g.alpha = (1 - t) * .9;
-    }).then(() => g.destroy());
-  }
-
-  private dust(x: number, y: number, n: number) {
-    for (let i = 0; i < n; i++) {
-      const g = new Graphics().circle(0, 0, 7 + Math.random() * 12).fill({ color: 0xd8c9a8, alpha: .35 });
-      const dir = Math.random() < .5 ? -1 : 1;
-      g.position.set(x + dir * Math.random() * 40, y);
-      g.blendMode='add'; this.fx.addChild(g);
-      void tween(560 + Math.random() * 240, (t) => {
-        g.position.x += dir * 2.6; g.position.y -= 0.7;
-        g.scale.set(1 + t * 1.8); g.alpha = .35 * (1 - t);
-      }).then(() => g.destroy());
-    }
-  }
-
-  private hitFlash() {
-    const g = new Graphics().rect(0, 0, W, H).fill({ color: 0xffffff, alpha: .32 });
-    g.blendMode='add'; this.fx.addChild(g);
-    void tween(180, (t) => { g.alpha = .32 * (1 - t); }).then(() => g.destroy());
   }
 
   private floatText(x: number, y: number, text: string, size: number, color: number) {
     const t = makeText(text, size, color);
-    t.style.stroke = { color: 0x101828, width: Math.max(4, size/9) };
-    t.style.dropShadow = { color: 0x000000, alpha: .65, blur: 4, distance: 3, angle: Math.PI/3 };
-    t.anchor.set(.5);
-    t.position.set(x, y);
-    t.scale.set(0.2);
+    t.style.stroke = { color: 0x101828, width: Math.max(4, size / 9) };
+    t.style.dropShadow = { color: 0x000000, alpha: .65, blur: 4, distance: 3, angle: Math.PI / 3 };
+    t.anchor.set(.5); t.position.set(x, y); t.scale.set(0.2);
     this.fx.addChild(t);
-    void tween(950, (k) => {
-      // 彈跳放大 → 回穩 → 上浮淡出
-      const pop = k < .22 ? easeOut(k / .22) * 1.35 : 1.35 - easeOut(Math.min(1, (k - .22) / .25)) * .35;
+    void tween(900, (k) => {
+      const pop = k < .2 ? easeOut(k / .2) * 1.3 : 1.3 - easeOut(Math.min(1, (k - .2) / .25)) * .3;
       t.scale.set(pop);
-      t.y = y - Math.max(0, k - .25) * 105;
+      t.y = y - Math.max(0, k - .25) * 84;
       t.alpha = k < .7 ? 1 : 1 - (k - .7) / .3;
     }).then(() => t.destroy());
   }
 
-  private shake(amount = 10, ms = 320) {
-    void tween(ms, (t) => { this.shakeX = Math.sin(t*55)*amount*(1-t); this.shakeY = Math.cos(t*47)*amount*0.55*(1-t); this.applyCam(); }).then(()=>{ this.shakeX=0; this.shakeY=0; this.applyCam(); });
+  private shake(amount = 4, ms = 220) {
+    void tween(ms, (t) => {
+      this.shakeX = Math.sin(t * 55) * amount * (1 - t);
+      this.shakeY = Math.cos(t * 47) * amount * 0.5 * (1 - t);
+      this.root.position.set(this.shakeX, this.shakeY);
+    }).then(() => { this.shakeX = 0; this.shakeY = 0; this.root.position.set(0, 0); });
   }
 
   update(dt: number) {
     if (!this.root.visible) return;
     this.time += dt;
-    const now = this.time;
-    // 背景視差緩慢漂移 + 光束呼吸
     const bg = this.bgLayer.getChildByLabel('bg') as Sprite | null;
-    if (bg) { bg.x = W / 2 + Math.sin(now * 0.16) * 16; bg.y = H / 2 + Math.cos(now * 0.11) * 8; }
-    const rays = this.bgLayer.getChildByLabel('rays') as Graphics | null;
-    if (rays) rays.alpha = 0.75 + Math.sin(now * 0.7) * 0.25;
-    // 環境光塵
-    if (Math.random() < dt * 7) this.spark(Math.random() * W, H - Math.random() * 260, 0xbfeaff);
+    if (bg) bg.x = W / 2 + Math.sin(this.time * 0.14) * 10;
     for (const f of this.fighters.values()) {
       if (f.dead || f.root.alpha <= 0) continue;
-      if (!this.busy) {
-        // 待機：呼吸起伏 + 微微搖擺 + 影子/光暈脈動，明顯活著
-        const ph = now * 2.4 + f.homeX * 0.01;
-        f.img.y = Math.sin(ph) * 7;
-        f.img.rotation = Math.sin(ph * 0.7) * 0.018 * f.facing;
-        const sy = f.baseScale * (1 + Math.sin(ph) * 0.014);
-        f.img.scale.set(f.baseScale * f.facing * (1 - Math.sin(ph) * 0.008), sy);
+      if (!this.busy && f.frame === 'idle') {
+        // 待機呼吸：輕微上下與披風感縮放（幀本身已是待機姿勢）
+        const ph = this.time * 2.6 + f.homeX * 0.01;
+        f.img.y = Math.sin(ph) * 2.5;
+        const s = f.height / f.img.texture.height;
+        f.img.scale.set(s * f.facing * (1 - Math.sin(ph) * 0.006), s * (1 + Math.sin(ph) * 0.01));
         const glow = f.root.getChildByLabel('glow') as Graphics | null;
-        if (glow) { glow.alpha = 0.65 + Math.sin(now * 3.2 + f.homeX) * 0.3; glow.scale.set(1 + Math.sin(now * 3.2) * 0.05, 1); }
-        const shadow = f.root.getChildByLabel('shadow') as Graphics | null;
-        if (shadow) shadow.scale.set(1 - Math.sin(ph) * 0.05, 1);
+        if (glow) glow.alpha = 0.6 + Math.sin(this.time * 3.2 + f.homeX) * 0.25;
       }
     }
   }
