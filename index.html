@@ -8,7 +8,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: #eaf6ff; }
   #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 30%, #1b2a52 0%, #05070f 70%); }
-  #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16/9; overflow: hidden; box-shadow: 0 0 60px rgba(63,169,245,.35); touch-action: none; user-select: none; }
+  #stage { position: relative; width: min(100vw, 177.78vh); aspect-ratio: 16/9; overflow: hidden; box-shadow: 0 0 60px rgba(63,169,245,.35); touch-action: none; user-select: none; container-type: size; }
   #pixi { position: absolute; inset: 0; }
   #pixi canvas { display: block; }
   .overlay { position: absolute; pointer-events: none; }
@@ -101,13 +101,14 @@
   @keyframes blink { 50% { opacity: .25; } }
 
   /* 升級 / 結算 / 標題 */
-  .center-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); background: linear-gradient(165deg, rgba(8,26,52,.96), rgba(14,52,96,.94)); border: 1px solid rgba(120,220,255,.7); box-shadow: 0 0 44px rgba(53,196,255,.5); padding: 28px 44px; text-align: center; display: none; min-width: 380px; clip-path: polygon(4% 0,96% 0,100% 8%,100% 92%,96% 100%,4% 100%,0 92%,0 8%); }
-  .center-panel h2 { font-size: 34px; letter-spacing: .25em; margin-bottom: 14px; text-shadow: 0 0 16px #35c4ff; }
-  .center-panel .gain { font-size: 20px; line-height: 1.7; }
+  .center-panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); background: linear-gradient(165deg, rgba(8,26,52,.96), rgba(14,52,96,.94)); border: 1px solid rgba(120,220,255,.7); box-shadow: 0 0 44px rgba(53,196,255,.5); padding: clamp(14px, 3cqh, 28px) clamp(18px, 4cqw, 44px); text-align: center; display: none; width: max-content; min-width: min(380px, 88cqw); max-width: 94cqw; clip-path: polygon(4% 0,96% 0,100% 8%,100% 92%,96% 100%,4% 100%,0 92%,0 8%); }
+  .center-panel h2 { font-size: clamp(20px, 3.6cqw, 34px); letter-spacing: .25em; margin-bottom: 14px; text-shadow: 0 0 16px #35c4ff; }
+  .center-panel .gain { font-size: clamp(14px, 2.1cqw, 20px); line-height: 1.7; }
   .center-panel .gain b { color: #8df3ff; }
-  #title-screen { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(4,8,24,.25), rgba(4,8,24,.78)); }
-  #title-screen h1 { font-size: 84px; letter-spacing: .3em; font-weight: 900; text-shadow: 0 0 34px #35c4ff, 0 4px 10px #000; margin-left: .3em; }
-  #title-screen .sub { font-size: 22px; letter-spacing: .5em; color: #bfeaff; margin: 10px 0 44px; }
+  #title-screen { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; padding: 4cqh 4cqw; background: linear-gradient(180deg, rgba(4,8,24,.25), rgba(4,8,24,.78)); }
+  #title-screen h1 { max-width: 100%; white-space: nowrap; font-size: clamp(28px, 8.8cqw, 84px); line-height: 1.15; letter-spacing: .22em; font-weight: 900; text-shadow: 0 0 34px #35c4ff, 0 4px 10px #000; margin-left: .22em; }
+  #title-screen .sub { max-width: 100%; white-space: nowrap; font-size: clamp(12px, 2.3cqw, 22px); letter-spacing: .38em; color: #bfeaff; margin: clamp(6px, 1.6cqh, 10px) 0 clamp(18px, 6cqh, 44px); margin-left: .38em; }
+  #title-screen .dia-btn { font-size: clamp(15px, 2cqw, 19px); padding: clamp(10px, 2.4cqh, 16px) clamp(30px, 5.5cqw, 52px); }
   #toast { left: 50%; bottom: 12%; transform: translateX(-50%); background: rgba(6,20,42,.92); border: 1px solid #35c4ff; padding: 10px 30px; font-size: 18px; font-weight: 700; display: none; }
 
   /* Debug */
@@ -116,8 +117,13 @@
   #debug-body { display: none; background: rgba(8,14,28,.94); border: 1px solid rgba(120,200,255,.5); padding: 10px; margin-top: 4px; }
   #debug-body label { display: block; margin: 6px 0; cursor: pointer; }
   #debug-body button { display: block; margin: 6px 0; background: #14406e; color: #dff3ff; border: 1px solid #35c4ff; padding: 5px 12px; cursor: pointer; width: 100%; }
-  @media (orientation: portrait) { #rotate-hint { display: flex !important; } }
-  #rotate-hint { position: fixed; inset: 0; z-index: 99; display: none; align-items: center; justify-content: center; background: rgba(4,8,24,.92); font-size: 22px; text-align: center; padding: 30px; }
+  @media (orientation: portrait) {
+    #app { visibility: hidden; }
+    #rotate-hint { display: flex !important; }
+  }
+  #rotate-hint { position: fixed; inset: 0; z-index: 999; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(ellipse at 50% 35%, #1b2a52 0%, #05070f 72%); font-size: clamp(20px, 6vw, 26px); font-weight: 700; line-height: 1.6; letter-spacing: .08em; text-align: center; padding: 30px; }
+  #rotate-hint .rotate-icon { width: 34px; height: 34px; border: 2px solid #7df0ff; transform: rotate(45deg); box-shadow: 0 0 22px rgba(53,196,255,.75), inset 0 0 14px rgba(53,196,255,.45); }
+  #rotate-hint small { font-size: clamp(14px, 4vw, 17px); font-weight: 500; letter-spacing: .18em; color: #bfeaff; }
 </style>
 </head>
 <body>
@@ -153,7 +159,7 @@
     </div>
   </div>
 </div>
-<div id="rotate-hint">請將手機橫放遊玩<br>（橫式 16:9）</div>
+<div id="rotate-hint"><div class="rotate-icon" aria-hidden="true"></div><div>請將手機橫放遊玩</div><small>橫式 16:9</small></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>
