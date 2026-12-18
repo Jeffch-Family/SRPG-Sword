@@ -4,6 +4,7 @@ import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx } from '../audio/sfx';
 import { IMAGES } from '../assets/images';
+import { BATTLE } from '../assets/battle';
 
 interface Fighter { unit: Unit; root: Container; img: Sprite; homeX: number; facing: 1 | -1; baseScale: number; dead: boolean }
 
@@ -18,6 +19,9 @@ export class BattleScene {
   private textures = new Map<string, Texture>();
   private time = 0;
   private busy = false;
+  private camScale = 1; private camX = W/2; private shakeX = 0; private shakeY = 0;
+  private applyCam(){ this.root.scale.set(this.camScale); this.root.position.set(W/2 - this.camX*this.camScale + this.shakeX, H - H*this.camScale + this.shakeY); }
+  private async zoomTo(focusX:number, scale:number, ms:number){ const s0=this.camScale,x0=this.camX; await tween(ms,(t)=>{ const e=easeOut(t); this.camScale=s0+(scale-s0)*e; this.camX=x0+(focusX-x0)*e; this.applyCam(); }); }
 
   constructor(private data: GameData) { this.root.visible = false; }
 
@@ -28,7 +32,7 @@ export class BattleScene {
 
   async show(attacker: Unit, defender: Unit, terrainId: string) {
     this.root.removeChildren();
-    this.root.position.set(0, 0); this.root.scale.set(1); this.root.alpha = 1;
+    this.camScale=1; this.camX=W/2; this.shakeX=0; this.shakeY=0; this.applyCam(); this.root.alpha = 1;
     this.fighters.clear();
     this.bgLayer = new Container();
     this.fx = new Container();
@@ -75,14 +79,11 @@ export class BattleScene {
     const shadow = new Graphics().ellipse(0, 10, 125, 21).fill({ color: 0x000000, alpha: .48 });
     shadow.label = 'shadow';
     root.addChild(shadow);
-    const img = new Sprite(await this.tex(IMAGES[unit.charId]));
+    const img = new Sprite(await this.tex(BATTLE[unit.charId] ?? IMAGES[unit.charId]));
     img.anchor.set(0.5, 1);
-    const scale = (unit.isBoss ? 510 : 460) / img.texture.height;
+    const scale = (unit.isBoss ? 565 : 500) / img.texture.height;
     img.scale.set(scale * facing, scale);
-    const mask = new Graphics()
-      .poly([-178, -478, 178, -478, 208, -120, 122, 0, -122, 0, -208, -120]).fill(0xffffff);
-    img.mask = mask;
-    root.addChild(mask, img);
+    root.addChild(img);
     const theme = parseInt((unit.colorTheme || '#3fa9f5').replace('#', ''), 16);
     const glow = new Graphics().ellipse(0, 3, 155, 25).stroke({ width: 3.5, color: theme, alpha: .9 });
     glow.label = 'glow';
@@ -109,7 +110,7 @@ export class BattleScene {
 
     if (!isMagic && !isBow) {
       // 蓄勢後退 → 高速衝刺（殘影）→ 跳躍斬擊
-      sfx.whoosh();
+      sfx.whoosh(); void this.zoomTo(target.homeX - actor.facing*120, big?1.22:1.13, 260);
       const home = actor.root.x;
       await tween(150, (t) => { actor.root.x = home - actor.facing * 46 * easeOut(t); actor.img.rotation = -actor.facing * 0.07 * t; });
       const dashX = target.homeX - actor.facing * 225;
@@ -124,13 +125,15 @@ export class BattleScene {
       actor.img.rotation = actor.facing * 0.22;
       this.slashArc(target, big, actor.facing);
       this.slashArc(target, big, actor.facing, 0.55);
-      await wait(70);
+      await wait(ev.hit ? (big?100:70) : 70); // Hitstop 頓幀
       actor.img.rotation = 0;
     } else {
       // 遠程：拉弓/詠唱後仰 → 投射物拖尾
       await tween(170, (t) => { actor.img.rotation = -actor.facing * 0.09 * Math.sin(t * Math.PI); actor.root.x = actor.homeX - actor.facing * 26 * Math.sin(t * Math.PI); });
       actor.img.rotation = 0; actor.root.x = actor.homeX;
+      void this.zoomTo(target.homeX, big?1.18:1.1, 300);
       await this.projectile(actor, target, isMagic ? 0xff8a3c : 0xeaf6ff, big);
+      if (ev.hit) await wait(big?100:70); // Hitstop
       if (isMagic) { this.burst(target.root.x, H - 310, 0xff8a3c, big ? 52 : 34); this.shockwave(target.root.x, H - 300, 0xffb03c, 170); }
     }
 
@@ -170,6 +173,7 @@ export class BattleScene {
       if (ev.healed) { this.floatText(actor.root.x, H - 450, `+${ev.healed}`, 50, 0x7dff9a); this.burst(actor.root.x, H - 320, 0x7dff9a, 22); }
     }
 
+    void this.zoomTo(W/2, 1, 380);
     // 回位（跳回）
     const from = actor.root.x;
     if (Math.abs(from - actor.homeX) > 4) {
@@ -209,7 +213,7 @@ export class BattleScene {
       ring.poly([Math.cos(a) * 150, Math.sin(a) * 34 - 12, Math.cos(a) * 150 + 10, Math.sin(a) * 34, Math.cos(a) * 150, Math.sin(a) * 34 + 12, Math.cos(a) * 150 - 10, Math.sin(a) * 34]).fill(0x7df0ff);
     }
     ring.position.set(cx, cy);
-    this.fx.addChild(ring);
+    ring.blendMode='add'; this.fx.addChild(ring);
     this.lightPillar(cx, 0x7df0ff, 520);
     for (let i = 0; i < 26; i++) this.risingSpark(cx + (Math.random() - .5) * 240, cy);
     await tween(520, (t) => {
@@ -227,14 +231,14 @@ export class BattleScene {
     g.poly([-46, 0, 46, 0, 20, -560, -20, -560]).fill({ color, alpha: .38 });
     g.poly([-16, 0, 16, 0, 7, -560, -7, -560]).fill({ color: 0xffffff, alpha: .55 });
     g.position.set(x, H - 60);
-    this.fx.addChild(g);
+    g.blendMode='add'; this.fx.addChild(g);
     void tween(ms, (t) => { g.alpha = 1 - t; g.scale.x = 1 + t * 1.6; }).then(() => g.destroy());
   }
 
   private risingSpark(x: number, y: number) {
     const g = new Graphics().poly([0, -8, 5, 0, 0, 8, -5, 0]).fill({ color: 0x9feaff, alpha: .95 });
     g.position.set(x, y);
-    this.fx.addChild(g);
+    g.blendMode='add'; this.fx.addChild(g);
     const drift = (Math.random() - .5) * 60;
     void tween(520 + Math.random() * 260, (t) => {
       g.position.set(x + drift * t, y - t * (240 + Math.random() * 0));
@@ -249,11 +253,9 @@ export class BattleScene {
     ghost.position.set(f.root.x, f.root.y + f.img.y);
     ghost.rotation = f.img.rotation;
     ghost.tint = 0x7df0ff; ghost.alpha = 0.42;
-    const mask = new Graphics().poly([-178, -478, 178, -478, 208, -120, 122, 0, -122, 0, -208, -120]).fill(0xffffff);
-    mask.position.copyFrom(ghost.position);
-    ghost.mask = mask;
-    this.fx.addChild(mask, ghost);
-    void tween(300, (t) => { ghost.alpha = 0.42 * (1 - t); }).then(() => { ghost.destroy(); mask.destroy(); });
+    ghost.blendMode = 'add';
+    this.fx.addChild(ghost);
+    void tween(300, (t) => { ghost.alpha = 0.42 * (1 - t); }).then(() => ghost.destroy());
   }
 
   private slashArc(target: Fighter, big: boolean, facing: number, delayScale = 1) {
@@ -265,7 +267,7 @@ export class BattleScene {
     g.arc(0, 0, r * 0.82, facing > 0 ? -2.3 : Math.PI - 0.5, facing > 0 ? 0.5 : Math.PI + 2.3)
       .stroke({ width: 6, color: 0xffffff, alpha: .95 });
     g.position.set(cx, cy);
-    this.fx.addChild(g);
+    g.blendMode='add'; this.fx.addChild(g);
     void tween(340, (t) => {
       g.alpha = 1 - t;
       g.scale.set(1 + t * .38);
@@ -276,7 +278,7 @@ export class BattleScene {
     flash.poly([-130, 0, 0, -13, 130, 0, 0, 13]).fill({ color: 0xffffff, alpha: .9 });
     flash.poly([0, -130, 13, 0, 0, 130, -13, 0]).fill({ color: big ? 0xffd23c : 0x9feaff, alpha: .75 });
     flash.position.set(cx, cy); flash.rotation = -0.6 * facing;
-    this.fx.addChild(flash);
+    flash.blendMode='add'; this.fx.addChild(flash);
     void tween(260, (t) => { flash.alpha = 1 - t; flash.scale.set(1 + t * .7); }).then(() => flash.destroy());
   }
 
@@ -288,7 +290,7 @@ export class BattleScene {
     const x0 = from.root.x + from.facing * 105, y0 = H - 345;
     const x1 = to.root.x, y1 = H - 320;
     g.position.set(x0, y0);
-    this.fx.addChild(g);
+    g.blendMode='add'; this.fx.addChild(g);
     await tween(big ? 360 : 300, (t) => {
       g.position.set(x0 + (x1 - x0) * easeIn(t), y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * 85);
       g.scale.set(1 + Math.sin(t * Math.PI) * .5);
@@ -301,7 +303,7 @@ export class BattleScene {
   private spark(x: number, y: number, color: number) {
     const g = new Graphics().circle(0, 0, 4).fill({ color, alpha: .9 });
     g.position.set(x, y);
-    this.fx.addChild(g);
+    g.blendMode='add'; this.fx.addChild(g);
     void tween(340, (t) => { g.alpha = 1 - t; g.y += 1.6; g.scale.set(1 - t * .6); }).then(() => g.destroy());
   }
 
@@ -310,7 +312,7 @@ export class BattleScene {
       const g = new Graphics().poly([0, -9, 6, 0, 0, 9, -6, 0]).fill({ color: i % 4 === 0 ? 0xffffff : color, alpha: .96 });
       g.position.set(x, y);
       const ang = Math.random() * Math.PI * 2, dist = 70 + Math.random() * 230;
-      this.fx.addChild(g);
+      g.blendMode='add'; this.fx.addChild(g);
       void tween(520 + Math.random() * 300, (t) => {
         g.position.set(x + Math.cos(ang) * dist * easeOut(t), y + Math.sin(ang) * dist * easeOut(t) + t * t * 120);
         g.alpha = 1 - t; g.rotation = t * 7;
@@ -321,7 +323,7 @@ export class BattleScene {
   private shockwave(x: number, y: number, color: number, maxR: number) {
     const g = new Graphics().ellipse(0, 0, 1, 0.32).stroke({ width: 6, color, alpha: .9 });
     g.position.set(x, y);
-    this.fx.addChild(g);
+    g.blendMode='add'; this.fx.addChild(g);
     void tween(480, (t) => {
       const r = 12 + maxR * easeOut(t);
       g.scale.set(r, r);
@@ -334,7 +336,7 @@ export class BattleScene {
       const g = new Graphics().circle(0, 0, 7 + Math.random() * 12).fill({ color: 0xd8c9a8, alpha: .35 });
       const dir = Math.random() < .5 ? -1 : 1;
       g.position.set(x + dir * Math.random() * 40, y);
-      this.fx.addChild(g);
+      g.blendMode='add'; this.fx.addChild(g);
       void tween(560 + Math.random() * 240, (t) => {
         g.position.x += dir * 2.6; g.position.y -= 0.7;
         g.scale.set(1 + t * 1.8); g.alpha = .35 * (1 - t);
@@ -344,12 +346,14 @@ export class BattleScene {
 
   private hitFlash() {
     const g = new Graphics().rect(0, 0, W, H).fill({ color: 0xffffff, alpha: .32 });
-    this.fx.addChild(g);
+    g.blendMode='add'; this.fx.addChild(g);
     void tween(180, (t) => { g.alpha = .32 * (1 - t); }).then(() => g.destroy());
   }
 
   private floatText(x: number, y: number, text: string, size: number, color: number) {
     const t = makeText(text, size, color);
+    t.style.stroke = { color: 0x101828, width: Math.max(4, size/9) };
+    t.style.dropShadow = { color: 0x000000, alpha: .65, blur: 4, distance: 3, angle: Math.PI/3 };
     t.anchor.set(.5);
     t.position.set(x, y);
     t.scale.set(0.2);
@@ -364,10 +368,7 @@ export class BattleScene {
   }
 
   private shake(amount = 10, ms = 320) {
-    void tween(ms, (t) => {
-      this.root.x = Math.sin(t * 55) * amount * (1 - t);
-      this.root.y = Math.cos(t * 47) * amount * 0.55 * (1 - t);
-    }).then(() => { this.root.position.set(0, 0); });
+    void tween(ms, (t) => { this.shakeX = Math.sin(t*55)*amount*(1-t); this.shakeY = Math.cos(t*47)*amount*0.55*(1-t); this.applyCam(); }).then(()=>{ this.shakeX=0; this.shakeY=0; this.applyCam(); });
   }
 
   update(dt: number) {

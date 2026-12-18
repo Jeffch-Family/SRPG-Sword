@@ -247,11 +247,11 @@ function updateBattleHud(units: Unit[]) {
 
 async function showCutIn(unit: Unit, skillName: string) {
   const el = $('cutin');
-  el.innerHTML = `<div class="ci-bg"></div><img src="${portraitUrl(unit)}" alt="">
+  el.innerHTML = `<div class="ci-dark"></div><div class="ci-bg"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div><img src="${portraitUrl(unit)}" alt="">
     <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
   el.style.display = 'block';
   sfx.cutin();
-  await wait(1150);
+  await wait(1250); // 滑入+定格0.5s+技能名
   el.style.display = 'none';
 }
 
@@ -266,6 +266,7 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
       <div style="margin-top:16px;color:#8df3ff">點擊繼續</div>`;
     el.style.display = 'block';
     sfx.levelup();
+    Object.values(r.gains).filter((v) => (v ?? 0) > 0).forEach((_, i) => setTimeout(() => sfx.ding(i * 2), 650 + i * 260));
     await new Promise<void>((resolve) => { el.onclick = () => resolve(); setTimeout(resolve, 4200); });
     el.style.display = 'none';
   }
@@ -288,7 +289,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const result = resolveCombat(data, data.chapter, attacker, defender, state.rng, { forceSkill });
   // 演出時先把 HP 還原顯示，逐擊扣
   const displayHp = new Map(hpBefore);
-  playBgm('battle');
+  playBgm(attacker.isBoss || defender.isBoss ? 'boss' : 'battle');
   $('stage').classList.add('in-battle');
   mapScene.root.visible = false;
   await battleScene.show(attacker, defender, terr.id);

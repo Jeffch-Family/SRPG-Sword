@@ -177,6 +177,36 @@
   #rotate-hint { position: fixed; inset: 0; z-index: 999; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(ellipse at 50% 35%, #1b2a52 0%, #05070f 72%); font-size: clamp(20px, 6vw, 26px); font-weight: 700; line-height: 1.6; letter-spacing: .08em; text-align: center; padding: 30px; }
   #rotate-hint .rotate-icon { width: 34px; height: 34px; border: 2px solid #7df0ff; transform: rotate(45deg); box-shadow: 0 0 22px rgba(53,196,255,.75), inset 0 0 14px rgba(53,196,255,.45); }
   #rotate-hint small { font-size: clamp(14px, 4vw, 17px); font-weight: 500; letter-spacing: .18em; color: #bfeaff; }
+
+  /* 階段1.5 Cut-in：壓暗+斜切光帶+水晶碎片 */
+  #cutin .ci-dark { position:absolute; inset:0; background:rgba(2,6,18,.72); animation:ci-fade .18s ease-out; }
+  #cutin .ci-bg { clip-path:polygon(0 38%,100% 18%,100% 62%,0 82%); }
+  #cutin .ci-shards i { position:absolute; width:14px; height:14px; background:linear-gradient(135deg,#bff1ff,#2fb9ff); clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%); filter:drop-shadow(0 0 8px #35c4ff); animation:ci-shard .9s ease-out forwards; }
+  #cutin .ci-shards i:nth-child(1) { left:4.0%; top:30%; animation-delay:0.0s; transform:scale(0.7); }
+  #cutin .ci-shards i:nth-child(2) { left:10.5%; top:39%; animation-delay:0.035s; transform:scale(1.15); }
+  #cutin .ci-shards i:nth-child(3) { left:17.0%; top:48%; animation-delay:0.07s; transform:scale(1.6); }
+  #cutin .ci-shards i:nth-child(4) { left:23.5%; top:57%; animation-delay:0.10500000000000001s; transform:scale(2.05); }
+  #cutin .ci-shards i:nth-child(5) { left:30.0%; top:66%; animation-delay:0.14s; transform:scale(0.7); }
+  #cutin .ci-shards i:nth-child(6) { left:36.5%; top:30%; animation-delay:0.17500000000000002s; transform:scale(1.15); }
+  #cutin .ci-shards i:nth-child(7) { left:43.0%; top:39%; animation-delay:0.21000000000000002s; transform:scale(1.6); }
+  #cutin .ci-shards i:nth-child(8) { left:49.5%; top:48%; animation-delay:0.24500000000000002s; transform:scale(2.05); }
+  #cutin .ci-shards i:nth-child(9) { left:56.0%; top:57%; animation-delay:0.28s; transform:scale(0.7); }
+  #cutin .ci-shards i:nth-child(10) { left:62.5%; top:66%; animation-delay:0.31500000000000006s; transform:scale(1.15); }
+  #cutin .ci-shards i:nth-child(11) { left:69.0%; top:30%; animation-delay:0.35000000000000003s; transform:scale(1.6); }
+  #cutin .ci-shards i:nth-child(12) { left:75.5%; top:39%; animation-delay:0.385s; transform:scale(2.05); }
+  #cutin .ci-shards i:nth-child(13) { left:82.0%; top:48%; animation-delay:0.42000000000000004s; transform:scale(0.7); }
+  #cutin .ci-shards i:nth-child(14) { left:88.5%; top:57%; animation-delay:0.45500000000000007s; transform:scale(1.15); }
+
+  @keyframes ci-shard { from { opacity:0; translate:-70px 26px; rotate:-40deg; } 35% { opacity:1; } to { opacity:.9; translate:0 0; rotate:25deg; } }
+  @keyframes ci-fade { from { opacity:0; } to { opacity:1; } }
+  #cutin img { animation:ci-slide .34s cubic-bezier(.16,1.2,.3,1); }
+  @keyframes ci-slide { from { transform:translateX(46cqw); opacity:0; } to { transform:none; opacity:1; } }
+  #cutin .ci-name { font-size:4.6cqw; -webkit-text-stroke:2px rgba(10,40,80,.85); paint-order:stroke fill; }
+  /* 戰前菱形面板/狀態欄質感 */
+  .fc-panel { background:linear-gradient(165deg,#eaf6ff,#bcd9f2 45%,#e8f4ff 70%,#9fc6e8); box-shadow:inset 0 0 0 3px rgba(120,210,255,.8), inset 0 0 60px rgba(80,170,255,.35); }
+  .bh-dia { filter:drop-shadow(0 0 10px rgba(90,200,255,.75)); }
+  .bh-bar { box-shadow:0 0 10px rgba(0,0,0,.6), inset 0 0 0 1px rgba(255,255,255,.35); border-radius:2px; overflow:hidden; }
+  .bh-bar i { box-shadow:0 0 12px rgba(120,220,255,.8); }
 </style>
 </head>
 <body>

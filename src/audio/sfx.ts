@@ -6,7 +6,7 @@ let master: GainNode | null = null;
 let verb: ConvolverNode | null = null;
 let bgmTimer: number | null = null;
 let bgmMode: BgmMode = 'off';
-export type BgmMode = 'title' | 'map' | 'battle' | 'prep' | 'off';
+export type BgmMode = 'title' | 'map' | 'battle' | 'boss' | 'prep' | 'off';
 
 export function unlockAudio() {
   if (!ctx) {
@@ -154,9 +154,9 @@ function timpani(midi: number, delay = 0, vol = 0.16) {
 
 // ---- SFX ----
 export const sfx = {
-  cursor: () => { tone(1568, 0.07, { type: 'sine', vol: 0.045, verb: 0.3 }); },
-  confirm: () => { harp(76, 0.1); harp(83, 0.1, 0.07); },
-  cancel: () => { tone(587, 0.12, { type: 'triangle', vol: 0.07, slideTo: 440 }); },
+  cursor: () => { tone(2093, 0.06, { type: 'sine', vol: 0.05, verb: 0.35 }); tone(3136, 0.045, { type: 'sine', vol: 0.02, verb: 0.3 }); noise(0.03, 0.02, 4200, 0, 'highpass'); }, // 水晶敲擊
+  confirm: () => { harp(76, 0.12); harp(83, 0.12, 0.06); tone(1568, 0.14, { type: 'sine', vol: 0.045, delay: 0.06, verb: 0.4 }); noise(0.04, 0.03, 5000, 0, 'highpass'); },
+  cancel: () => { tone(440, 0.14, { type: 'triangle', vol: 0.08, slideTo: 330 }); tone(220, 0.12, { type: 'sine', vol: 0.05, slideTo: 165 }); },
   move: () => { noise(0.09, 0.035, 700, 0, 'lowpass'); noise(0.09, 0.03, 620, 0.11, 'lowpass'); },
   slash: () => {
     noise(0.26, 0.24, 2800); noise(0.2, 0.16, 4600, 0.03); noise(0.16, 0.1, 1500, 0.01);
@@ -189,14 +189,14 @@ export const sfx = {
     noise(0.4, 0.3, 3400); tone(2400, 0.34, { type: 'sawtooth', vol: 0.07, slideTo: 240, verb: 0.5 });
     timpani(36, 0.04, 0.26); brass(84, 0.5, 0.09, 0.05); brass(88, 0.6, 0.09, 0.16);
   },
-  miss: () => { noise(0.22, 0.1, 3600); tone(1500, 0.18, { type: 'sine', vol: 0.03, slideTo: 700 }); },
+  miss: () => { noise(0.2, 0.14, 5200); noise(0.16, 0.09, 2400, 0.03); tone(2100, 0.16, { type: 'sine', vol: 0.035, slideTo: 900, verb: 0.35 }); },
   magic: () => {
     [72, 76, 79, 84, 88].forEach((m, i) => harp(m, 0.07, i * 0.055));
     noise(0.45, 0.1, 2400, 0.12);
   },
   heal: () => { [72, 76, 79, 84].forEach((m, i) => harp(m, 0.1, i * 0.1)); strings(72, 1.2, 0.03, 0.1); },
   cutin: () => {
-    noise(0.55, 0.18, 4600); tone(330, 0.55, { type: 'sawtooth', vol: 0.06, slideTo: 1980, verb: 0.5 });
+    noise(0.5, 0.22, 6400, 0, 'highpass'); [5233, 6272, 7840].forEach((f,i)=>tone(f,0.4,{type:'sine',vol:0.04,delay:i*0.03,verb:0.6})); tone(330, 0.55, { type: 'sawtooth', vol: 0.06, slideTo: 1980, verb: 0.5 });
     brass(79, 0.7, 0.1, 0.18); timpani(43, 0.18, 0.2);
   },
   levelup: () => {
@@ -206,6 +206,7 @@ export const sfx = {
   },
   death: () => { strings(57, 1.1, 0.06); strings(56, 1.2, 0.06, 0.35); timpani(36, 0.1, 0.18); },
   turn: () => { brass(72, 0.3, 0.07); brass(79, 0.45, 0.07, 0.14); snare(0, 0.045); },
+  ding: (i = 0) => { const f = 1568 * Math.pow(2, i / 12); tone(f, 0.22, { type: 'sine', vol: 0.07, verb: 0.5 }); tone(f*2, 0.12, { type: 'sine', vol: 0.025, verb: 0.45 }); },
   coin: () => { tone(1976, 0.09, { type: 'square', vol: 0.04 }); tone(2637, 0.22, { type: 'square', vol: 0.04, delay: 0.07 }); },
   fanfare: () => {
     [72, 72, 72, 76, 79, 84].forEach((m, i) => brass(m, i === 5 ? 1.1 : 0.3, 0.09, i * 0.16));
@@ -246,11 +247,18 @@ const TITLE_BARS: Bar[] = [
   { bass: 40, chord: [52, 56, 59, 64], melody: [71, 0, 0, 0, 0, 0, 0, 0] },
 ];
 
+const BOSS_BARS: Bar[] = [ // E 小調壓迫：低音定音鼓+合唱+銅管短句（原創）
+  { bass: 40, chord: [52, 55, 59], melody: [76, 0, 75, 76, 0, 79, 76, 0] },
+  { bass: 40, chord: [52, 55, 59], melody: [74, 0, 71, 0, 72, 74, 71, 0] },
+  { bass: 36, chord: [48, 52, 55], melody: [72, 0, 71, 72, 0, 76, 72, 0] },
+  { bass: 35, chord: [47, 51, 54], melody: [71, 0, 70, 71, 83, 0, 79, 76] },
+];
 const BGM_CONF: Record<Exclude<BgmMode, 'off'>, { bars: Bar[]; stepMs: number; drums: boolean }> = {
   title: { bars: TITLE_BARS, stepMs: 420, drums: false },
   prep: { bars: PREP_BARS, stepMs: 360, drums: false },
   map: { bars: MAP_BARS, stepMs: 300, drums: true },
   battle: { bars: BATTLE_BARS, stepMs: 215, drums: true },
+  boss: { bars: BOSS_BARS, stepMs: 235, drums: true },
 };
 
 export function playBgm(mode: BgmMode) {
@@ -268,11 +276,11 @@ export function playBgm(mode: BgmMode) {
     if (s === 0) {
       bass(bar.bass, stepDur * 7.5, 0.1);
       for (const c of bar.chord) strings(c, stepDur * 8, 0.032);
-      if (mode === 'battle' || mode === 'title') for (const c of bar.chord) choir(c + 12, stepDur * 8, 0.02);
-      if (conf.drums) { timpani(bar.bass + 12, 0, 0.1); if (mode === 'battle') cymbal(0, 0.035); }
+      if (mode === 'battle' || mode === 'title' || mode === 'boss') for (const c of bar.chord) { choir(c + 12, stepDur * 8, mode==='boss'?0.034:0.02); if (mode==='boss') choir(c, stepDur*8, 0.026); }
+      if (conf.drums) { timpani(bar.bass + 12, 0, mode==='boss'?0.17:0.1); if (mode==='boss') timpani(bar.bass+19, stepDur*2, 0.13); if (mode === 'battle' || mode==='boss') cymbal(0, 0.035); }
     }
     // 戰鬥：弦樂十六分音符 ostinato 推進緊張感；地圖：低音弦樂撥奏
-    if (mode === 'battle') {
+    if (mode === 'battle' || mode === 'boss') {
       const ost = bar.chord[s % bar.chord.length] + 12;
       strings(ost, stepDur * 0.92, 0.045);
       strings(ost + 12, stepDur * 0.92, 0.02);
