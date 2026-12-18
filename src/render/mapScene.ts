@@ -6,10 +6,12 @@ import { terrainAt } from '../core/grid';
 import { SPRITES } from '../assets/sprites';
 
 export const TILE = 60;
-export const MAP_X = 160;
+export let MAP_X = 160;
 export const MAP_Y = 0;
-export const W = 1280;
+export let W = 1280;
 export const H = 720;
+/** 滿版寬螢幕：邏輯寬擴展，地圖置中，兩側以地形延伸填滿（無黑邊）。 */
+export function setLogicalWidth(w:number){ W=w; MAP_X=Math.round((W-16*TILE)/2); }
 
 const TERRAIN_COLORS: Record<string, [number, number]> = {
   plain: [0x3d7a44, 0x356b3b], forest: [0x24543a, 0x1e4630], mountain: [0x6b6f7a, 0x5a5e68],
@@ -31,11 +33,25 @@ export class MapScene {
   private terrainLayer = new Container();
   private waterG = new Graphics();
   private waterTiles: {x:number;y:number}[] = [];
+  private lastUnits: Unit[] = [];
+  private lastSelected?: string;
+  private lastHp?: Map<string,number>;
+  private lastMove = new Set<string>();
+  private lastAttack = new Set<string>();
+  private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
     this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.unitLayer, this.fxLayer, this.cursorG);
     this.drawTerrain();
   }
   /** 切換章節地圖：重繪地形並清除單位 sprite。 */
+  /** resize/旋轉：重繪延伸地形並同步單位/高亮/游標座標。 */
+  relayout() {
+    this.terrainLayer.removeChildren();
+    this.drawTerrain();
+    if (this.lastUnits.length) this.syncUnits(this.lastUnits,this.lastSelected,this.lastHp);
+    this.setHighlights(this.lastMove,this.lastAttack);
+    if (this.cursorPos) this.setCursor(this.cursorPos.x,this.cursorPos.y);
+  }
   setChapter() {
     this.terrainLayer.removeChildren();
     for (const c of this.unitSprites.values()) c.destroy();
@@ -51,12 +67,23 @@ export class MapScene {
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）
     this.waterTiles = [];
     const terrId = (x:number,y:number)=> (x<0||y<0||x>=ch.map.width||y>=ch.map.height)?'plain':terrainAt(this.data,ch,x,y).id;
+    // 滿版延伸：地圖外兩側延續草原/遠山/樹影，寬螢幕無黑邊
+    g.rect(0,0,W,H).fill(0x2e5c36);
+    for(let i=0;i<130;i++){const bx=hash(i,41)*W,by=hash(42,i)*H;
+      g.ellipse(bx,by,60+hash(i,43)*150,28+hash(i,44)*62).fill({color:i%3?0x3d7a44:0x274f2e,alpha:.38});}
+    for(let i=0;i<46;i++){const tx=hash(i,45)*W,ty=hash(46,i)*H;
+      if(tx>MAP_X-30&&tx<MAP_X+ch.map.width*TILE+30) continue;
+      g.ellipse(tx+5,ty+16,24,7).fill({color:0x000000,alpha:.32});
+      g.poly([tx,ty-30,tx-19,ty+14,tx+19,ty+14]).fill({color:0x173f2a,alpha:.9});
+      g.poly([tx,ty-38,tx-12,ty-2,tx+12,ty-2]).fill({color:0x235c39,alpha:.92});}
     // 基底：草地大面積明暗斑塊（跨格連續，非色塊平鋪）
     g.rect(MAP_X,MAP_Y,ch.map.width*TILE,ch.map.height*TILE).fill(0x3a7040);
     for(let i=0;i<90;i++){
       const bx=MAP_X+hash(i,7)*ch.map.width*TILE, by=MAP_Y+hash(3,i)*ch.map.height*TILE;
       g.ellipse(bx,by,50+hash(i,1)*110,26+hash(i,2)*55).fill({color:i%2?0x47854c:0x2f6136,alpha:.35});
     }
+    for(let i=0;i<520;i++){const gx=MAP_X+hash(i,51)*ch.map.width*TILE,gy=MAP_Y+hash(52,i)*ch.map.height*TILE;
+      g.circle(gx,gy,.8+hash(i,53)*1.7).fill({color:i%4?0x5da85e:0x2a5430,alpha:.5});}
     // 道路小徑：村莊→橋→城門 的泥土路（找不到則略過）
     const find=(id:string)=>{for(let y=0;y<ch.map.height;y++)for(let x=0;x<ch.map.width;x++)if(terrId(x,y)===id)return{x,y};return null;};
     const wp=[find('village'),find('bridge'),find('gate')].filter(Boolean) as {x:number;y:number}[];
@@ -168,7 +195,7 @@ export class MapScene {
         g.lineTo(riverPts[riverPts.length-1].x,riverPts[riverPts.length-1].y+TILE*.7);
         g.stroke({width:wdt,color:col,alpha:al,cap:'round',join:'round'});
       };
-      ribbon(58,0x7d6a45,.95); ribbon(50,0xb39b68,.95); ribbon(42,0x17598f,1);
+      ribbon(57,0x5f6b43,.72); ribbon(51,0x8a7d58,.62); ribbon(44,0x17598f,.98);
       ribbon(34,0x2273b8,.92); ribbon(20,0x3d97d6,.55);
       // 岸邊泥石散布
       for(let i=0;i<90;i++){
@@ -193,6 +220,7 @@ export class MapScene {
   }
 
   setHighlights(move: Set<string>, attack: Set<string>) {
+    this.lastMove=new Set(move); this.lastAttack=new Set(attack);
     this.highlightLayer.removeChildren();
     const g = new Graphics();
     for (const k of attack) {
@@ -208,9 +236,10 @@ export class MapScene {
     this.highlightLayer.addChild(g);
   }
 
-  clearHighlights() { this.highlightLayer.removeChildren(); }
+  clearHighlights() { this.lastMove.clear(); this.lastAttack.clear(); this.highlightLayer.removeChildren(); }
 
   setCursor(x: number | null, y = 0) {
+    this.cursorPos=x===null?null:{x,y};
     this.cursorG.clear();
     if (x === null) return;
     const cx = MAP_X + x * TILE + TILE / 2, cy = MAP_Y + y * TILE + TILE / 2, r = TILE / 2 - 3;
@@ -219,6 +248,7 @@ export class MapScene {
   }
 
   syncUnits(units: Unit[], selectedUid?: string, hpOverride?: Map<string, number>) {
+    this.lastUnits=units; this.lastSelected=selectedUid; this.lastHp=hpOverride;
     const seen = new Set<string>();
     for (const u of units) {
       if (!u.alive) continue;
@@ -341,7 +371,7 @@ export class MapScene {
     }
     const ranged = weapon?.type === 'bow' || !!weapon?.magic;
     if (ranged) {
-      if (weapon?.magic) sfx.magic(); else sfx.whoosh();
+      if (weapon?.type==='bow') sfx.bow(); else sfx.weapon(weapon?.type, !!weapon?.magic);
       const color = weapon?.magic ? 0xff8a3c : 0xeaf6ff;
       const g = weapon?.type === 'bow'
         ? new Graphics().poly([13, 0, -11, -3, -7, 0, -11, 3]).fill(0xeaf6ff)
@@ -355,7 +385,8 @@ export class MapScene {
     } else {
       // 近戰：小人朝目標突進一小步＋揮砍弧
       const c = this.unitSprites.get(actor.uid);
-      sfx.slash();
+      if (actor.classId==='cavalier') sfx.horse();
+      sfx.weapon(weapon?.type, !!weapon?.magic);
       if (c) {
         const ox = c.x, oy = c.y;
         const dx = Math.sign(b.x - a.x) * 20, dy = Math.sign(b.y - a.y) * 14;
@@ -377,7 +408,7 @@ export class MapScene {
       const c = this.unitSprites.get(target.uid);
       if (c) { const ox = c.x; void tween(280, (t) => { c.x = ox - dir * Math.sin(t * Math.PI) * 16; }).then(() => { c.x = ox; }); }
     } else {
-      if (ev.crit) { sfx.crit(); this.mapFloat(b.x, b.y - 96, 'CRITICAL', 30, 0xffd23c); }
+      if (ev.crit) { sfx.critBoom(); sfx.crit(); this.mapFloat(b.x, b.y - 96, 'CRITICAL', 30, 0xffd23c); }
       else sfx.hit();
       this.mapSparks(b.x, b.y - 30, ev.crit ? 0xffd23c : 0xffe9a8, ev.crit ? 20 : 12);
       this.mapFloat(b.x, b.y - 64, String(ev.damage), ev.crit ? 42 : 34, ev.crit ? 0xffd23c : 0xffffff);

@@ -13,7 +13,8 @@ import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY 
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
-import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait } from './render/mapScene';
+import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
+import { logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm, duckHold, restoreBgm } from './audio/sfx';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
@@ -285,7 +286,7 @@ async function showCutIn(unit: Unit, skillName: string) {
     <div class="ci-band"><img src="${portraitUrl(unit)}" alt=""><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
     <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
   el.style.display = 'block';
-  duckHold(0.32); // Cut-in 瞬間 BGM 壓至32%，命中後0.4s恢復
+  duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
   sfx.cutin(); // 滑入同步閃光キラーン
   await wait(1150);
   el.style.display = 'none';
@@ -441,9 +442,9 @@ async function doBattle(attacker: Unit, defender: Unit) {
       ups = gainExp(rec.unit, rec.amount, state.rng);
       await playExpBar($('map-exp'), rec.unit, rec.amount, ups, expBefore);
     }
+    if (ups.length && rec) await showLevelUps(rec.unit, ups); // EXP→升級後才金幣
     collectGold(attacker, defender);
     refreshHud();
-    if (ups.length && rec) await showLevelUps(rec.unit, ups);
     if (await checkEnd()) return;
     if (attacker.faction === 'player') { selected = attacker; await afterAction(attacker); }
     return;
@@ -492,15 +493,14 @@ async function doBattle(attacker: Unit, defender: Unit) {
     $('battle-hud').appendChild(host);
     await playExpBar(host, rec.unit, rec.amount, levelUps, expBefore);
   }
+  if (levelUps.length && expUnit) await showLevelUps(expUnit, levelUps); // 戰鬥畫面內先升級
   $('battle-hud').style.display = 'none';
   $('stage').classList.remove('in-battle');
   battleScene.hide();
   mapScene.root.visible = true;
   playBgm('map');
-
-  collectGold(attacker, defender);
+  collectGold(attacker, defender); // 回地圖後才跳金幣
   refreshHud();
-  if (levelUps.length && expUnit) await showLevelUps(expUnit, levelUps);
 
   if (await checkEnd()) return;
   if (attacker.faction === 'player') {
@@ -1223,14 +1223,45 @@ async function init() {
   vb.textContent = 'v ' + __BUILD_TIME__.slice(0, 16).replace('T', ' ');
   vb.style.cssText = 'position:fixed;right:6px;bottom:4px;z-index:99;font-size:11px;color:#9fd8ff;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000';
   document.body.appendChild(vb);
+  setLogicalWidth(logicalWidthForViewport(window.innerWidth, window.innerHeight));
   app = new Application();
   await app.init({ width: W, height: H, background: 0x0a1428, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
   $('pixi').appendChild(app.canvas);
-  app.canvas.style.width = '100%'; app.canvas.style.height = '100%';
+  const applyViewport = () => {
+    const stage = $('stage');
+    const cw = stage.clientWidth || window.innerWidth, ch = stage.clientHeight || window.innerHeight;
+    const lw = logicalWidthForViewport(cw, ch);
+    if (lw !== W) setLogicalWidth(lw);
+    app.renderer.resize(W, H);
+    // canvas 保持邏輯比例填滿（20:9/21:9 無黑邊；較方螢幕置中不拉伸）
+    const scale = Math.min(cw / W, ch / H);
+    app.canvas.style.width = `${Math.round(W * scale)}px`;
+    app.canvas.style.height = `${Math.round(H * scale)}px`;
+    if (titleBg) { titleBg.width = W * 1.04; titleBg.height = H * 1.04; titleBg.position.set(-W * .02, -H * .02); }
+    mapScene?.relayout();
+    battleScene?.relayout();
+  };
+  let resizeTimer = 0;
+  const scheduleViewport = () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(applyViewport, 60); };
+  window.addEventListener('resize', scheduleViewport);
+  window.addEventListener('orientationchange', scheduleViewport);
+  window.visualViewport?.addEventListener('resize', scheduleViewport);
+  document.addEventListener('fullscreenchange', scheduleViewport);
+  if ('ResizeObserver' in window) new ResizeObserver(scheduleViewport).observe($('stage'));
+  const toggleFullscreen = async () => {
+    unlockAudio();
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions);
+    } catch { toast('此瀏覽器不支援全螢幕，可加到桌面開啟'); }
+    scheduleViewport();
+  };
+  $('fullscreen-btn').onclick = () => void toggleFullscreen();
+  $('fullscreen-btn-title').onclick = (e) => { e.stopPropagation(); void toggleFullscreen(); };
 
   await Promise.all(Object.values(SPRITES).map((u) => loadTexture(u).catch(() => null))); // 預載地圖 sprite，避免單位先只剩影子
   titleBg = new Sprite(await loadTexture(IMAGES['bg_plain']));
-  titleBg.width = W; titleBg.height = H;
+  titleBg.width = W * 1.04; titleBg.height = H * 1.04; titleBg.position.set(-W * .02, -H * .02);
   app.stage.addChild(titleBg);
 
   state = createGame(data);
@@ -1238,6 +1269,7 @@ async function init() {
   mapScene.root.visible = false;
   battleScene = new BattleScene(data);
   app.stage.addChild(mapScene.root, battleScene.root);
+  applyViewport();
   app.ticker.add((ticker) => {
     const dt = ticker.deltaMS / 1000;
     mapScene.update(dt);

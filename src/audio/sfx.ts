@@ -18,6 +18,8 @@ const SE_FILE: Record<string, string> = {
   crit: 'se_crit.ogg', miss: 'se_miss.ogg', magic: 'se_magic.ogg', heal: 'se_heal.ogg',
   charge: 'se_charge.ogg', cutin: 'se_cutin.ogg', levelup: 'se_levelup.ogg', ding: 'se_ding.ogg',
   coin: 'se_coin.ogg', death: 'se_death.ogg', turn: 'se_turn.ogg', fanfare: 'bgm_victory.mp3',
+  horse: 'se_horse.ogg', sword: 'se_sword.ogg', lance: 'se_lance.ogg', axe: 'se_axe.ogg',
+  bowDraw: 'se_bow_draw.ogg', bow: 'se_bow.ogg', arrowHit: 'se_arrow_hit.ogg', fire: 'se_fire.ogg', critBoom: 'se_crit_boom.ogg',
 };
 
 let unlocked = false;
@@ -110,7 +112,7 @@ export function duck(amount = 0.4, ms = 260) {
   duckTimer = window.setTimeout(() => { if (bgmMode !== 'off' && !duckHeld) setBgmVol(1); }, ms);
 }
 /** Cut-in 瞬間 BGM 壓至 30-35% 並保持，命中後 restoreBgm(400) 恢復。 */
-export function duckHold(ratio = 0.32) {
+export function duckHold(ratio = 0.30) {
   duckHeld = true;
   if (duckTimer !== null) { clearTimeout(duckTimer); duckTimer = null; }
   setBgmVol(ratio);
@@ -163,4 +165,22 @@ export const sfx = {
   ding: (i = 0) => playSe('ding', 0.7, 1 + i * 0.06),
   coin: () => playSe('coin', 0.75),
   fanfare: () => playSe('fanfare', 0.9),
+  horse: () => playSe('horse', 0.72),
+  sword: () => playSe('sword', 0.95),
+  lance: () => playSe('lance', 0.95),
+  axe: () => playSe('axe', 0.98),
+  bowDraw: () => playSe('bowDraw', 0.75),
+  bow: () => playSe('bow', 0.92),
+  arrowHit: () => playSe('arrowHit', 0.9),
+  fire: () => playSe('fire', 0.95),
+  critBoom: () => { duckHold(0.30); playSe('critBoom', 1); },
+  weapon: (type?: string, magic = false) => {
+    if (magic || type === 'fire') playSe('fire', 0.95);
+    else if (type === 'lance') playSe('lance', 0.95);
+    else if (type === 'axe') playSe('axe', 0.98);
+    else if (type === 'bow') playSe('bow', 0.92);
+    else if (type === 'thunder') playSe('magic', 0.95, 1.25);
+    else if (type === 'wind') playSe('whoosh', 0.9, 1.15);
+    else playSe('sword', 0.95);
+  },
 };

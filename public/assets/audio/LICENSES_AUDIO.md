@@ -91,3 +91,18 @@ Previous OpenGameArt CC0 audio was fully replaced 2026-12-18.
 - `se_charge.ogg`：魔王魂 se_magical24
   https://maou.audio/se_magical24/ ，裁 0.15–1.45 s 疊高四度層，
   能量聚集感（頻譜重心上升挑選，未實際聆聽）。
+
+## 階段2.2 差異化武器/騎兵 SE（2026-12-18）
+
+効果音ラボ（https://soundeffect-lab.info/ ，規約 https://soundeffect-lab.info/agreement/
+商用無料・クレジット不要・改変可・再配布/直リンク/AI学習禁止；本遊戲僅嵌入播放）：
+- `se_horse.ogg` 馬が走る1（土の上） https://soundeffect-lab.info/sound/animal/mp3/horse-dash1.mp3
+- `se_sword.ogg` 剣で斬る1 https://soundeffect-lab.info/sound/battle/mp3/sword-slash1.mp3
+- `se_lance.ogg` ナイフで突き刺す1（降調加工為槍刺） https://soundeffect-lab.info/sound/battle/mp3/knife-stab-1.mp3
+- `se_axe.ogg` 斧で斬る1 https://soundeffect-lab.info/sound/battle/mp3/ax-slash-1.mp3
+- `se_bow_draw.ogg` 弓を引き絞る1 https://soundeffect-lab.info/sound/battle/mp3/bow-draw1.mp3
+- `se_bow.ogg` 弓矢を放つ https://soundeffect-lab.info/sound/battle/mp3/arrow-release1.mp3
+- `se_arrow_hit.ogg` 弓矢が刺さる https://soundeffect-lab.info/sound/battle/mp3/arrow-pierce1.mp3
+- `se_fire.ogg` 火炎魔法1 https://soundeffect-lab.info/sound/battle/mp3/magic-flame1.mp3
+- `se_crit_boom.ogg` 必殺技ヒット（低通加工為低頻爆發） https://soundeffect-lab.info/sound/battle/mp3/super-arts-hit1.mp3
+加工：ffmpeg 裁切、fade-out、loudnorm、Ogg Vorbis q4；線上版 base64 內嵌。

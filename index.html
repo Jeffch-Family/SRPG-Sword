@@ -3,14 +3,19 @@
 <head>
 <meta charset="UTF-8" />
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0a1428" />
+<link rel="manifest" href="manifest.json" />
 <title>蒼晶戰記 — 第一章 蒼晶的黎明</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; color: #eaf6ff; }
-  #app { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 30%, #1b2a52 0%, #05070f 70%); }
-  #stage { position: relative; width: min(100vw, 177.78vh); width: min(100dvw, 177.78dvh); max-height: 100dvh; aspect-ratio: 16/9; overflow: hidden; box-shadow: 0 0 60px rgba(63,169,245,.35); touch-action: none; user-select: none; container-type: size; }
-  #pixi { position: absolute; inset: 0; }
+  #app { position: fixed; inset: 0; width:100dvw; height:100dvh; background:#05070f; }
+  #stage { position: relative; width:100dvw; height:100dvh; overflow:hidden; touch-action:none; user-select:none; container-type:size; --safe-l:env(safe-area-inset-left,0px); --safe-r:env(safe-area-inset-right,0px); --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px); }
+  #pixi { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   #pixi canvas { display: block; }
   .overlay { position: absolute; pointer-events: none; }
   .overlay button, .clickable { pointer-events: auto; cursor: pointer; }
@@ -390,6 +395,33 @@
   #map-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
   #map-exp .exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
+
+  /* ===== 階段2.2 滿版 20:9/21:9 + safe-area + dvh 等比 HUD ===== */
+  #sys-bar { right:max(1cqw,var(--safe-r)); top:max(1.2cqh,var(--safe-t)); }
+  #terrain-info { left:max(.6cqw,var(--safe-l)); top:max(1.2cqh,var(--safe-t)); font-size:clamp(11px,1.9dvh,15px); }
+  #gold-bar { left:max(.6cqw,var(--safe-l)); font-size:clamp(12px,2dvh,16px); }
+  #party-list { left:max(.5cqw,var(--safe-l)); width:min(13.6cqw,24.5cqh); }
+  .party-row .pname { font-size:clamp(12px,2.5dvh,19px); left:min(4.9cqw,8.8cqh); }
+  .party-row .php { font-size:clamp(10px,1.8dvh,14px); left:min(4.9cqw,8.8cqh); }
+  .party-row img { width:min(4.4cqw,7.9cqh); }
+  .hpbar { left:min(4.9cqw,8.8cqh); width:min(6.9cqw,12.4cqh); }
+  #unit-card { right:max(.8cqw,var(--safe-r)); width:min(21cqw,38cqh); }
+  #unit-card .uc-name { font-size:clamp(14px,2.8dvh,22px); }
+  #unit-card table { font-size:clamp(11px,2dvh,16px); }
+  #commands { right:max(1cqw,var(--safe-r)); bottom:max(2.2cqh,var(--safe-b)); }
+  .cmd-btn { width:clamp(48px,11dvh,86px); height:clamp(48px,11dvh,86px); font-size:clamp(11px,2.1dvh,16px); }
+  .cmd-btn .ico { font-size:clamp(16px,3.6dvh,28px); }
+  #weapon-bar { bottom:max(2.2cqh,var(--safe-b)); font-size:clamp(12px,2.2dvh,17px); }
+  #turn-banner { top:max(1.4cqh,var(--safe-t)); font-size:clamp(15px,3.1dvh,24px); }
+  #sys-bar button { font-size:clamp(12px,2dvh,16px); padding:1.1dvh 2.6dvh; }
+  .fc-panel { width:min(28cqw,50cqh); }
+  .fc-panel.left { left:max(3cqw,var(--safe-l)); } .fc-panel.right { right:max(3cqw,var(--safe-r)); }
+  #title-screen { padding:max(4cqh,var(--safe-t)) max(4cqw,var(--safe-r)) max(4cqh,var(--safe-b)) max(4cqw,var(--safe-l)); }
+  #title-screen h1 { font-size:clamp(34px,12dvh,92px); }
+  #title-screen .sub { font-size:clamp(13px,3.2dvh,24px); }
+  #dlg-box { left:max(4cqw,var(--safe-l)); right:max(4cqw,var(--safe-r)); padding-bottom:max(1.6cqh,var(--safe-b)); }
+  #debug { left:max(8px,var(--safe-l)); bottom:max(8px,var(--safe-b)); }
+  #fullscreen-btn-title { font-size:clamp(13px,2.4dvh,18px); padding:1.4dvh 5dvh; }
 </style>
 </head>
 <body>
@@ -402,6 +434,7 @@
       <button id="end-turn" class="clickable" style="display:none">結束回合 ▶</button>
       <button id="suspend-btn" class="clickable">💾 中斷存檔</button>
       <button id="anim-toggle" class="clickable">戰鬥動畫 ON</button>
+      <button id="fullscreen-btn" class="clickable">⛶ 全螢幕</button>
     </div>
     <div id="gold-bar" class="overlay"></div>
     <div id="party-list" class="overlay"></div>
@@ -426,6 +459,7 @@
         <button class="dia-btn" id="continue-btn" style="display:none">繼續遊戲</button>
         <button class="dia-btn" id="suspend-btn-title" style="display:none">繼續中斷戰鬥</button>
       </div>
+      <button class="dia-btn" id="fullscreen-btn-title" style="margin-top:14px">⛶ 全螢幕遊玩</button>
       <div id="title-music-hint" style="margin-top:18px;font-size:13px;letter-spacing:.25em;color:#bfeaff;opacity:.95;text-shadow:0 0 12px #35c4ff">♪ 點一下畫面開啟音樂</div>
     </div>
     <div id="debug">
