@@ -1,5 +1,7 @@
 import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
-import type { GameData, Unit } from '../core/types';
+import type { GameData, Unit, WeaponDef } from '../core/types';
+import type { StrikeEvent } from '../core/combat';
+import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
 import { SPRITES } from '../assets/sprites';
 
@@ -21,6 +23,7 @@ export class MapScene {
   root = new Container();
   private highlightLayer = new Container();
   private unitLayer = new Container();
+  private fxLayer = new Container();
   private cursorG = new Graphics();
   private unitSprites = new Map<string, Container>();
   private time = 0;
@@ -29,7 +32,7 @@ export class MapScene {
   private waterG = new Graphics();
   private waterTiles: {x:number;y:number}[] = [];
   constructor(private data: GameData) {
-    this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.unitLayer, this.cursorG);
+    this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.unitLayer, this.fxLayer, this.cursorG);
     this.drawTerrain();
   }
   /** 切換章節地圖：重繪地形並清除單位 sprite。 */
@@ -215,7 +218,7 @@ export class MapScene {
     this.cursorG.circle(cx, cy, 3).fill(0xffffff);
   }
 
-  syncUnits(units: Unit[], selectedUid?: string) {
+  syncUnits(units: Unit[], selectedUid?: string, hpOverride?: Map<string, number>) {
     const seen = new Set<string>();
     for (const u of units) {
       if (!u.alive) continue;
@@ -231,7 +234,7 @@ export class MapScene {
       const hp = c.getChildByLabel('hp') as Graphics;
       hp.clear();
       hp.rect(-19, 21, 38, 5).fill({ color: 0x000000, alpha: .65 });
-      hp.rect(-18, 22, 36 * Math.max(0, u.hp / u.maxHp), 3).fill(u.faction === 'player' ? 0x35c4ff : 0xff5040);
+      hp.rect(-18, 22, 36 * Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp), 3).fill(u.faction === 'player' ? 0x35c4ff : 0xff5040);
       const ring = c.getChildByLabel('ring') as Graphics;
       ring.clear();
       if (u.uid === selectedUid) {
@@ -298,6 +301,109 @@ export class MapScene {
     g.circle(0, -13, 9.5).fill(0xf6cfb2);
     g.arc(0, -14, 10, Math.PI * 0.95, Math.PI * 2.05).fill(theme);
     return g;
+  }
+
+
+  private tileCenter(u: Unit) { return { x: MAP_X + u.x * TILE + TILE / 2, y: MAP_Y + u.y * TILE + TILE / 2 }; }
+  private mapFloat(x: number, y: number, text: string, size: number, color: number) {
+    const t = makeText(text, size, color);
+    t.anchor.set(.5); t.position.set(x, y); t.scale.set(.3);
+    this.fxLayer.addChild(t);
+    void tween(780, (k) => {
+      t.scale.set(k < .2 ? .3 + k / .2 * .95 : 1.25 - Math.max(0, k - .2) * .3);
+      t.y = y - Math.max(0, k - .25) * 46;
+      t.alpha = k < .7 ? 1 : 1 - (k - .7) / .3;
+    }).then(() => t.destroy());
+  }
+  private mapSparks(x: number, y: number, color: number, n: number) {
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const g = new Graphics().moveTo(0, 0).lineTo(Math.cos(ang) * 11, Math.sin(ang) * 11)
+        .stroke({ width: 2.2, color: i % 3 ? color : 0xffffff, alpha: .95 });
+      g.position.set(x, y); g.blendMode = 'add'; this.fxLayer.addChild(g);
+      const d = 22 + Math.random() * 40;
+      void tween(300, (t) => { g.position.set(x + Math.cos(ang) * d * t, y + Math.sin(ang) * d * t + t * t * 22); g.alpha = 1 - t; })
+        .then(() => g.destroy());
+    }
+  }
+
+  /** 地圖簡易戰鬥：一擊快速結算（揮砍/投射/魔法小特效＋跳傷），必殺只簡化提示不播 Cut-in。 */
+  async playMapStrike(ev: StrikeEvent, actor: Unit, target: Unit, weapon: WeaponDef | null) {
+    const a = this.tileCenter(actor), b = this.tileCenter(target);
+    const dir = Math.sign(b.x - a.x) || 1;
+    if (ev.skillName) { // 簡化必殺提示
+      sfx.cutin();
+      this.mapFloat(a.x, a.y - 72, `◆ ${ev.skillName}`, 27, 0xffd23c);
+      const ring = new Graphics().ellipse(0, 0, 30, 10).stroke({ width: 3, color: 0xffd23c, alpha: .95 });
+      ring.position.set(a.x, a.y + 24); ring.blendMode = 'add'; this.fxLayer.addChild(ring);
+      void tween(460, (t) => { ring.scale.set(1 + t * .7); ring.alpha = 1 - t; }).then(() => ring.destroy());
+      await wait(340);
+    }
+    const ranged = weapon?.type === 'bow' || !!weapon?.magic;
+    if (ranged) {
+      if (weapon?.magic) sfx.magic(); else sfx.whoosh();
+      const color = weapon?.magic ? 0xff8a3c : 0xeaf6ff;
+      const g = weapon?.type === 'bow'
+        ? new Graphics().poly([13, 0, -11, -3, -7, 0, -11, 3]).fill(0xeaf6ff)
+        : new Graphics().circle(0, 0, 5).fill(0xffffff).circle(0, 0, 11).stroke({ width: 3, color, alpha: .95 });
+      g.position.set(a.x, a.y - 34); g.scale.x = dir; g.blendMode = 'add'; this.fxLayer.addChild(g);
+      await tween(240, (t) => {
+        g.position.set(a.x + (b.x - a.x) * t, a.y - 34 + (b.y - a.y) * t - Math.sin(t * Math.PI) * 22);
+        if (weapon?.magic) this.mapSparks(g.x, g.y, color, 1);
+      });
+      g.destroy();
+    } else {
+      // 近戰：小人朝目標突進一小步＋揮砍弧
+      const c = this.unitSprites.get(actor.uid);
+      sfx.slash();
+      if (c) {
+        const ox = c.x, oy = c.y;
+        const dx = Math.sign(b.x - a.x) * 20, dy = Math.sign(b.y - a.y) * 14;
+        await tween(210, (t) => { const k = Math.sin(t * Math.PI); c.x = ox + dx * k; c.y = oy + dy * k; });
+        c.x = ox; c.y = oy;
+      }
+      const arc = new Graphics().arc(0, 0, 34, dir > 0 ? -1.8 : Math.PI - .6, dir > 0 ? .6 : Math.PI + 1.8)
+        .stroke({ width: 4.5, color: ev.crit ? 0xffd23c : 0xbfeaff, alpha: .95 });
+      arc.position.set(b.x, b.y - 26); arc.blendMode = 'add'; this.fxLayer.addChild(arc);
+      void tween(240, (t) => { arc.alpha = 1 - t; arc.rotation = dir * t * .6; }).then(() => arc.destroy());
+    }
+    if (ev.guardSkillName) {
+      sfx.guard();
+      this.mapFloat(b.x, b.y - 78, `🛡 ${ev.guardSkillName}`, 22, 0x9fe0ff);
+    }
+    if (!ev.hit) {
+      sfx.miss();
+      this.mapFloat(b.x, b.y - 62, 'MISS', 27, 0xbfe6ff);
+      const c = this.unitSprites.get(target.uid);
+      if (c) { const ox = c.x; void tween(280, (t) => { c.x = ox - dir * Math.sin(t * Math.PI) * 16; }).then(() => { c.x = ox; }); }
+    } else {
+      if (ev.crit) { sfx.crit(); this.mapFloat(b.x, b.y - 96, 'CRITICAL', 30, 0xffd23c); }
+      else sfx.hit();
+      this.mapSparks(b.x, b.y - 30, ev.crit ? 0xffd23c : 0xffe9a8, ev.crit ? 20 : 12);
+      this.mapFloat(b.x, b.y - 64, String(ev.damage), ev.crit ? 42 : 34, ev.crit ? 0xffd23c : 0xffffff);
+      const c = this.unitSprites.get(target.uid);
+      if (c) { const ox = c.x; void tween(300, (t) => { c.x = ox + dir * Math.sin(t * Math.PI) * 12; }).then(() => { c.x = ox; }); }
+      if (ev.healed) this.mapFloat(a.x, a.y - 64, `+${ev.healed}`, 27, 0x7dff9a);
+    }
+    await wait(330);
+  }
+
+  /** 地圖簡易治療：聖光粒子＋回復跳字（必殺治療簡化提示）。 */
+  async playMapHeal(healer: Unit, target: Unit, amount: number, skillName?: string) {
+    const a = this.tileCenter(healer), b = this.tileCenter(target);
+    if (skillName) { sfx.cutin(); this.mapFloat(a.x, a.y - 72, `◆ ${skillName}`, 27, 0xffd23c); await wait(340); }
+    if (skillName) sfx.holy(); else sfx.heal();
+    for (let i = 0; i < 22; i++) {
+      const x = b.x + (Math.random() - .5) * 52, y0 = b.y - 96 - Math.random() * 30;
+      const g = new Graphics().poly([0, -6, 3, 0, 0, 6, -3, 0]).fill({ color: i % 2 ? 0xffd76a : 0x7dff9a, alpha: .95 });
+      g.position.set(x, y0); g.blendMode = 'add'; this.fxLayer.addChild(g);
+      void tween(560, (t) => { g.y = y0 + (b.y + 16 - y0) * t; g.alpha = t < .8 ? 1 : 1 - (t - .8) / .2; })
+        .then(() => g.destroy());
+    }
+    await wait(420);
+    this.mapFloat(b.x, b.y - 64, `+${amount}`, skillName ? 42 : 34, skillName ? 0xffd23c : 0x7dff9a);
+    if (skillName) this.mapFloat(b.x, b.y - 98, 'CRITICAL HEAL', 26, 0xffd23c);
+    await wait(360);
   }
 
   async animateMove(u: Unit, path: { x: number; y: number }[]) {

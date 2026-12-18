@@ -8,7 +8,8 @@ import { buyItem, sellItem } from './core/shop';
 import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
-import { forecast, resolveCombat } from './core/combat';
+import { forecast, resolveCombat, type CombatResult } from './core/combat';
+import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY } from './core/advanced';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -41,6 +42,8 @@ let deployment: { charId: string; x: number; y: number }[] = [];
 let bossDialogueDone = false;
 let goldEarned = 0;
 const storage = window.localStorage;
+let battleAnimOn = parseBattleAnim(storage.getItem(BATTLE_ANIM_KEY));
+let hpOverride: Map<string, number> | null = null;
 
 const unitAt = (x: number, y: number) => state.units.find((u) => u.alive && u.x === x && u.y === y);
 const portraitUrl = (u: Unit) => IMAGES[u.charId];
@@ -57,8 +60,8 @@ function refreshHud() {
     <div class="party-row ${u.acted ? 'acted' : ''} ${!u.alive ? 'dead' : ''}">
       <img src="${portraitUrl(u)}" alt="">
       <div class="pname">${u.name}</div>
-      <div class="php">Lv.${u.level}　HP ${Math.max(0, u.hp)}/${u.maxHp}</div>
-      <div class="hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
+      <div class="php">Lv.${u.level}　HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</div>
+      <div class="hpbar"><i style="width:${Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div>
     </div>`).join('');
   $('turn-banner').textContent = mode === 'enemy' ? '敵方階段' : `第 ${state.turn} 回合`;
   ($('end-turn') as HTMLElement).style.display = (mode === 'idle' || mode === 'move') ? 'block' : 'none';
@@ -66,7 +69,8 @@ function refreshHud() {
   const gb = $('gold-bar');
   gb.textContent = `💰 ${campaign.gold} G`;
   gb.style.display = ['title', 'prep', 'dialogue'].includes(mode) ? 'none' : 'block';
-  mapScene.syncUnits(state.units, selected?.uid);
+  mapScene.syncUnits(state.units, selected?.uid, hpOverride ?? undefined);
+  ($('anim-toggle') as HTMLElement).style.display = ['title', 'prep', 'dialogue', 'over'].includes(mode) ? 'none' : 'block';
 }
 
 function showUnitCard(u: Unit | null) {
@@ -221,8 +225,11 @@ function showForecast(target: Unit) {
     </div>`;
   };
   const el = $('forecast');
+  const dist = manhattan(selected, target);
+  const options = forecastWeaponOptions(data, selected, dist);
+  const chips = options.map((o) => `<button class="fc-weapon-btn ${o.equipped ? 'equipped' : ''}" data-fc-weapon="${o.index}" ${o.inRange ? '' : 'disabled'} title="威力${o.weapon.might} 命中${o.weapon.hit} 必殺${o.weapon.crit} 射程${o.weapon.range[0]}-${o.weapon.range[1]}">${o.equipped ? '◆ ' : ''}${o.weapon.name} ${o.item.uses}/${o.weapon.uses}${o.inRange ? '' : '（射程外）'}</button>`).join('');
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right')}
-    <div id="fc-weapon">⚔ ${w?.name ?? '攻擊'}${(() => { const it = equippedItem(data, selected!); return it && w ? `　耐久 ${it.uses}/${w.uses}` : ''; })()}</div>
+    <div id="fc-weapon"><span class="fc-wlabel">武器切換</span>${chips || `⚔ ${w?.name ?? '攻擊'}`}</div>
     <div id="fc-actions">
       <button class="dia-btn" id="fc-go">決定</button>
       <button class="dia-btn cancel" id="fc-back">返回</button>
@@ -230,7 +237,18 @@ function showForecast(target: Unit) {
   el.style.display = 'block';
   $('stage').classList.add('in-forecast');
   $('fc-go').onclick = () => { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); void doBattle(selected!, target); };
-  $('fc-back').onclick = () => { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showCommands(selected!); };
+  $('fc-back').onclick = () => { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showUnitCard(selected!); showCommands(selected!); };
+  // 戰前即時切換武器：裝備同步（移到背包最前）後重算預測面板
+  el.querySelectorAll('[data-fc-weapon]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      if (equipWeaponAt(selected!, Number((b as HTMLElement).dataset.fcWeapon))) {
+        sfx.confirm();
+        showUnitCard(selected!); // 同步數值卡/武器條（預測中隱藏，返回即見新裝備）
+        showForecast(target);
+      }
+    };
+  });
   sfx.cursor();
 }
 
@@ -337,6 +355,61 @@ async function playBossTalk() {
   el.style.display = 'none';
 }
 
+
+/** EXP 條演出（戰鬥場景或地圖簡易模式共用）：跑滿100→歸零跑剩餘。 */
+async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: LevelUpResult[], expBefore: number) {
+  const expAfter = unit.exp;
+  host.innerHTML = `<span>${unit.name} EXP +${amount}</span>
+    <div class="exp-track"><i class="exp-fill" style="width:${expBefore}%"></i></div>
+    <span class="exp-num">${expBefore}</span>`;
+  host.style.display = 'flex';
+  const fill = host.querySelector('.exp-fill') as HTMLElement;
+  const num = host.querySelector('.exp-num') as HTMLElement;
+  const animateExp = async (from: number, to: number, ms: number) => {
+    const t0 = performance.now();
+    await new Promise<void>((resolve) => {
+      const step = (now: number) => {
+        const t = Math.min(1, (now - t0) / ms);
+        const v = Math.round(from + (to - from) * t);
+        fill.style.width = `${v}%`; num.textContent = String(v);
+        if (t < 1) requestAnimationFrame(step); else resolve();
+      };
+      requestAnimationFrame(step);
+    });
+  };
+  sfx.ding(0);
+  if (ups.length) {
+    await animateExp(expBefore, 100, 700);
+    await wait(240);
+    fill.style.width = '0%'; num.textContent = '0';
+    if (expAfter > 0) await animateExp(0, expAfter, 420);
+  } else await animateExp(expBefore, expAfter, 700);
+  await wait(320);
+  host.style.display = 'none';
+}
+
+/** 結算 EXP 對象（攻擊方我方優先，否則反擊我方）。 */
+function expRecipient(attacker: Unit, defender: Unit, result: CombatResult): { unit: Unit; amount: number } | null {
+  if (attacker.faction === 'player' && attacker.alive) return { unit: attacker, amount: result.expGained };
+  if (defender.faction === 'player' && defender.alive) {
+    return { unit: defender, amount: result.attackerDied ? 30
+      : result.events.some((e) => e.actorUid === defender.uid && e.hit) ? 10 : 1 };
+  }
+  return null;
+}
+
+function collectGold(attacker: Unit, defender: Unit) {
+  for (const u of [attacker, defender]) {
+    if (!u.alive && u.faction === 'enemy' && u.goldDrop > 0) {
+      campaign.gold += u.goldDrop;
+      goldEarned += u.goldDrop;
+      toast(`獲得 ${u.goldDrop} G`, 1600);
+      sfx.coin();
+      u.goldDrop = 0;
+    }
+  }
+}
+
 async function doBattle(attacker: Unit, defender: Unit) {
   const bossFirst = !bossDialogueDone && (attacker.isBoss || defender.isBoss);
   if (bossFirst) bossDialogueDone = true;
@@ -348,12 +421,42 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const hpBefore = new Map(state.units.map((u) => [u.uid, u.hp]));
   const forceSkill = ($('dbg-skill') as HTMLInputElement).checked;
   const result = resolveCombat(data, data.chapter, attacker, defender, state.rng, { forceSkill });
+  if (!battleAnimOn) { // 地圖簡易戰鬥模式：不切戰鬥場景，地圖上快速結算
+    if (bossFirst) await playBossTalk();
+    const byUidM = new Map(state.units.map((u) => [u.uid, u]));
+    hpOverride = new Map(hpBefore);
+    refreshHud();
+    for (const ev of result.events) {
+      const actor = byUidM.get(ev.actorUid)!, tgt = byUidM.get(ev.targetUid)!;
+      await mapScene.playMapStrike(ev, actor, tgt, equippedWeapon(data, actor));
+      hpOverride.set(ev.targetUid, ev.targetHpAfter);
+      if (ev.healed) hpOverride.set(ev.actorUid, ev.actorHpAfter);
+      refreshHud(); // HP 條逐擊扣（override），死亡單位此時移除
+    }
+    hpOverride = null;
+    const rec = expRecipient(attacker, defender, result);
+    let ups: LevelUpResult[] = [];
+    if (rec && rec.amount > 0) {
+      const expBefore = rec.unit.exp;
+      ups = gainExp(rec.unit, rec.amount, state.rng);
+      await playExpBar($('map-exp'), rec.unit, rec.amount, ups, expBefore);
+    }
+    collectGold(attacker, defender);
+    refreshHud();
+    if (ups.length && rec) await showLevelUps(rec.unit, ups);
+    if (await checkEnd()) return;
+    if (attacker.faction === 'player') { selected = attacker; await afterAction(attacker); }
+    return;
+  }
   // 演出時先把 HP 還原顯示，逐擊扣
   const displayHp = new Map(hpBefore);
   playBgm(attacker.isBoss || defender.isBoss ? 'boss' : 'battle');
   $('stage').classList.add('in-battle');
   mapScene.root.visible = false;
-  await battleScene.show(attacker, defender, terr.id);
+  await battleScene.show(attacker, defender, terr.id, {
+    attackerTerrainId: terrainAt(data, data.chapter, attacker.x, attacker.y).id,
+    distance: manhattan(attacker, defender),
+  });
   battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0]);
   const setHudHp = (uid: string, hp: number) => {
     const u = state.units.find((x) => x.uid === uid)!;
@@ -378,44 +481,16 @@ async function doBattle(attacker: Unit, defender: Unit) {
   }
   await wait(300);
   // 結算 EXP 條（一般攻擊/反擊擊殺/反擊命中皆給我方參戰者）
-  let expUnit: Unit | null = null;
-  let expAmount = 0;
-  if (attacker.faction === 'player' && attacker.alive) { expUnit = attacker; expAmount = result.expGained; }
-  else if (defender.faction === 'player' && defender.alive) {
-    expUnit = defender;
-    expAmount = result.attackerDied ? 30
-      : result.events.some((e) => e.actorUid === defender.uid && e.hit) ? 10 : 1;
-  }
+  const rec = expRecipient(attacker, defender, result);
+  const expUnit = rec?.unit ?? null;
   let levelUps: LevelUpResult[] = [];
-  if (expUnit && expAmount > 0) {
-    const expBefore = expUnit.exp;
-    levelUps = gainExp(expUnit, expAmount, state.rng);
-    const expAfter = expUnit.exp;
-    $('battle-hud').insertAdjacentHTML('beforeend',
-      `<div id="battle-exp"><span>${expUnit.name} EXP +${expAmount}</span>
-       <div class="exp-track"><i id="battle-exp-fill" style="width:${expBefore}%"></i></div>
-       <span id="battle-exp-num">${expBefore}</span></div>`);
-    const fill = $('battle-exp-fill'), num = $('battle-exp-num');
-    const animateExp = async (from: number, to: number, ms: number) => {
-      const t0 = performance.now();
-      await new Promise<void>((resolve) => {
-        const step = (now: number) => {
-          const t = Math.min(1, (now - t0) / ms);
-          const v = Math.round(from + (to - from) * t);
-          fill.style.width = `${v}%`; num.textContent = String(v);
-          if (t < 1) requestAnimationFrame(step); else resolve();
-        };
-        requestAnimationFrame(step);
-      });
-    };
-    sfx.ding(0);
-    if (levelUps.length) {
-      await animateExp(expBefore, 100, 700);
-      await wait(240);
-      fill.style.width = '0%'; num.textContent = '0';
-      if (expAfter > 0) await animateExp(0, expAfter, 420);
-    } else await animateExp(expBefore, expAfter, 700);
-    await wait(320);
+  if (rec && rec.amount > 0) {
+    const expBefore = rec.unit.exp;
+    levelUps = gainExp(rec.unit, rec.amount, state.rng);
+    const host = document.createElement('div');
+    host.id = 'battle-exp';
+    $('battle-hud').appendChild(host);
+    await playExpBar(host, rec.unit, rec.amount, levelUps, expBefore);
   }
   $('battle-hud').style.display = 'none';
   $('stage').classList.remove('in-battle');
@@ -423,16 +498,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   mapScene.root.visible = true;
   playBgm('map');
 
-  // 擊敗敵人獲得金錢
-  for (const u of [attacker, defender]) {
-    if (!u.alive && u.faction === 'enemy' && u.goldDrop > 0) {
-      campaign.gold += u.goldDrop;
-      goldEarned += u.goldDrop;
-      toast(`獲得 ${u.goldDrop} G`, 1600);
-      sfx.coin();
-      u.goldDrop = 0;
-    }
-  }
+  collectGold(attacker, defender);
   refreshHud();
   if (levelUps.length && expUnit) await showLevelUps(expUnit, levelUps);
 
@@ -456,6 +522,19 @@ async function doHeal(healer: Unit, target: Unit) {
   const expBefore = healer.exp;
   const ups = gainExp(healer, healResult.expGained, state.rng);
   const expAfter = healer.exp;
+  if (!battleAnimOn) { // 地圖簡易治療
+    hpOverride = new Map(state.units.map((u) => [u.uid, u.hp]));
+    hpOverride.set(target.uid, hpBefore);
+    refreshHud();
+    await mapScene.playMapHeal(healer, target, amount, critHeal ? healEv.skillName : undefined);
+    hpOverride = null;
+    refreshHud();
+    await playExpBar($('map-exp'), healer, healResult.expGained, ups, expBefore);
+    if (ups.length) await showLevelUps(healer, ups);
+    selected = healer;
+    await afterAction(healer);
+    return;
+  }
   // 切換實機戰鬥畫面：左受治療隊友、右牧師（地形背景依隊友格）
   const terr = terrainAt(data, data.chapter, target.x, target.y);
   $('stage').classList.add('in-battle');
@@ -1198,6 +1277,20 @@ async function init() {
     }
   });
 
+  const syncAnimToggle = () => {
+    const b = $('anim-toggle');
+    b.textContent = `戰鬥動畫 ${battleAnimOn ? 'ON' : 'OFF'}`;
+    b.classList.toggle('off', !battleAnimOn);
+  };
+  syncAnimToggle();
+  $('anim-toggle').onclick = () => {
+    unlockAudio();
+    battleAnimOn = !battleAnimOn;
+    storage.setItem(BATTLE_ANIM_KEY, battleAnimOn ? 'on' : 'off'); // 持久化
+    syncAnimToggle();
+    sfx.confirm();
+    toast(battleAnimOn ? '戰鬥動畫 ON：切換實機戰鬥畫面' : '戰鬥動畫 OFF：地圖上快速結算', 1800);
+  };
   $('end-turn').onclick = () => {
     if (mode !== 'idle' && mode !== 'move') return;
     unlockAudio();

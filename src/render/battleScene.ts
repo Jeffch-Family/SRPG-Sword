@@ -7,6 +7,8 @@ import { IMAGES } from '../assets/images';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage } from './skillFx';
+import { shouldDualBackground, terrainBgGroup } from '../core/advanced';
+import { equippedWeapon, manhattan } from '../core/grid';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -35,6 +37,11 @@ export class BattleScene {
   private shakeX = 0; private shakeY = 0;
   private camZoom = 1;
   private lastWeaponType = '';
+  private dualBg = false;
+  private bgSide: 'attacker' | 'defender' = 'defender';
+  private attackerTerrainId = 'plain';
+  private defenderTerrainId = 'plain';
+  private battleDist = 1;
   constructor(private data: GameData) { this.root.visible = false; }
 
   private async tex(url: string): Promise<Texture> {
@@ -51,23 +58,52 @@ export class BattleScene {
     f.img.scale.set(s * f.facing, s);
   }
 
-  async show(attacker: Unit, defender: Unit, terrainId: string) {
+  private bgUrlFor(terrainId: string): string {
+    const g = terrainBgGroup(terrainId);
+    return g === 'forest' ? (IMAGES['bg_forest'] ?? IMAGES['bg_plain'])
+      : g === 'bridge' ? (IMAGES['bg_bridge'] ?? IMAGES['bg_plain'])
+      : g === 'fort' ? IMAGES['bg_fort'] : IMAGES['bg_plain'];
+  }
+
+  /** 雙背景橫移：bgLayer 內攻擊方/防守方背景左右相鄰，平滑滑動切換。 */
+  private async panBg(side: 'attacker' | 'defender', ms = 460) {
+    if (!this.dualBg || this.bgSide === side) return;
+    this.bgSide = side;
+    const from = this.bgLayer.x, to = side === 'defender' ? -W : 0;
+    await tween(ms, (t) => { this.bgLayer.x = from + (to - from) * easeOut(t); });
+  }
+
+  async show(attacker: Unit, defender: Unit, terrainId: string,
+    opts?: { attackerTerrainId?: string; distance?: number }) {
     this.root.removeChildren();
     this.camZoom = 1; this.shakeX = 0; this.shakeY = 0;
     this.root.alpha = 1; this.applyCamera();
     this.fighters.clear();
     this.bgLayer = new Container(); this.fx = new Container();
-    const bgUrl = terrainId === 'forest' ? (IMAGES['bg_forest'] ?? IMAGES['bg_plain'])
-      : (terrainId === 'bridge' || terrainId === 'river') ? (IMAGES['bg_bridge'] ?? IMAGES['bg_plain'])
-      : (terrainId === 'fort' || terrainId === 'gate' || terrainId === 'wall' || terrainId === 'village')
-        ? IMAGES['bg_fort'] : IMAGES['bg_plain'];
-    const bg = new Sprite(await this.tex(bgUrl));
-    bg.anchor.set(0.5); bg.position.set(W / 2, H / 2);
-    bg.width = W * 1.06; bg.height = H * 1.06; bg.label = 'bg';
-    this.bgLayer.addChild(bg);
-    const shade = new Graphics().rect(0, GROUND - 26, W, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 });
-    this.bgLayer.addChild(shade);
+    this.defenderTerrainId = terrainId;
+    this.attackerTerrainId = opts?.attackerTerrainId ?? terrainId;
+    this.battleDist = opts?.distance ?? manhattan(attacker, defender);
+    const atkW = equippedWeapon(this.data, attacker);
+    const ranged = atkW?.type === 'bow' || !!atkW?.magic;
+    // 遠攻（弓/法）2格+且雙方地形不同：攻擊方地形背景施放，投射後橫移切防守方背景
+    this.dualBg = ranged && shouldDualBackground(this.battleDist, this.attackerTerrainId, terrainId);
+    this.bgSide = this.dualBg ? 'attacker' : 'defender';
+    const mkBg = async (tid: string, cx: number) => {
+      const bg = new Sprite(await this.tex(this.bgUrlFor(tid)));
+      bg.anchor.set(0.5); bg.position.set(cx, H / 2);
+      bg.width = W * 1.06; bg.height = H * 1.06; bg.label = 'bg';
+      return bg;
+    };
+    if (this.dualBg) {
+      this.bgLayer.addChild(await mkBg(this.attackerTerrainId, W / 2));
+      this.bgLayer.addChild(await mkBg(terrainId, W * 1.5));
+    } else {
+      this.bgLayer.addChild(await mkBg(terrainId, W / 2));
+    }
+    this.bgLayer.x = 0;
     this.root.addChild(this.bgLayer);
+    const shade = new Graphics().rect(0, GROUND - 26, W, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 });
+    this.root.addChild(shade);
     // 拉開對峙距離：左 300 / 右 980，中央留戰場空間
     await this.addFighter(attacker, 300, 1);
     await this.addFighter(defender, W - 300, -1);
@@ -150,6 +186,9 @@ export class BattleScene {
     const big = ev.crit || !!ev.skillName;
     const chestY = GROUND - 150;
 
+    // 雙背景：遠攻先確保在攻擊方地形背景施放（反擊遠攻亦同，actor 所在側）
+    const actorIsAttacker = actor.homeX < W / 2;
+    if (this.dualBg && (isBow || isMagic)) await this.panBg(actorIsAttacker ? 'attacker' : 'defender', 380);
     // 必殺技走專屬 4 拍演出（Cut-in 已由 main 播完），不接普攻
     if (ev.skillName && !isHeal) {
       await this.playSkillStrike(actor, target, ev, weapon, onHp);
@@ -191,7 +230,12 @@ export class BattleScene {
       await wait(isMagic ? 300 : 240);
       this.setFrame(actor, 'strike');
       if (isBow) sfx.whoosh();
-      await this.projectile(actor, target, isMagic ? 0xff8a3c : isHeal ? 0x7dff9a : 0xeaf6ff, isBow);
+      const proj = this.projectile(actor, target, isMagic ? 0xff8a3c : isHeal ? 0x7dff9a : 0xeaf6ff, isBow);
+      // 投射物飛出後平滑橫移切至防守方地形背景，再結算受擊
+      const pan = this.dualBg && !isHeal
+        ? (async () => { await wait(120); await this.panBg(actorIsAttacker ? 'defender' : 'attacker', 430); })()
+        : Promise.resolve();
+      await Promise.all([proj, pan]);
       if (isHeal) {
         this.sparks(actor.root.x, chestY, 0x7dff9a, 12);
         if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
@@ -588,6 +632,9 @@ export class BattleScene {
     arrow.blendMode = 'add'; this.fx.addChild(arrow);
     const ringsAt = [.22, .45, .68];
     let ringIdx = 0;
+    const pan = this.dualBg
+      ? (async () => { await wait(70); await this.panBg(actor.homeX < W / 2 ? 'defender' : 'attacker', 430); })()
+      : Promise.resolve();
     await tween(300, (t) => {
       const k = easeIn(t);
       arrow.position.set(x0 + (x1 - x0) * k, yA + (y1 - yA) * k);
@@ -600,6 +647,7 @@ export class BattleScene {
           .then(() => r.destroy());
       }
     });
+    await pan; // 背景橫移完成才結算受擊
     if (ev.hit) {
       arrow.destroy();
       await this.skillImpact(actor, target, ev, color, onHp);
@@ -741,6 +789,9 @@ export class BattleScene {
     const mx0 = meteor.x, my0 = meteor.y;
     const mx1 = target.root.x, my1 = GROUND - 120;
     if (!ev.hit) setTimeout(() => this.onMiss(target), 190); // 落點前閃避
+    const pan = this.dualBg
+      ? this.panBg(actor.homeX < W / 2 ? 'defender' : 'attacker', 430)
+      : Promise.resolve();
     await tween(300, (t) => {
       const k = easeIn(t);
       meteor.position.set(mx0 + (mx1 - mx0) * k, my0 + (my1 - my0) * k);
@@ -748,6 +799,7 @@ export class BattleScene {
       this.sparks(meteor.x, meteor.y, color, 3);
     });
     meteor.destroy();
+    await pan;
     // 光柱貫穿＋晶體爆裂
     const pillar = new Graphics()
       .rect(-30, -380, 60, 380).fill({ color, alpha: .3 })

@@ -364,6 +364,32 @@
   #battle-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
   #battle-exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
+
+  /* 階段2.1 進階操作：系統列/武器切換/地圖EXP */
+  #sys-bar { right:1cqw; top:1.2cqh; display:flex; flex-direction:column; align-items:flex-end; gap:.8cqh; z-index:9; }
+  #sys-bar button { position:static; background:linear-gradient(100deg,rgba(8,30,55,.92),rgba(20,70,120,.85)); color:#dff3ff;
+    border:1px solid #3fa9f5; padding:.9cqh 1.8cqw; font-size:clamp(12px,1.4cqw,15px); font-weight:800; white-space:nowrap;
+    clip-path:polygon(8% 0,100% 0,92% 100%,0 100%); cursor:pointer; pointer-events:auto; }
+  #anim-toggle.off { color:#8fb6cc; border-color:rgba(120,160,190,.6); background:linear-gradient(100deg,rgba(20,28,40,.92),rgba(40,55,75,.85)); }
+  #unit-card { top:19.5cqh; }
+  #stage.in-battle #sys-bar, #stage.in-title #sys-bar, #stage.in-prep #sys-bar,
+  #stage.in-dialogue #sys-bar, #stage.in-forecast #sys-bar { display:none !important; }
+  #fc-weapon { bottom:14.2cqh; display:flex; align-items:center; gap:.7cqw; padding:.7cqh 3.4cqw; }
+  #fc-weapon .fc-wlabel { color:#8df3ff; font-size:clamp(11px,1.25cqw,15px); letter-spacing:.18em; }
+  .fc-weapon-btn { pointer-events:auto; cursor:pointer; white-space:nowrap; color:#dff3ff; font-weight:800;
+    font-size:clamp(12px,1.45cqw,17px); padding:.75cqh 1.7cqw; border:1px solid rgba(120,220,255,.75);
+    background:linear-gradient(160deg,rgba(16,55,100,.95),rgba(8,28,58,.95));
+    clip-path:polygon(10% 0,100% 0,90% 100%,0 100%); }
+  .fc-weapon-btn.equipped { color:#10233c; background:linear-gradient(90deg,#ffd76a,#ffeeb0); border-color:#ffe27a;
+    box-shadow:0 0 16px rgba(255,210,90,.75); }
+  .fc-weapon-btn:disabled { opacity:.38; cursor:not-allowed; }
+  #map-exp { position:absolute; left:50%; bottom:5cqh; transform:translateX(-50%); z-index:18;
+    align-items:center; gap:1cqw; white-space:nowrap; font-weight:800; font-size:clamp(13px,1.6cqw,19px);
+    color:#dff3ff; text-shadow:0 2px 5px #000; padding:1cqh 4cqw;
+    background:linear-gradient(90deg,transparent,rgba(5,20,45,.9) 16%,rgba(5,20,45,.9) 84%,transparent); }
+  #map-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
+  #map-exp .exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
 </style>
 </head>
 <body>
@@ -372,8 +398,11 @@
     <div id="pixi"></div>
     <div id="terrain-info" class="overlay"></div>
     <div id="turn-banner" class="overlay"></div>
-    <button id="end-turn" class="overlay clickable" style="display:none">結束回合 ▶</button>
-    <button id="suspend-btn" class="overlay clickable">💾 中斷存檔</button>
+    <div id="sys-bar" class="overlay">
+      <button id="end-turn" class="clickable" style="display:none">結束回合 ▶</button>
+      <button id="suspend-btn" class="clickable">💾 中斷存檔</button>
+      <button id="anim-toggle" class="clickable">戰鬥動畫 ON</button>
+    </div>
     <div id="gold-bar" class="overlay"></div>
     <div id="party-list" class="overlay"></div>
     <div id="unit-card" class="overlay"></div>
@@ -383,6 +412,7 @@
     <div id="battle-hud" class="overlay"></div>
     <div id="cutin" class="overlay"></div>
     <div id="boss-talk" class="overlay clickable"></div>
+    <div id="map-exp" class="overlay" style="display:none"></div>
     <div id="dialogue" class="overlay clickable"></div>
     <div id="prep" class="overlay"></div>
     <div id="levelup" class="center-panel overlay clickable"></div>
