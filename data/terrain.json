@@ -1,0 +1,128 @@
+[
+  {
+    "id": "plain",
+    "name": "平地",
+    "moveCost": {
+      "foot": 1,
+      "mounted": 1,
+      "flying": 1,
+      "armored": 1
+    },
+    "avoidBonus": 0,
+    "defBonus": 0,
+    "healPercent": 0,
+    "tile": "assets/tiles/plain.png"
+  },
+  {
+    "id": "forest",
+    "name": "森林",
+    "moveCost": {
+      "foot": 2,
+      "mounted": 3,
+      "flying": 1,
+      "armored": 2
+    },
+    "avoidBonus": 20,
+    "defBonus": 1,
+    "healPercent": 0,
+    "tile": "assets/tiles/forest.png"
+  },
+  {
+    "id": "mountain",
+    "name": "山地",
+    "moveCost": {
+      "foot": 3,
+      "mounted": 99,
+      "flying": 1,
+      "armored": 99
+    },
+    "avoidBonus": 30,
+    "defBonus": 2,
+    "healPercent": 0,
+    "tile": "assets/tiles/mountain.png"
+  },
+  {
+    "id": "river",
+    "name": "河流",
+    "moveCost": {
+      "foot": 99,
+      "mounted": 99,
+      "flying": 1,
+      "armored": 99
+    },
+    "avoidBonus": 0,
+    "defBonus": 0,
+    "healPercent": 0,
+    "tile": "assets/tiles/river.png"
+  },
+  {
+    "id": "bridge",
+    "name": "橋",
+    "moveCost": {
+      "foot": 1,
+      "mounted": 1,
+      "flying": 1,
+      "armored": 1
+    },
+    "avoidBonus": 0,
+    "defBonus": 0,
+    "healPercent": 0,
+    "tile": "assets/tiles/bridge.png"
+  },
+  {
+    "id": "village",
+    "name": "村莊",
+    "moveCost": {
+      "foot": 1,
+      "mounted": 1,
+      "flying": 1,
+      "armored": 1
+    },
+    "avoidBonus": 20,
+    "defBonus": 2,
+    "healPercent": 20,
+    "tile": "assets/tiles/village.png"
+  },
+  {
+    "id": "fort",
+    "name": "要塞",
+    "moveCost": {
+      "foot": 1,
+      "mounted": 1,
+      "flying": 1,
+      "armored": 1
+    },
+    "avoidBonus": 20,
+    "defBonus": 2,
+    "healPercent": 20,
+    "tile": "assets/tiles/fort.png"
+  },
+  {
+    "id": "gate",
+    "name": "城門",
+    "moveCost": {
+      "foot": 1,
+      "mounted": 1,
+      "flying": 1,
+      "armored": 1
+    },
+    "avoidBonus": 20,
+    "defBonus": 3,
+    "healPercent": 20,
+    "tile": "assets/tiles/gate.png"
+  },
+  {
+    "id": "wall",
+    "name": "城牆",
+    "moveCost": {
+      "foot": 99,
+      "mounted": 99,
+      "flying": 1,
+      "armored": 99
+    },
+    "avoidBonus": 0,
+    "defBonus": 0,
+    "healPercent": 0,
+    "tile": "assets/tiles/wall.png"
+  }
+]

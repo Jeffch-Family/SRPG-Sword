@@ -1,0 +1,175 @@
+{
+  "id": "chapter01",
+  "title": "第一章 蒼晶的黎明（暫）",
+  "map": {
+    "width": 16,
+    "height": 12,
+    "terrain": [
+      "ppppppppppwwwwww",
+      "ppffppppppwtttgw",
+      "pffpppppppwtttpw",
+      "ppppffppppwwwwpw",
+      "pppprrpppppppppp",
+      "ppffrrppffpppppp",
+      "ppffrrppffppffpp",
+      "pppprbppppppffpp",
+      "ppppprrppppppppp",
+      "pvppprrppffppppp",
+      "ppppprrppppppppp",
+      "pppppppppppppppp"
+    ],
+    "legend": {
+      "p": "plain",
+      "f": "forest",
+      "r": "river",
+      "b": "bridge",
+      "v": "village",
+      "t": "fort",
+      "m": "mountain",
+      "g": "gate",
+      "w": "wall"
+    }
+  },
+  "playerDeploy": [
+    {
+      "characterId": "kai",
+      "x": 2,
+      "y": 9
+    },
+    {
+      "characterId": "barton",
+      "x": 1,
+      "y": 10
+    },
+    {
+      "characterId": "nia",
+      "x": 3,
+      "y": 10
+    },
+    {
+      "characterId": "sister_mio",
+      "x": 2,
+      "y": 11
+    }
+  ],
+  "enemies": [
+    {
+      "characterId": "brigand",
+      "x": 6,
+      "y": 8,
+      "ai": "aggressive",
+      "inventory": [
+        "iron_axe"
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 7,
+      "y": 6,
+      "ai": "aggressive",
+      "inventory": [
+        "iron_lance"
+      ]
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 9,
+      "y": 7,
+      "ai": "stationary",
+      "inventory": [
+        "iron_bow"
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 10,
+      "y": 5,
+      "ai": "aggressive",
+      "inventory": [
+        "javelin"
+      ]
+    },
+    {
+      "characterId": "brigand",
+      "x": 11,
+      "y": 8,
+      "ai": "aggressive",
+      "inventory": [
+        "hand_axe"
+      ]
+    },
+    {
+      "characterId": "enemy_mage",
+      "x": 12,
+      "y": 5,
+      "ai": "stationary",
+      "inventory": [
+        "fire_tome"
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 12,
+      "y": 3,
+      "ai": "stationary",
+      "inventory": [
+        "iron_lance"
+      ]
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 14,
+      "y": 4,
+      "ai": "stationary",
+      "inventory": [
+        "iron_bow"
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 11,
+      "y": 2,
+      "ai": "guard",
+      "inventory": [
+        "iron_lance"
+      ]
+    },
+    {
+      "characterId": "boss_garem",
+      "x": 14,
+      "y": 1,
+      "ai": "guard",
+      "isBoss": true,
+      "inventory": [
+        "steel_lance",
+        "vulnerary"
+      ]
+    }
+  ],
+  "victory": {
+    "type": "defeat_boss"
+  },
+  "defeat": {
+    "type": "lord_falls"
+  },
+  "events": [
+    {
+      "trigger": "turn_start",
+      "turn": 3,
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "lise",
+          "x": 1,
+          "y": 11,
+          "faction": "player"
+        }
+      ],
+      "dialogueId": "ch01_reinforce"
+    }
+  ],
+  "bgm": {
+    "map": "assets/bgm/map01.ogg",
+    "battle": "assets/bgm/battle01.ogg"
+  }
+}

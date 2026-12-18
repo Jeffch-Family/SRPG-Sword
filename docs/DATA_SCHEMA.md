@@ -1,0 +1,149 @@
+# Data Schema — JSON 資料結構
+
+所有遊戲內容資料驅動：改 JSON 即可擴充，不改程式。id 一律小寫英文＋底線，
+引用關係由 loader 驗證（引用不存在的 id 直接報錯）。
+
+## 1. data/characters.json — 角色
+```jsonc
+{
+  "id": "kai",                    // 唯一 id
+  "name": "凱",                   // 顯示名（原創）
+  "title": "蒼晶之劍",            // 稱號（狀態欄/對話顯示）
+  "classId": "lord",              // 職業 → classes.json
+  "faction": "player",            // player | enemy | npc
+  "level": 3,
+  "baseStats": {                  // 初始能力值
+    "hp": 24, "str": 8, "mag": 2, "skl": 9, "spd": 10,
+    "lck": 7, "def": 6, "res": 3, "mov": 5
+  },
+  "growthRates": {                // 成長率 %（升級時逐項擲 0–99，小於成長率 +1；可超過 100 表示必定+1 再擲餘數）
+    "hp": 80, "str": 55, "mag": 20, "skl": 60, "spd": 65,
+    "lck": 50, "def": 40, "res": 30
+  },
+  "weaponRanks": { "sword": "C" },// 武器熟練度 E/D/C/B/A/S
+  "skillIds": ["azure_combo"],    // 技能 → skills.json
+  "inventory": ["iron_sword", "vulnerary"],  // 初始持有 → weapons.json / items
+  "portrait": "assets/portraits/kai.png",    // 半身立繪（頭像/Cut-in 由此裁切）
+  "mapSprite": "assets/sprites/kai.png",     // 地圖點陣圖
+  "battleSprite": "assets/battle/kai/",      // 戰鬥分件圖目錄
+  "colorTheme": "#3fa9f5",        // 代表色（UI 光暈/Cut-in 色帶）
+  "isLord": true                  // 主角旗標（死亡即敗北）
+}
+```
+敵方雜兵可只定義範本（`faction: "enemy"`），章節出場時以 `level` 與持有武器覆寫。
+
+## 2. data/classes.json — 職業
+```jsonc
+{
+  "id": "cavalier", "name": "騎士",
+  "movType": "mounted",           // foot | mounted | flying | armored
+  "baseMov": 7,
+  "usableWeapons": ["sword", "lance"],
+  "statCaps": { "hp": 60, "str": 25, "mag": 20, "skl": 26, "spd": 27, "lck": 30, "def": 25, "res": 25 },
+  "promotion": { "to": "paladin", "levelReq": 10, "bonuses": { "hp": 4, "str": 2, "spd": 2, "def": 2 } }  // 第二階段啟用
+}
+```
+
+## 3. data/weapons.json — 武器與道具
+```jsonc
+{
+  "id": "iron_sword", "name": "鐵劍", "type": "sword",   // sword|lance|axe|bow|fire|thunder|wind|staff|item
+  "might": 5, "hit": 90, "crit": 0, "weight": 4,
+  "range": [1, 1],                // [最小, 最大] 射程
+  "uses": 40,                     // 耐久
+  "rankReq": "E",
+  "effectiveAgainst": ["flying"], // 特效對象（可省略）
+  "magic": false,                 // true 時用魔力/魔防計算
+  "healAmount": 0                 // 杖/傷藥用
+}
+```
+
+## 4. data/skills.json — 隨機必殺技
+```jsonc
+{
+  "id": "azure_combo", "name": "蒼晶連斬",
+  "type": "extra_strike",         // extra_strike | damage_multiplier | crit_boost | guard | heal_on_hit | negate_counter
+  "trigger": "on_attack",         // on_attack | on_defend
+  "activation": { "formula": "skl" },   // 發動率公式，見下方
+  "value": 1,                     // 效果參數（追加次數/倍率/減傷率…）
+  "cutIn": true,                  // 是否播放 Cut-in 特寫
+  "description": "發動時追加一次攻擊"
+}
+```
+發動率公式（`activation.formula`）：
+| formula | 發動率% |
+|---|---|
+| `skl` | 技巧 |
+| `skl_half` | 技巧 ÷ 2 |
+| `level` | 等級 |
+| `lck` | 幸運 |
+| `fixed` | `activation.rate` 固定值 |
+可加 `activation.bonus` 固定加成。判定：擲 0–99 < 發動率即發動。
+每擊最多發動一個攻擊技能（依 skillIds 順序判定，先中先發）。
+
+## 5. data/terrain.json — 地形
+```jsonc
+{
+  "id": "forest", "name": "森林",
+  "moveCost": { "foot": 2, "mounted": 3, "flying": 1, "armored": 2 },  // 99 = 不可進入
+  "avoidBonus": 20, "defBonus": 1,
+  "healPercent": 0,               // 回合開始回復 %（要塞/村莊 20）
+  "tile": "assets/tiles/forest.png"
+}
+```
+
+## 6. data/chapters/chapter01.json — 章節地圖
+```jsonc
+{
+  "id": "chapter01", "title": "第一章 蒼晶的黎明（暫）",
+  "map": {
+    "width": 16, "height": 12,
+    "terrain": ["ppppffffpppppppp", "..."],   // 每列字串，一字一格，對應 legend
+    "legend": { "p": "plain", "f": "forest", "r": "river", "b": "bridge",
+                "v": "village", "t": "fort", "m": "mountain", "g": "gate", "w": "wall" }
+  },
+  "playerDeploy": [ { "characterId": "kai", "x": 2, "y": 9 } ],
+  "enemies": [
+    { "characterId": "soldier", "x": 8, "y": 5, "ai": "aggressive", "inventory": ["iron_lance"] },
+    { "characterId": "boss_garem", "x": 13, "y": 2, "ai": "guard", "isBoss": true }
+  ],
+  "victory": { "type": "defeat_boss" },       // defeat_boss | rout | seize | survive_turns
+  "defeat": { "type": "lord_falls" },
+  "events": [
+    { "trigger": "turn_start", "turn": 3, "action": "reinforcement",
+      "units": [ { "characterId": "lise", "x": 1, "y": 10, "faction": "player" } ],
+      "dialogueId": "ch01_reinforce" }
+  ],
+  "bgm": { "map": "assets/bgm/map01.ogg", "battle": "assets/bgm/battle01.ogg" }
+}
+```
+AI 類型：`aggressive`（主動索敵）、`stationary`（進入射程才動）、`guard`（不移動、只反擊）。
+
+## 7. data/dialogues/chapter01.json — 對話腳本
+```jsonc
+{
+  "id": "ch01_opening",
+  "lines": [
+    { "speaker": "kai", "expression": "normal", "text": "（佔位劇本）要塞就在前方。" },
+    { "speaker": null, "text": "旁白：黎明時分，蒼晶騎士團抵達邊境。" }
+  ]
+}
+```
+speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
+
+## 8. 戰鬥公式（core/combat.ts 實作，數值皆可由 JSON 參數調整）
+```
+攻速 AS      = 速度 − max(0, 武器重量 − 力量÷5 向下取整)
+攻擊力       = 力量(或魔力) + 武器威力 + 相剋傷害修正(±1)   [特效武器威力×3]
+傷害         = max(0, 攻擊力 − 對方防禦(或魔防) − 地形防禦)
+命中%        = 武器命中 + 技巧×2 + 幸運÷2 + 相剋命中修正(±15)
+               − (對方速度×2 + 幸運 + 地形迴避)        → 夾 0–100
+必殺%        = 武器必殺 + 技巧÷2 − 對方幸運            → 夾 0–100，必殺傷害×3
+追擊         = AS 差 ≥ 4 者追加一擊
+順序         = 攻擊方 → 反擊(射程內) → 追擊；negate_counter 技能可改變順序
+技能         = 每擊判定一次，發動率見第 4 節
+經驗         = 命中 10 / 未命中 1 / 擊殺 30 + max(0, 敵等級−我等級)×3 / 治療 15 / Boss 擊殺 +60
+升級         = 經驗 ≥ 100，各能力依成長率擲骰 +1（HP 成長率通常最高）
+```
+戰前預測面板顯示：雙方 Lv、HP（目前→預估扣血後）、傷害×打擊次數、HIT%、CRT%；
+技能發動不預告。預估 HP 以「全命中、無必殺、無技能」計算。

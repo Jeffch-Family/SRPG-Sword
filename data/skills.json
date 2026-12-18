@@ -1,0 +1,89 @@
+[
+  {
+    "id": "azure_combo",
+    "name": "蒼晶連斬",
+    "type": "extra_strike",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 1,
+    "cutIn": true,
+    "description": "發動時追加一次攻擊"
+  },
+  {
+    "id": "flame_burst",
+    "name": "炎紋爆裂",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl_half"
+    },
+    "value": 2,
+    "cutIn": true,
+    "description": "該擊傷害變為2倍"
+  },
+  {
+    "id": "deadeye",
+    "name": "鷹眼狙擊",
+    "type": "crit_boost",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl_half",
+      "bonus": 10
+    },
+    "value": 40,
+    "cutIn": true,
+    "description": "該擊必殺率+40"
+  },
+  {
+    "id": "aegis_guard",
+    "name": "盾之守護",
+    "type": "guard",
+    "trigger": "on_defend",
+    "activation": {
+      "formula": "level",
+      "bonus": 5
+    },
+    "value": 0.5,
+    "cutIn": false,
+    "description": "受擊時傷害減半"
+  },
+  {
+    "id": "miracle",
+    "name": "祈禱",
+    "type": "guard",
+    "trigger": "on_defend",
+    "activation": {
+      "formula": "lck"
+    },
+    "value": 0,
+    "cutIn": true,
+    "description": "致命傷害時以HP1存活（每章一次）"
+  },
+  {
+    "id": "life_drain",
+    "name": "吸血劍",
+    "type": "heal_on_hit",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 0.5,
+    "cutIn": false,
+    "description": "回復造成傷害的50%"
+  },
+  {
+    "id": "vantage",
+    "name": "先制反擊",
+    "type": "negate_counter",
+    "trigger": "on_defend",
+    "activation": {
+      "formula": "fixed",
+      "rate": 100
+    },
+    "value": 1,
+    "cutIn": false,
+    "description": "反擊時先於對方追擊出手"
+  }
+]

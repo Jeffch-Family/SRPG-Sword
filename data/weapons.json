@@ -1,0 +1,199 @@
+[
+  {
+    "id": "iron_sword",
+    "name": "鐵劍",
+    "type": "sword",
+    "might": 5,
+    "hit": 90,
+    "crit": 0,
+    "weight": 4,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false
+  },
+  {
+    "id": "steel_sword",
+    "name": "鋼劍",
+    "type": "sword",
+    "might": 8,
+    "hit": 75,
+    "crit": 0,
+    "weight": 8,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "magic": false
+  },
+  {
+    "id": "iron_lance",
+    "name": "鐵槍",
+    "type": "lance",
+    "might": 7,
+    "hit": 80,
+    "crit": 0,
+    "weight": 7,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false
+  },
+  {
+    "id": "steel_lance",
+    "name": "鋼槍",
+    "type": "lance",
+    "might": 10,
+    "hit": 70,
+    "crit": 0,
+    "weight": 11,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "magic": false
+  },
+  {
+    "id": "javelin",
+    "name": "投槍",
+    "type": "lance",
+    "might": 6,
+    "hit": 65,
+    "crit": 0,
+    "weight": 9,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 20,
+    "rankReq": "D",
+    "magic": false
+  },
+  {
+    "id": "iron_axe",
+    "name": "鐵斧",
+    "type": "axe",
+    "might": 8,
+    "hit": 70,
+    "crit": 0,
+    "weight": 9,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false
+  },
+  {
+    "id": "hand_axe",
+    "name": "投斧",
+    "type": "axe",
+    "might": 7,
+    "hit": 60,
+    "crit": 0,
+    "weight": 11,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 20,
+    "rankReq": "D",
+    "magic": false
+  },
+  {
+    "id": "iron_bow",
+    "name": "鐵弓",
+    "type": "bow",
+    "might": 6,
+    "hit": 85,
+    "crit": 0,
+    "weight": 5,
+    "range": [
+      2,
+      2
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false,
+    "effectiveAgainst": [
+      "flying"
+    ]
+  },
+  {
+    "id": "fire_tome",
+    "name": "炎之書",
+    "type": "fire",
+    "might": 5,
+    "hit": 90,
+    "crit": 0,
+    "weight": 4,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": true
+  },
+  {
+    "id": "thunder_tome",
+    "name": "雷之書",
+    "type": "thunder",
+    "might": 6,
+    "hit": 80,
+    "crit": 5,
+    "weight": 5,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "rankReq": "D",
+    "magic": true
+  },
+  {
+    "id": "heal_staff",
+    "name": "回復杖",
+    "type": "staff",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 2,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "E",
+    "magic": true,
+    "healAmount": 10
+  },
+  {
+    "id": "vulnerary",
+    "name": "傷藥",
+    "type": "item",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 0,
+    "range": [
+      0,
+      0
+    ],
+    "uses": 3,
+    "rankReq": "E",
+    "magic": false,
+    "healAmount": 10
+  }
+]

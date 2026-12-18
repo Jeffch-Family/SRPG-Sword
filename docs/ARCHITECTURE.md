@@ -1,0 +1,124 @@
+# 系統架構
+
+## 1. 技術選型
+
+| 方案 | 優點 | 缺點 | 結論 |
+|---|---|---|---|
+| Vite + TS + 原生 Canvas | 零依賴、完全掌控 | 點陣動畫、粒子、濾鏡、鏡頭、資源載入全要自己寫，SRPG 畫面密度高，容易做得 low | 不採用（與三消專案不同，這裡演出量大） |
+| **Vite + TS + PixiJS v8** | WebGL 渲染、Sprite/AnimatedSprite、粒子、濾鏡（發光/模糊）、鏡頭容器、資源載入器成熟；體積小、文件好 | UI 要自己組（但我們本來就用 HTML/CSS 疊加） | **定案建議** |
+| Phaser 3 | 場景/物理/輸入全包 | 物理與場景系統用不到、體積大、與資料驅動 core 的邊界較糊 | 不採用 |
+| Three.js（真 3D 戰鬥） | 最接近參考圖戰鬥畫面 | 3D 角色模型/動畫製作成本極高，Vertical Slice 做不完 | 第二階段評估，架構預留介面 |
+
+定案：**Vite + TypeScript + PixiJS v8**，UI 層（菱形面板、數值卡、圓形指令、對話框）
+用 HTML/CSS 疊加在 Canvas 上（文字清晰、菱形 clip-path 好做、方便之後做整備介面）。
+延續三消專案經驗：DPR 處理、PointerEvent、`touch-action: none`、Web Audio 首次觸控解鎖。
+
+## 2. 模組劃分
+
+```
+src/
+  core/        純邏輯，零渲染依賴，可單元測試
+    types.ts       資料型別（對應 data/*.json schema）
+    rng.ts         可注入 seed 的亂數（測試可重現戰鬥）
+    grid.ts        地圖格、地形、移動範圍（Dijkstra）、攻擊範圍、路徑
+    combat.ts      戰前預測計算、戰鬥結算事件流（命中/必殺/技能/追擊）
+    skills.ts      技能發動判定與效果套用
+    growth.ts      經驗、升級、成長率擲骰
+    ai.ts          敵 AI（主動/待機/守衛：目標選擇與移動決策）
+    state.ts       遊戲狀態（單位、回合、階段）與指令套用
+  data/
+    loader.ts      載入並驗證 JSON（缺欄位/引用錯誤要報錯，不要默默壞掉）
+  render/      PixiJS 呈現
+    mapScene.ts    地圖、地形圖塊、青/紅格線、點陣角色、游標、鏡頭
+    battleScene.ts 戰鬥場景、動態角色、劍氣粒子、傷害數字、Cut-in
+    effects.ts     水晶碎片、發光、震動、轉場 wipe
+  ui/          HTML/CSS 疊加
+    hud.ts         左側頭像列表、右上數值卡、地形資訊
+    forecast.ts    戰前菱形對決面板
+    commands.ts    右下圓形指令按鈕
+    dialogue.ts    對話框、角色立繪進出
+    levelup.ts     升級菱形面板
+  audio/
+    bgm.ts / sfx.ts  Web Audio 播放、淡入淡出、首次觸控 resume
+  main.ts      狀態機組裝、章節載入
+tests/         core 單元測試（移動範圍、預測公式、技能發動、成長、AI）
+data/          JSON 設定（見 DATA_SCHEMA.md）
+public/assets/ 立繪、點陣圖、背景、音樂音效（授權記錄見 ASSETS_NEEDED.md）
+```
+
+關鍵原則（延續三消專案驗證過的做法）：
+- **邏輯與呈現分離**：core 輸出「事件流」（如 `strike {hit, crit, skill, damage}`），
+  render/ui 只負責把事件演完；戰鬥結果在 core 一次算完，動畫跳過不影響結果。
+- **資料驅動**：新增角色/武器/技能/章節只改 JSON，不改程式。
+- **先 core + tests，再接畫面**。
+
+## 3. 狀態機
+
+```
+TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
+                                │ 選角色
+                                ▼
+                           MOVE_SELECT ─▶ COMMAND（攻擊/技能/道具/待機）
+                                │              │ 攻擊
+                                │              ▼
+                                │         TARGET_SELECT ─▶ FORECAST（菱形預測面板）
+                                │                              │ 確認
+                                │                              ▼
+                                │                           BATTLE（實機戰鬥）─▶ LEVELUP? ─▶ MAP
+                                ▼ 結束回合
+                           ENEMY_PHASE（AI，逐單位走同一套 BATTLE 流程，可加速/跳過）
+                                ▼
+                           TURN_START（地形回復/增援/勝敗檢查）─▶ MAP 或 CHAPTER_CLEAR / GAME_OVER
+```
+
+每個狀態明確定義：可接受的輸入、進入/離開動作、UI 顯示哪些面板。
+取消操作（右鍵/X/取消鈕）逐層退回（預測→選目標→指令→移動→未選取）。
+
+## 4. 存檔
+- localStorage，版本號欄位；存：章節進度、角色等級/經驗/能力值、持有武器與耐久、金錢。
+- 章節中斷存檔（suspend）：存完整地圖狀態，第二階段做；Vertical Slice 先做章節開始存檔點。
+
+## 5. 多章節擴充方式
+- `data/chapters/chapter01.json`、`chapter02.json`… 每章獨立：地圖、地形配置、出場單位、事件、勝敗條件。
+- `data/dialogues/chapter01.json` 對話腳本與章節同名配對。
+- 角色/職業/武器/技能為全域資料庫，章節只引用 id；新角色加入 = characters.json 加一筆＋章節出場清單加 id。
+- 事件系統先做三種觸發：回合開始、單位進入區域、Boss 擊敗（增援/對話/勝利），
+  以 JSON 宣告，不寫死在程式。
+
+## 6. 美術管線（精美不 low 的做法）
+
+### 6.1 半身立繪（菱形頭像/對話/Cut-in 共用一張）
+1. AI 生成原創角色立繪（依角色設定文字＋風格參考圖做風格引導，不生成參考圖角色本人）。
+2. 人工挑圖 → 去背（rembg/手動修邊）→ 統一色調與光影（同一套 LUT/曲線）→ 裁切三種用途：
+   全身/半身（對話、Cut-in）、頭部特寫（菱形頭像，CSS clip-path 菱形裁切）。
+3. 規格：立繪 1024×1536 PNG 透明底；頭像由立繪裁切，不另畫，確保一致。
+4. 表情差分：Vertical Slice 每人 1 張（一般），第二階段加笑/怒/悲差分（AI 局部重繪）。
+
+### 6.2 地圖點陣角色（HD-2D 風格）
+- 規格：48×48 單格（顯示放大 2–3 倍、nearest-neighbor 保持銳利），每角色 4 方向×待機2幀＋移動2幀。
+- 製作：AI 生成點陣風格圖 → 降採樣/量化色板 → 手動修像素；或以立繪主色手繪簡化版。
+  Boss 大型單位 96×96 佔 2×2 格。
+- 待機呼吸動畫（上下 1px＋陰影縮放）與選中光圈，低成本提升精緻感。
+
+### 6.3 戰鬥動態角色（取捨結論）
+| 方式 | 成本 | 效果 | 結論 |
+|---|---|---|---|
+| 逐格手繪動畫 | 極高 | 最好 | 不採用 |
+| **分件骨骼式（立繪拆件＋程式驅動）** | 中 | 衝刺、揮斬、受擊、詠唱、必殺姿勢可做，配劍氣粒子與鏡頭運動很有感 | **Vertical Slice 採用** |
+| Spine/DragonBones | 中高（工具與綁骨時間） | 流暢 | 第二階段評估，介面相容 |
+| 3D 模型 | 極高 | 最接近參考圖 | 不採用 |
+
+做法：戰鬥角色用立繪全身圖分件（身體/持武手臂/武器/披風/頭髮），
+以 PixiJS 容器層級＋補間動畫驅動；攻擊時整體衝刺＋武器弧線光效＋粒子＋殘影，
+必殺時 Cut-in 特寫＋全屏光效。敵方雜兵共用素體換色/換武器，Boss 專屬。
+
+### 6.4 地圖與背景
+- 地形圖塊：AI 生成俯視地形素材 → 切 64×64 tile → 統一色調；森林/村莊/要塞以物件層疊加。
+- 戰鬥背景：AI 生成橫式場景圖（草原黃昏/森林/要塞大廳）1920×1080，微視差捲動＋光點粒子。
+- UI 素材：純 CSS/SVG（菱形 clip-path、漸層、發光 box-shadow、水晶切面 SVG 背景），不依賴圖片，銳利不糊。
+
+## 7. 部署
+- **private repo 注意**：GitHub Pages 免費方案不支援 private repo 發布網站。
+  選項：(a) repo 改 public 後用 Pages（同三消專案做法，workflow 需使用者手動新增，
+  GitHub App 無 workflows 權限）；(b) 本機 `npm run dev` 試玩；(c) 之後 Capacitor 打包 APK 直接裝手機。
+- Vertical Slice 建議：先本機試玩確認手感，確定要分享再決定是否改 public。

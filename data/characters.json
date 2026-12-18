@@ -1,0 +1,421 @@
+[
+  {
+    "id": "kai",
+    "name": "凱",
+    "title": "蒼晶之劍",
+    "classId": "lord",
+    "faction": "player",
+    "level": 3,
+    "baseStats": {
+      "hp": 24,
+      "str": 8,
+      "mag": 2,
+      "skl": 9,
+      "spd": 10,
+      "lck": 7,
+      "def": 6,
+      "res": 3,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 80,
+      "str": 55,
+      "mag": 20,
+      "skl": 60,
+      "spd": 65,
+      "lck": 50,
+      "def": 40,
+      "res": 30
+    },
+    "weaponRanks": {
+      "sword": "C"
+    },
+    "skillIds": [
+      "azure_combo"
+    ],
+    "inventory": [
+      "iron_sword",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/kai.png",
+    "mapSprite": "assets/sprites/kai.png",
+    "battleSprite": "assets/battle/kai/",
+    "colorTheme": "#3fa9f5",
+    "isLord": true
+  },
+  {
+    "id": "barton",
+    "name": "巴頓",
+    "title": "蒼晶騎士團長",
+    "classId": "cavalier",
+    "faction": "player",
+    "level": 4,
+    "baseStats": {
+      "hp": 28,
+      "str": 10,
+      "mag": 1,
+      "skl": 7,
+      "spd": 8,
+      "lck": 5,
+      "def": 9,
+      "res": 2,
+      "mov": 7
+    },
+    "growthRates": {
+      "hp": 85,
+      "str": 50,
+      "mag": 10,
+      "skl": 45,
+      "spd": 45,
+      "lck": 35,
+      "def": 55,
+      "res": 25
+    },
+    "weaponRanks": {
+      "sword": "D",
+      "lance": "C"
+    },
+    "skillIds": [
+      "aegis_guard"
+    ],
+    "inventory": [
+      "iron_lance",
+      "iron_sword"
+    ],
+    "portrait": "assets/portraits/barton.png",
+    "mapSprite": "assets/sprites/barton.png",
+    "battleSprite": "assets/battle/barton/",
+    "colorTheme": "#f5b83f"
+  },
+  {
+    "id": "nia",
+    "name": "妮雅",
+    "title": "森之射手",
+    "classId": "archer",
+    "faction": "player",
+    "level": 3,
+    "baseStats": {
+      "hp": 20,
+      "str": 7,
+      "mag": 1,
+      "skl": 11,
+      "spd": 11,
+      "lck": 8,
+      "def": 4,
+      "res": 4,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 70,
+      "str": 50,
+      "mag": 15,
+      "skl": 70,
+      "spd": 70,
+      "lck": 55,
+      "def": 30,
+      "res": 35
+    },
+    "weaponRanks": {
+      "bow": "C"
+    },
+    "skillIds": [
+      "deadeye"
+    ],
+    "inventory": [
+      "iron_bow"
+    ],
+    "portrait": "assets/portraits/nia.png",
+    "mapSprite": "assets/sprites/nia.png",
+    "battleSprite": "assets/battle/nia/",
+    "colorTheme": "#5fd68a"
+  },
+  {
+    "id": "sister_mio",
+    "name": "米歐",
+    "title": "巡禮修女",
+    "classId": "cleric",
+    "faction": "player",
+    "level": 3,
+    "baseStats": {
+      "hp": 19,
+      "str": 2,
+      "mag": 9,
+      "skl": 6,
+      "spd": 9,
+      "lck": 10,
+      "def": 3,
+      "res": 10,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 65,
+      "str": 15,
+      "mag": 65,
+      "skl": 45,
+      "spd": 55,
+      "lck": 70,
+      "def": 25,
+      "res": 65
+    },
+    "weaponRanks": {
+      "staff": "C"
+    },
+    "skillIds": [
+      "miracle"
+    ],
+    "inventory": [
+      "heal_staff",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/sister_mio.png",
+    "mapSprite": "assets/sprites/sister_mio.png",
+    "battleSprite": "assets/battle/sister_mio/",
+    "colorTheme": "#f7e08a"
+  },
+  {
+    "id": "lise",
+    "name": "莉瑟",
+    "title": "炎紋魔導士",
+    "classId": "mage",
+    "faction": "player",
+    "level": 4,
+    "baseStats": {
+      "hp": 21,
+      "str": 2,
+      "mag": 11,
+      "skl": 8,
+      "spd": 9,
+      "lck": 6,
+      "def": 4,
+      "res": 7,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 70,
+      "str": 10,
+      "mag": 70,
+      "skl": 55,
+      "spd": 60,
+      "lck": 40,
+      "def": 30,
+      "res": 50
+    },
+    "weaponRanks": {
+      "fire": "C",
+      "thunder": "D"
+    },
+    "skillIds": [
+      "flame_burst"
+    ],
+    "inventory": [
+      "fire_tome"
+    ],
+    "portrait": "assets/portraits/lise.png",
+    "mapSprite": "assets/sprites/lise.png",
+    "battleSprite": "assets/battle/lise/",
+    "colorTheme": "#f56a6a"
+  },
+  {
+    "id": "soldier",
+    "name": "帝國士兵",
+    "title": "",
+    "classId": "soldier",
+    "faction": "enemy",
+    "level": 2,
+    "baseStats": {
+      "hp": 22,
+      "str": 7,
+      "mag": 0,
+      "skl": 5,
+      "spd": 5,
+      "lck": 2,
+      "def": 5,
+      "res": 1,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 70,
+      "str": 40,
+      "mag": 5,
+      "skl": 35,
+      "spd": 35,
+      "lck": 20,
+      "def": 35,
+      "res": 15
+    },
+    "weaponRanks": {
+      "lance": "E"
+    },
+    "skillIds": [],
+    "inventory": [
+      "iron_lance"
+    ],
+    "portrait": "assets/portraits/soldier.png",
+    "mapSprite": "assets/sprites/soldier.png",
+    "battleSprite": "assets/battle/soldier/",
+    "colorTheme": "#c0392b"
+  },
+  {
+    "id": "brigand",
+    "name": "山賊",
+    "title": "",
+    "classId": "fighter",
+    "faction": "enemy",
+    "level": 2,
+    "baseStats": {
+      "hp": 26,
+      "str": 9,
+      "mag": 0,
+      "skl": 4,
+      "spd": 6,
+      "lck": 1,
+      "def": 4,
+      "res": 0,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 85,
+      "str": 55,
+      "mag": 5,
+      "skl": 30,
+      "spd": 40,
+      "lck": 15,
+      "def": 30,
+      "res": 10
+    },
+    "weaponRanks": {
+      "axe": "E"
+    },
+    "skillIds": [],
+    "inventory": [
+      "iron_axe"
+    ],
+    "portrait": "assets/portraits/brigand.png",
+    "mapSprite": "assets/sprites/brigand.png",
+    "battleSprite": "assets/battle/brigand/",
+    "colorTheme": "#c0392b"
+  },
+  {
+    "id": "enemy_archer",
+    "name": "帝國弓兵",
+    "title": "",
+    "classId": "archer",
+    "faction": "enemy",
+    "level": 3,
+    "baseStats": {
+      "hp": 20,
+      "str": 7,
+      "mag": 0,
+      "skl": 8,
+      "spd": 7,
+      "lck": 3,
+      "def": 4,
+      "res": 2,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 65,
+      "str": 45,
+      "mag": 5,
+      "skl": 55,
+      "spd": 50,
+      "lck": 25,
+      "def": 25,
+      "res": 20
+    },
+    "weaponRanks": {
+      "bow": "E"
+    },
+    "skillIds": [],
+    "inventory": [
+      "iron_bow"
+    ],
+    "portrait": "assets/portraits/enemy_archer.png",
+    "mapSprite": "assets/sprites/enemy_archer.png",
+    "battleSprite": "assets/battle/enemy_archer/",
+    "colorTheme": "#c0392b"
+  },
+  {
+    "id": "enemy_mage",
+    "name": "帝國魔導兵",
+    "title": "",
+    "classId": "mage",
+    "faction": "enemy",
+    "level": 3,
+    "baseStats": {
+      "hp": 19,
+      "str": 1,
+      "mag": 8,
+      "skl": 6,
+      "spd": 7,
+      "lck": 2,
+      "def": 3,
+      "res": 6,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 60,
+      "str": 5,
+      "mag": 55,
+      "skl": 40,
+      "spd": 45,
+      "lck": 20,
+      "def": 20,
+      "res": 40
+    },
+    "weaponRanks": {
+      "fire": "E"
+    },
+    "skillIds": [],
+    "inventory": [
+      "fire_tome"
+    ],
+    "portrait": "assets/portraits/enemy_mage.png",
+    "mapSprite": "assets/sprites/enemy_mage.png",
+    "battleSprite": "assets/battle/enemy_mage/",
+    "colorTheme": "#c0392b"
+  },
+  {
+    "id": "boss_garem",
+    "name": "葛雷姆",
+    "title": "鐵壁守將",
+    "classId": "knight",
+    "faction": "enemy",
+    "level": 6,
+    "baseStats": {
+      "hp": 34,
+      "str": 12,
+      "mag": 1,
+      "skl": 7,
+      "spd": 4,
+      "lck": 3,
+      "def": 13,
+      "res": 4,
+      "mov": 4
+    },
+    "growthRates": {
+      "hp": 90,
+      "str": 55,
+      "mag": 10,
+      "skl": 40,
+      "spd": 25,
+      "lck": 20,
+      "def": 60,
+      "res": 25
+    },
+    "weaponRanks": {
+      "lance": "C"
+    },
+    "skillIds": [
+      "aegis_guard"
+    ],
+    "inventory": [
+      "steel_lance",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/boss_garem.png",
+    "mapSprite": "assets/sprites/boss_garem.png",
+    "battleSprite": "assets/battle/boss_garem/",
+    "colorTheme": "#8e44ad"
+  }
+]

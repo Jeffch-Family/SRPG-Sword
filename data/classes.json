@@ -1,0 +1,167 @@
+[
+  {
+    "id": "lord",
+    "name": "領主",
+    "movType": "foot",
+    "baseMov": 5,
+    "usableWeapons": [
+      "sword"
+    ],
+    "statCaps": {
+      "hp": 60,
+      "str": 25,
+      "mag": 20,
+      "skl": 28,
+      "spd": 28,
+      "lck": 30,
+      "def": 24,
+      "res": 22
+    }
+  },
+  {
+    "id": "cavalier",
+    "name": "騎士",
+    "movType": "mounted",
+    "baseMov": 7,
+    "usableWeapons": [
+      "sword",
+      "lance"
+    ],
+    "statCaps": {
+      "hp": 60,
+      "str": 25,
+      "mag": 20,
+      "skl": 26,
+      "spd": 27,
+      "lck": 30,
+      "def": 25,
+      "res": 25
+    },
+    "promotion": {
+      "to": "paladin",
+      "levelReq": 10,
+      "bonuses": {
+        "hp": 4,
+        "str": 2,
+        "spd": 2,
+        "def": 2
+      }
+    }
+  },
+  {
+    "id": "archer",
+    "name": "弓手",
+    "movType": "foot",
+    "baseMov": 5,
+    "usableWeapons": [
+      "bow"
+    ],
+    "statCaps": {
+      "hp": 55,
+      "str": 24,
+      "mag": 20,
+      "skl": 29,
+      "spd": 28,
+      "lck": 30,
+      "def": 22,
+      "res": 22
+    }
+  },
+  {
+    "id": "cleric",
+    "name": "修女",
+    "movType": "foot",
+    "baseMov": 5,
+    "usableWeapons": [
+      "staff"
+    ],
+    "statCaps": {
+      "hp": 50,
+      "str": 18,
+      "mag": 27,
+      "skl": 25,
+      "spd": 26,
+      "lck": 30,
+      "def": 20,
+      "res": 28
+    }
+  },
+  {
+    "id": "mage",
+    "name": "魔導士",
+    "movType": "foot",
+    "baseMov": 5,
+    "usableWeapons": [
+      "fire",
+      "thunder",
+      "wind"
+    ],
+    "statCaps": {
+      "hp": 50,
+      "str": 18,
+      "mag": 28,
+      "skl": 26,
+      "spd": 27,
+      "lck": 30,
+      "def": 20,
+      "res": 26
+    }
+  },
+  {
+    "id": "soldier",
+    "name": "士兵",
+    "movType": "foot",
+    "baseMov": 5,
+    "usableWeapons": [
+      "lance"
+    ],
+    "statCaps": {
+      "hp": 55,
+      "str": 24,
+      "mag": 18,
+      "skl": 25,
+      "spd": 25,
+      "lck": 28,
+      "def": 24,
+      "res": 22
+    }
+  },
+  {
+    "id": "fighter",
+    "name": "戰士",
+    "movType": "foot",
+    "baseMov": 5,
+    "usableWeapons": [
+      "axe"
+    ],
+    "statCaps": {
+      "hp": 60,
+      "str": 27,
+      "mag": 18,
+      "skl": 24,
+      "spd": 26,
+      "lck": 28,
+      "def": 23,
+      "res": 20
+    }
+  },
+  {
+    "id": "knight",
+    "name": "重裝騎士",
+    "movType": "armored",
+    "baseMov": 4,
+    "usableWeapons": [
+      "lance"
+    ],
+    "statCaps": {
+      "hp": 62,
+      "str": 27,
+      "mag": 18,
+      "skl": 24,
+      "spd": 22,
+      "lck": 28,
+      "def": 29,
+      "res": 22
+    }
+  }
+]
