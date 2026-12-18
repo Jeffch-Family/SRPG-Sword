@@ -1,4 +1,4 @@
-import { Application, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
+import { Application, Assets, Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { GameData, Unit } from '../core/types';
 import { terrainAt } from '../core/grid';
 import { SPRITES } from '../assets/sprites';
@@ -154,7 +154,7 @@ export class MapScene {
       c.y = MAP_Y + u.y * TILE + TILE / 2;
       const acted = u.acted && u.faction === 'player';
       c.alpha = acted ? 0.82 : 1;
-      const spr = c.getChildByLabel('sprite') as Sprite | null;
+      const spr = (c.getChildByLabel('body') as Container | null)?.getChildByLabel('sprite') as Sprite | null;
       if (spr) spr.tint = acted ? 0x8d939e : 0xffffff;
       const hp = c.getChildByLabel('hp') as Graphics;
       hp.clear();
@@ -185,26 +185,29 @@ export class MapScene {
     const body = new Container(); body.label = 'body';
     const url = SPRITES[u.charId];
     if (url) {
-      const spr = new Sprite(Texture.from(url));
+      // PixiJS v8: Texture.from(dataURL) 只查快取、不會載入，會得到空貼圖（單位只剩影子）。
+      // 必須用 Assets.load 非同步載入；載入前先顯示後備小人，避免單位消失。
+      const spr = new Sprite(Texture.EMPTY);
       spr.label = 'sprite';
       spr.anchor.set(0.5, 1);
+      spr.visible = false;
       const targetH = (u.classId === 'cavalier' ? 86 : 80) * s;
       const applySize = () => {
         const tw = spr.texture.width, th = spr.texture.height;
-        if (tw > 1 && th > 1) { spr.height = targetH; spr.width = targetH * tw / th; }
+        if (tw > 1 && th > 1) { spr.height = targetH; spr.width = targetH * tw / th; spr.visible = true; }
       };
-      applySize();
-      if (spr.texture.width <= 1) spr.texture.once('update', applySize);
       spr.y = 26;
       body.addChild(spr);
+      const fallback = this.fallbackFigure(u); fallback.label = 'fallback';
+      body.addChild(fallback);
+      Assets.load<Texture>(url).then((tex) => {
+        if (spr.destroyed) return;
+        spr.texture = tex;
+        applySize();
+        if (spr.visible) fallback.destroy();
+      }).catch(() => { /* 載入失敗保留後備小人 */ });
     } else {
-      // 後備：無 sprite 時的簡易小人
-      const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);
-      const g = new Graphics();
-      g.poly([-13, 20, -9, -6, 9, -6, 13, 20]).fill(theme);
-      g.circle(0, -14, 9.5).fill(0xf6cfb2);
-      g.arc(0, -15, 10, Math.PI * 0.95, Math.PI * 2.05).fill(theme);
-      body.addChild(g);
+      body.addChild(this.fallbackFigure(u));
     }
     c.addChild(body);
     const ring = new Graphics(); ring.label = 'ring'; c.addChild(ring);
@@ -214,6 +217,15 @@ export class MapScene {
       .stroke({ width: 1.6, color: 0xffffff, alpha: .9 });
     c.addChild(dia);
     return c;
+  }
+
+  private fallbackFigure(u: Unit): Graphics {
+    const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);
+    const g = new Graphics();
+    g.poly([-13, 24, -9, -4, 9, -4, 13, 24]).fill(theme);
+    g.circle(0, -13, 9.5).fill(0xf6cfb2);
+    g.arc(0, -14, 10, Math.PI * 0.95, Math.PI * 2.05).fill(theme);
+    return g;
   }
 
   async animateMove(u: Unit, path: { x: number; y: number }[]) {

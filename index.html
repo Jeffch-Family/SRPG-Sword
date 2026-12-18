@@ -26,15 +26,15 @@
   .party-row.dead { filter: grayscale(1) brightness(.45); }
 
   /* 右上數值卡 */
-  #unit-card { right: 1%; top: 7%; width: 21%; background: linear-gradient(160deg, rgba(240,248,255,.96), rgba(190,220,245,.94)); color: #10233c; clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 84% 92%, 76% 100%, 68% 92%, 60% 100%, 52% 92%, 44% 100%, 36% 92%, 28% 100%, 20% 92%, 12% 100%, 4% 92%, 0 100%); padding: 8px 12px 20px; display: none; }
-  #unit-card .uc-head { display: flex; gap: 10px; align-items: center; }
-  #unit-card img { filter: saturate(1.4) contrast(1.05) brightness(1.07); width: 54px; height: 54px; object-fit: cover; object-position: top; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-  #unit-card .uc-name { font-size: 19px; font-weight: 800; }
-  #unit-card .uc-sub { font-size: 13px; color: #33506e; }
-  #unit-card .uc-hpbar { height: 8px; background: #9db8cf; margin: 6px 0 8px; transform: skewX(-18deg); }
+  #unit-card { right: 0.8cqw; top: 7cqh; width: 23.5cqw; background: linear-gradient(160deg, rgba(240,248,255,.96), rgba(190,220,245,.94)); color: #10233c; clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 84% 92%, 76% 100%, 68% 92%, 60% 100%, 52% 92%, 44% 100%, 36% 92%, 28% 100%, 20% 92%, 12% 100%, 4% 92%, 0 100%); padding: 1.2cqh 1.2cqw 3cqh; display: none; }
+  #unit-card .uc-head { display: flex; gap: 0.8cqw; align-items: center; min-width: 0; }
+  #unit-card img { filter: saturate(1.4) contrast(1.05) brightness(1.07); width: 4.6cqw; height: 4.6cqw; flex: none; object-fit: cover; object-position: top; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+  #unit-card .uc-name { font-size: 1.6cqw; font-weight: 800; white-space: nowrap; }
+  #unit-card .uc-sub { font-size: 1.05cqw; color: #33506e; white-space: nowrap; }
+  #unit-card .uc-hpbar { height: 1cqh; background: #9db8cf; margin: 0.8cqh 0 1cqh; transform: skewX(-18deg); }
   #unit-card .uc-hpbar i { display: block; height: 100%; background: linear-gradient(90deg,#1e9bff,#6fe3ff); }
-  #unit-card table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  #unit-card td { padding: 2px 4px; }
+  #unit-card table { width: 100%; border-collapse: collapse; font-size: 1.18cqw; table-layout: fixed; }
+  #unit-card td { padding: 0.35cqh 0.3cqw; white-space: nowrap; overflow: hidden; }
   #unit-card td.v { text-align: right; font-weight: 700; }
 
   /* 左上地形/回合 */
@@ -42,9 +42,9 @@
   #turn-banner { left: 50%; top: 2%; transform: translateX(-50%); font-size: 22px; font-weight: 800; letter-spacing: .35em; text-shadow: 0 0 14px #3fa9f5, 0 2px 4px #000; }
 
   /* 右下圓形指令 */
-  #commands { right: 1.5%; bottom: 3%; display: none; gap: 14px; align-items: flex-end; }
-  .cmd-btn { width: 92px; height: 92px; border-radius: 50%; border: 2px solid rgba(160,225,255,.85); background: radial-gradient(circle at 50% 35%, rgba(40,90,150,.92), rgba(5,15,35,.94)); color: #fff; font-size: 17px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 0 18px rgba(63,200,255,.45); }
-  .cmd-btn .ico { font-size: 30px; line-height: 1; }
+  #commands { right: 1.2cqw; bottom: 3cqh; display: none; gap: 1cqw; align-items: flex-end; }
+  .cmd-btn { width: 7.2cqw; height: 7.2cqw; min-width: 54px; min-height: 54px; border-radius: 50%; border: 2px solid rgba(160,225,255,.85); background: radial-gradient(circle at 50% 35%, rgba(40,90,150,.92), rgba(5,15,35,.94)); color: #fff; font-size: 1.35cqw; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 0 18px rgba(63,200,255,.45); }
+  .cmd-btn .ico { font-size: 2.4cqw; line-height: 1; }
   .cmd-btn:active { transform: scale(.94); }
   .cmd-btn:disabled { opacity: .35; }
   #end-turn { position: absolute; right: 1.5%; top: 1.2%; background: linear-gradient(100deg, rgba(8,30,55,.9), rgba(20,70,120,.8)); color: #dff3ff; border: 1px solid #3fa9f5; padding: 8px 18px; font-size: 15px; font-weight: 700; clip-path: polygon(8% 0,100% 0,92% 100%,0 100%); }
@@ -69,18 +69,23 @@
 
   /* 戰鬥狀態欄 */
   #battle-hud { inset: 0; display: none; }
-  .bh-side { position: absolute; top: 2.5%; display: flex; align-items: flex-start; gap: 10px; }
+  .bh-side { position: absolute; top: 2.5cqh; display: flex; align-items: flex-start; gap: 0.8cqw; max-width: 46cqw; }
   .bh-side.left { left: 1.5%; } .bh-side.right { right: 1.5%; flex-direction: row-reverse; text-align: right; }
-  .bh-dia { width: 104px; height: 104px; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); border: none; overflow: hidden; flex: none; }
+  .bh-dia { width: 8cqw; height: 8cqw; clip-path: polygon(50% 0,100% 50%,50% 100%,0 50%); border: none; overflow: hidden; flex: none; }
   .bh-dia img { filter: saturate(1.4) contrast(1.05) brightness(1.07); width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(1.25); }
-  .bh-name { font-size: 19px; font-weight: 800; text-shadow: 0 2px 5px #000; }
-  .bh-hpnum { font-size: 26px; font-weight: 800; text-shadow: 0 2px 5px #000; }
-  .bh-bar { width: 230px; height: 11px; background: rgba(0,0,0,.65); transform: skewX(-18deg); margin: 3px 0; }
+  .bh-name { font-size: 1.55cqw; white-space: nowrap; font-weight: 800; text-shadow: 0 2px 5px #000; }
+  .bh-hpnum { font-size: 2.1cqw; font-weight: 800; text-shadow: 0 2px 5px #000; }
+  .bh-bar { width: 18cqw; height: 1.5cqh; background: rgba(0,0,0,.65); transform: skewX(-18deg); margin: 3px 0; }
   .bh-side.right .bh-bar { margin-left: auto; }
   .bh-bar i { display: block; height: 100%; transition: width .45s; }
   .bh-side.left .bh-bar i { background: linear-gradient(90deg,#27c4ff,#8df3ff); }
   .bh-side.right .bh-bar i { background: linear-gradient(90deg,#ff5a3c,#ffb03c); }
-  .bh-meta { font-size: 14px; font-weight: 700; text-shadow: 0 1px 4px #000; }
+  .bh-meta { font-size: 1.15cqw; white-space: nowrap; font-weight: 700; text-shadow: 0 1px 4px #000; }
+
+  /* 戰鬥/對決時隱藏地圖 UI，避免與 HUD 重疊 */
+  #stage.in-battle #party-list, #stage.in-battle #unit-card, #stage.in-battle #terrain-info,
+  #stage.in-battle #gold-bar, #stage.in-battle #turn-banner, #stage.in-battle #commands,
+  #stage.in-battle #weapon-bar, #stage.in-battle #end-turn, #stage.in-battle #suspend-btn { display: none !important; }
 
   /* Cut-in */
   #cutin { inset: 0; display: none; overflow: hidden; }

@@ -15,6 +15,7 @@ import { MapScene, TILE, MAP_X, MAP_Y, W, H, wait } from './render/mapScene';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm } from './audio/sfx';
 import { IMAGES } from './assets/images';
+import { SPRITES } from './assets/sprites';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -287,6 +288,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   // 演出時先把 HP 還原顯示，逐擊扣
   const displayHp = new Map(hpBefore);
   playBgm('battle');
+  $('stage').classList.add('in-battle');
   mapScene.root.visible = false;
   await battleScene.show(attacker, defender, terr.id);
   battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0]);
@@ -312,6 +314,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   }
   await wait(350);
   $('battle-hud').style.display = 'none';
+  $('stage').classList.remove('in-battle');
   battleScene.hide();
   mapScene.root.visible = true;
   playBgm('map');
@@ -978,6 +981,7 @@ async function init() {
   $('pixi').appendChild(app.canvas);
   app.canvas.style.width = '100%'; app.canvas.style.height = '100%';
 
+  await Promise.all(Object.values(SPRITES).map((u) => Assets.load(u).catch(() => null))); // 預載地圖 sprite，避免單位先只剩影子
   titleBg = new Sprite(await Assets.load(IMAGES['bg_plain']));
   titleBg.width = W; titleBg.height = H;
   app.stage.addChild(titleBg);
