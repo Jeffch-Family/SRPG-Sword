@@ -97,7 +97,7 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 ### 6.2 地圖點陣角色（HD-2D 風格）
 - 規格：48×48 單格（顯示放大 2–3 倍、nearest-neighbor 保持銳利），每角色 4 方向×待機2幀＋移動2幀。
 - 製作：AI 生成點陣風格圖 → 降採樣/量化色板 → 手動修像素；或以立繪主色手繪簡化版。
-  Boss 大型單位 96×96 佔 2×2 格。
+  Boss 佔格定案為 **1×1**（邏輯單格），美術可放大顯示但不佔多格。
 - 待機呼吸動畫（上下 1px＋陰影縮放）與選中光圈，低成本提升精緻感。
 
 ### 6.3 戰鬥動態角色（取捨結論）
@@ -121,4 +121,7 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **private repo 注意**：GitHub Pages 免費方案不支援 private repo 發布網站。
   選項：(a) repo 改 public 後用 Pages（同三消專案做法，workflow 需使用者手動新增，
   GitHub App 無 workflows 權限）；(b) 本機 `npm run dev` 試玩；(c) 之後 Capacitor 打包 APK 直接裝手機。
-- Vertical Slice 建議：先本機試玩確認手感，確定要分享再決定是否改 public。
+- Vertical Slice 定案：**本機優先**試玩（`npm install && npm run dev`），`vite.config.ts` 用 `base: './'`，確定要分享再決定是否改 public。
+- **Debug 工具**：開發版 UI 提供強制技能發動/強制升級等開關，core 以 `forceSkill`、`forceLevelUp` 支援，不影響正式流程。
+- **騎兵再移動**：mounted 職業行動後以剩餘移動力再移動，core 以 `movementRange(..., movePoints)` + `pathCost` + `canCanto` 支援。
+- 階段 1 進行中：core 純邏輯與 tests 已完成，render/ui 依 core API 介接。

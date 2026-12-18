@@ -1,0 +1,133 @@
+import type { ChapterDef, GameData, Pos, TerrainDef, Unit, WeaponDef } from './types';
+
+export const keyOf = (x: number, y: number): string => `${x},${y}`;
+export const manhattan = (a: Pos, b: Pos): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+
+export function terrainAt(data: GameData, chapter: ChapterDef, x: number, y: number): TerrainDef {
+  const row = chapter.map.terrain[y];
+  const ch = row?.[x];
+  const id = ch !== undefined ? chapter.map.legend[ch] : undefined;
+  const terrain = id ? data.terrains.get(id) : undefined;
+  if (!terrain) throw new Error(`terrainAt: no terrain at (${x},${y})`);
+  return terrain;
+}
+
+export function moveCostOf(data: GameData, chapter: ChapterDef, unit: Unit, x: number, y: number): number {
+  const cls = data.classes.get(unit.classId);
+  const movType = cls?.movType ?? 'foot';
+  return terrainAt(data, chapter, x, y).moveCost[movType] ?? 99;
+}
+
+/** inventory 第一個 type!=='item' 且耐久>0 的武器（staff 也算）。 */
+export function equippedWeapon(data: GameData, unit: Unit): WeaponDef | null {
+  for (const id of unit.inventory) {
+    const w = data.weapons.get(id);
+    if (w && w.type !== 'item' && (unit.weaponUses[id] ?? 0) > 0) return w;
+  }
+  return null;
+}
+
+export interface MoveTile { x: number; y: number; cost: number; path: Pos[] }
+
+/**
+ * Dijkstra 移動範圍。地形 moveCost 依職業 movType，99 不可入；
+ * 敵方單位格不可穿越，友方格可穿越不可停留。
+ * 結果含起點（cost 0），排除其他有人佔的格。
+ * movePoints 預設 unit.mov（再移動時傳剩餘移動力）。
+ */
+export function movementRange(
+  data: GameData, chapter: ChapterDef, units: Unit[], unit: Unit, movePoints?: number,
+): Map<string, MoveTile> {
+  const budget = movePoints ?? unit.mov;
+  const { width, height } = chapter.map;
+  const occupied = new Map<string, Unit>();
+  for (const u of units) if (u.alive && u.uid !== unit.uid) occupied.set(keyOf(u.x, u.y), u);
+
+  const best = new Map<string, MoveTile>();
+  const start: MoveTile = { x: unit.x, y: unit.y, cost: 0, path: [{ x: unit.x, y: unit.y }] };
+  best.set(keyOf(unit.x, unit.y), start);
+  // 簡單優先佇列（地圖小，線性取最小即可）
+  const queue: MoveTile[] = [start];
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  while (queue.length) {
+    let mi = 0;
+    for (let i = 1; i < queue.length; i++) if (queue[i].cost < queue[mi].cost) mi = i;
+    const cur = queue.splice(mi, 1)[0];
+    if (best.get(keyOf(cur.x, cur.y)) !== cur) continue;
+    for (const [dx, dy] of dirs) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const occ = occupied.get(keyOf(nx, ny));
+      if (occ && occ.faction !== unit.faction) continue; // 敵方不可穿越
+      const step = moveCostOf(data, chapter, unit, nx, ny);
+      if (step >= 99) continue;
+      const cost = cur.cost + step;
+      if (cost > budget) continue;
+      const k = keyOf(nx, ny);
+      const prev = best.get(k);
+      if (!prev || cost < prev.cost) {
+        const tile: MoveTile = { x: nx, y: ny, cost, path: [...cur.path, { x: nx, y: ny }] };
+        best.set(k, tile);
+        queue.push(tile);
+      }
+    }
+  }
+  // 友方佔格可穿越不可停留：從結果排除（起點保留）
+  for (const k of [...best.keys()]) {
+    if (occupied.has(k)) best.delete(k);
+  }
+  return best;
+}
+
+/** 從 pos 出發、曼哈頓距離在武器射程內的格（不做地圖邊界檢查，UI 繪製時自行裁切）。 */
+export function attackTilesFrom(pos: Pos, weapon: WeaponDef): Pos[] {
+  const [min, max] = weapon.range;
+  const out: Pos[] = [];
+  for (let dx = -max; dx <= max; dx++) {
+    for (let dy = -max; dy <= max; dy++) {
+      const d = Math.abs(dx) + Math.abs(dy);
+      if (d >= min && d <= max) out.push({ x: pos.x + dx, y: pos.y + dy });
+    }
+  }
+  return out;
+}
+
+/** 威脅範圍：移動範圍每一格 + 裝備武器射程（裁切至地圖內）。 */
+export function threatRange(
+  data: GameData, chapter: ChapterDef, units: Unit[], unit: Unit,
+): Set<string> {
+  const out = new Set<string>();
+  const weapon = equippedWeapon(data, unit);
+  if (!weapon || weapon.type === 'staff') return out;
+  for (const tile of movementRange(data, chapter, units, unit).values()) {
+    for (const p of attackTilesFrom(tile, weapon)) {
+      if (p.x >= 0 && p.y >= 0 && p.x < chapter.map.width && p.y < chapter.map.height) {
+        out.add(keyOf(p.x, p.y));
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * 從 from（預設 unit 目前位置）可攻擊的目標：
+ * 一般武器 → 敵對存活單位；staff → 友方受傷單位（不含自己）。
+ */
+export function targetsInRange(data: GameData, units: Unit[], unit: Unit, from?: Pos): Unit[] {
+  const weapon = equippedWeapon(data, unit);
+  if (!weapon) return [];
+  const origin = from ?? unit;
+  const [min, max] = weapon.range;
+  return units.filter((u) => {
+    if (!u.alive || u.uid === unit.uid) return false;
+    const d = manhattan(origin, u);
+    if (d < min || d > max) return false;
+    if (weapon.type === 'staff') return u.faction === unit.faction && u.hp < u.maxHp;
+    return u.faction !== unit.faction;
+  });
+}
+
+/** 騎兵（mounted）行動後可再移動（canto）：剩餘移動力 = unit.mov - pathCost。 */
+export function canCanto(data: GameData, unit: Unit): boolean {
+  return data.classes.get(unit.classId)?.movType === 'mounted';
+}

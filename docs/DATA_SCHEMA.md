@@ -147,3 +147,13 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 ```
 戰前預測面板顯示：雙方 Lv、HP（目前→預估扣血後）、傷害×打擊次數、HIT%、CRT%；
 技能發動不預告。預估 HP 以「全命中、無必殺、無技能」計算。
+
+## 9. 補充定案
+
+- **騎兵再移動（canto）**：`movType: "mounted"` 職業行動後可用剩餘移動力再移動；
+  剩餘移動力 = `mov` − 已走路徑成本（core `pathCost`），再移動範圍以
+  `movementRange(data, chapter, units, unit, remaining)` 計算。
+- **Boss 佔格 1×1**：`isBoss` 僅影響勝敗判定與經驗獎勵，佔格與一般單位同為單格。
+- **Debug 工具**：core 支援 `resolveCombat(..., { forceSkill: true })`（攻擊技能必發動）
+  與 `forceLevelUp(unit, rng)`（直接升級），供開發版 Debug UI 使用。
+- **部署**：本機優先，`vite.config.ts` `base: './'`；階段 1（Vertical Slice）進行中。

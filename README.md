@@ -6,12 +6,12 @@
 
 ## 目前階段
 
-**階段 0：架構與資料結構規劃（本文件集）** — 待確認後才開始寫程式。
+**階段 1：第一章 Vertical Slice 進行中** — core 純邏輯＋tests 已完成，render/UI 介接中。
 
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | 0 | GDD、系統架構、Data Schema、範例 JSON、素材清單 | ✅ 本次交付，待確認 |
-| 1 | 第一章 Vertical Slice：戰棋地圖＋戰前預測＋實機戰鬥＋隨機必殺 Cut-in | 待確認後啟動 |
+| 1 | 第一章 Vertical Slice：戰棋地圖＋戰前預測＋實機戰鬥＋隨機必殺 Cut-in | 🚧 進行中 |
 | 2 | 劇情對話系統、章節間整備（商店/編成）、存檔讀檔 | 規劃中 |
 | 3 | 多章節擴充、轉職、支援對話、競技場等系統 | 規劃中 |
 | 4 | Capacitor 打包 Android、正式美術與音樂替換 | 規劃中 |
@@ -37,3 +37,19 @@
 - **Repo 為 private**：GitHub Pages 免費方案不支援 private repo 發布，
   試玩部署方式見 ARCHITECTURE.md 的部署章節（改 public / 本機執行 / 之後 Capacitor）。
 - 音樂音效採免費素材並逐一記錄授權，規劃見 ASSETS_NEEDED.md，不使用來路不明檔案。
+
+## 本機試玩
+
+```bash
+npm install
+npm run dev
+```
+
+部署以本機優先（private repo 無免費 GitHub Pages），`vite.config.ts` 使用 `base: './'`，
+之後改 public / Capacitor 打包皆可直接沿用。`npm test` 跑 core 單元測試。
+
+## 已定案補充
+
+- **騎兵再移動（canto）**：cavalier 等 mounted 職業行動（攻擊/待機）後，可用剩餘移動力再移動。
+- **Boss 佔格 1×1**：Boss 與一般單位同為單格（立繪/點陣圖可較大，但邏輯佔格 1 格）。
+- **Debug 工具**：開發版提供強制技能發動、強制升級等除錯功能（core 已支援 `forceSkill` / `forceLevelUp`）。
