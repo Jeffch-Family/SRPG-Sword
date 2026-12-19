@@ -68,6 +68,77 @@ export class MapScene {
 
   /** 第一章：單張底圖（外部 assets/maps/chapter01_bg.png 優先，內嵌 WebP 後備）＋兩側滿版延伸＋淡格線。
    *  底圖 1920x1440 = 16x12 格 x 120px，顯示縮至 960x720（TILE=60）置於 (MAP_X,MAP_Y)，觸控座標不變。 */
+
+  /** 兩側延伸裝飾：草原/土路/森林/村屋/營帳填滿寬螢幕邊區，不留純綠空邊。 */
+  private drawSideExtension(ext: Graphics, mapW: number) {
+    const L = MAP_X, R = MAP_X + mapW;
+    ext.rect(0, 0, W, H).fill(0x356b3b);
+    // 草地斑塊（全寬，底圖下亦可）
+    for (let i = 0; i < 240; i++) {
+      const bx = hash(i, 41) * W, by = hash(42, i) * H;
+      ext.ellipse(bx, by, 46 + hash(i, 43) * 130, 20 + hash(i, 44) * 48)
+        .fill({ color: [0x3d7a44, 0x2e6136, 0x47854c, 0x274f2e][i % 4], alpha: .5 });
+    }
+    // 土路向左右延伸（對齊地圖村莊→橋→城門道路高度）
+    for (const ry of [318, 468]) {
+      ext.poly([0, ry + 26, L + 30, ry - 6, L + 30, ry + 34, 0, ry + 66]).fill({ color: 0x9a7a4e, alpha: .85 });
+      ext.poly([R - 30, ry - 34, W, ry - 66, W, ry - 26, R - 30, ry + 6]).fill({ color: 0x9a7a4e, alpha: .85 });
+      for (let i = 0; i < 26; i++) {
+        ext.circle(hash(i, ry) * L, ry + 8 + hash(ry, i) * 44, 2 + hash(i, 7) * 3.4).fill({ color: 0x7a5f3a, alpha: .8 });
+        ext.circle(R + hash(i, ry + 1) * (W - R), ry - 58 + hash(ry + 1, i) * 44, 2 + hash(i, 8) * 3.4).fill({ color: 0x7a5f3a, alpha: .8 });
+      }
+    }
+    // 兩側密林（避開道路與地圖本體）
+    const tree = (tx: number, ty: number, sc: number) => {
+      ext.ellipse(tx + 6 * sc, ty + 17 * sc, 26 * sc, 8 * sc).fill({ color: 0x000000, alpha: .34 });
+      ext.rect(tx - 3 * sc, ty + 4 * sc, 6 * sc, 14 * sc).fill(0x5a4230);
+      ext.poly([tx, ty - 34 * sc, tx - 21 * sc, ty + 15 * sc, tx + 21 * sc, ty + 15 * sc]).fill({ color: 0x173f2a, alpha: .95 });
+      ext.poly([tx, ty - 44 * sc, tx - 14 * sc, ty - 2 * sc, tx + 14 * sc, ty - 2 * sc]).fill({ color: 0x235c39, alpha: .95 });
+      ext.circle(tx - 15 * sc, ty + 9 * sc, 12 * sc).fill({ color: 0x2c6b3c, alpha: .9 });
+      ext.circle(tx + 15 * sc, ty + 11 * sc, 11 * sc).fill({ color: 0x35784a, alpha: .88 });
+    };
+    for (let i = 0; i < 110; i++) {
+      const leftSide = i % 2 === 0;
+      const tx = leftSide ? hash(i, 45) * Math.max(40, L - 16) : R + 16 + hash(i, 45) * Math.max(40, W - R - 32);
+      const ty = 26 + hash(46, i) * (H - 52);
+      if (Math.abs(ty - 350) < 52 || Math.abs(ty - 440) < 52) continue; // 道路留空
+      tree(tx, ty, .75 + hash(i, 47) * .8);
+    }
+    // 左村屋、右營帳旗幟（邊區有內容）
+    const house = (hx: number, hy: number) => {
+      ext.ellipse(hx + 34, hy + 52, 44, 10).fill({ color: 0x000000, alpha: .3 });
+      ext.rect(hx, hy + 18, 68, 34).fill(0xe8dcc2);
+      ext.poly([hx - 7, hy + 20, hx + 34, hy - 14, hx + 75, hy + 20]).fill(0x9a4a38);
+      ext.rect(hx + 27, hy + 32, 14, 20).fill(0x5a4230);
+      ext.rect(hx + 8, hy + 28, 11, 11).fill(0xffe9a8); ext.rect(hx + 49, hy + 28, 11, 11).fill(0xffe9a8);
+    };
+    if (L > 190) { house(26, 120); house(Math.max(10, L - 150), 556); }
+    const tent = (hx: number, hy: number) => {
+      ext.ellipse(hx + 36, hy + 50, 46, 10).fill({ color: 0x000000, alpha: .3 });
+      ext.poly([hx, hy + 50, hx + 36, hy - 8, hx + 72, hy + 50]).fill(0xcfd8e2);
+      ext.poly([hx + 36, hy - 8, hx + 72, hy + 50, hx + 36, hy + 50]).fill(0xaebccb);
+      ext.poly([hx + 25, hy + 50, hx + 36, hy + 22, hx + 47, hy + 50]).fill(0x33455e);
+      ext.rect(hx + 35, hy - 34, 3, 28).fill(0x5a4230);
+      ext.poly([hx + 38, hy - 34, hx + 62, hy - 27, hx + 38, hy - 20]).fill(0xc02b3a);
+    };
+    if (W - R > 190) { tent(W - 120, 130); tent(R + 44, 548); }
+    // 野花/岩石點綴
+    for (let i = 0; i < 170; i++) {
+      const leftSide = i % 2 === 0;
+      const fx = leftSide ? hash(i, 51) * Math.max(30, L - 8) : R + 8 + hash(i, 51) * Math.max(30, W - R - 16);
+      const fy = hash(52, i) * H;
+      ext.circle(fx, fy, 1.8 + hash(i, 53) * 2.2).fill({ color: [0xffe27a, 0xffb7d5, 0xffffff, 0x9fd8ff][i % 4], alpha: .9 });
+    }
+    // 地圖邊緣柔和過渡＋四角暗角，消除硬直切邊
+    for (let i = 0; i < 12; i++) {
+      const a = .16 * (1 - i / 12);
+      ext.rect(L - 4 - i * 5, 0, 5, H).fill({ color: 0x1d4026, alpha: a });
+      ext.rect(R + i * 5, 0, 5, H).fill({ color: 0x1d4026, alpha: a });
+    }
+    ext.rect(0, 0, W, 26).fill({ color: 0x0a2414, alpha: .22 });
+    ext.rect(0, H - 26, W, 26).fill({ color: 0x0a2414, alpha: .26 });
+  }
+
   private drawChapter01Bg() {
     const ch = this.data.chapter;
     const token = ++this.terrainToken;
@@ -76,23 +147,8 @@ export class MapScene {
       const t = terrainAt(this.data, ch, x, y).id;
       if (t === 'river' || t === 'bridge') this.waterTiles.push({x, y});
     }
-    // 兩側延伸：草原斑塊＋遠樹（只畫地圖外，寬螢幕無黑邊）
     const ext = new Graphics();
-    ext.rect(0, 0, W, H).fill(0x2e5c36);
-    for (let i = 0; i < 130; i++) {
-      const bx = hash(i, 41) * W, by = hash(42, i) * H;
-      ext.ellipse(bx, by, 60 + hash(i, 43) * 150, 28 + hash(i, 44) * 62)
-        .fill({color: i % 3 ? 0x3d7a44 : 0x274f2e, alpha: .38});
-    }
-    for (let i = 0; i < 60; i++) {
-      const tx = hash(i, 45) * W, ty = hash(46, i) * H;
-      if (tx > MAP_X - 34 && tx < MAP_X + ch.map.width * TILE + 34) continue;
-      ext.ellipse(tx + 5, ty + 16, 24, 7).fill({color: 0x000000, alpha: .32});
-      ext.poly([tx, ty - 30, tx - 19, ty + 14, tx + 19, ty + 14]).fill({color: 0x173f2a, alpha: .9});
-      ext.poly([tx, ty - 38, tx - 12, ty - 2, tx + 12, ty - 2]).fill({color: 0x235c39, alpha: .92});
-      ext.circle(tx - 14, ty + 8, 11).fill({color: 0x2c6b3c, alpha: .85});
-      ext.circle(tx + 14, ty + 10, 10).fill({color: 0x35784a, alpha: .8});
-    }
+    this.drawSideExtension(ext, ch.map.width * TILE);
     ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x3a7040); // 底圖載入前佔位
     // 淡格線＋邊框（疊在底圖上）
     const grid = new Graphics();

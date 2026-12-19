@@ -99,8 +99,8 @@ export class BattleScene {
     const shade = new Graphics().rect(0, GROUND - 26, W, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 });
     this.root.addChild(shade);
     // 拉開對峙距離：左 300 / 右 980，中央留戰場空間
-    await this.addFighter(attacker, battleHomeX(W,'left'), 1, terrainId); // Y鎖防守方地面/橋面中線
-    await this.addFighter(defender, battleHomeX(W,'right'), -1, terrainId);
+    await this.addFighter(attacker, battleHomeX(W,'left',terrainId), 1, terrainId); // Y鎖防守方地面/橋面中線
+    await this.addFighter(defender, battleHomeX(W,'right',terrainId), -1, terrainId);
     this.root.addChild(this.fx);
     this.root.visible = true;
     // 入場：跑步幀交替衝入站位
@@ -149,7 +149,7 @@ export class BattleScene {
     }
     this.bgLayer.x = this.bgSide === 'defender' && this.dualBg ? -W : 0;
     for (const f of this.fighters.values()) {
-      f.homeX = battleHomeX(W, f.facing === 1 ? 'left' : 'right');
+      f.homeX = battleHomeX(W, f.facing === 1 ? 'left' : 'right', this.defenderTerrainId);
       if (!this.busy) { f.root.x = f.homeX; f.root.y = f.groundY; }
     }
     this.applyCamera();

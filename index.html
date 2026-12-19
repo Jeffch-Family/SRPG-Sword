@@ -522,6 +522,32 @@
   .ud-rank{display:flex;align-items:center;gap:.3cqw;font-size:clamp(12px,2.2dvh,17px)}
   .ud-rank .badge{width:3.4dvh;height:3.4dvh;border-radius:50%;border:2px solid #ffd76a;color:#ffe27a;
     display:flex;align-items:center;justify-content:center;font-weight:900;background:rgba(14,26,48,.9)}
+
+  /* ===== 階段2.5 錄影驗收修復 ===== */
+  /* 1 工具列固定寬度/常駐，停用只變暗不消失不跳版 */
+  #sys-bar button{min-width:15dvh;text-align:center}
+  #sys-bar button.sys-dim{opacity:.45;filter:grayscale(.5)}
+  #sys-bar button:disabled{cursor:default}
+  /* 2 速查卡開啟時隱藏隊伍列表與金錢（金錢已併入速查卡），不再重疊 */
+  #stage.has-quick-card #party-list,#stage.has-quick-card #gold-bar{display:none!important}
+  /* 隊伍列加寬、斜切收斂、HP分母完整不裁 */
+  #party-list{width:min(17.5cqw,31cqh);top:44cqh}
+  .party-row{clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
+  .party-row .pname{left:min(4.6cqw,8.2cqh)}
+  .party-row .php{left:min(4.6cqw,8.2cqh);font-size:clamp(10px,1.75dvh,14px);letter-spacing:.02em}
+  .party-row img{width:min(4.1cqw,7.4cqh)}
+  .hpbar{left:min(4.6cqw,8.2cqh);width:min(8.6cqw,15.5cqh)}
+  #gold-bar{top:40.4cqh}
+  /* 4 EXP條放大：標籤/條/數字分區不重疊 */
+  #battle-exp,#map-exp,#heal-exp{font-size:clamp(16px,2.7dvh,25px);gap:1.6cqw;padding:1.5cqh 4.5cqw;bottom:4.2cqh;
+    background:linear-gradient(90deg,transparent,rgba(10,24,48,.94) 14%,rgba(10,24,48,.94) 86%,transparent);
+    border-top:1px solid rgba(255,210,90,.55);border-bottom:1px solid rgba(255,210,90,.55)}
+  #battle-exp .exp-track,#map-exp .exp-track,#heal-exp .exp-track{width:min(40cqw,72cqh);height:2.7cqh;min-height:13px}
+  .exp-label{white-space:nowrap;color:#ffe9a8}
+  .exp-num{display:inline-block;min-width:3.2ch;text-align:center;font-variant-numeric:tabular-nums;
+    background:rgba(0,0,0,.55);border:1px solid rgba(255,210,90,.6);border-radius:4px;padding:.1cqh .5cqw}
+  /* 5 邊區HUD利用：小地圖放大貼右邊、速查卡貼左邊 */
+  #minimap{width:min(16.5cqw,29cqh)}
 </style>
 </head>
 <body>
@@ -531,7 +557,7 @@
     <div id="terrain-info" class="overlay"></div>
     <div id="turn-banner" class="overlay"></div>
     <div id="sys-bar" class="overlay">
-      <button id="end-turn" class="clickable" style="display:none">結束回合 ▶</button>
+      <button id="end-turn" class="clickable">結束回合 ▶</button>
       <button id="suspend-btn" class="clickable">💾 中斷存檔</button>
       <button id="anim-toggle" class="clickable">戰鬥動畫 ON</button>
       <button id="fullscreen-btn" class="clickable">⛶ 全螢幕</button>

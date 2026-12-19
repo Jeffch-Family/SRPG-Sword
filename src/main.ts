@@ -73,8 +73,15 @@ function refreshHud() {
       <div class="hpbar"><i style="width:${Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div>
     </div>`).join('');
   $('turn-banner').textContent = mode === 'enemy' ? '敵方階段' : `第 ${state.turn} 回合`;
-  ($('end-turn') as HTMLElement).style.display = (mode === 'idle' || mode === 'move') ? 'block' : 'none';
-  ($('suspend-btn') as HTMLElement).style.display = (mode === 'idle' || mode === 'move') ? 'block' : 'none';
+  // 工具列固定顯示不閃爍：地圖各模式常駐，僅不可用時變暗停用（版面不跳動）
+  const sysHidden = ['title', 'prep', 'dialogue', 'over'].includes(mode);
+  const sysUsable = mode === 'idle' || mode === 'move';
+  for (const id of ['end-turn', 'suspend-btn']) {
+    const b = $(id) as HTMLButtonElement;
+    b.style.display = sysHidden ? 'none' : 'block';
+    b.disabled = !sysUsable;
+    b.classList.toggle('sys-dim', !sysUsable);
+  }
   const gb = $('gold-bar');
   gb.textContent = `💰 ${campaign.gold} G`;
   gb.style.display = ['title', 'prep', 'dialogue'].includes(mode) ? 'none' : 'block';
@@ -104,7 +111,8 @@ function renderMinimap() {
 
 function showUnitCard(u: Unit | null) {
   const card = $('unit-card');
-  if (!u) { card.style.display = 'none'; $('weapon-bar').style.display = 'none'; return; }
+  if (!u) { card.style.display = 'none'; $('weapon-bar').style.display = 'none'; $('stage').classList.remove('has-quick-card'); return; }
+  $('stage').classList.add('has-quick-card'); // 速查卡開啟時隱藏隊伍列表/金錢，避免重疊
   const w = equippedWeapon(data, u);
   const cls = data.classes.get(u.classId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
@@ -122,7 +130,7 @@ function showUnitCard(u: Unit | null) {
       <tr><td>物攻</td><td class="v">${d.physAtk}</td><td>命中</td><td class="v">${d.hit}</td></tr>
       <tr><td>耐物</td><td class="v">${u.stats.def}</td><td>耐魔</td><td class="v">${u.stats.res}</td></tr>
     </table>
-    <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${terr.name} 迴避+${terr.avoidBonus}</div>`;
+    <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${terr.name} 迴避+${terr.avoidBonus}　<span style="color:#ffe27a;font-weight:800">💰 ${campaign.gold} G</span></div>`;
   card.style.display = 'block';
   const db = document.getElementById('uc-detail-btn');
   if (db) db.onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.cursor(); showUnitDetail(u); };
@@ -505,7 +513,7 @@ async function playBossTalk() {
 /** EXP 條演出（戰鬥場景或地圖簡易模式共用）：跑滿100→歸零跑剩餘。 */
 async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: LevelUpResult[], expBefore: number) {
   const expAfter = unit.exp;
-  host.innerHTML = `<span>${unit.name} EXP +${amount}</span>
+  host.innerHTML = `<span class="exp-label">${unit.name} EXP +${amount}</span>
     <div class="exp-track"><i class="exp-fill" style="width:${expBefore}%"></i></div>
     <span class="exp-num">${expBefore}</span>`;
   host.style.display = 'flex';
@@ -692,9 +700,9 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-meta">${label}</div></div></div>`;
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
     + side(healer, 'right', healer.hp, critHeal ? `聖光奇蹟　回復 ${amount}` : `治療杖　回復 ${amount}`)
-    + `<div id="heal-exp"><span>${healer.name} EXP</span>
+    + `<div id="heal-exp"><span class="exp-label">${healer.name} EXP</span>
        <div class="exp-track"><i id="heal-exp-fill" style="width:${expBefore}%"></i></div>
-       <span id="heal-exp-num">${expBefore}</span></div>`;
+       <span id="heal-exp-num" class="exp-num">${expBefore}</span></div>`;
   hud.style.display = 'block';
   if (critHeal && healEv.skillName) await showCutIn(healer, healEv.skillName);
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {

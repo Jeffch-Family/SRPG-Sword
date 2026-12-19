@@ -9,14 +9,16 @@ export function logicalWidthForViewport(clientW: number, clientH: number): numbe
 }
 
 /** 戰鬥站位中央安全區：寬螢幕只擴背景，雙方距離不被拉散。 */
-export function battleHomeX(logicalW: number, side: 'left' | 'right'): number {
-  return logicalW / 2 + (side === 'left' ? -340 : 340);
+export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?: string): number {
+  // 橋面背景是斜向木橋：站位收窄到橋面範圍內，禁止站在水邊石頭/橋外
+  const half = terrainId === 'bridge' || terrainId === 'river' ? 255 : 340;
+  return logicalW / 2 + (side === 'left' ? -half : half);
 }
 
 /** 各地形地面高度（邏輯座標）：橋面高於河面，避免角色站進河裡。 */
 export function groundYForTerrain(terrainId: string): number {
   switch (terrainId) {
-    case 'bridge': case 'river': return 566; // 河岸/橋面中線，禁止站進河水
+    case 'bridge': case 'river': return 472; // 木橋橋面中線（背景橋面約畫面65%高），雙方腳底同Y站在橋板上
     case 'fort': case 'gate': case 'wall': case 'village': return 596;
     case 'forest': return 606;
     default: return 612;
