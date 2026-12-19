@@ -17,9 +17,12 @@ const SE_FILE: Record<string, string> = {
   slash: 'se_sword_slash.ogg', whoosh: 'se_whoosh.ogg', clash: 'se_clash.ogg', hit: 'se_hit.ogg',
   crit: 'se_crit.ogg', miss: 'se_miss.ogg', magic: 'se_magic.ogg', heal: 'se_heal.ogg',
   charge: 'se_charge.ogg', cutin: 'se_cutin.ogg', levelup: 'se_levelup.ogg', ding: 'se_ding.ogg',
-  coin: 'se_coin.ogg', death: 'se_death.ogg', turn: 'se_turn.ogg', fanfare: 'bgm_victory.mp3',
+  coin: 'se_coin.ogg', death: 'se_death.ogg', turn: 'se_turn.ogg', fanfare: 'se_fanfare.ogg',
   horse: 'se_horse.ogg', sword: 'se_sword.ogg', lance: 'se_lance.ogg', axe: 'se_axe.ogg',
   bowDraw: 'se_bow_draw.ogg', bow: 'se_bow.ogg', arrowHit: 'se_arrow_hit.ogg', fire: 'se_fire.ogg', critBoom: 'se_crit_boom.ogg',
+  hoofbeat: 'se_hoofbeat.ogg', chant: 'se_chant.ogg', magicBurst: 'se_magic_burst.ogg',
+  hpTickUp: 'se_hp_tick_up.ogg', hpTickDown: 'se_hp_tick_down.ogg', expTick: 'se_exp_tick.ogg',
+  phaseHorn: 'se_phase_horn.ogg', phaseDrum: 'se_phase_drum.ogg', guard: 'se_guard.ogg',
 };
 
 let unlocked = false;
@@ -112,7 +115,7 @@ export function duck(amount = 0.4, ms = 260) {
   duckTimer = window.setTimeout(() => { if (bgmMode !== 'off' && !duckHeld) setBgmVol(1); }, ms);
 }
 /** Cut-in 瞬間 BGM 壓至 30-35% 並保持，命中後 restoreBgm(400) 恢復。 */
-export function duckHold(ratio = 0.30) {
+export function duckHold(ratio = 0.32) {
   duckHeld = true;
   if (duckTimer !== null) { clearTimeout(duckTimer); duckTimer = null; }
   setBgmVol(ratio);
@@ -130,7 +133,8 @@ function playSe(name: string, vol = 0.9, rate = 1) {
   const file = SE_FILE[name];
   if (!file) return;
   const now = performance.now();
-  if (now - (lastPlay.get(name) ?? 0) < 45) return; // 防疊加破音
+  const minGap = name.includes('Tick') ? 24 : 45; // 逐格音允許較密；其餘防疊加破音
+  if (now - (lastPlay.get(name) ?? 0) < minGap) return;
   lastPlay.set(name, now);
   const el = new Audio(srcFor(file));
   el.volume = Math.min(1, vol);
@@ -141,6 +145,22 @@ function playSe(name: string, vol = 0.9, rate = 1) {
   });
 }
 
+function playSeDelayed(name: string, delayMs: number, vol = 0.9, rate = 1) {
+  window.setTimeout(() => playSe(name, vol, rate), delayMs);
+}
+
+// 馬蹄連續節奏：se_hoofbeat 約 1 秒含兩組疾走蹄聲，預設 900ms 間隔無縫接續。
+let hoofTimer: number | null = null;
+export function stopHoofbeat() {
+  if (hoofTimer !== null) { clearInterval(hoofTimer); hoofTimer = null; }
+}
+export function startHoofbeat(intervalMs = 900, vol = 0.72) {
+  stopHoofbeat();
+  playSe('hoofbeat', vol);
+  let n = 0;
+  hoofTimer = window.setInterval(() => playSe('hoofbeat', vol, 1 + ((n++ % 3) - 1) * 0.03), intervalMs);
+}
+
 export const sfx = {
   cursor: () => playSe('cursor', 0.55),
   confirm: () => playSe('confirm', 0.8),
@@ -149,9 +169,10 @@ export const sfx = {
   slash: () => playSe('slash', 0.95),
   whoosh: () => playSe('whoosh', 0.7),
   clash: () => playSe('clash', 0.9),
-  impact: (big = false) => { duck(big ? 0.5 : 0.35, big ? 360 : 240); playSe('hit', big ? 1 : 0.9, big ? 0.82 : 1); },
+  // 命中 ducking：BGM 壓至約 32%（30-35%），0.4 秒後恢復。
+  impact: (big = false) => { duck(big ? 0.70 : 0.68, 400); playSe('hit', big ? 1 : 0.9, big ? 0.82 : 1); },
   charge: () => playSe('charge', 0.95),
-  guard: () => { playSe('clash', 1, 1.25); playSe('crit', 0.35, 1.6); },
+  guard: () => { playSe('guard', 0.98); playSe('clash', 0.4, 1.25); },
   holy: () => { playSe('heal', 0.95); playSe('ding', 0.8, 1.3); },
   hit: () => playSe('hit', 0.9),
   crit: () => playSe('crit', 1),
@@ -166,14 +187,42 @@ export const sfx = {
   coin: () => playSe('coin', 0.75),
   fanfare: () => playSe('fanfare', 0.9),
   horse: () => playSe('horse', 0.72),
+  // 馬蹄奔跑節奏（單次約 1 秒兩組蹄聲）：逐格移動時呼叫；連續奔跑用 startHoofbeat()/stopHoofbeat()。
+  hoofbeat: (rate = 1) => playSe('hoofbeat', 0.72, rate),
+  hooves: (rate = 1) => playSe('hoofbeat', 0.72, rate),
+  hoofbeatBurst: (count = 3, intervalMs = 900) => {
+    for (let i = 0; i < count; i++) playSeDelayed('hoofbeat', i * intervalMs, 0.72, 1 + ((i % 3) - 1) * 0.03);
+  },
+  startHoofbeat: (intervalMs = 900) => startHoofbeat(intervalMs),
+  stopHoofbeat: () => stopHoofbeat(),
   sword: () => playSe('sword', 0.95),
   lance: () => playSe('lance', 0.95),
   axe: () => playSe('axe', 0.98),
-  bowDraw: () => playSe('bowDraw', 0.75),
+  bowDraw: () => playSe('bowDraw', 0.8),
   bow: () => playSe('bow', 0.92),
+  // 破空放箭：放弦 + 延遲 60ms 高速風切層。
+  arrowShoot: () => { playSe('bow', 0.92); playSeDelayed('whoosh', 60, 0.32, 1.5); },
   arrowHit: () => playSe('arrowHit', 0.9),
   fire: () => playSe('fire', 0.95),
-  critBoom: () => { duckHold(0.30); playSe('critBoom', 1); },
+  // 詠唱（魔法陣展開，約 1.8 秒）：魔法蓄力/施法前搖。
+  chant: () => playSe('chant', 0.85),
+  // 魔法爆裂：爆發 + 火炎層，命中 ducking 至約 35%、0.4 秒恢復。
+  magicBurst: () => { duck(0.65, 400); playSe('magicBurst', 1); },
+  // HP 逐格：上（回血）高音、下（扣血）低音；hpTick(true/false) 或 hpTickUp/hpTickDown。
+  hpTick: (up: boolean) => playSe(up ? 'hpTickUp' : 'hpTickDown', 0.55),
+  hpTickUp: () => playSe('hpTickUp', 0.55),
+  hpTickDown: () => playSe('hpTickDown', 0.55),
+  // EXP 逐格：i 為格序，音高逐格微升（上限 +48%）。
+  expTick: (i = 0) => playSe('expTick', 0.55, 1 + Math.min(Math.max(i, 0), 12) * 0.04),
+  // 階段切換：ほら貝號角（自軍階段）/ 和太鼓ドドン（敵軍階段或回合切換）。
+  phaseHorn: () => playSe('phaseHorn', 0.9),
+  turnHorn: () => playSe('phaseHorn', 0.9),
+  phaseDrum: () => playSe('phaseDrum', 0.95),
+  phaseChange: (enemy = false) => {
+    if (enemy) { playSe('phaseDrum', 0.95); playSeDelayed('phaseHorn', 350, 0.55, 0.9); }
+    else { playSe('phaseHorn', 0.9); playSeDelayed('phaseDrum', 250, 0.6); }
+  },
+  critBoom: () => { duckHold(0.32); playSe('critBoom', 1); },
   weapon: (type?: string, magic = false) => {
     if (magic || type === 'fire') playSe('fire', 0.95);
     else if (type === 'lance') playSe('lance', 0.95);

@@ -4,6 +4,8 @@ import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
 import { SPRITES } from '../assets/sprites';
+import { CHAPTER01_MAP_BG } from '../assets/mapBg';
+import { PORTRAITS_CUT } from '../assets/portraitsCut';
 
 export const TILE = 60;
 export let MAP_X = 160;
@@ -24,6 +26,9 @@ function hash(x: number, y: number) { let h = (x * 374761393 + y * 668265263) ^ 
 export class MapScene {
   root = new Container();
   private highlightLayer = new Container();
+  private pathG = new Graphics();
+  private terrainToken = 0;
+  private forcedPath: {x:number;y:number}[]|null = null;
   private unitLayer = new Container();
   private fxLayer = new Container();
   private cursorG = new Graphics();
@@ -40,20 +45,20 @@ export class MapScene {
   private lastAttack = new Set<string>();
   private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
-    this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.unitLayer, this.fxLayer, this.cursorG);
+    this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
     this.drawTerrain();
   }
   /** 切換章節地圖：重繪地形並清除單位 sprite。 */
   /** resize/旋轉：重繪延伸地形並同步單位/高亮/游標座標。 */
   relayout() {
-    this.terrainLayer.removeChildren();
+    for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
     this.drawTerrain();
     if (this.lastUnits.length) this.syncUnits(this.lastUnits,this.lastSelected,this.lastHp);
     this.setHighlights(this.lastMove,this.lastAttack);
     if (this.cursorPos) this.setCursor(this.cursorPos.x,this.cursorPos.y);
   }
   setChapter() {
-    this.terrainLayer.removeChildren();
+    for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
     for (const c of this.unitSprites.values()) c.destroy();
     this.unitSprites.clear();
     this.clearHighlights();
@@ -61,8 +66,69 @@ export class MapScene {
     this.drawTerrain();
   }
 
+  /** 第一章：單張底圖（外部 assets/maps/chapter01_bg.png 優先，內嵌 WebP 後備）＋兩側滿版延伸＋淡格線。
+   *  底圖 1920x1440 = 16x12 格 x 120px，顯示縮至 960x720（TILE=60）置於 (MAP_X,MAP_Y)，觸控座標不變。 */
+  private drawChapter01Bg() {
+    const ch = this.data.chapter;
+    const token = ++this.terrainToken;
+    this.waterTiles = [];
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
+      const t = terrainAt(this.data, ch, x, y).id;
+      if (t === 'river' || t === 'bridge') this.waterTiles.push({x, y});
+    }
+    // 兩側延伸：草原斑塊＋遠樹（只畫地圖外，寬螢幕無黑邊）
+    const ext = new Graphics();
+    ext.rect(0, 0, W, H).fill(0x2e5c36);
+    for (let i = 0; i < 130; i++) {
+      const bx = hash(i, 41) * W, by = hash(42, i) * H;
+      ext.ellipse(bx, by, 60 + hash(i, 43) * 150, 28 + hash(i, 44) * 62)
+        .fill({color: i % 3 ? 0x3d7a44 : 0x274f2e, alpha: .38});
+    }
+    for (let i = 0; i < 60; i++) {
+      const tx = hash(i, 45) * W, ty = hash(46, i) * H;
+      if (tx > MAP_X - 34 && tx < MAP_X + ch.map.width * TILE + 34) continue;
+      ext.ellipse(tx + 5, ty + 16, 24, 7).fill({color: 0x000000, alpha: .32});
+      ext.poly([tx, ty - 30, tx - 19, ty + 14, tx + 19, ty + 14]).fill({color: 0x173f2a, alpha: .9});
+      ext.poly([tx, ty - 38, tx - 12, ty - 2, tx + 12, ty - 2]).fill({color: 0x235c39, alpha: .92});
+      ext.circle(tx - 14, ty + 8, 11).fill({color: 0x2c6b3c, alpha: .85});
+      ext.circle(tx + 14, ty + 10, 10).fill({color: 0x35784a, alpha: .8});
+    }
+    ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x3a7040); // 底圖載入前佔位
+    // 淡格線＋邊框（疊在底圖上）
+    const grid = new Graphics();
+    for (let x = 0; x <= ch.map.width; x++)
+      grid.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE)
+        .stroke({width: 1, color: 0xffffff, alpha: .07});
+    for (let y = 0; y <= ch.map.height; y++)
+      grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
+        .stroke({width: 1, color: 0xffffff, alpha: .07});
+    grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
+      .stroke({width: 3, color: 0x35c4ff, alpha: .55});
+    grid.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE)
+      .stroke({width: 10, color: 0x000000, alpha: .14});
+    this.terrainLayer.addChild(ext, grid);
+    const place = (tex: Texture) => {
+      if (token !== this.terrainToken || grid.destroyed) return null;
+      const spr = new Sprite(tex);
+      spr.x = MAP_X; spr.y = MAP_Y;
+      spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(grid));
+      return spr;
+    };
+    // 先顯示內嵌圖（線上保證可見），外部替換圖載入成功後再換上（外部優先）
+    let bgSpr: Sprite | null = null;
+    loadTexture(CHAPTER01_MAP_BG).then((tex) => { bgSpr = place(tex) ?? bgSpr; }).catch(() => {});
+    loadTexture('assets/maps/chapter01_bg.png').then((tex) => {
+      if (token !== this.terrainToken) return;
+      if (bgSpr && !bgSpr.destroyed) bgSpr.texture = tex;
+      else bgSpr = place(tex) ?? bgSpr;
+    }).catch(() => { /* 無外部檔：維持內嵌圖 */ });
+  }
+
   private drawTerrain() {
     const ch = this.data.chapter;
+    if (ch.id === 'chapter01' && ch.map.width === 16 && ch.map.height === 12) { this.drawChapter01Bg(); return; }
+    this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）
     this.waterTiles = [];
@@ -219,32 +285,150 @@ export class MapScene {
     this.terrainLayer.addChild(g,obj);
   }
 
+  /** 聖火式範圍：移動=連片青藍光面＋發光外框＋淡十字紋；攻擊=淡粉紅面（重疊處呈紫粉）。 */
   setHighlights(move: Set<string>, attack: Set<string>) {
-    this.lastMove=new Set(move); this.lastAttack=new Set(attack);
-    this.highlightLayer.removeChildren();
+    this.lastMove = new Set(move); this.lastAttack = new Set(attack);
+    for (const c of this.highlightLayer.removeChildren()) c.destroy();
     const g = new Graphics();
-    for (const k of attack) {
-      const [x, y] = k.split(',').map(Number);
-      g.rect(MAP_X + x * TILE + 2, MAP_Y + y * TILE + 2, TILE - 4, TILE - 4).fill({ color: 0xff3040, alpha: .42 })
-        .stroke({ width: 2, color: 0xff6070, alpha: .8 });
+    const parse = (set: Set<string>) => [...set].map((k) => k.split(',').map(Number) as [number, number]);
+    const atk = parse(attack), mov = parse(move);
+    // 攻擊面（先畫，移動面疊上後重疊格自然混色）
+    for (const [x, y] of atk)
+      g.rect(MAP_X + x * TILE, MAP_Y + y * TILE, TILE, TILE).fill({color: 0xff5a7a, alpha: .34});
+    // 移動連片光面（滿格無縫，棋盤微差＋十字紋）
+    for (const [x, y] of mov) {
+      const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+      g.rect(px, py, TILE, TILE).fill({color: 0x1e9be0, alpha: (x + y) % 2 ? .40 : .34});
+      g.rect(px, py, TILE, TILE * .42).fill({color: 0x9fe8ff, alpha: .10});
+      const cx = px + TILE / 2, cy = py + TILE / 2;
+      g.moveTo(cx - 15, cy).lineTo(cx + 15, cy).moveTo(cx, cy - 15).lineTo(cx, cy + 15)
+        .stroke({width: 2.4, color: 0xd8f6ff, alpha: .30});
+      g.circle(cx, cy, 2.2).fill({color: 0xffffff, alpha: .35});
     }
-    for (const k of move) {
-      const [x, y] = k.split(',').map(Number);
-      g.rect(MAP_X + x * TILE + 2, MAP_Y + y * TILE + 2, TILE - 4, TILE - 4).fill({ color: 0x22c8ff, alpha: .44 })
-        .stroke({ width: 2, color: 0x8df3ff, alpha: .95 });
-    }
+    // 只描外圍邊界（連片感）：鄰格不在集合內才畫邊，寬光暈＋亮芯
+    const boundary = (set: Set<string>, glow: number, core: number) => {
+      const edges: [number, number, number, number][] = [];
+      for (const k of set) {
+        const [x, y] = k.split(',').map(Number);
+        const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+        if (!set.has(`${x},${y - 1}`)) edges.push([px, py, px + TILE, py]);
+        if (!set.has(`${x},${y + 1}`)) edges.push([px, py + TILE, px + TILE, py + TILE]);
+        if (!set.has(`${x - 1},${y}`)) edges.push([px, py, px, py + TILE]);
+        if (!set.has(`${x + 1},${y}`)) edges.push([px + TILE, py, px + TILE, py + TILE]);
+      }
+      for (const [wdt, col, al] of [[8, glow, .20], [3.6, core, .95], [1.4, 0xffffff, .85]] as const)
+        for (const [x1, y1, x2, y2] of edges)
+          g.moveTo(x1, y1).lineTo(x2, y2).stroke({width: wdt, color: col, alpha: al, cap: 'round'});
+    };
+    boundary(attack, 0xff5a7a, 0xff8fa8);
+    boundary(move, 0x22c8ff, 0x7deaff);
     this.highlightLayer.addChild(g);
+    this.redrawPathPreview();
   }
 
-  clearHighlights() { this.lastMove.clear(); this.lastAttack.clear(); this.highlightLayer.removeChildren(); }
+  clearHighlights() {
+    this.lastMove.clear(); this.lastAttack.clear();
+    for (const c of this.highlightLayer.removeChildren()) c.destroy();
+    this.redrawPathPreview();
+  }
 
   setCursor(x: number | null, y = 0) {
-    this.cursorPos=x===null?null:{x,y};
-    this.cursorG.clear();
-    if (x === null) return;
-    const cx = MAP_X + x * TILE + TILE / 2, cy = MAP_Y + y * TILE + TILE / 2, r = TILE / 2 - 3;
-    this.cursorG.poly([cx, cy - r, cx + r, cy, cx, cy + r, cx - r, cy]).stroke({ width: 3.5, color: 0xffffff, alpha: .95 });
-    this.cursorG.circle(cx, cy, 3).fill(0xffffff);
+    this.cursorPos = x === null ? null : {x, y};
+    this.drawCursor();
+    this.redrawPathPreview();
+  }
+
+  /** 四角 L 型準星（白芯＋深色描邊，update 中呼吸微動）。 */
+  private drawCursor() {
+    const g = this.cursorG;
+    g.clear();
+    if (!this.cursorPos) return;
+    const {x, y} = this.cursorPos;
+    const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+    const m = 3 + Math.sin(this.time * 5) * 1.6, len = 17;
+    const corners: [number, number, number, number][] = [
+      [px + m, py + m, 1, 1], [px + TILE - m, py + m, -1, 1],
+      [px + m, py + TILE - m, 1, -1], [px + TILE - m, py + TILE - m, -1, -1],
+    ];
+    for (const [wdt, col, al] of [[7, 0x0a1a2a, .75], [4, 0xffffff, .98]] as const)
+      for (const [cx, cy, sx, sy] of corners)
+        g.moveTo(cx + sx * len, cy).lineTo(cx, cy).lineTo(cx, cy + sy * len)
+          .stroke({width: wdt, color: col, alpha: al, cap: 'round', join: 'round'});
+    g.circle(px + TILE / 2, py + TILE / 2, 2.6).fill({color: 0xffffff, alpha: .9});
+  }
+
+  /** 移動預覽路徑：選中單位 → 游標格（不在範圍內則最近移動格），在移動範圍內 BFS。 */
+  private previewPath(): {x:number;y:number}[] | null {
+    if (this.forcedPath) return this.forcedPath;
+    const sel = this.lastUnits.find((u) => u.uid === this.lastSelected && u.alive);
+    if (!sel || this.lastMove.size === 0) return null;
+    let target: {x:number;y:number} | null = null;
+    if (this.cursorPos && this.lastMove.has(`${this.cursorPos.x},${this.cursorPos.y}`)) {
+      target = this.cursorPos;
+    } else {
+      let best = Infinity;
+      for (const k of this.lastMove) {
+        const [x, y] = k.split(',').map(Number);
+        const ref = this.cursorPos ?? sel;
+        const d = Math.abs(x - ref.x) + Math.abs(y - ref.y);
+        if (d < best) { best = d; target = {x, y}; }
+      }
+    }
+    if (!target || (target.x === sel.x && target.y === sel.y)) return null;
+    const prev = new Map<string, string>();
+    const seen = new Set([`${sel.x},${sel.y}`]);
+    const queue = [{x: sel.x, y: sel.y}];
+    while (queue.length) {
+      const cur = queue.shift()!;
+      if (cur.x === target.x && cur.y === target.y) break;
+      for (const [dx, dy] of [[1,0],[-1,0],[0,1],[0,-1]] as const) {
+        const nx = cur.x + dx, ny = cur.y + dy, k = `${nx},${ny}`;
+        if (seen.has(k) || !this.lastMove.has(k)) continue;
+        seen.add(k); prev.set(k, `${cur.x},${cur.y}`); queue.push({x: nx, y: ny});
+      }
+    }
+    if (!seen.has(`${target.x},${target.y}`)) return null;
+    const path = [target];
+    let k = `${target.x},${target.y}`;
+    while (prev.has(k)) {
+      k = prev.get(k)!;
+      const [x, y] = k.split(',').map(Number);
+      path.unshift({x, y});
+    }
+    return path.length > 1 ? path : null;
+  }
+
+  /** 白色折線箭頭（光暈底＋白芯＋箭頭＋起點圓點），壓在範圍面之上、單位之下。 */
+  private redrawPathPreview() {
+    const g = this.pathG;
+    g.clear();
+    const path = this.previewPath();
+    if (!path || path.length < 2) return;
+    // 簡化共線點
+    const pts = path.filter((p, i) =>
+      i === 0 || i === path.length - 1 ||
+      !(path[i - 1].x === p.x && p.x === path[i + 1].x) &&
+      !(path[i - 1].y === p.y && p.y === path[i + 1].y));
+    const xy = pts.map((p) => ({x: MAP_X + p.x * TILE + TILE / 2, y: MAP_Y + p.y * TILE + TILE / 2}));
+    for (const [wdt, col, al] of [[11, 0x22c8ff, .35], [6.5, 0x0a3a5a, .55], [4, 0xffffff, .98]] as const) {
+      g.moveTo(xy[0].x, xy[0].y);
+      for (let i = 1; i < xy.length; i++) g.lineTo(xy[i].x, xy[i].y);
+      g.stroke({width: wdt, color: col, alpha: al, cap: 'round', join: 'round'});
+    }
+    g.circle(xy[0].x, xy[0].y, 6).fill(0xffffff).stroke({width: 2.5, color: 0x22c8ff});
+    const a = xy[xy.length - 2], b = xy[xy.length - 1];
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const tip = {x: b.x + Math.cos(ang) * 14, y: b.y + Math.sin(ang) * 14};
+    for (const [scale, col, al] of [[1.35, 0x22c8ff, .45], [1, 0xffffff, .98]] as const) {
+      const L = 24 * scale, Wd = 13 * scale;
+      g.poly([
+        tip.x, tip.y,
+        b.x - Math.cos(ang) * (L - 14) + Math.cos(ang + Math.PI / 2) * Wd,
+        b.y - Math.sin(ang) * (L - 14) + Math.sin(ang + Math.PI / 2) * Wd,
+        b.x - Math.cos(ang) * (L - 14) - Math.cos(ang + Math.PI / 2) * Wd,
+        b.y - Math.sin(ang) * (L - 14) - Math.sin(ang + Math.PI / 2) * Wd,
+      ]).fill({color: col, alpha: al});
+    }
   }
 
   syncUnits(units: Unit[], selectedUid?: string, hpOverride?: Map<string, number>) {
@@ -261,10 +445,26 @@ export class MapScene {
       c.alpha = acted ? 0.82 : 1;
       const spr = (c.getChildByLabel('body') as Container | null)?.getChildByLabel('sprite') as Sprite | null;
       if (spr) spr.tint = acted ? 0x8d939e : 0xffffff;
+      // 腳下弧形 HP（青=我方 / 粉紅=敵方，依比例掃過下半弧）
       const hp = c.getChildByLabel('hp') as Graphics;
       hp.clear();
-      hp.rect(-19, 21, 38, 5).fill({ color: 0x000000, alpha: .65 });
-      hp.rect(-18, 22, 36 * Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp), 3).fill(u.faction === 'player' ? 0x35c4ff : 0xff5040);
+      const frac = Math.max(0, Math.min(1, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp));
+      const a0 = Math.PI * 0.14, a1 = Math.PI * 0.86;
+      hp.arc(0, 0, 28, a0, a1).stroke({width: 8, color: 0x0a1420, alpha: .72, cap: 'round'});
+      if (frac > 0)
+        hp.arc(0, 0, 28, a0, a0 + (a1 - a0) * frac)
+          .stroke({width: 5, color: u.faction === 'player' ? 0x2ee6ff : 0xff5a7a, alpha: .98, cap: 'round'});
+      // 懸浮徽章：我方/Boss 常駐，敵方選中時顯示；選中放大
+      const badge = c.getChildByLabel('badge') as Container | null;
+      if (badge) {
+        const show = u.faction === 'player' || u.isBoss || u.uid === selectedUid;
+        badge.visible = show;
+        const bs = u.uid === selectedUid ? 1.22 : 1;
+        badge.scale.set(bs);
+        badge.alpha = acted ? .75 : 1;
+      }
+      const wg = c.getChildByLabel('weapon') as Graphics | null;
+      if (wg) this.drawWeaponIcon(wg, u);
       const ring = c.getChildByLabel('ring') as Graphics;
       ring.clear();
       if (u.uid === selectedUid) {
@@ -277,7 +477,8 @@ export class MapScene {
         ring.ellipse(0, 22, 19, 6).stroke({ width: 1.6, color: u.faction === 'player' ? 0x35c4ff : 0xff5040, alpha: .55 });
       }
     }
-    for (const [uid, c] of this.unitSprites) if (!seen.has(uid)) { c.destroy(); this.unitSprites.delete(uid); }
+    for (const [uid, c] of this.unitSprites) if (!seen.has(uid)) { c.destroy({children:true}); this.unitSprites.delete(uid); }
+    this.redrawPathPreview();
     this.unitLayer.children.sort((a, b) => a.y - b.y);
   }
 
@@ -316,12 +517,90 @@ export class MapScene {
     }
     c.addChild(body);
     const ring = new Graphics(); ring.label = 'ring'; c.addChild(ring);
-    const hp = new Graphics(); hp.label = 'hp'; c.addChild(hp);
-    const dia = new Graphics();
-    dia.poly([-26, 15, -19, 22, -26, 29, -33, 22]).fill(u.faction === 'player' ? 0x1479c9 : 0xc02b3a)
-      .stroke({ width: 1.6, color: 0xffffff, alpha: .9 });
-    c.addChild(dia);
+    const hp = new Graphics(); hp.label = 'hp'; hp.position.set(0, 14); hp.scale.y = .42; c.addChild(hp);
+    const weapon = new Graphics(); weapon.label = 'weapon'; weapon.position.set(-35, -4); c.addChild(weapon);
+    c.addChild(this.makeBadge(u));
     return c;
+  }
+
+  /** 斜框（菱形）頭像徽章：去背立繪裁入菱形遮罩，框色分陣營。 */
+  private makeBadge(u: Unit): Container {
+    const badge = new Container();
+    badge.label = 'badge';
+    badge.position.set(0, -86);
+    const frameCol = u.faction === 'player' ? 0x2ee6ff : 0xff5a7a;
+    const bg = new Graphics();
+    bg.poly([0, -30, 24, 0, 0, 30, -24, 0]).fill({color: 0x0d2138, alpha: .94});
+    badge.addChild(bg);
+    const url = PORTRAITS_CUT[u.charId];
+    if (url) {
+      const spr = new Sprite(Texture.EMPTY);
+      spr.anchor.set(.5, 0);
+      spr.position.set(0, -27);
+      spr.visible = false;
+      const mask = new Graphics();
+      mask.poly([0, -27, 21, 0, 0, 27, -21, 0]).fill(0xffffff);
+      badge.addChild(spr, mask);
+      spr.mask = mask;
+      loadTexture(url).then((tex) => {
+        if (spr.destroyed) return;
+        spr.texture = tex;
+        const tw = tex.width, th = tex.height;
+        if (tw > 1 && th > 1) { spr.width = 62; spr.height = 62 * th / tw; spr.visible = true; }
+      }).catch(() => {});
+    } else {
+      const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);
+      const g = new Graphics();
+      g.circle(0, -4, 13).fill(theme);
+      badge.addChild(g);
+      const t = makeText(u.name.slice(0, 1), 17, 0xffffff);
+      t.anchor.set(.5); t.position.set(0, 12);
+      badge.addChild(t);
+    }
+    const frame = new Graphics();
+    frame.poly([0, -30, 24, 0, 0, 30, -24, 0]).stroke({width: 3.2, color: frameCol, alpha: .98});
+    frame.poly([0, -25, 19.5, 0, 0, 25, -19.5, 0]).stroke({width: 1.2, color: 0xffffff, alpha: .65});
+    frame.poly([0, 30, 5, 39, -5, 39]).fill(frameCol);
+    badge.addChild(frame);
+    return badge;
+  }
+
+  /** 武器小圖示（深底圓角方框＋原創線條圖示，依目前裝備武器類型）。 */
+  private drawWeaponIcon(g: Graphics, u: Unit) {
+    g.clear();
+    const item = u.inventory[0];
+    const def = item ? this.data.weapons.get(item.itemId) : undefined;
+    const type = def?.type ?? 'item';
+    const col = u.faction === 'player' ? 0x2ee6ff : 0xff5a7a;
+    g.roundRect(-11, -11, 22, 22, 5).fill({color: 0x0d2138, alpha: .92})
+      .stroke({width: 1.8, color: col, alpha: .95});
+    const ink = 0xeaf6ff;
+    if (type === 'sword') {
+      g.moveTo(-6, 6).lineTo(5, -6).stroke({width: 3, color: ink, cap: 'round'});
+      g.poly([5, -8, 8, -8, 8, -5]).fill(ink);
+      g.moveTo(-7, 2).lineTo(-2, 7).stroke({width: 2.6, color: 0xffd76a, cap: 'round'});
+    } else if (type === 'lance') {
+      g.moveTo(-7, 7).lineTo(4, -4).stroke({width: 2.8, color: 0xc49a63, cap: 'round'});
+      g.poly([3, -8, 8, -8, 8, -3, 4, -3]).fill(ink);
+    } else if (type === 'axe') {
+      g.moveTo(-5, 7).lineTo(3, -5).stroke({width: 2.8, color: 0xc49a63, cap: 'round'});
+      g.arc(2, -4, 6, -1.2, 1.5).stroke({width: 4, color: ink, cap: 'round'});
+    } else if (type === 'bow') {
+      g.arc(-2, 0, 8, -1.25, 1.25).stroke({width: 2.8, color: 0xc49a63, cap: 'round'});
+      g.moveTo(1, -7.5).lineTo(1, 7.5).stroke({width: 1.4, color: ink, alpha: .8});
+      g.moveTo(-6, 0).lineTo(6, 0).stroke({width: 2.2, color: ink, cap: 'round'});
+      g.poly([6, -3, 9, 0, 6, 3]).fill(ink);
+    } else if (type === 'staff') {
+      g.moveTo(-4, 8).lineTo(3, -4).stroke({width: 2.8, color: 0xc49a63, cap: 'round'});
+      g.circle(4.5, -6, 3.6).fill(0x7dff9a).stroke({width: 1.6, color: ink});
+    } else if (def?.magic) {
+      g.roundRect(-6, -7, 12, 14, 2).fill(0x7a4fd0).stroke({width: 1.8, color: ink});
+      g.moveTo(0, -7).lineTo(0, 7).stroke({width: 1.8, color: ink});
+      g.poly([0, -4, 2.4, 0, 0, 4, -2.4, 0]).fill(0xffe27a);
+    } else {
+      g.roundRect(-4, -2, 8, 9, 3).fill(0x5fd08a).stroke({width: 1.8, color: ink});
+      g.rect(-2.5, -7, 5, 5).fill(0xc49a63);
+    }
   }
 
   private fallbackFigure(u: Unit): Graphics {
@@ -440,6 +719,12 @@ export class MapScene {
   async animateMove(u: Unit, path: { x: number; y: number }[]) {
     const c = this.unitSprites.get(u.uid);
     if (!c || path.length < 2) return;
+    // 移動前先亮白色折線箭頭預覽，再開始走
+    this.forcedPath = path;
+    this.redrawPathPreview();
+    await wait(300);
+    this.forcedPath = null;
+    this.redrawPathPreview();
     for (let i = 1; i < path.length; i++) {
       const dx = path[i].x - path[i - 1].x;
       const body = c.getChildByLabel('body') as Container | null;
@@ -464,7 +749,12 @@ export class MapScene {
       const sx=px+10+((this.time*22+hash(t.y,t.x)*40)%40);
       wg.circle(sx,py+16+hash(t.x*3,t.y)*30,1.7).fill({color:0xe8faff,alpha:.75});
     }
+    this.highlightLayer.alpha = .93 + Math.sin(this.time * 4.2) * .07;
+    this.pathG.alpha = .9 + Math.sin(this.time * 6) * .1;
+    if (this.cursorPos) this.drawCursor();
     for (const c of this.unitSprites.values()) {
+      const badge = c.getChildByLabel('badge') as Container | null;
+      if (badge && badge.visible) badge.y = -86 + Math.sin(this.time * 2.6 + c.x * 0.04) * 2.2;
       const body = c.getChildByLabel('body') as Container | null;
       if (body) {
         const ph = this.time * 2.6 + c.x * 0.04 + c.y * 0.03;

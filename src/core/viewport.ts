@@ -16,7 +16,7 @@ export function battleHomeX(logicalW: number, side: 'left' | 'right'): number {
 /** 各地形地面高度（邏輯座標）：橋面高於河面，避免角色站進河裡。 */
 export function groundYForTerrain(terrainId: string): number {
   switch (terrainId) {
-    case 'bridge': return 566;
+    case 'bridge': case 'river': return 566; // 河岸/橋面中線，禁止站進河水
     case 'fort': case 'gate': case 'wall': case 'village': return 596;
     case 'forest': return 606;
     default: return 612;
@@ -27,10 +27,10 @@ export function groundYForTerrain(terrainId: string): number {
 export function meleeStopDistance(opts: {
   actorMounted?: boolean; targetMounted?: boolean; weaponType?: string; skill?: boolean;
 }): number {
-  let d = opts.weaponType === 'lance' ? 142 : 124;
-  if (opts.actorMounted) d = Math.max(d, 172);
-  if (opts.targetMounted) d += 20;
-  if (opts.skill) d += 6;
+  let d = opts.weaponType === 'lance' ? 168 : opts.weaponType === 'axe' ? 156 : 150;
+  if (opts.actorMounted) d = Math.max(d, 208); // 馬頭不穿進目標身體
+  if (opts.targetMounted) d += 38;
+  if (opts.skill) d += 8;
   return d;
 }
 

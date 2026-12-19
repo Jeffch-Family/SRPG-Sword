@@ -22,9 +22,9 @@ only as a mood/volume reference.
 
 ## 効果音ラボ 規約（2026-12-18 確認，https://soundeffect-lab.info/agreement/ ）
 
-今回は魔王魂のみ使用（効果音ラボ未使用）。参考として確認済み：
 商用無料、クレジット・リンク不要、改変可、再配布禁止・直リンク禁止・
-AI 学習禁止。将来 SE を差し替える場合の候補。
+AI 学習禁止。本ゲームは SE をゲーム内に埋め込み（base64 / 同梱ファイル）
+再生するのみで、素材単体の再配布・直リンクはしない。
 
 ## Processing (all files, ffmpeg)
 
@@ -39,12 +39,12 @@ AI 学習禁止。将来 SE を差し替える場合の候補。
 
 | File | 魔王魂 曲名 | Source page | Direct file | Segment |
 |---|---|---|---|---|
-| bgm_title.mp3 | ファンタジー01「Vast world」 | https://maou.audio/bgm_fantasy01/ | https://maou.audio/dl/bgm_fantasy01/maou_bgm_fantasy01.mp3 | 0:06–1:02, 52 s loop |
-| bgm_prep.mp3 | ファンタジー12「戦術的構想」 | https://maou.audio/bgm_fantasy12/ | https://maou.audio/dl/bgm_fantasy12/maou_bgm_fantasy12.mp3 | 0:06–0:58, 48 s loop |
-| bgm_map.mp3 | オーケストラ20「裸足の勇者」 | https://maou.audio/bgm_orchestra20/ | https://maou.audio/dl/bgm_orchestra20/maou_bgm_orchestra20.mp3 | 0:04–0:56, 48 s loop（2026-12-18 替換原オーケストラ17「進撃」，更明快行軍感） |
-| bgm_battle.mp3 | ファンタジー15「駆け抜ける戦場の嵐」 | https://maou.audio/bgm_fantasy15/ | https://maou.audio/dl/bgm_fantasy15/maou_bgm_fantasy15.mp3 | 0:04–0:56, 48 s loop |
-| bgm_boss.mp3 | オーケストラ12「魔法大戦」 | https://maou.audio/bgm_orchestra12/ | https://maou.audio/dl/bgm_orchestra12/maou_bgm_orchestra12.mp3 | 0:06–1:02, 52 s loop |
-| bgm_victory.mp3 | オーケストラ23「be proudly」 | https://maou.audio/bgm_orchestra23/ | https://maou.audio/dl/bgm_orchestra23/maou_bgm_orchestra23.mp3 | 0:00–0:40, 36 s loop |
+| bgm_title.mp3 | オーケストラ06「大聖堂」 | https://maou.audio/bgm_orchestra06/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra06.mp3 | 0:02–0:50, 44 s loop（2026-12-19 重選替換） |
+| bgm_prep.mp3 | オーケストラ25「神々の試練」 | https://maou.audio/bgm_orchestra25/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra25.mp3 | 0:28–1:20, 48 s loop（2026-12-19 重選替換） |
+| bgm_map.mp3 | ファンタジー13「新たな大地」 | https://maou.audio/bgm_fantasy13/ | 官方 /api/download → /sound/bgm/maou_bgm_fantasy13.mp3 | 1:05–1:57, 48 s loop（2026-12-19 重選替換） |
+| bgm_battle.mp3 | オーケストラ24「crisis」 | https://maou.audio/bgm_orchestra24/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra24.mp3 | 0:54–1:46, 48 s loop（2026-12-19 重選替換） |
+| bgm_boss.mp3 | オーケストラ11「魔王の魂」 | https://maou.audio/bgm_orchestra11/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra11.mp3 | 5:15–6:07, 48 s loop（2026-12-19 重選替換，全曲約7分裁高潮段） |
+| bgm_victory.mp3 | オーケストラ23「be proudly」 | https://maou.audio/bgm_orchestra23/ | https://maou.audio/dl/bgm_orchestra23/maou_bgm_orchestra23.mp3 | 0:00–0:40, 36 s loop（重選ファンタジー06「新世界へ」因訪客每日5首上限未下載，暫保留舊曲） |
 
 ## SE
 
@@ -106,3 +106,71 @@ Previous OpenGameArt CC0 audio was fully replaced 2026-12-18.
 - `se_fire.ogg` 火炎魔法1 https://soundeffect-lab.info/sound/battle/mp3/magic-flame1.mp3
 - `se_crit_boom.ogg` 必殺技ヒット（低通加工為低頻爆發） https://soundeffect-lab.info/sound/battle/mp3/super-arts-hit1.mp3
 加工：ffmpeg 裁切、fade-out、loudnorm、Ogg Vorbis q4；線上版 base64 內嵌。
+
+## SE 全面替換・新增（2026-12-19，効果音ラボ優先）
+
+全 SE 改用効果音ラボ（https://soundeffect-lab.info/ ，規約
+https://soundeffect-lab.info/agreement/ 商用無料・クレジット不要・
+改変可・再配布/直リンク/AI学習禁止；本遊戲僅嵌入播放）。
+加工：ffmpeg 依波形起音點裁切、fade in/out、戰鬥系 lowshelf 140Hz +4dB
+與 compressor 厚實化、峰值正規化（-1〜-6 dB，見下表時長）、
+Ogg Vorbis q5 44.1kHz；線上版 base64 內嵌於 `src/assets/audioSe.ts`，
+與 `public/assets/audio/se_*.ogg` 同名同步。選音依官方名稱/說明與
+波形分析（起音/峰值/RMS），未實際聆聽，使用者請依試聽頁把關。
+
+| File | 効果音ラボ 素材名 | 試聽（分類頁） | 裁切/加工 |
+|---|---|---|---|
+| se_cursor.ogg | カーソル移動5（ゲーム系） | https://soundeffect-lab.info/sound/button/ | 0.18s |
+| se_confirm.ogg | 決定ボタンを押す4（成功音） | https://soundeffect-lab.info/sound/button/ | 0.80s |
+| se_cancel.ogg | キャンセル2 | https://soundeffect-lab.info/sound/button/ | 0.45s |
+| se_move.ogg | カーソル移動1 | https://soundeffect-lab.info/sound/button/ | 0.20s |
+| se_sword_slash.ogg | 剣で斬る2 | https://soundeffect-lab.info/sound/battle/ | 0.60s 厚實化 |
+| se_whoosh.ogg | 剣の素振り2 | https://soundeffect-lab.info/sound/battle/ | 0.35s |
+| se_clash.ogg | 剣で打ち合う3（地面が揺れる衝撃） | https://soundeffect-lab.info/sound/battle/ | 0.90s 厚實化 |
+| se_hit.ogg | 打撃3＋必殺技ヒット低通層 | https://soundeffect-lab.info/sound/battle/ | 0.65s 厚實化 |
+| se_crit.ogg | 刀で斬る5＋必殺技ヒット層 | https://soundeffect-lab.info/sound/battle/ | 0.75s 厚實化 |
+| se_miss.ogg | パンチ素振り | https://soundeffect-lab.info/sound/battle/ | 0.14s |
+| se_magic.ogg | 雷魔法3 | https://soundeffect-lab.info/sound/battle/ | 1.20s 厚實化 |
+| se_heal.ogg | 回復魔法3（大回復） | https://soundeffect-lab.info/sound/battle/ | 1.80s |
+| se_charge.ogg | パワーチャージ | https://soundeffect-lab.info/sound/battle/ | 0.95s 厚實化 |
+| se_cutin.ogg | シャキーン3＋きらーん2層 | https://soundeffect-lab.info/sound/anime/ | 1.10s |
+| se_levelup.ogg | レベルアップ | https://soundeffect-lab.info/sound/anime/ | 1.60s |
+| se_ding.ogg | キラッ1（鉄琴） | https://soundeffect-lab.info/sound/anime/ | 0.55s |
+| se_coin.ogg | アイテムを入手1（お金） | https://soundeffect-lab.info/sound/anime/ | 0.90s |
+| se_death.ogg | 倒れる＋暗黒魔法低通層 | https://soundeffect-lab.info/sound/battle/ | 0.90s 厚實化 |
+| se_turn.ogg | 和太鼓でドン | https://soundeffect-lab.info/sound/anime/ | 1.10s 厚實化 |
+| se_fanfare.ogg | ラッパのファンファーレ | https://soundeffect-lab.info/sound/anime/ | 1.70s |
+| se_horse.ogg | 馬が走る1（土の上） | https://soundeffect-lab.info/sound/animal/ | 0.88s起 1.40s 厚實化 |
+| se_hoofbeat.ogg | 馬が走る2（道路の上） | https://soundeffect-lab.info/sound/animal/ | 1.88s起 1.00s 厚實化・連續節奏用 |
+| se_sword.ogg | 剣で斬る1＋打撃3低通層 | https://soundeffect-lab.info/sound/battle/ | 0.70s 厚實化 |
+| se_lance.ogg | ナイフで突き刺す3＋刀の素振り2層 | https://soundeffect-lab.info/sound/battle/ | 0.65s 厚實化 |
+| se_axe.ogg | 斧で斬る2＋打撃3低通層 | https://soundeffect-lab.info/sound/battle/ | 0.85s 厚實化 |
+| se_bow_draw.ogg | 弓を引き絞る2（長め） | https://soundeffect-lab.info/sound/battle/ | 0.90s起 1.10s |
+| se_bow.ogg | 弓矢を放つ＋刀の素振り2層 | https://soundeffect-lab.info/sound/battle/ | 0.55s |
+| se_arrow_hit.ogg | 弓矢が刺さる＋打撃3低通層 | https://soundeffect-lab.info/sound/battle/ | 0.50s 厚實化 |
+| se_fire.ogg | 火炎魔法2（強烈な火炎放射） | https://soundeffect-lab.info/sound/battle/ | 1.10s 厚實化 |
+| se_crit_boom.ogg | 必殺技ヒット＋爆発2低通層 | https://soundeffect-lab.info/sound/battle/ | 1.15s 厚實化 |
+| se_guard.ogg | 盾で防御＋剣で打ち合う3層 | https://soundeffect-lab.info/sound/battle/ | 0.55s 厚實化 |
+| se_chant.ogg | 魔法陣を展開（呪文を詠唱するシーンに） | https://soundeffect-lab.info/sound/battle/ | 1.80s |
+| se_magic_burst.ogg | 爆発1＋火炎魔法3層 | https://soundeffect-lab.info/sound/battle/ | 1.50s 厚實化 |
+| se_hp_tick_up.ogg | カーソル移動3（+4半音加工） | https://soundeffect-lab.info/sound/button/ | 0.16s |
+| se_hp_tick_down.ogg | カーソル移動3（-5半音加工） | https://soundeffect-lab.info/sound/button/ | 0.16s |
+| se_exp_tick.ogg | 決定ボタンを押す22（ピコッ、升調加工） | https://soundeffect-lab.info/sound/button/ | 0.20s |
+| se_phase_horn.ogg | ほら貝を吹き鳴らす（戦闘開始の合図） | https://soundeffect-lab.info/sound/anime/ | 2.30s 厚實化 |
+| se_phase_drum.ogg | 和太鼓でドドン | https://soundeffect-lab.info/sound/anime/ | 1.30s 厚實化 |
+
+## BGM 重選替換（2026-12-19 完成 5/6）
+
+2026-12-19 依官方下載流程完成重選替換：曲頁取 `data-dl-id` →
+POST https://maou.audio/api/download {id, file, ext}（同源 cookie）→
+回傳 /sound/bgm/maou_<slug>.mp3 下載。訪客上限 1 日 5 首
+（日本時間 0 時重置），title/map/battle/boss/prep 已下載、裁循環段
+（尾段 4 s qsin crossfade 入頭）、loudnorm I=-16/TP=-1.5、
+128 kbps 同步 `public/assets/audio/bgm_*.mp3`、96 kbps base64 內嵌
+`src/assets/audio.ts`（battle/boss/map）與 `audio2.ts`（prep/title/victory）。
+選段依波形能量（平均 RMS 高且持續）挑選，未實際聆聽，請使用者試聽把關。
+
+victory 重選曲 ファンタジー06「新世界へ」
+（https://maou.audio/bgm_fantasy06/ ）為第 6 首，API 回 429
+limit_reached（used 5/5），故暫保留舊曲オーケストラ23「be proudly」；
+上限重置後（或登入免費會員 1 日 10 首）再依同流程下載替換。
