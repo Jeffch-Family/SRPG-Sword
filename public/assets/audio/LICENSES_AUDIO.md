@@ -44,7 +44,7 @@ AI 学習禁止。本ゲームは SE をゲーム内に埋め込み（base64 / �
 | bgm_map.mp3 | ファンタジー13「新たな大地」 | https://maou.audio/bgm_fantasy13/ | 官方 /api/download → /sound/bgm/maou_bgm_fantasy13.mp3 | 1:05–1:57, 48 s loop（2026-12-19 重選替換） |
 | bgm_battle.mp3 | オーケストラ24「crisis」 | https://maou.audio/bgm_orchestra24/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra24.mp3 | 0:54–1:46, 48 s loop（2026-12-19 重選替換） |
 | bgm_boss.mp3 | オーケストラ11「魔王の魂」 | https://maou.audio/bgm_orchestra11/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra11.mp3 | 5:15–6:07, 48 s loop（2026-12-19 重選替換，全曲約7分裁高潮段） |
-| bgm_victory.mp3 | オーケストラ23「be proudly」 | https://maou.audio/bgm_orchestra23/ | https://maou.audio/dl/bgm_orchestra23/maou_bgm_orchestra23.mp3 | 0:00–0:40, 36 s loop（重選ファンタジー06「新世界へ」因訪客每日5首上限未下載，暫保留舊曲） |
+| bgm_victory.mp3 | ファンタジー06「新世界へ」 | https://maou.audio/bgm_fantasy06/ | 官方 /api/download → /sound/bgm/maou_bgm_fantasy06.mp3 | 0:20–1:04, 40 s loop（2026-12-20 上限重置後補下載替換） |
 
 ## SE
 
@@ -159,7 +159,7 @@ Ogg Vorbis q5 44.1kHz；線上版 base64 內嵌於 `src/assets/audioSe.ts`，
 | se_phase_horn.ogg | ほら貝を吹き鳴らす（戦闘開始の合図） | https://soundeffect-lab.info/sound/anime/ | 2.30s 厚實化 |
 | se_phase_drum.ogg | 和太鼓でドドン | https://soundeffect-lab.info/sound/anime/ | 1.30s 厚實化 |
 
-## BGM 重選替換（2026-12-19 完成 5/6）
+## BGM 重選替換（2026-12-19 完成 5/6，2026-12-20 補齊 6/6）
 
 2026-12-19 依官方下載流程完成重選替換：曲頁取 `data-dl-id` →
 POST https://maou.audio/api/download {id, file, ext}（同源 cookie）→
@@ -171,6 +171,9 @@ POST https://maou.audio/api/download {id, file, ext}（同源 cookie）→
 選段依波形能量（平均 RMS 高且持續）挑選，未實際聆聽，請使用者試聽把關。
 
 victory 重選曲 ファンタジー06「新世界へ」
-（https://maou.audio/bgm_fantasy06/ ）為第 6 首，API 回 429
-limit_reached（used 5/5），故暫保留舊曲オーケストラ23「be proudly」；
-上限重置後（或登入免費會員 1 日 10 首）再依同流程下載替換。
+（https://maou.audio/bgm_fantasy06/ ）為第 6 首，2026-12-19 API 回 429
+limit_reached（used 5/5）暫保留舊曲；2026-12-20 日本時間午夜上限
+重置後依同流程下載（used 1/5），裁 0:20–1:04 高能量段、尾段 4 s
+qsin crossfade 入頭成 40 s loop、loudnorm I=-16/TP=-1.5、128 kbps
+同步 public、96 kbps base64 內嵌 audio2.ts，6 首 BGM 全數替換完成。
+選段依波形能量，未實際聆聽，請使用者試聽把關。
