@@ -5,9 +5,9 @@ import { activationRate } from './skills';
 
 export interface DerivedStats {
   physAtk: number; magAtk: number; atkSpeed: number;
-  hit: number; avoid: number; crit: number; critAvoid: number;
+  hit: number; avoid: number; crit: number; critAvoid: number; physDef: number; magDef: number; range: string;
 }
-/** 衍生戰鬥數值（與 combat calcSide 同公式：命中=武器+技*2+運/2，迴避=速*2+運+地形）。 */
+/** 衍生戰鬥數值（與 combat calcSide 同公式：命中=武器+技*2+運/2+魅力，迴避=速*2+運+魅力/2+地形，攻速=速-max(0,重量-體格)，必殺=武器+技/2+魅力/2，必避=運+魅力/2）。 */
 export function derivedStats(data: GameData, unit: Unit): DerivedStats {
   const w = equippedWeapon(data, unit);
   const terr = terrainAt(data, data.chapter, unit.x, unit.y);
@@ -16,10 +16,12 @@ export function derivedStats(data: GameData, unit: Unit): DerivedStats {
     physAtk: unit.stats.str + (w && !w.magic ? might : 0),
     magAtk: unit.stats.mag + (w?.magic ? might : 0),
     atkSpeed: attackSpeed(unit, w),
-    hit: w && w.type !== 'staff' ? w.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) : 0,
-    avoid: unit.stats.spd * 2 + unit.stats.lck + terr.avoidBonus,
-    crit: w && w.type !== 'staff' ? w.crit + Math.floor(unit.stats.skl / 2) : 0,
-    critAvoid: unit.stats.lck,
+    hit: w && w.type !== 'staff' ? w.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + (unit.stats.cha ?? 0) : 0,
+    avoid: unit.stats.spd * 2 + unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2) + terr.avoidBonus,
+    crit: w && w.type !== 'staff' ? w.crit + Math.floor(unit.stats.skl / 2) + Math.floor((unit.stats.cha ?? 0) / 2) : 0,
+    critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
+    physDef: unit.stats.def + terr.defBonus, magDef: unit.stats.res,
+    range: w ? `${w.range[0]}-${w.range[1]}` : '—',
   };
 }
 

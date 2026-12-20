@@ -49,7 +49,7 @@ let hpOverride: Map<string, number> | null = null;
 
 const unitAt = (x: number, y: number) => state.units.find((u) => u.alive && u.x === x && u.y === y);
 const portraitUrl = (u: Unit) => IMAGES[u.charId];
-const statNames: Record<string, string> = { hp: 'HP', str: '力量', mag: '魔力', skl: '技巧', spd: '速度', lck: '幸運', def: '防禦', res: '魔防' };
+const statNames: Record<string, string> = { hp: 'HP', str: '力量', mag: '魔力', skl: '技巧', spd: '速度', lck: '幸運', def: '防禦', res: '魔防', cha: '魅力', con: '體格' };
 
 let toastTimer = 0;
 function toast(msg: string, ms = 2200) {
@@ -127,9 +127,13 @@ function showUnitCard(u: Unit | null) {
     </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
     <table>
-      <tr><td>物攻</td><td class="v">${d.physAtk}</td><td>命中</td><td class="v">${d.hit}</td></tr>
-      <tr><td>耐物</td><td class="v">${u.stats.def}</td><td>耐魔</td><td class="v">${u.stats.res}</td></tr>
+      <tr><td>物攻</td><td class="v">${d.physAtk}</td><td>魔攻</td><td class="v">${d.magAtk}</td></tr>
+      <tr><td>攻速</td><td class="v">${d.atkSpeed}</td><td>命中</td><td class="v">${d.hit}</td></tr>
+      <tr><td>迴避</td><td class="v">${d.avoid}</td><td>必殺</td><td class="v">${d.crit}</td></tr>
+      <tr><td>耐物</td><td class="v">${d.physDef}</td><td>耐魔</td><td class="v">${d.magDef}</td></tr>
+      <tr><td>必避</td><td class="v">${d.critAvoid}</td><td>射程</td><td class="v">${d.range}</td></tr>
     </table>
+    <div class="uc-sub" style="white-space:normal;line-height:1.5">力${u.stats.str} 魔${u.stats.mag} 技${u.stats.skl} 速${u.stats.spd} 運${u.stats.lck} 防${u.stats.def} 魔防${u.stats.res} 魅${u.stats.cha} 體格${u.stats.con} 移動${u.mov}</div>
     <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${terr.name} 迴避+${terr.avoidBonus}　<span style="color:#ffe27a;font-weight:800">💰 ${campaign.gold} G</span></div>`;
   card.style.display = 'block';
   const db = document.getElementById('uc-detail-btn');
@@ -152,8 +156,8 @@ function showUnitDetail(u: Unit) {
   const w = equippedWeapon(data, u);
   const charDef = data.characters.get(u.charId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
-  const burden = w ? Math.max(0, w.weight - Math.floor(u.stats.str / 5)) : 0;
-  const total = u.maxHp + u.stats.str + u.stats.mag + u.stats.skl + u.stats.spd + u.stats.lck + u.stats.def + u.stats.res;
+  const burden = w ? Math.max(0, w.weight - u.stats.con) : 0;
+  const total = u.maxHp + u.stats.str + u.stats.mag + u.stats.skl + u.stats.spd + u.stats.lck + u.stats.def + u.stats.res + u.stats.cha + u.stats.con;
   const mark = (down: boolean, up: boolean) => down ? '<span class="ud-down">▼</span>' : up ? '<span class="ud-up">▲</span>' : '';
   const grid = (rows: [string, string][]) => `<div class="ud-grid">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
   const skills = u.skillIds.map((id) => data.skills.get(id)).filter(Boolean);
@@ -202,7 +206,9 @@ function showUnitDetail(u: Unit) {
       </div>
       <div class="ud-box"><h4>基本能力　綜合能力 ${total}</h4>${grid([
         ['力量', `${u.stats.str}`], ['防禦', `${u.stats.def}`], ['魔力', `${u.stats.mag}`], ['魔防', `${u.stats.res}`],
-        ['速度', `${u.stats.spd}`], ['幸運', `${u.stats.lck}`], ['技巧', `${u.stats.skl}`], ['HP', `${u.maxHp}`]])}
+        ['速度', `${u.stats.spd}`], ['幸運', `${u.stats.lck}`], ['技巧', `${u.stats.skl}`], ['魅力', `${u.stats.cha}`],
+        ['體格', `${u.stats.con}`], ['移動', `${u.mov}`], ['HP', `${u.maxHp}`], ['LV', `${u.level}`]])}
+        <div class="ud-desc">公式：物攻=力量+武器威力；魔攻=魔力+魔法威力；攻速=速度−max(0,武器重量−體格)；命中=武器命中+技巧×2+幸運/2+魅力；迴避=速度×2+幸運+魅力/2+地形；必殺=武器必殺+技巧/2+魅力/2；必殺迴避=幸運+魅力/2；耐物=防禦+地形、耐魔=魔防；治療=杖回復+魔力/2+魅力/4。敵我同一公式，升級成長含魅力/體格。</div>
       </div>
     </div>
     <div class="ud-col ud-mid"><div class="ud-box" style="flex:1"><h4>特技</h4>${skillSlots}
@@ -446,7 +452,7 @@ async function showCutIn(unit: Unit, skillName: string) {
 }
 
 async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
-  const keys = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res'] as const;
+  const keys = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res', 'cha', 'con'] as const;
   for (const r of results) {
     const after = r.statsAfter ?? { ...unit.stats, hp: unit.maxHp };
     const el = $('levelup');

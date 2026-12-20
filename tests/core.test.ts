@@ -104,7 +104,7 @@ describe('attack range / threat / targets', () => {
     place(mio, 4, 11); kai.hp = 10;
     expect(equippedWeapon(data, mio)?.type).toBe('staff');
     expect(targetsInRange(data, state.units, mio).map((u) => u.uid)).toContain('kai');
-    expect(healAmount(data, mio)).toBe(10 + Math.floor(9 / 2));
+    expect(healAmount(data, mio)).toBe(10 + Math.floor(9 / 2) + Math.floor(10 / 4)); // 杖+魔/2+魅/4
   });
   it('threatRange covers move+weapon reach', () => {
     const { data, state, byUid, chapter } = setup();
@@ -131,18 +131,18 @@ describe('forecast', () => {
     // dmg = 8+5+1-4 = 10; hit = 90+18+3+15-(12+1)=113->100; crit=0+4-1=3
     expect(f.attacker.damage).toBe(10);
     expect(f.attacker.hit).toBe(100);
-    expect(f.attacker.crit).toBe(3);
-    expect(f.attackerAS).toBe(7); // 10 - max(0,4-1)
-    expect(f.defenderAS).toBe(-2); // 6 - max(0,9-1)
+    expect(f.attacker.crit).toBe(7); // 0+技/2+魅/2-(運+魅/2)=4+4-1
+    expect(f.attackerAS).toBe(10); // 速10-max(0,重4-體格7)
+    expect(f.defenderAS).toBe(6); // 速6-max(0,重9-體格9)
     expect(f.attacker.strikes).toBe(2); // AS diff >= 4 follow-up
     expect(f.defender?.hpAfter).toBe(brigand.hp - 20); // defender own HP after
     expect(f.attacker.hpAfter).toBe(kai.hp - 10); // attacker own HP after counter
     // counter: dmg=9+8-1-6=10; hit=70+8+0-15-(20+7)=36; crit=0+2-7->0
     expect(f.defender?.damage).toBe(10);
-    expect(f.defender?.hit).toBe(36);
+    expect(f.defender?.hit).toBe(33); // 含雙方魅力
     expect(f.defender?.crit).toBe(0);
     expect(f.defender?.strikes).toBe(1);
-    expect(attackSpeed(kai, equippedWeapon(data, kai))).toBe(7);
+    expect(attackSpeed(kai, equippedWeapon(data, kai))).toBe(10);
   });
   it('no counter when defender out of range (bow vs adjacent)', () => {
     const { data, byUid, chapter } = setup();
@@ -156,7 +156,7 @@ describe('forecast', () => {
     place(kai, 1, 5); place(brigand, 2, 5); // brigand on forest: def+1 avoid+20
     const f = forecast(data, chapter, kai, brigand);
     expect(f.attacker.damage).toBe(9);
-    expect(f.attacker.hit).toBe(93);
+    expect(f.attacker.hit).toBe(100); // 含魅力後113+8-20=101→100
     // 明細須與計算一致：劍>斧 相剋+15/+1；目標森林迴避+20 防+1
     expect(f.attacker.mods).toMatchObject({ triangleHit: 15, triangleDmg: 1,
       targetTerrainName: '森林', targetTerrainAvoid: 20, targetTerrainDef: 1 });
@@ -196,7 +196,7 @@ describe('resolveCombat', () => {
       activation: { formula: 'fixed', rate: 100 }, value: 0.5, cutIn: false,
     });
     const kai = byUid('kai'); const brigand = byUid('brigand_1');
-    kai.skillIds = []; brigand.skillIds = ['test_guard'];
+    kai.skillIds = []; brigand.skillIds = ['test_guard']; kai.stats.cha = 0; // 隔離魅力必殺，專測守護減半
     place(kai, 5, 11); place(brigand, 6, 11);
     brigand.hp = 99; brigand.maxHp = 99;
     const res = resolveCombat(data, chapter, kai, brigand, new Rng(3));
@@ -220,8 +220,8 @@ describe('resolveCombat', () => {
     const mio = byUid('sister_mio'); const kai = byUid('kai');
     place(mio, 5, 11); place(kai, 6, 11); kai.hp = 5;
     const res = resolveCombat(data, chapter, mio, kai, new Rng(1));
-    expect(res.events[0].healed).toBe(14);
-    expect(kai.hp).toBe(19);
+    expect(res.events[0].healed).toBe(16); // 10+魔/2+魅/4
+    expect(kai.hp).toBe(21);
     expect(res.expGained).toBe(15);
   });
 });

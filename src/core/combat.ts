@@ -7,7 +7,7 @@ const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
 
 export function attackSpeed(unit: Unit, weapon: WeaponDef | null): number {
   if (!weapon) return unit.stats.spd;
-  return unit.stats.spd - Math.max(0, weapon.weight - Math.floor(unit.stats.str / 5));
+  return unit.stats.spd - Math.max(0, weapon.weight - (unit.stats.con ?? 5));
 }
 
 /** 劍>斧>槍>劍。回傳攻擊方修正。 */
@@ -38,10 +38,10 @@ function calcSide(
   const defStat = atkWeapon.magic ? def.stats.res : def.stats.def;
   const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrain.defBonus);
   const hit = clamp100(
-    atkWeapon.hit + atk.stats.skl * 2 + Math.floor(atk.stats.lck / 2) + tri.hit
-    - (def.stats.spd * 2 + def.stats.lck + terrain.avoidBonus),
+    atkWeapon.hit + atk.stats.skl * 2 + Math.floor(atk.stats.lck / 2) + (atk.stats.cha ?? 0) + tri.hit
+    - (def.stats.spd * 2 + def.stats.lck + Math.floor((def.stats.cha ?? 0) / 2) + terrain.avoidBonus),
   );
-  const crit = clamp100(atkWeapon.crit + Math.floor(atk.stats.skl / 2) - def.stats.lck);
+  const crit = clamp100(atkWeapon.crit + Math.floor(atk.stats.skl / 2) + Math.floor((atk.stats.cha ?? 0) / 2) - def.stats.lck - Math.floor((def.stats.cha ?? 0) / 2));
   return { damage, hit, crit, as: attackSpeed(atk, atkWeapon), mods: {
     triangleHit: tri.hit, triangleDmg: tri.dmg,
     targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
@@ -115,7 +115,7 @@ export interface CombatResult {
 export function healAmount(data: GameData, unit: Unit): number {
   const w = equippedWeapon(data, unit);
   const base = w?.type === 'staff' ? (w.healAmount ?? 0) : 0;
-  return base + Math.floor(unit.stats.mag / 2);
+  return base + Math.floor(unit.stats.mag / 2) + Math.floor((unit.stats.cha ?? 0) / 4);
 }
 
 /**
