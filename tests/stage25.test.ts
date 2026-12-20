@@ -13,7 +13,9 @@ describe('stage2.5 橋通行 + 完整素質', () => {
     const data = loadGameData('chapter01'); const st = createGame(data);
     expect(terrainAt(data, data.chapter, 4, 7).id).toBe('bridge');
     expect(terrainAt(data, data.chapter, 5, 7).id).toBe('bridge');
-    expect(terrainAt(data, data.chapter, 4, 6).id).toBe('river');
+    expect(terrainAt(data, data.chapter, 4, 6).id).toBe('bridge'); // 雙排橋上排
+    expect(terrainAt(data, data.chapter, 5, 6).id).toBe('bridge');
+    expect(terrainAt(data, data.chapter, 4, 5).id).toBe('river');
     const kai = st.units.find(u => u.charId === 'kai')!;
     kai.x = 3; kai.y = 7;
     // 清空東岸堵橋敵人以驗證地形本身
@@ -23,7 +25,8 @@ describe('stage2.5 橋通行 + 完整素質', () => {
     expect(range.has(keyOf(5, 7))).toBe(true);
     expect(range.has(keyOf(6, 7))).toBe(true); // 東岸
     expect(range.get(keyOf(6, 7))!.path).toEqual([{x:3,y:7},{x:4,y:7},{x:5,y:7},{x:6,y:7}]);
-    expect(range.has(keyOf(4, 6))).toBe(false); // 河
+    expect(range.has(keyOf(4, 6))).toBe(true); // 上排橋
+    expect(range.has(keyOf(4, 5))).toBe(false); // 河
     expect(range.has(keyOf(5, 8))).toBe(false);
   });
   it('AI 可經橋向西岸玩家移動', () => {

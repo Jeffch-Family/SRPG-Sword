@@ -156,8 +156,8 @@ Ogg Vorbis q5 44.1kHz；線上版 base64 內嵌於 `src/assets/audioSe.ts`，
 | se_hp_tick_up.ogg | カーソル移動3（+4半音加工） | https://soundeffect-lab.info/sound/button/ | 0.16s |
 | se_hp_tick_down.ogg | カーソル移動3（-5半音加工） | https://soundeffect-lab.info/sound/button/ | 0.16s |
 | se_exp_tick.ogg | 決定ボタンを押す22（ピコッ、升調加工） | https://soundeffect-lab.info/sound/button/ | 0.20s |
-| se_phase_horn.ogg | ほら貝を吹き鳴らす（戦闘開始の合図） | https://soundeffect-lab.info/sound/anime/ | 2.30s 厚實化 |
-| se_phase_drum.ogg | 和太鼓でドドン | https://soundeffect-lab.info/sound/anime/ | 1.30s 厚實化 |
+| se_phase_horn.ogg | ドラムロール1（降調加工為低沉鼓滾，自軍階段） | https://soundeffect-lab.info/sound/anime/mp3/drum-roll1.mp3 （分類頁 https://soundeffect-lab.info/sound/anime/ ） | 1.70s |
+| se_phase_drum.ogg | 教会の鐘1（降調加工為低沉鐘聲，敵軍階段） | https://soundeffect-lab.info/sound/anime/mp3/church-bell1.mp3 （分類頁 https://soundeffect-lab.info/sound/anime/ ） | 2.20s |
 
 ## BGM 重選替換（2026-12-19 完成 5/6，2026-12-20 補齊 6/6）
 

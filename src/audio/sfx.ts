@@ -214,13 +214,13 @@ export const sfx = {
   hpTickDown: () => playSe('hpTickDown', 0.55),
   // EXP 逐格：i 為格序，音高逐格微升（上限 +48%）。
   expTick: (i = 0) => playSe('expTick', 0.55, 1 + Math.min(Math.max(i, 0), 12) * 0.04),
-  // 階段切換：ほら貝號角（自軍階段）/ 和太鼓ドドン（敵軍階段或回合切換）。
+  // 階段切換：低沉鼓滾（自軍，ドラムロール降調）/ 低沉教會鐘（敵軍，教会の鐘1降調），俐落轉場不用ほら貝。
   phaseHorn: () => playSe('phaseHorn', 0.9),
   turnHorn: () => playSe('phaseHorn', 0.9),
   phaseDrum: () => playSe('phaseDrum', 0.95),
   phaseChange: (enemy = false) => {
-    if (enemy) { playSe('phaseDrum', 0.95); playSeDelayed('phaseHorn', 350, 0.55, 0.9); }
-    else { playSe('phaseHorn', 0.9); playSeDelayed('phaseDrum', 250, 0.6); }
+    if (enemy) { playSe('phaseDrum', 0.95); }
+    else { playSe('phaseHorn', 0.9); }
   },
   critBoom: () => { duckHold(0.32); playSe('critBoom', 1); },
   weapon: (type?: string, magic = false) => {

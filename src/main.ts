@@ -190,7 +190,7 @@ function showUnitDetail(u: Unit) {
       <div class="ud-box"><div class="ud-head2">
         <button class="ud-nav" id="ud-prev">◀</button>
         <div style="flex:1;min-width:0"><div class="ud-name">${u.name}</div>
-        <div class="ud-sub">${cls?.name ?? ''}　LV ${u.level}　移動 ${u.mov}　${u.faction === 'player' ? '蒼晶軍' : '帝國軍'}</div>
+        <div class="ud-sub">${cls?.name ?? ''}　LV ${u.level}　移動 ${u.mov}　體格 ${u.stats.con}　${u.faction === 'player' ? '蒼晶軍' : '帝國軍'}</div>
         <div class="uc-hpbig">HP ${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div></div>
         <img class="ud-portrait2" src="${portraitUrl(u)}" alt="">
         <button class="ud-nav" id="ud-next">▶</button>
@@ -204,11 +204,11 @@ function showUnitDetail(u: Unit) {
         ${burden > 0 ? `<div class="ud-desc">▼ 負重：武器重量使攻速 -${burden}</div>` : ''}
         ${terr.avoidBonus || terr.defBonus ? `<div class="ud-desc">▲ 地形增益：${terr.name} 迴避+${terr.avoidBonus} 防禦+${terr.defBonus}</div>` : ''}
       </div>
-      <div class="ud-box"><h4>基本能力　綜合能力 ${total}</h4>${grid([
+      <div class="ud-box ud-basic"><h4>基本能力　綜合能力 ${total}</h4>${grid([
         ['力量', `${u.stats.str}`], ['防禦', `${u.stats.def}`], ['魔力', `${u.stats.mag}`], ['魔防', `${u.stats.res}`],
         ['速度', `${u.stats.spd}`], ['幸運', `${u.stats.lck}`], ['技巧', `${u.stats.skl}`], ['魅力', `${u.stats.cha}`],
         ['體格', `${u.stats.con}`], ['移動', `${u.mov}`], ['HP', `${u.maxHp}`], ['LV', `${u.level}`]])}
-        <div class="ud-desc">公式：物攻=力量+武器威力；魔攻=魔力+魔法威力；攻速=速度−max(0,武器重量−體格)；命中=武器命中+技巧×2+幸運/2+魅力；迴避=速度×2+幸運+魅力/2+地形；必殺=武器必殺+技巧/2+魅力/2；必殺迴避=幸運+魅力/2；耐物=防禦+地形、耐魔=魔防；治療=杖回復+魔力/2+魅力/4。敵我同一公式，升級成長含魅力/體格。</div>
+        <div class="ud-desc ud-formula">公式：攻速=速度−max(0,武器重量−體格)；命中=武器+技巧×2+幸運/2+魅力；迴避=速度×2+幸運+魅力/2+地形；必殺=武器+技巧/2+魅力/2；必避=幸運+魅力/2。敵我同一公式。</div>
       </div>
     </div>
     <div class="ud-col ud-mid"><div class="ud-box" style="flex:1"><h4>特技</h4>${skillSlots}

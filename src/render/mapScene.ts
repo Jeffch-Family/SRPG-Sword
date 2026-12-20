@@ -163,6 +163,22 @@ export class MapScene {
     grid.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE)
       .stroke({width: 10, color: 0x000000, alpha: .14});
     this.terrainLayer.addChild(ext, grid);
+    // 雙排橋視覺同步：依地形資料疊木橋面（上下兩排皆可通行），欄杆只畫外緣
+    const deck = new Graphics();
+    const isBridge = (x:number,y:number)=> x>=0&&y>=0&&x<ch.map.width&&y<ch.map.height&&terrainAt(this.data,ch,x,y).id==='bridge';
+    for (let y=0;y<ch.map.height;y++) for (let x=0;x<ch.map.width;x++) if (isBridge(x,y)) {
+      const px=MAP_X+x*TILE, py=MAP_Y+y*TILE;
+      deck.rect(px,py,TILE,TILE).fill(0x8a6a42);
+      for(let i=0;i<4;i++){deck.rect(px+2,py+4+i*15,TILE-4,10).fill(i%2?0xa87f4e:0xb98d55);
+        deck.rect(px+2,py+4+i*15,TILE-4,2).fill(0xd0aa72);}
+      deck.rect(px,py,3,TILE).fill({color:0x543d22,alpha:.55});
+      deck.rect(px+TILE-3,py,3,TILE).fill({color:0x543d22,alpha:.55});
+      if(!isBridge(x,y-1)){deck.rect(px,py,TILE,6).fill(0x543d22);deck.rect(px,py,TILE,2).fill(0x8a6a42);
+        for(let i=0;i<3;i++)deck.circle(px+10+i*20,py+3,2.6).fill(0x3d2c17);}
+      if(!isBridge(x,y+1)){deck.rect(px,py+TILE-6,TILE,6).fill(0x543d22);deck.rect(px,py+TILE-2,TILE,2).fill(0x8a6a42);
+        for(let i=0;i<3;i++)deck.circle(px+10+i*20,py+TILE-3,2.6).fill(0x3d2c17);}
+    }
+    this.terrainLayer.addChild(deck);
     const place = (tex: Texture) => {
       if (token !== this.terrainToken || grid.destroyed) return null;
       const spr = new Sprite(tex);

@@ -42,13 +42,13 @@ y\x 0123456789abcdef
 - **河流**：x≈4–5（y4–6）→ x4（y7）→ x5–6（y8–10）斜向彎曲緞帶，寬約 1.4 格，
   泥岸→沙岸→深水→亮面多層，岸邊碎石、蘆葦、水波紋；源頭約 (4.5,3.4)、尾端約 (5.5,10.6)，
   不侵入 y0–3 與 y11。
-- **橋 (5,7)**：木板橋面東西向橫跨整條河（視覺橋身約 x3.86–6.14，中心對齊橋格），
+- **橋 (4-5,6-7) 雙排**：木板橋面東西向橫跨整條河（視覺橋身約 x3.86–6.14，中心對齊橋格），
   雙側欄杆＋橋柱、石砌橋墩、橋下陰影與水花。
 - **森林**（20 格）：(2,1)(3,1)(1,2)(2,2)(4,3)(5,3)(2,5)(3,5)(8,5)(9,5)(2,6)(3,6)
   (8,6)(9,6)(12,6)(13,6)(12,7)(13,7)(9,9)(10,9)；每格 6 棵闊葉/針葉混植，
   樹冠可微溢格邊（≤0.3 格）形成連續林相，地面有林下陰影與蕨類。
 - **村莊 (1,9)**：紅瓦木構小屋（暖窗、煙囪炊煙）、籬笆、菜園、乾草堆、木桶。
-- **小徑**：村莊 (1,9) → 橋 (5,7) → 東北平原 → 要塞南側走廊 (14,3) → 城門石階。
+- **小徑**：村莊 (1,9) → 橋 (4-5,6-7) 雙排 → 東北平原 → 要塞南側走廊 (14,3) → 城門石階。
 - **要塞**（右上 x10–15, y0–3）：
   - 城牆 `w` 圍成周邊：y0 全列、x10 與 x15（y1–3）、y3 的 x10–13；x14,y3 為走廊缺口。
   - 牆體有厚度：牆頂步道＋垛口（merlons）、內/外牆面分色、南牆高立面＋扶壁＋箭孔、
@@ -99,13 +99,13 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 > reeds and white water ripples flows diagonally: it enters around x=4-5 at y=4, runs through
 > x=4-5 at y=5-6, x=4 at y=7, then bends to x=5-6 at y=8-10 and ends near the bottom around
 > y=10; it must NOT touch the top rows y=0-3 or bottom row y=11. One wooden plank bridge with
-> rails and stone abutments crosses the river exactly at cell (5,7), deck running east-west.
+> rails and stone abutments crosses the river exactly at cells (4-5,6-7), deck running east-west.
 > Dense dark-green forest tree clusters with individual canopies, trunks and soft shadows
 > exactly at cells: (2,1),(3,1),(1,2),(2,2),(4,3),(5,3),(2,5),(3,5),(8,5),(9,5),(2,6),(3,6),
 > (8,6),(9,6),(12,6),(13,6),(12,7),(13,7),(9,9),(10,9) and nowhere else as dense forest.
 > One small village cottage with red-brown roof, timber walls, warm windows, fence and garden
 > exactly at cell (1,9). A winding light-brown dirt path connects village (1,9) eastward to
-> bridge (5,7), continues east and northeast across the plain to the fortress gate approach at
+> bridge (4-5,6-7), continues east and northeast across the plain to the fortress gate approach at
 > (14,3)-(14,2). Top-right fortress occupying x=10-15, y=0-3: thick grey stone curtain walls
 > with visible wall thickness, top walkway, crenellated battlements/merlons, corner round
 > towers with conical slate-blue roofs at the four corners, stone-block texture, moss, long

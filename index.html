@@ -548,6 +548,35 @@
     background:rgba(0,0,0,.55);border:1px solid rgba(255,210,90,.6);border-radius:4px;padding:.1cqh .5cqw}
   /* 5 邊區HUD利用：小地圖放大貼右邊、速查卡貼左邊 */
   #minimap{width:min(13.5cqw,24cqh);opacity:.92}
+
+  /* ===== 階段2.6 詳情完整fit + 雙排橋 ===== */
+  #stage.in-detail #sys-bar,#stage.in-detail #weapon-bar,#stage.in-detail #unit-card,
+  #stage.in-detail #party-list,#stage.in-detail #gold-bar,#stage.in-detail #terrain-info,
+  #stage.in-detail #minimap,#stage.in-detail #turn-banner,#stage.in-detail #debug,
+  #stage.in-detail #commands{display:none!important}
+  #unit-detail{padding:1.4cqh 1cqw;gap:.8cqw;box-sizing:border-box}
+  .ud-left{width:29.5cqw;flex:none}.ud-mid{width:17.5cqw;flex:none}.ud-right{width:26.5cqw;flex:none}
+  .ud-col{gap:.8cqh;height:100%}
+  .ud-box{padding:.9cqh .95cqw;overflow:hidden;flex:none;box-sizing:border-box}
+  .ud-left .ud-box:nth-child(2),.ud-left .ud-box:nth-child(3){flex:1;min-height:0}
+  .ud-mid .ud-box,.ud-right .ud-box:first-child{flex:1;min-height:0}
+  .ud-box h4{font-size:clamp(11px,2.15dvh,17px);margin-bottom:.55cqh;padding-bottom:.3cqh;white-space:nowrap}
+  .ud-head2{gap:.55cqw}
+  .ud-nav{width:3.8dvh;height:3.8dvh;flex:none}
+  .ud-portrait2{width:min(8.2cqw,14.5cqh);height:min(8.2cqw,14.5cqh)}
+  .ud-name{font-size:clamp(17px,3.6dvh,30px);line-height:1.05}
+  .ud-sub{font-size:clamp(10px,1.95dvh,16px);white-space:nowrap;line-height:1.35}
+  #unit-detail .uc-hpbig{font-size:clamp(18px,3.8dvh,32px);font-weight:900;font-style:italic;line-height:1.05;white-space:nowrap}
+  .ud-grid{gap:.4cqh .8cqw;font-size:clamp(10px,2dvh,16px)}
+  .ud-grid div{padding:.32cqh .55cqw}
+  .ud-basic .ud-grid{grid-template-columns:repeat(3,1fr)}
+  .ud-desc{font-size:clamp(9px,1.7dvh,14px);line-height:1.4;min-height:0;margin-top:.55cqh}
+  .ud-skill-slot{padding:.5cqh .6cqw;margin-bottom:.45cqh;font-size:clamp(10px,1.95dvh,15px);white-space:nowrap}
+  .ud-item{padding:.5cqh .6cqw;margin-bottom:.45cqh;font-size:clamp(10px,1.95dvh,15px)}
+  .ud-tabs button{padding:.6cqh 0;font-size:clamp(11px,2dvh,16px)}
+  .ud-rank{font-size:clamp(10px,2dvh,16px)}
+  .ud-rank .badge{width:3dvh;height:3dvh}
+  .ud-close{top:1.2cqh;right:1.2cqw;z-index:50}
 </style>
 </head>
 <body>
