@@ -3,7 +3,7 @@ import type { Rng } from './rng';
 
 export interface LevelUpResult { level: number; gains: Partial<Record<StatKey, number>>; statsAfter?: Record<StatKey, number> }
 export const LEVEL_CAP = 20;
-const STAT_KEYS: StatKey[] = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res'];
+const STAT_KEYS: StatKey[] = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res', 'cha', 'con'];
 
 /** 多段成長判定：>100% 必+1、餘數再擲可+2；>200% 類推（每滿100必+1）。 */
 export function rollGrowthGain(rate: number, rng: Rng): number {

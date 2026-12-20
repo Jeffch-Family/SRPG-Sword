@@ -15,13 +15,17 @@
       "spd": 28,
       "lck": 30,
       "def": 24,
-      "res": 22
+      "res": 22,
+      "cha": 30,
+      "con": 20
     },
     "growthBonuses": {
       "hp": 30,
       "str": 10,
       "skl": 15,
-      "spd": 15
+      "spd": 15,
+      "cha": 15,
+      "con": 5
     }
   },
   {
@@ -41,7 +45,9 @@
       "spd": 27,
       "lck": 30,
       "def": 25,
-      "res": 25
+      "res": 25,
+      "cha": 30,
+      "con": 20
     },
     "promotion": {
       "to": "paladin",
@@ -57,7 +63,9 @@
       "hp": 35,
       "str": 15,
       "def": 15,
-      "spd": 5
+      "spd": 5,
+      "cha": 5,
+      "con": 10
     }
   },
   {
@@ -76,13 +84,17 @@
       "spd": 28,
       "lck": 30,
       "def": 22,
-      "res": 22
+      "res": 22,
+      "cha": 30,
+      "con": 20
     },
     "growthBonuses": {
       "hp": 20,
       "skl": 25,
       "spd": 15,
-      "lck": 10
+      "lck": 10,
+      "cha": 5,
+      "con": 0
     }
   },
   {
@@ -101,13 +113,17 @@
       "spd": 26,
       "lck": 30,
       "def": 20,
-      "res": 28
+      "res": 28,
+      "cha": 30,
+      "con": 20
     },
     "growthBonuses": {
       "hp": 15,
       "mag": 20,
       "res": 25,
-      "lck": 15
+      "lck": 15,
+      "cha": 15,
+      "con": 0
     }
   },
   {
@@ -128,13 +144,17 @@
       "spd": 27,
       "lck": 30,
       "def": 20,
-      "res": 26
+      "res": 26,
+      "cha": 30,
+      "con": 20
     },
     "growthBonuses": {
       "hp": 15,
       "mag": 25,
       "skl": 10,
-      "res": 15
+      "res": 15,
+      "cha": 5,
+      "con": 0
     }
   },
   {
@@ -153,13 +173,17 @@
       "spd": 25,
       "lck": 28,
       "def": 24,
-      "res": 22
+      "res": 22,
+      "cha": 30,
+      "con": 20
     },
     "growthBonuses": {
       "hp": 30,
       "str": 10,
       "def": 15,
-      "skl": 5
+      "skl": 5,
+      "cha": 0,
+      "con": 5
     }
   },
   {
@@ -178,13 +202,17 @@
       "spd": 26,
       "lck": 28,
       "def": 23,
-      "res": 20
+      "res": 20,
+      "cha": 30,
+      "con": 20
     },
     "growthBonuses": {
       "hp": 40,
       "str": 20,
       "def": 5,
-      "lck": 5
+      "lck": 5,
+      "cha": 0,
+      "con": 10
     }
   },
   {
@@ -203,13 +231,17 @@
       "spd": 22,
       "lck": 28,
       "def": 29,
-      "res": 22
+      "res": 22,
+      "cha": 30,
+      "con": 20
     },
     "growthBonuses": {
       "hp": 45,
       "str": 15,
       "def": 25,
-      "res": 5
+      "res": 5,
+      "cha": 5,
+      "con": 15
     }
   }
 ]

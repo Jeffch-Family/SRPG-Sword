@@ -28,7 +28,7 @@ export function memberFromDef(data: GameData, charId: string): PartyMember {
   if (!def) throw new Error(`memberFromDef: unknown ${charId}`);
   return {
     charId, level: def.level, exp: 0,
-    stats: { ...def.baseStats } as Stats,
+    stats: { hp:def.baseStats.hp,str:def.baseStats.str,mag:def.baseStats.mag,skl:def.baseStats.skl,spd:def.baseStats.spd,lck:def.baseStats.lck,def:def.baseStats.def,res:def.baseStats.res,cha:def.baseStats.cha??0,con:def.baseStats.con??5 },
     maxHp: def.baseStats.hp,
     inventory: def.inventory.map((id) => makeItem(data, id)),
   };

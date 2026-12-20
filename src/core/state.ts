@@ -24,10 +24,11 @@ export function makeUnit(
   const inventory = member
     ? member.inventory.map((i) => ({ ...i }))
     : (deploy.inventory ?? def.inventory).map((id) => makeItem(data, id));
-  const stats: Stats = member ? { ...member.stats } : {
+  const stats: Stats = member ? { cha: def.baseStats.cha ?? 0, con: def.baseStats.con ?? 5, ...(member.stats as Partial<Stats>) } as Stats : {
     hp: def.baseStats.hp, str: def.baseStats.str, mag: def.baseStats.mag,
     skl: def.baseStats.skl, spd: def.baseStats.spd, lck: def.baseStats.lck,
     def: def.baseStats.def, res: def.baseStats.res,
+    cha: def.baseStats.cha ?? 0, con: def.baseStats.con ?? 5,
   };
   // 最終成長率 = 角色基礎成長 + 職業成長加成
   const growthRates: Record<string, number> = {};
@@ -169,7 +170,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
     return {
       uid: su.uid, charId: su.charId, name: def.name, title: def.title, classId: def.classId,
       faction: su.faction, level: su.level, exp: su.exp,
-      stats: { ...su.stats }, maxHp: su.maxHp, hp: su.hp,
+      stats: { cha: def.baseStats.cha ?? 0, con: def.baseStats.con ?? 5, ...(su.stats as Partial<Stats>) } as Stats, maxHp: su.maxHp, hp: su.hp,
       mov: def.baseStats.mov ?? cls?.baseMov ?? 5,
       x: su.x, y: su.y,
       inventory: su.inventory.map((i) => ({ ...i })), goldDrop: su.goldDrop,

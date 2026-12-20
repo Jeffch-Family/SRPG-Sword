@@ -15,7 +15,9 @@
       "lck": 7,
       "def": 6,
       "res": 3,
-      "mov": 5
+      "mov": 5,
+      "cha": 8,
+      "con": 7
     },
     "growthRates": {
       "hp": 80,
@@ -25,7 +27,9 @@
       "spd": 65,
       "lck": 50,
       "def": 40,
-      "res": 30
+      "res": 30,
+      "cha": 45,
+      "con": 10
     },
     "weaponRanks": {
       "sword": "C"
@@ -59,7 +63,9 @@
       "lck": 5,
       "def": 9,
       "res": 2,
-      "mov": 7
+      "mov": 7,
+      "cha": 6,
+      "con": 10
     },
     "growthRates": {
       "hp": 85,
@@ -69,7 +75,9 @@
       "spd": 45,
       "lck": 35,
       "def": 55,
-      "res": 25
+      "res": 25,
+      "cha": 30,
+      "con": 15
     },
     "weaponRanks": {
       "sword": "D",
@@ -104,7 +112,9 @@
       "lck": 8,
       "def": 4,
       "res": 4,
-      "mov": 5
+      "mov": 5,
+      "cha": 7,
+      "con": 5
     },
     "growthRates": {
       "hp": 70,
@@ -114,7 +124,9 @@
       "spd": 70,
       "lck": 55,
       "def": 30,
-      "res": 35
+      "res": 35,
+      "cha": 40,
+      "con": 5
     },
     "weaponRanks": {
       "bow": "C"
@@ -146,7 +158,9 @@
       "lck": 10,
       "def": 3,
       "res": 10,
-      "mov": 5
+      "mov": 5,
+      "cha": 10,
+      "con": 4
     },
     "growthRates": {
       "hp": 65,
@@ -156,7 +170,9 @@
       "spd": 55,
       "lck": 70,
       "def": 25,
-      "res": 65
+      "res": 65,
+      "cha": 55,
+      "con": 5
     },
     "weaponRanks": {
       "staff": "C"
@@ -190,7 +206,9 @@
       "lck": 6,
       "def": 4,
       "res": 7,
-      "mov": 5
+      "mov": 5,
+      "cha": 7,
+      "con": 4
     },
     "growthRates": {
       "hp": 70,
@@ -200,7 +218,9 @@
       "spd": 60,
       "lck": 40,
       "def": 30,
-      "res": 50
+      "res": 50,
+      "cha": 40,
+      "con": 5
     },
     "weaponRanks": {
       "fire": "C",
@@ -233,7 +253,9 @@
       "lck": 2,
       "def": 5,
       "res": 1,
-      "mov": 5
+      "mov": 5,
+      "cha": 2,
+      "con": 7
     },
     "growthRates": {
       "hp": 70,
@@ -243,7 +265,9 @@
       "spd": 35,
       "lck": 20,
       "def": 35,
-      "res": 15
+      "res": 15,
+      "cha": 15,
+      "con": 10
     },
     "weaponRanks": {
       "lance": "E"
@@ -273,7 +297,9 @@
       "lck": 1,
       "def": 4,
       "res": 0,
-      "mov": 5
+      "mov": 5,
+      "cha": 1,
+      "con": 9
     },
     "growthRates": {
       "hp": 85,
@@ -283,7 +309,9 @@
       "spd": 40,
       "lck": 15,
       "def": 30,
-      "res": 10
+      "res": 10,
+      "cha": 10,
+      "con": 15
     },
     "weaponRanks": {
       "axe": "E"
@@ -313,7 +341,9 @@
       "lck": 3,
       "def": 4,
       "res": 2,
-      "mov": 5
+      "mov": 5,
+      "cha": 2,
+      "con": 5
     },
     "growthRates": {
       "hp": 65,
@@ -323,7 +353,9 @@
       "spd": 50,
       "lck": 25,
       "def": 25,
-      "res": 20
+      "res": 20,
+      "cha": 15,
+      "con": 5
     },
     "weaponRanks": {
       "bow": "E"
@@ -353,7 +385,9 @@
       "lck": 2,
       "def": 3,
       "res": 6,
-      "mov": 5
+      "mov": 5,
+      "cha": 3,
+      "con": 4
     },
     "growthRates": {
       "hp": 60,
@@ -363,7 +397,9 @@
       "spd": 45,
       "lck": 20,
       "def": 20,
-      "res": 40
+      "res": 40,
+      "cha": 20,
+      "con": 5
     },
     "weaponRanks": {
       "fire": "E"
@@ -393,7 +429,9 @@
       "lck": 3,
       "def": 13,
       "res": 4,
-      "mov": 4
+      "mov": 4,
+      "cha": 5,
+      "con": 13
     },
     "growthRates": {
       "hp": 90,
@@ -403,7 +441,9 @@
       "spd": 25,
       "lck": 20,
       "def": 60,
-      "res": 25
+      "res": 25,
+      "cha": 20,
+      "con": 15
     },
     "weaponRanks": {
       "lance": "C"

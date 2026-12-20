@@ -1,4 +1,4 @@
-export type StatKey = 'hp' | 'str' | 'mag' | 'skl' | 'spd' | 'lck' | 'def' | 'res';
+export type StatKey = 'hp' | 'str' | 'mag' | 'skl' | 'spd' | 'lck' | 'def' | 'res' | 'cha' | 'con';
 export type Stats = Record<StatKey, number>;
 export type MovType = 'foot' | 'mounted' | 'flying' | 'armored';
 export type Faction = 'player' | 'enemy';
