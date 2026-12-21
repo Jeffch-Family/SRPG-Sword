@@ -430,7 +430,7 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
       <div>
         <div class="bh-name">${u.name}${u.title ? `・${u.title}` : ''}</div>
-        <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, u.hp)}</span></div>
+        <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, u.hp)}</span>/${u.maxHp}</div>
         <div class="bh-bar"><i data-bar="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
       </div>
@@ -615,8 +615,10 @@ async function doBattle(attacker: Unit, defender: Unit) {
     if (attacker.faction === 'player') { selected = attacker; await afterAction(attacker); }
     return;
   }
-  // 演出時先把 HP 還原顯示，逐擊扣
+  // 演出時先把 HP 還原顯示，逐擊扣；hpOverride 同步鏡像，隊伍列表/地圖與戰鬥 HUD 一致
   const displayHp = new Map(hpBefore);
+  hpOverride = displayHp;
+  refreshHud();
   playBgm(attacker.isBoss || defender.isBoss ? 'boss' : 'battle');
   $('stage').classList.add('in-battle');
   mapScene.root.visible = false;
@@ -632,6 +634,8 @@ async function doBattle(attacker: Unit, defender: Unit) {
     if (num && num.textContent !== String(Math.max(0, hp))) (sfx as any).hpTick?.(hp > Number(num.textContent));
     if (num) num.textContent = String(Math.max(0, hp));
     if (bar) bar.style.width = `${Math.max(0, hp / u.maxHp * 100)}%`;
+    displayHp.set(uid, Math.max(0, hp));
+    refreshHud(); // 隊伍列表 HP 與戰鬥 HUD 同步（戰鬥中列表隱藏，回地圖即正確）
   };
   setHudHp(attacker.uid, hpBefore.get(attacker.uid)!);
   setHudHp(defender.uid, hpBefore.get(defender.uid)!);
@@ -661,6 +665,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
     await playExpBar(host, rec.unit, rec.amount, levelUps, expBefore);
   }
   if (levelUps.length && expUnit) await showLevelUps(expUnit, levelUps); // 戰鬥畫面內先升級
+  hpOverride = null;
   $('battle-hud').style.display = 'none';
   $('stage').classList.remove('in-battle');
   battleScene.hide();
@@ -703,6 +708,9 @@ async function doHeal(healer: Unit, target: Unit) {
     await afterAction(healer);
     return;
   }
+  hpOverride = new Map(state.units.map((u) => [u.uid, u.hp]));
+  hpOverride.set(target.uid, hpBefore);
+  refreshHud();
   // 切換實機戰鬥畫面：左受治療隊友、右牧師（地形背景依隊友格）
   const terr = terrainAt(data, data.chapter, target.x, target.y);
   $('stage').classList.add('in-battle');
@@ -729,6 +737,7 @@ async function doHeal(healer: Unit, target: Unit) {
     const bar = document.querySelector(`[data-bar="${target.uid}"]`) as HTMLElement | null;
     if (num) num.textContent = String(target.hp);
     if (bar) { bar.style.transition = 'width .85s ease'; bar.style.width = `${target.hp / target.maxHp * 100}%`; }
+    hpOverride?.set(target.uid, target.hp); refreshHud();
   }, critHeal);
   $('heal-exp').style.visibility = 'visible'; // EXP 等 Cut-in+治療演出後才出現
   // 底部 EXP 條跑完（滿100→升級，歸零後跑到剩餘）
@@ -757,6 +766,7 @@ async function doHeal(healer: Unit, target: Unit) {
   }
   await wait(420);
   hud.style.display = 'none';
+  hpOverride = null;
   $('stage').classList.remove('in-battle');
   battleScene.hide();
   mapScene.root.visible = true;
@@ -1538,10 +1548,20 @@ async function init() {
   if (storage.getItem('srpg-muted') === 'on') setMuted(true);
   syncMute();
   muteBtn.onclick = () => { unlockAudio(); setMuted(!isMuted()); storage.setItem('srpg-muted', isMuted() ? 'on' : 'off'); syncMute(); if (!isMuted()) { playBgm(mode === 'title' ? 'title' : 'map'); sfx.confirm(); } };
+  let audioToastAt = 0;
   window.addEventListener('srpg-audio-error', (e) => {
     const d = (e as CustomEvent).detail;
     console.error('[audio]', d);
+    if (mode === 'battle' || $('stage').classList.contains('in-battle')) return; // 不蓋戰鬥畫面
+    if (Date.now() - audioToastAt < 30000) return; // 不常駐重跳
+    audioToastAt = Date.now();
     toast('音訊載入失敗，點畫面重試', 2600);
+  });
+  window.addEventListener('srpg-audio-ok', () => {
+    if ($('toast').textContent === '音訊載入失敗，點畫面重試') clearToast(); // 成功/靜音自動清
+  });
+  window.addEventListener('pointerdown', () => {
+    if ($('toast').textContent === '音訊載入失敗，點畫面重試') clearToast(); // 點後消失
   });
   $('debug-toggle').onclick = () => {
     const b = $('debug-body');

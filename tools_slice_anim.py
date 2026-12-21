@@ -54,18 +54,25 @@ def slice_sheet(path):
     for c in ordered:
         pad=6
         crop=full.crop((max(0,c['x0']-pad),max(0,c['y0']-pad),c['x1']+pad,c['y1']+pad))
-        # keep only largest component alpha already via magenta; trim
+        # keep only the largest connected component: drops neighbour fragments inside bbox
+        ca=np.asarray(crop)[:,:,3]>0
+        lab2,n2=ndimage.label(ca)
+        if n2>1:
+            areas=ndimage.sum(ca,lab2,range(1,n2+1))
+            keep=int(np.argmax(areas))+1
+            arr=np.asarray(crop).copy(); arr[lab2!=keep,3]=0
+            crop=Image.fromarray(arr,'RGBA')
         bbox=crop.getchannel('A').getbbox()
         if bbox: crop=crop.crop(bbox)
         frames.append(crop)
-    # normalize: scale so median height = 240, canvas 300x260 bottom-center
+    # normalize: median height 280 on 512x320 canvas (6-head frames + mounted width, no crop)
     hs=sorted(f.height for f in frames); med=hs[len(hs)//2]
-    scale=240/med
+    scale=280/med
     out=[]
     for f in frames:
         nf=f.resize((max(1,int(f.width*scale)),max(1,int(f.height*scale))),Image.LANCZOS)
-        canvas=Image.new('RGBA',(320,272),(0,0,0,0))
-        canvas.alpha_composite(nf,((320-nf.width)//2,272-nf.height))
+        canvas=Image.new('RGBA',(512,320),(0,0,0,0))
+        canvas.alpha_composite(nf,((512-nf.width)//2,320-nf.height))
         out.append(canvas)
     return out
 

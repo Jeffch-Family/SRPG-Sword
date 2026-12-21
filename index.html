@@ -120,7 +120,8 @@
   #title-screen h1 { max-width: 100%; white-space: nowrap; font-size: clamp(28px, 8.8cqw, 84px); line-height: 1.15; letter-spacing: .22em; font-weight: 900; text-shadow: 0 0 34px #35c4ff, 0 4px 10px #000; margin-left: .22em; }
   #title-screen .sub { max-width: 100%; white-space: nowrap; font-size: clamp(12px, 2.3cqw, 22px); letter-spacing: .38em; color: #bfeaff; margin: clamp(6px, 1.6cqh, 10px) 0 clamp(18px, 6cqh, 44px); margin-left: .38em; }
   #title-screen .dia-btn { font-size: clamp(15px, 2cqw, 19px); padding: clamp(10px, 2.4cqh, 16px) clamp(30px, 5.5cqw, 52px); }
-  #toast { left: 50%; bottom: 12%; transform: translateX(-50%); background: rgba(6,20,42,.92); border: 1px solid #35c4ff; padding: 10px 30px; font-size: 18px; font-weight: 700; display: none; }
+  #toast { left: 50%; bottom: 12%; transform: translateX(-50%); background: rgba(6,20,42,.92); border: 1px solid #35c4ff; padding: 8px 22px; font-size: 16px; font-weight: 700; display: none; pointer-events: none; max-width: 80cqw; text-align: center; }
+  #stage.in-battle #toast { display: none !important; }
 
 
   /* 對話系統（第二階段） */
@@ -377,8 +378,11 @@
     clip-path:polygon(8% 0,100% 0,92% 100%,0 100%); cursor:pointer; pointer-events:auto; }
   #anim-toggle.off { color:#8fb6cc; border-color:rgba(120,160,190,.6); background:linear-gradient(100deg,rgba(20,28,40,.92),rgba(40,55,75,.85)); }
   #unit-card { top:19.5cqh; }
-  #stage.in-battle #sys-bar, #stage.in-title #sys-bar, #stage.in-prep #sys-bar,
+  #stage.in-battle #sys-bar, #stage.in-prep #sys-bar,
   #stage.in-dialogue #sys-bar, #stage.in-forecast #sys-bar { display:none !important; }
+  /* 標題頁只露靜音鈕（左上），其餘系統鈕隱藏 */
+  #stage.in-title #sys-bar { display:flex !important; left:max(1cqw,var(--safe-l)); right:auto; top:max(1.2cqh,var(--safe-t)); }
+  #stage.in-title #sys-bar button:not(#mute-btn) { display:none !important; }
   #fc-weapon { bottom:14.2cqh; display:flex; align-items:center; gap:.7cqw; padding:.7cqh 3.4cqw; }
   #fc-weapon .fc-wlabel { color:#8df3ff; font-size:clamp(11px,1.25cqw,15px); letter-spacing:.18em; }
   .fc-weapon-btn { pointer-events:auto; cursor:pointer; white-space:nowrap; color:#dff3ff; font-weight:800;

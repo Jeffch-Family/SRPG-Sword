@@ -1,6 +1,6 @@
-// 真實音檔音訊系統（階段1.6）：全面移除程式合成，改讀 public/assets/audio/ 的 mp3/ogg。
-// 線上版因 snapshot push 僅支援文字檔，音檔以 base64 內嵌於 src/assets/audio.ts 作為後備；
-// 本機把同名檔案放進 public/assets/audio/ 即優先播放外部檔案。
+// 真實音檔音訊系統：音檔以 base64 內嵌（src/assets/audio*.ts）為正式來源。
+// 線上 snapshot push 不含 public/ 二進位，先讀外部路徑必 404，且 onerror 切換內嵌與
+// play() reject 競態會誤報「音訊載入失敗」toast 常駐——故內嵌優先，外部僅作缺檔後備。
 import { AUDIO_BGM } from '../assets/audio';
 import { AUDIO_SE } from '../assets/audioSe';
 import { AUDIO_BGM2 } from '../assets/audio2';
@@ -31,11 +31,26 @@ export const isMuted = () => muted;
 export function setMuted(m: boolean) {
   muted = m;
   for (const el of bgmEls) el.muted = m;
+  if (m) window.dispatchEvent(new CustomEvent('srpg-audio-ok')); // 靜音不是失敗，清掉誤報 toast
   if (!m && unlocked && bgmMode !== 'off') retryBgm();
 }
+/** 良性錯誤不回報：AbortError=切換 src/暫停打斷、NotAllowedError=autoplay 尚未解鎖。 */
+export function isBenignAudioError(err: unknown): boolean {
+  const name = (err as { name?: string } | null)?.name ?? '';
+  return name === 'AbortError' || name === 'NotAllowedError';
+}
+let lastErrorReportAt = 0;
 function audioError(where: string, err: unknown) {
   console.error(`[audio] ${where}`, err);
+  if (muted || isBenignAudioError(err)) return; // 靜音/良性錯誤不跳 toast
+  const now = Date.now();
+  if (now - lastErrorReportAt < 30000) return; // 真失敗只報一次，不常駐重跳
+  lastErrorReportAt = now;
   window.dispatchEvent(new CustomEvent('srpg-audio-error', { detail: { where, message: String(err) } }));
+}
+function audioOk() {
+  lastErrorReportAt = 0;
+  window.dispatchEvent(new CustomEvent('srpg-audio-ok'));
 }
 let bgmMode: BgmMode = 'off';
 let bgmEls: HTMLAudioElement[] = [];
@@ -47,14 +62,17 @@ const BGM_VOL: Record<Exclude<BgmMode, 'off'>, number> = {
 };
 const bgmBase = () => (bgmMode === 'off' ? 0.45 : BGM_VOL[bgmMode]);
 
-function srcFor(file: string): string {
-  // 優先外部檔案（使用者放進 public/assets/audio/），載入失敗時由 onerror 切換內嵌
-  return `assets/audio/${file}`;
+export function audioSrcFor(file: string): string {
+  return AUDIO[file] ?? `assets/audio/${file}`; // 內嵌優先，避免線上外部路徑 404
 }
+function srcFor(file: string): string { return audioSrcFor(file); }
 function attachFallback(el: HTMLAudioElement, file: string) {
   el.onerror = () => {
     const embedded = AUDIO[file];
-    if (embedded && !el.src.startsWith('data:')) { el.src = embedded; el.load(); if (el.dataset.wantPlay) void el.play().catch((e) => audioError(`bgm fallback ${file}`, e)); } else audioError(`bgm load ${file}`, 'no embedded fallback');
+    if (embedded && !el.src.startsWith('data:')) {
+      el.src = embedded; el.load();
+      if (el.dataset.wantPlay) void el.play().then(audioOk).catch((e) => audioError(`bgm fallback ${file}`, e));
+    } else if (!muted) audioError(`bgm load ${file}`, 'embedded audio failed to load');
   };
 }
 
@@ -89,7 +107,7 @@ function startBgm(mode: Exclude<BgmMode, 'off'>) {
   next.volume = 0;
   next.dataset.wantPlay = '1'; prev.dataset.wantPlay = '';
   next.muted = muted;
-  void next.play().catch((e) => { if (AUDIO[file] && !next.src.startsWith('data:')) { next.src = AUDIO[file]; void next.play().catch((e2) => audioError(`bgm play ${file}`, e2)); } else audioError(`bgm play ${file}`, e); });
+  void next.play().then(audioOk).catch((e) => { if (AUDIO[file] && !next.src.startsWith('data:')) { next.src = AUDIO[file]; void next.play().then(audioOk).catch((e2) => audioError(`bgm play ${file}`, e2)); } else audioError(`bgm play ${file}`, e); });
   // 淡入淡出交叉切換
   if (fadeTimer !== null) clearInterval(fadeTimer);
   const t0 = performance.now();
@@ -171,8 +189,9 @@ function playSe(name: string, vol = 0.9, rate = 1) {
   el.playbackRate = rate;
   attachFallback(el, file);
   el.muted = muted;
-  void el.play().catch((e) => {
-    if (AUDIO[file] && !el.src.startsWith('data:')) { const e2 = new Audio(AUDIO[file]); e2.volume = Math.min(1, vol); e2.playbackRate = rate; e2.muted = muted; void e2.play().catch((e3) => audioError(`se ${name}`, e3)); }
+  void el.play().then(audioOk).catch((e) => {
+    if (isBenignAudioError(e)) return; // onerror 已切內嵌或被打斷，不誤報
+    if (AUDIO[file] && !el.src.startsWith('data:')) { const e2 = new Audio(AUDIO[file]); e2.volume = Math.min(1, vol); e2.playbackRate = rate; e2.muted = muted; void e2.play().then(audioOk).catch((e3) => audioError(`se ${name}`, e3)); }
     else audioError(`se ${name}`, e);
   });
 }
