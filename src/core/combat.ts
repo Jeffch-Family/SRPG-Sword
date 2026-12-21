@@ -53,6 +53,8 @@ export interface ForecastSide { damage: number; strikes: number; hit: number; cr
 export interface Forecast {
   attacker: ForecastSide;
   defender: ForecastSide | null; // null = 不能反擊
+  /** 防守方被攻擊後 HP（全命中估算）；不能反擊時右側面板仍顯示扣血後 HP 看能否擊殺。 */
+  defenderHpAfter: number;
   attackerAS: number; defenderAS: number;
 }
 
@@ -96,7 +98,7 @@ export function forecast(
     damage: atkDamage, strikes: atkStrikes, hit: atkHit, crit: atkCrit, mods: atkMods,
     hpAfter: Math.max(0, attacker.hp - defTotalDamage),
   };
-  return { attacker: atkSide, defender: defSide, attackerAS, defenderAS };
+  return { attacker: atkSide, defender: defSide, defenderHpAfter: Math.max(0, defender.hp - atkDamage * atkStrikes), attackerAS, defenderAS };
 }
 
 export interface StrikeEvent {

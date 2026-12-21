@@ -39,9 +39,16 @@ export function terrainBgGroup(terrainId: string): string {
   return 'plain';
 }
 
-/** 遠攻雙背景條件：距離>=2 且雙方背景組不同。 */
-export function shouldDualBackground(dist: number, attackerTerrainId: string, defenderTerrainId: string): boolean {
-  return dist >= 2 && terrainBgGroup(attackerTerrainId) !== terrainBgGroup(defenderTerrainId);
+/** 遠攻雙背景條件：距離>=2 一律 A圖攻擊方→甩鏡→B圖防守方（同地形也切）。 */
+export function shouldDualBackground(dist: number, _attackerTerrainId?: string, _defenderTerrainId?: string): boolean {
+  return dist >= 2;
+}
+/** 甩鏡時長（ms）：0.14-0.20s 內。 */
+export const WHIP_PAN_MS = 170;
+/** 遠程演出判定：距離>=2 且武器可打到該距離（弓2-2/魔法投擲1-2/治療杖強制）。 */
+export function isRangedPresentation(dist: number, weapon: WeaponDef | null, force = false): boolean {
+  if (force) return true;
+  return dist >= 2 && !!weapon && weapon.range[1] >= 2;
 }
 
 export const BATTLE_ANIM_KEY = 'srpg-battle-anim';

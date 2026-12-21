@@ -577,6 +577,36 @@
   .ud-rank{font-size:clamp(10px,2dvh,16px)}
   .ud-rank .badge{width:3dvh;height:3dvh}
   .ud-close{top:1.2cqh;right:1.2cqw;z-index:50}
+
+  /* ===== 階段2.8 大包 ===== */
+  #stage.in-levelup #debug,#stage.in-levelup #commands,#stage.in-forecast #debug,
+  #stage.in-dialogue #commands,#stage.in-detail #debug{display:none!important}
+  .uc-core{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.7cqh .8cqw;margin-top:.6cqh}
+  .uc-core div{background:rgba(53,196,255,.14);padding:.7cqh .6cqw;text-align:center}
+  .uc-core span{display:block;font-size:clamp(10px,1.8dvh,14px);color:#a9d4f2;letter-spacing:.15em}
+  .uc-core b{font-size:clamp(18px,3.6dvh,30px);font-weight:900;line-height:1.1}
+  .ud-head2 .ud-name{font-size:clamp(22px,4.6dvh,38px);color:#fff;text-shadow:0 2px 8px #000}
+  .ud-head2 .ud-sub{font-size:clamp(12px,2.3dvh,18px);color:#dff3ff;font-weight:800}
+  #unit-detail .uc-hpbig{font-size:clamp(24px,5dvh,42px);color:#fff}
+  .ud-help{pointer-events:auto;cursor:pointer;width:3.2dvh;height:3.2dvh;border-radius:50%;border:1.5px solid #8df3ff;background:rgba(14,26,48,.9);color:#8df3ff;font-weight:900;vertical-align:middle}
+  .ud-formula-pop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;width:min(62cqw,110cqh);
+    background:rgba(8,18,38,.97);border:1px solid #35c4ff;box-shadow:0 0 34px rgba(53,196,255,.5);color:#eaf6ff;
+    padding:2.2cqh 2.4cqw;font-size:clamp(12px,2.3dvh,18px);line-height:1.65;cursor:pointer}
+  .ud-basic .ud-grid{font-size:clamp(13px,2.6dvh,21px)}
+  .ud-basic .ud-grid b{font-size:1.25em}
+  .ud-right .ud-box:last-child{overflow:visible}
+  .ud-rankrow{gap:.7cqw .9cqw}
+  .ud-rank .badge{width:3.6dvh;height:3.6dvh}
+  /* 戰鬥HUD深色底條固定不隨鏡頭，中斷存檔不透明 */
+  #battle-hud{background:linear-gradient(180deg,rgba(4,10,24,.88),transparent 22%,transparent 78%,rgba(4,10,24,.88));z-index:20;pointer-events:none}
+  #suspend-btn{opacity:1!important;filter:none!important}
+  #sys-bar button.sys-dim{opacity:.45}
+  #suspend-btn.sys-dim{opacity:1!important}
+  /* 巴頓Cut-in校準：眼部帶上移、臉置中 */
+  #cutin .ci-band img.ci-img-barton{object-position:50% 12%;transform:scale(1.12)}
+  .result-slots{display:flex;flex-direction:column;gap:8px;margin-top:16px;align-items:stretch}
+  .result-slot{font-size:clamp(12px,2dvh,16px);padding:1.2cqh 2cqw;text-align:left}
+  #mute-btn.off{opacity:.55;filter:grayscale(.6)}
 </style>
 </head>
 <body>
@@ -590,6 +620,7 @@
       <button id="suspend-btn" class="clickable">💾 中斷存檔</button>
       <button id="anim-toggle" class="clickable">戰鬥動畫 ON</button>
       <button id="fullscreen-btn" class="clickable">⛶ 全螢幕</button>
+      <button id="mute-btn" class="clickable">🔊 音效</button>
     </div>
     <div id="gold-bar" class="overlay"></div>
     <div id="party-list" class="overlay"></div>

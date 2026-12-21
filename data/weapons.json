@@ -3,10 +3,10 @@
     "id": "iron_sword",
     "name": "鐵劍",
     "type": "sword",
-    "might": 5,
+    "might": 7,
     "hit": 90,
     "crit": 0,
-    "weight": 4,
+    "weight": 3,
     "range": [
       1,
       1
@@ -122,10 +122,10 @@
     "id": "iron_bow",
     "name": "鐵弓",
     "type": "bow",
-    "might": 6,
+    "might": 8,
     "hit": 85,
     "crit": 0,
-    "weight": 5,
+    "weight": 4,
     "range": [
       2,
       2
@@ -145,7 +145,7 @@
     "might": 5,
     "hit": 90,
     "crit": 0,
-    "weight": 4,
+    "weight": 9,
     "range": [
       1,
       2

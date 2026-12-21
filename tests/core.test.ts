@@ -129,13 +129,13 @@ describe('forecast', () => {
     place(kai, 5, 11); place(brigand, 6, 11); // plain
     const f = forecast(data, chapter, kai, brigand);
     // dmg = 8+5+1-4 = 10; hit = 90+18+3+15-(12+1)=113->100; crit=0+4-1=3
-    expect(f.attacker.damage).toBe(10);
+    expect(f.attacker.damage).toBe(12); // 鐵劍威力7: 8+7+1-4
     expect(f.attacker.hit).toBe(100);
     expect(f.attacker.crit).toBe(7); // 0+技/2+魅/2-(運+魅/2)=4+4-1
     expect(f.attackerAS).toBe(10); // 速10-max(0,重4-體格7)
     expect(f.defenderAS).toBe(6); // 速6-max(0,重9-體格9)
     expect(f.attacker.strikes).toBe(2); // AS diff >= 4 follow-up
-    expect(f.defender?.hpAfter).toBe(brigand.hp - 20); // defender own HP after
+    expect(f.defender?.hpAfter).toBe(brigand.hp - 24); // 12x2追擊 // defender own HP after
     expect(f.attacker.hpAfter).toBe(kai.hp - 10); // attacker own HP after counter
     // counter: dmg=9+8-1-6=10; hit=70+8+0-15-(20+7)=36; crit=0+2-7->0
     expect(f.defender?.damage).toBe(10);
@@ -155,7 +155,7 @@ describe('forecast', () => {
     const kai = byUid('kai'); const brigand = byUid('brigand_1');
     place(kai, 1, 5); place(brigand, 2, 5); // brigand on forest: def+1 avoid+20
     const f = forecast(data, chapter, kai, brigand);
-    expect(f.attacker.damage).toBe(9);
+    expect(f.attacker.damage).toBe(11);
     expect(f.attacker.hit).toBe(100); // 含魅力後113+8-20=101→100
     // 明細須與計算一致：劍>斧 相剋+15/+1；目標森林迴避+20 防+1
     expect(f.attacker.mods).toMatchObject({ triangleHit: 15, triangleDmg: 1,
@@ -203,7 +203,7 @@ describe('resolveCombat', () => {
     const first = res.events.find((e) => e.actorUid === 'kai')!;
     expect(first.hit).toBe(true);
     expect(first.guardSkillId).toBe('test_guard');
-    expect(first.damage).toBe(5); // 10 halved (no crit: crit 3%, seed fixed; if crit would be 15)
+    expect(first.damage).toBe(6); // 12 halved (no crit: crit 3%, seed fixed; if crit would be 15)
   });
   it('kill exp includes level diff and boss bonus', () => {
     const { data, byUid, chapter } = setup();

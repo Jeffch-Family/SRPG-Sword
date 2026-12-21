@@ -17,7 +17,7 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
-import { sfx, unlockAudio, playBgm, duckHold, restoreBgm } from './audio/sfx';
+import { sfx, unlockAudio, playBgm, duckHold, restoreBgm, setMuted, isMuted } from './audio/sfx';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
@@ -126,14 +126,12 @@ function showUnitCard(u: Unit | null) {
       <div class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div>
     </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
-    <table>
-      <tr><td>物攻</td><td class="v">${d.physAtk}</td><td>魔攻</td><td class="v">${d.magAtk}</td></tr>
-      <tr><td>攻速</td><td class="v">${d.atkSpeed}</td><td>命中</td><td class="v">${d.hit}</td></tr>
-      <tr><td>迴避</td><td class="v">${d.avoid}</td><td>必殺</td><td class="v">${d.crit}</td></tr>
-      <tr><td>耐物</td><td class="v">${d.physDef}</td><td>耐魔</td><td class="v">${d.magDef}</td></tr>
-      <tr><td>必避</td><td class="v">${d.critAvoid}</td><td>射程</td><td class="v">${d.range}</td></tr>
-    </table>
-    <div class="uc-sub" style="white-space:normal;line-height:1.5">力${u.stats.str} 魔${u.stats.mag} 技${u.stats.skl} 速${u.stats.spd} 運${u.stats.lck} 防${u.stats.def} 魔防${u.stats.res} 魅${u.stats.cha} 體格${u.stats.con} 移動${u.mov}</div>
+    <div class="uc-core">
+      <div><span>物攻</span><b>${d.physAtk}</b></div><div><span>命中</span><b>${d.hit}</b></div>
+      <div><span>耐物</span><b>${d.physDef}</b></div><div><span>耐魔</span><b>${d.magDef}</b></div>
+      <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
+      <div><span>射程</span><b>${d.range}</b></div>
+    </div>
     <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${terr.name} 迴避+${terr.avoidBonus}　<span style="color:#ffe27a;font-weight:800">💰 ${campaign.gold} G</span></div>`;
   card.style.display = 'block';
   const db = document.getElementById('uc-detail-btn');
@@ -165,7 +163,7 @@ function showUnitDetail(u: Unit) {
     const sk = skills[i] as any;
     if (sk) return `<div class="ud-skill-slot" data-skill="${sk.id}"><span class="slot-box">◆</span><b>${sk.name}</b></div>`;
     if (i === skills.length && u.classId === 'cavalier')
-      return `<div class="ud-skill-slot" data-skill="__removing"><span class="slot-box">🐎</span><b>再移動</b></div>`;
+      return `<div class="ud-skill-slot" data-skill="__removing"><span class="slot-box">🐎</span><b>再移動${selected?.uid === u.uid && mode === 'removing' ? `（剩餘 ${remainingMov} 格）` : ''}</b></div>`;
     return `<div class="ud-skill-slot empty"><span class="slot-box"></span><span>—</span></div>`;
   }).join('');
   const items = u.inventory.map((it, idx) => {
@@ -178,6 +176,7 @@ function showUnitDetail(u: Unit) {
   }).join('') || '<div class="ud-item">無持有物品</div>';
   const arts = skills.filter((sk: any) => sk.trigger === 'on_attack').map((sk: any) =>
     `<div class="ud-item" data-skill="${sk.id}"><span class="ud-ico">◆</span><b>${sk.name}</b>
+     <span class="ud-meta">${sk.description ?? ''}</span>
      <span class="ud-meta" style="margin-left:auto">消耗耐久 2</span></div>`).join('')
     || '<div class="ud-item">無必殺戰技</div>';
   const rankTypes = ['sword', 'lance', 'axe', 'bow', 'fire', 'thunder', 'wind', 'staff'];
@@ -195,7 +194,7 @@ function showUnitDetail(u: Unit) {
         <img class="ud-portrait2" src="${portraitUrl(u)}" alt="">
         <button class="ud-nav" id="ud-next">▶</button>
       </div></div>
-      <div class="ud-box"><h4>戰鬥能力</h4>${grid([
+      <div class="ud-box"><h4>戰鬥能力 <button class="ud-help" id="ud-formula-btn" title="公式說明">?</button></h4>${grid([
         ['物攻', `${d.physAtk}`], ['耐物', `${u.stats.def}${mark(false, terr.defBonus > 0)}`],
         ['魔攻', `${d.magAtk}`], ['耐魔', `${u.stats.res}`],
         ['攻速', `${d.atkSpeed}${mark(burden > 0, false)}`], ['迴避', `${d.avoid}${mark(false, terr.avoidBonus > 0)}`],
@@ -208,7 +207,6 @@ function showUnitDetail(u: Unit) {
         ['力量', `${u.stats.str}`], ['防禦', `${u.stats.def}`], ['魔力', `${u.stats.mag}`], ['魔防', `${u.stats.res}`],
         ['速度', `${u.stats.spd}`], ['幸運', `${u.stats.lck}`], ['技巧', `${u.stats.skl}`], ['魅力', `${u.stats.cha}`],
         ['體格', `${u.stats.con}`], ['移動', `${u.mov}`], ['HP', `${u.maxHp}`], ['LV', `${u.level}`]])}
-        <div class="ud-desc ud-formula">公式：攻速=速度−max(0,武器重量−體格)；命中=武器+技巧×2+幸運/2+魅力；迴避=速度×2+幸運+魅力/2+地形；必殺=武器+技巧/2+魅力/2；必避=幸運+魅力/2。敵我同一公式。</div>
       </div>
     </div>
     <div class="ud-col ud-mid"><div class="ud-box" style="flex:1"><h4>特技</h4>${skillSlots}
@@ -222,11 +220,24 @@ function showUnitDetail(u: Unit) {
       </div>
       <div class="ud-box"><h4>技能 LV（熟練度）</h4><div class="ud-rankrow">${ranks}</div></div>
     </div>
+    <div class="ud-formula-pop" id="ud-formula-pop" style="display:none">
+      <b>戰鬥公式（敵我同一公式）</b><br>
+      物攻=力量+武器威力（相剋傷害±1、特效×3）／魔攻=魔力+武器威力<br>
+      攻速=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
+      命中=武器命中+技巧×2+幸運/2+魅力+相剋命中（${u.name}：${w ? `${w.hit}+${u.stats.skl * 2}+${Math.floor(u.stats.lck / 2)}+${u.stats.cha}=${d.hit}` : '—'}，再扣對方迴避）<br>
+      迴避=速度×2+幸運+魅力/2+地形迴避<br>
+      必殺=武器必殺+技巧/2+魅力/2（${u.name}：${w ? `${w.crit}+${Math.floor(u.stats.skl / 2)}+${Math.floor(u.stats.cha / 2)}=${d.crit}` : '—'}，再扣對方必避）；必殺傷害×3<br>
+      必殺迴避=幸運+魅力/2；耐物=防禦+地形防禦；耐魔=魔防<br>
+      綜合能力=HP+力量+魔力+技巧+速度+幸運+防禦+魔防+魅力+體格=${total}
+      <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
     <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
   el.style.display = 'flex';
   const close = () => { el.style.display = 'none'; el.innerHTML = ''; $('stage').classList.remove('in-detail'); };
   el.onclick = (e) => { if (e.target === el) close(); };
   document.getElementById('ud-close')!.onclick = () => { sfx.cancel(); close(); };
+  const fpop = document.getElementById('ud-formula-pop')!;
+  document.getElementById('ud-formula-btn')!.onclick = (e) => { e.stopPropagation(); fpop.style.display = fpop.style.display === 'none' ? 'block' : 'none'; sfx.cursor(); };
+  fpop.onclick = (e) => { e.stopPropagation(); fpop.style.display = 'none'; };
   const roster = state.units.filter((x) => x.alive);
   const step = (dir: number) => {
     const i = roster.findIndex((x) => x.uid === u.uid);
@@ -241,7 +252,7 @@ function showUnitDetail(u: Unit) {
     (node as HTMLElement).onclick = () => {
       const id = (node as HTMLElement).dataset.skill!;
       const text = id === '__removing'
-        ? '再移動：騎兵職業特技，行動後若剩餘移動力大於 0，可再移動剩餘格數。'
+        ? `再移動：騎兵職業特技，行動後可再移動剩餘格數${selected?.uid === u.uid && mode === 'removing' ? `（目前剩餘 ${remainingMov} 格）` : `（移動力 ${u.mov}，依已走格數扣減）`}。`
         : (() => { const sk = data.skills.get(id)!; return `${sk.name}：${skillFormulaText(sk, u)}；${sk.description ?? ''}`; })();
       const a = document.getElementById('ud-desc'); if (a) a.textContent = text;
       const b = document.getElementById('ud-item-desc'); if (b && detailTab === 'arts') b.textContent = text;
@@ -365,7 +376,7 @@ function showForecast(target: Unit) {
   const fc = forecast(data, data.chapter, selected, target);
   const w = equippedWeapon(data, selected);
   const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
-  const panel = (u: Unit, side: typeof fc.attacker | null, cls: string) => {
+  const panel = (u: Unit, side: typeof fc.attacker | null, cls: string, hpAfterOverride?: number) => {
     const m = side?.mods;
     const triCls = !m || m.triangleHit === 0 ? 'fc-mod-none' : m.triangleHit > 0 ? 'fc-mod-good' : 'fc-mod-bad';
     const terBad = !!m && (m.targetTerrainAvoid > 0 || m.targetTerrainDef > 0);
@@ -378,7 +389,7 @@ function showForecast(target: Unit) {
       <img src="${portraitUrl(u)}" alt="">
       <div class="fc-band">Lv.${u.level}　${u.name}</div>
       <div class="fc-stats">
-        <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : u.hp}</div>
+        <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : (hpAfterOverride ?? u.hp)}</div>
         <div class="fc-dmg">${side ? `${side.damage}${side.strikes > 1 ? ` ×${side.strikes}` : ''}` : '—'}</div>
         <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}</div>${mods}
       </div>
@@ -388,7 +399,7 @@ function showForecast(target: Unit) {
   const dist = manhattan(selected, target);
   const options = forecastWeaponOptions(data, selected, dist);
   const chips = options.map((o) => `<button class="fc-weapon-btn ${o.equipped ? 'equipped' : ''}" data-fc-weapon="${o.index}" ${o.inRange ? '' : 'disabled'} title="威力${o.weapon.might} 命中${o.weapon.hit} 必殺${o.weapon.crit} 射程${o.weapon.range[0]}-${o.weapon.range[1]}">${o.equipped ? '◆ ' : ''}${o.weapon.name} ${o.item.uses}/${o.weapon.uses}${o.inRange ? '' : '（射程外）'}</button>`).join('');
-  el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right')}
+  el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right', fc.defenderHpAfter)}
     <div id="fc-weapon"><span class="fc-wlabel">武器切換</span>${chips || `⚔ ${w?.name ?? '攻擊'}`}</div>
     <div id="fc-actions">
       <button class="dia-btn" id="fc-go">決定</button>
@@ -442,7 +453,7 @@ async function showCutIn(unit: Unit, skillName: string) {
     ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
     : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
-    <div class="ci-band"><img src="${portraitUrl(unit)}" alt=""><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
+    <div class="ci-band"><img class="ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt=""><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
     <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
@@ -452,6 +463,7 @@ async function showCutIn(unit: Unit, skillName: string) {
 }
 
 async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
+  $('stage').classList.add('in-levelup');
   const keys = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res', 'cha', 'con'] as const;
   for (const r of results) {
     const after = r.statsAfter ?? { ...unit.stats, hp: unit.maxHp };
@@ -492,6 +504,7 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
     el.onclick = null;
     el.style.display = 'none';
   }
+  $('stage').classList.remove('in-levelup');
 }
 
 async function playBossTalk() {
@@ -694,7 +707,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const terr = terrainAt(data, data.chapter, target.x, target.y);
   $('stage').classList.add('in-battle');
   mapScene.root.visible = false;
-  await battleScene.show(target, healer, terr.id);
+  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: 2 });
   // 治療 HUD：左右血條 + 底部牧師 EXP 條
   const hud = $('battle-hud');
   const side = (u: Unit, cls: string, hp: number, label: string) => `
@@ -706,7 +719,7 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-meta">${label}</div></div></div>`;
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
     + side(healer, 'right', healer.hp, critHeal ? `聖光奇蹟　回復 ${amount}` : `治療杖　回復 ${amount}`)
-    + `<div id="heal-exp"><span class="exp-label">${healer.name} EXP</span>
+    + `<div id="heal-exp" style="visibility:hidden"><span class="exp-label">${healer.name} EXP</span>
        <div class="exp-track"><i id="heal-exp-fill" style="width:${expBefore}%"></i></div>
        <span id="heal-exp-num" class="exp-num">${expBefore}</span></div>`;
   hud.style.display = 'block';
@@ -717,6 +730,7 @@ async function doHeal(healer: Unit, target: Unit) {
     if (num) num.textContent = String(target.hp);
     if (bar) { bar.style.transition = 'width .85s ease'; bar.style.width = `${target.hp / target.maxHp * 100}%`; }
   }, critHeal);
+  $('heal-exp').style.visibility = 'visible'; // EXP 等 Cut-in+治療演出後才出現
   // 底部 EXP 條跑完（滿100→升級，歸零後跑到剩餘）
   const fill = $('heal-exp-fill'), num = $('heal-exp-num');
   const animateExp = async (from: number, to: number, ms: number) => {
@@ -825,19 +839,32 @@ async function checkEnd(): Promise<boolean> {
   playBgm('victory');
   await playDialogueById(data.chapter.dialogues?.ending, 'story');
   const next = nextChapterId(campaign.chapterId);
+  const clearedTitle = data.chapter.title;
+  if (next) campaign.chapterId = next; // 存檔點推進到下一章，讀檔不重打本章
   const el = $('result');
+  const slotBtns = [0, 1, 2].map((i) => `<button class="dia-btn result-slot" data-result-save="${i}">${slotLabel(i)}</button>`).join('');
   el.innerHTML = `<h2>勝利！</h2>
-    <div class="gain">${data.chapter.title}<br>第 ${state.turn} 回合通關<br>獲得金錢 <b>${goldEarned} G</b>（含過關獎勵 ${clearGold} G）<br>目前持有 <b>${campaign.gold} G</b></div>
-    <div style="margin-top:20px;display:flex;gap:14px;justify-content:center">
-      ${next ? '<button class="dia-btn" id="result-next">存檔並前往下一章</button>' : '<button class="dia-btn" id="result-next">存檔並回到標題</button>'}
+    <div class="gain">${clearedTitle}<br>第 ${state.turn} 回合通關<br>獲得金錢 <b>${goldEarned} G</b>（含過關獎勵 ${clearGold} G）<br>目前持有 <b>${campaign.gold} G</b></div>
+    <div class="result-slots">${slotBtns}</div>
+    <div id="result-saved" style="min-height:1.4em;color:#8df3ff"></div>
+    <div style="margin-top:10px;display:flex;gap:14px;justify-content:center">
+      <button class="dia-btn" id="result-next">${next ? '前往下一章' : '回到標題'}</button>
     </div>`;
   el.style.display = 'block';
+  el.querySelectorAll('[data-result-save]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const slot = Number((b as HTMLElement).dataset.resultSave);
+      saveToSlot(storage, slot, campaign); // 真存檔（chapterId 已推進）
+      sfx.confirm();
+      (b as HTMLElement).textContent = `✓ ${slotLabel(slot)}`;
+      $('result-saved').textContent = `已存入存檔格 ${slot + 1}`;
+    };
+  });
   $('result-next').onclick = () => {
     el.style.display = 'none';
-    if (next) {
-      campaign.chapterId = next;
-      void chapterFlow(true);
-    } else location.reload();
+    if (next) void chapterFlow(false); // 進第二章播開場對話
+    else location.reload();
   };
   return true;
 }
@@ -1165,7 +1192,7 @@ function prepDeployHtml(): string {
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
       <img src="${IMAGES[m.charId] ?? ''}" alt="">
-      <div><b>${def.name}</b>${def.isLord ? ' ◆主角' : ''}<div class="sub">${data.classes.get(def.classId)?.name} Lv.${m.level} HP ${m.maxHp}</div></div>
+      <div><b>${def.name}</b><div class="sub">${data.classes.get(def.classId)?.name} Lv.${m.level} HP ${m.maxHp}</div></div>
       <div class="right">${dep ? `出擊（${dep.x},${dep.y}）` : '待命'}<br>
       <button class="prep-btn" data-toggle="${m.charId}" ${def.isLord ? 'disabled' : ''}>${dep ? '待命' : '出擊'}</button></div></div>`;
   }).join('');
@@ -1506,14 +1533,25 @@ async function init() {
   };
 
   // Debug
+  const muteBtn = $('mute-btn') as HTMLButtonElement;
+  const syncMute = () => { muteBtn.textContent = isMuted() ? '🔇 靜音' : '🔊 音效'; muteBtn.classList.toggle('off', isMuted()); };
+  if (storage.getItem('srpg-muted') === 'on') setMuted(true);
+  syncMute();
+  muteBtn.onclick = () => { unlockAudio(); setMuted(!isMuted()); storage.setItem('srpg-muted', isMuted() ? 'on' : 'off'); syncMute(); if (!isMuted()) { playBgm(mode === 'title' ? 'title' : 'map'); sfx.confirm(); } };
+  window.addEventListener('srpg-audio-error', (e) => {
+    const d = (e as CustomEvent).detail;
+    console.error('[audio]', d);
+    toast('音訊載入失敗，點畫面重試', 2600);
+  });
   $('debug-toggle').onclick = () => {
     const b = $('debug-body');
     b.style.display = b.style.display === 'block' ? 'none' : 'block';
   };
   $('dbg-levelup').onclick = async () => {
     unlockAudio();
-    const u = selected ?? state.units.find((x) => x.faction === 'player' && x.alive);
-    if (!u) return;
+    const u = (selected?.faction === 'player' ? selected : null)
+      ?? state.units.find((x) => x.faction === 'player' && x.alive);
+    if (!u) { toast('強制升級僅限我方角色'); return; }
     const r = forceLevelUp(u, state.rng);
     refreshHud(); showUnitCard(u);
     await showLevelUps(u, [r]);

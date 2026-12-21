@@ -11,7 +11,7 @@ describe('stage2.3 詳情/EXP/停步', () => {
     const state = createGame(data);
     const kai = state.units.find((u) => u.charId === 'kai')!;
     const d = derivedStats(data, kai);
-    expect(d.physAtk).toBe(kai.stats.str + 5);
+    expect(d.physAtk).toBe(kai.stats.str + 7); // 鐵劍+2
     expect(d.hit).toBe(90 + kai.stats.skl * 2 + Math.floor(kai.stats.lck / 2) + kai.stats.cha);
     expect(d.critAvoid).toBe(kai.stats.lck + Math.floor(kai.stats.cha / 2));
     expect(d.atkSpeed).toBeLessThanOrEqual(kai.stats.spd);

@@ -9,7 +9,7 @@
     },
     "value": 1,
     "cutIn": true,
-    "description": "發動時追加一次攻擊"
+    "description": "連續3段斬擊，總傷害分3下跳出（追加攻擊）"
   },
   {
     "id": "flame_burst",
@@ -21,7 +21,7 @@
     },
     "value": 2,
     "cutIn": true,
-    "description": "該擊傷害變為2倍"
+    "description": "該擊傷害×2"
   },
   {
     "id": "deadeye",
@@ -34,7 +34,7 @@
     },
     "value": 40,
     "cutIn": true,
-    "description": "該擊必殺率+40"
+    "description": "必殺率+40；必殺時傷害×3"
   },
   {
     "id": "aegis_guard",
@@ -96,7 +96,7 @@
     },
     "value": 2,
     "cutIn": true,
-    "description": "騎槍衝鋒，該擊傷害變為2倍"
+    "description": "騎槍衝鋒，該擊傷害×2"
   },
   {
     "id": "mio_holy",

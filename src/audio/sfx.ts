@@ -26,6 +26,17 @@ const SE_FILE: Record<string, string> = {
 };
 
 let unlocked = false;
+let muted = false;
+export const isMuted = () => muted;
+export function setMuted(m: boolean) {
+  muted = m;
+  for (const el of bgmEls) el.muted = m;
+  if (!m && unlocked && bgmMode !== 'off') retryBgm();
+}
+function audioError(where: string, err: unknown) {
+  console.error(`[audio] ${where}`, err);
+  window.dispatchEvent(new CustomEvent('srpg-audio-error', { detail: { where, message: String(err) } }));
+}
 let bgmMode: BgmMode = 'off';
 let bgmEls: HTMLAudioElement[] = [];
 let bgmActive = 0;
@@ -43,12 +54,12 @@ function srcFor(file: string): string {
 function attachFallback(el: HTMLAudioElement, file: string) {
   el.onerror = () => {
     const embedded = AUDIO[file];
-    if (embedded && !el.src.startsWith('data:')) { el.src = embedded; el.load(); if (el.dataset.wantPlay) void el.play().catch(() => {}); }
+    if (embedded && !el.src.startsWith('data:')) { el.src = embedded; el.load(); if (el.dataset.wantPlay) void el.play().catch((e) => audioError(`bgm fallback ${file}`, e)); } else audioError(`bgm load ${file}`, 'no embedded fallback');
   };
 }
 
 export function unlockAudio() {
-  if (unlocked) return;
+  if (unlocked) { retryBgm(); return; } // pointerdown 重試：autoplay 被擋時每次點擊再試
   unlocked = true;
   // 預載常用 SE（內嵌後備，確保離線/線上都有聲）
   for (const file of Object.values(SE_FILE)) {
@@ -77,7 +88,8 @@ function startBgm(mode: Exclude<BgmMode, 'off'>) {
   next.loop = true;
   next.volume = 0;
   next.dataset.wantPlay = '1'; prev.dataset.wantPlay = '';
-  void next.play().catch(() => { if (AUDIO[file]) { next.src = AUDIO[file]; void next.play().catch(() => {}); } });
+  next.muted = muted;
+  void next.play().catch((e) => { if (AUDIO[file] && !next.src.startsWith('data:')) { next.src = AUDIO[file]; void next.play().catch((e2) => audioError(`bgm play ${file}`, e2)); } else audioError(`bgm play ${file}`, e); });
   // 淡入淡出交叉切換
   if (fadeTimer !== null) clearInterval(fadeTimer);
   const t0 = performance.now();
@@ -95,8 +107,13 @@ function startBgm(mode: Exclude<BgmMode, 'off'>) {
   bgmActive = 1 - bgmActive;
 }
 
+export function retryBgm() {
+  if (!unlocked || muted || bgmMode === 'off') return;
+  const el = bgmEls[bgmActive];
+  if (!el || el.paused) startBgm(bgmMode);
+}
 export function playBgm(mode: BgmMode) {
-  if (mode === bgmMode) return;
+  if (mode === bgmMode) { retryBgm(); return; }
   bgmMode = mode;
   if (!unlocked) return;
   if (mode === 'off') {
@@ -142,7 +159,7 @@ export function restoreBgm(delayMs = 400) {
 
 const lastPlay = new Map<string, number>();
 function playSe(name: string, vol = 0.9, rate = 1) {
-  if (!unlocked) return;
+  if (!unlocked || muted) return;
   const file = SE_FILE[name];
   if (!file) return;
   const now = performance.now();
@@ -153,8 +170,10 @@ function playSe(name: string, vol = 0.9, rate = 1) {
   el.volume = Math.min(1, vol);
   el.playbackRate = rate;
   attachFallback(el, file);
-  void el.play().catch(() => {
-    if (AUDIO[file]) { const e2 = new Audio(AUDIO[file]); e2.volume = Math.min(1, vol); e2.playbackRate = rate; void e2.play().catch(() => {}); }
+  el.muted = muted;
+  void el.play().catch((e) => {
+    if (AUDIO[file] && !el.src.startsWith('data:')) { const e2 = new Audio(AUDIO[file]); e2.volume = Math.min(1, vol); e2.playbackRate = rate; e2.muted = muted; void e2.play().catch((e3) => audioError(`se ${name}`, e3)); }
+    else audioError(`se ${name}`, e);
   });
 }
 
