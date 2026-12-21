@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { audioSrcFor, isBenignAudioError } from '../src/audio/sfx';
 import { ANIM } from '../src/assets/anim';
 
@@ -33,12 +33,12 @@ describe('戰鬥 HP 同步', () => {
   });
 });
 describe('5.5-6 頭身戰鬥角色（全職業）', () => {
-  it('10 角色各 8 幀內嵌且原圖存在', () => {
+  it('10 角色各 8 幀內嵌', () => {
     const ids = ['kai','nia','soldier','barton','brigand','enemy_archer','enemy_mage','lise','sister_mio','boss_garem'];
     for (const id of ids) {
+      // public/ 二進位不進 repo（snapshot 文字推送），以內嵌 ANIM 為準
       expect(Object.keys(ANIM[id] ?? {}).length, id).toBe(8);
-      for (const f of ['idle','run1','run2','windup','strike','recovery','hurt','dodge'])
-        expect(existsSync(`public/assets/anim/${id}/${f}.png`), `${id}/${f}`).toBe(true);
+      for (const v of Object.values(ANIM[id]!)) expect(v!.startsWith('data:image/webp;base64,')).toBe(true);
     }
   });
   it('站位高度維持 28-35%（232/720、騎兵 297、Boss 262）', () => {
