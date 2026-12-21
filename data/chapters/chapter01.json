@@ -55,7 +55,7 @@
   "enemies": [
     {
       "characterId": "brigand",
-      "x": 6,
+      "x": 7,
       "y": 8,
       "ai": "aggressive",
       "inventory": [
@@ -116,7 +116,7 @@
     {
       "characterId": "soldier",
       "x": 12,
-      "y": 3,
+      "y": 4,
       "ai": "stationary",
       "inventory": [
         "iron_lance"

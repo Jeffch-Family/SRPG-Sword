@@ -30,7 +30,11 @@ let bgmMode: BgmMode = 'off';
 let bgmEls: HTMLAudioElement[] = [];
 let bgmActive = 0;
 let fadeTimer: number | null = null;
-const BGM_VOL = 0.55;
+// PS1 管弦戰棋混音層次：BGM 退後讓 SE 打擊穿透；戰鬥/Boss 再壓低，標題/地圖稍抬。
+const BGM_VOL: Record<Exclude<BgmMode, 'off'>, number> = {
+  title: 0.50, prep: 0.42, map: 0.48, battle: 0.40, boss: 0.44,
+};
+const bgmBase = () => (bgmMode === 'off' ? 0.45 : BGM_VOL[bgmMode]);
 
 function srcFor(file: string): string {
   // 優先外部檔案（使用者放進 public/assets/audio/），載入失敗時由 onerror 切換內嵌
@@ -77,10 +81,11 @@ function startBgm(mode: Exclude<BgmMode, 'off'>) {
   // 淡入淡出交叉切換
   if (fadeTimer !== null) clearInterval(fadeTimer);
   const t0 = performance.now();
+  const prevStart = prev.volume;
   fadeTimer = window.setInterval(() => {
-    const k = Math.min(1, (performance.now() - t0) / 700);
-    next.volume = BGM_VOL * k;
-    if (prev !== next) prev.volume = BGM_VOL * (1 - k);
+    const k = Math.min(1, (performance.now() - t0) / 450); // 轉場俐落不拖
+    next.volume = bgmBase() * k;
+    if (prev !== next) prev.volume = prevStart * (1 - k);
     if (k >= 1) {
       if (fadeTimer !== null) clearInterval(fadeTimer);
       fadeTimer = null;
@@ -104,15 +109,23 @@ export function playBgm(mode: BgmMode) {
 /** 命中瞬間壓低 BGM 讓打擊穿透（真實音檔版 ducking） */
 let duckTimer: number | null = null;
 let duckHeld = false;
-function setBgmVol(ratio: number) {
+let volRamp: number | null = null;
+function setBgmVol(ratio: number, rampMs = 70) {
   const el = bgmEls[bgmActive];
-  if (el) el.volume = BGM_VOL * ratio;
+  if (!el) return;
+  const from = el.volume; const to = bgmBase() * ratio; const t0 = performance.now();
+  if (volRamp !== null) clearInterval(volRamp);
+  volRamp = window.setInterval(() => {
+    const k = Math.min(1, (performance.now() - t0) / rampMs);
+    el.volume = from + (to - from) * k;
+    if (k >= 1 && volRamp !== null) { clearInterval(volRamp); volRamp = null; }
+  }, 16);
 }
 export function duck(amount = 0.4, ms = 260) {
   if (duckHeld) return; // Cut-in ducking 期間不被短 duck 蓋掉
   setBgmVol(1 - amount);
   if (duckTimer !== null) clearTimeout(duckTimer);
-  duckTimer = window.setTimeout(() => { if (bgmMode !== 'off' && !duckHeld) setBgmVol(1); }, ms);
+  duckTimer = window.setTimeout(() => { if (bgmMode !== 'off' && !duckHeld) setBgmVol(1, 280); }, ms);
 }
 /** Cut-in 瞬間 BGM 壓至 30-35% 並保持，命中後 restoreBgm(400) 恢復。 */
 export function duckHold(ratio = 0.32) {
@@ -124,7 +137,7 @@ export function restoreBgm(delayMs = 400) {
   if (!duckHeld) return;
   duckHeld = false;
   if (duckTimer !== null) clearTimeout(duckTimer);
-  duckTimer = window.setTimeout(() => { if (bgmMode !== 'off') setBgmVol(1); }, delayMs);
+  duckTimer = window.setTimeout(() => { if (bgmMode !== 'off') setBgmVol(1, 280); }, delayMs);
 }
 
 const lastPlay = new Map<string, number>();
@@ -162,29 +175,29 @@ export function startHoofbeat(intervalMs = 900, vol = 0.72) {
 }
 
 export const sfx = {
-  cursor: () => playSe('cursor', 0.55),
-  confirm: () => playSe('confirm', 0.8),
-  cancel: () => playSe('cancel', 0.7),
-  move: () => playSe('move', 0.5),
+  cursor: () => playSe('cursor', 0.38),
+  confirm: () => playSe('confirm', 0.62),
+  cancel: () => playSe('cancel', 0.5),
+  move: () => playSe('move', 0.35),
   slash: () => playSe('slash', 0.95),
   whoosh: () => playSe('whoosh', 0.7),
   clash: () => playSe('clash', 0.9),
   // 命中 ducking：BGM 壓至約 32%（30-35%），0.4 秒後恢復。
-  impact: (big = false) => { duck(big ? 0.70 : 0.68, 400); playSe('hit', big ? 1 : 0.9, big ? 0.82 : 1); },
+  impact: (big = false, scale = 1) => { duck(big ? 0.70 : 0.68, 400); playSe('hit', (big ? 1 : 0.92) * scale, big ? 0.82 : 1); },
   charge: () => playSe('charge', 0.95),
   guard: () => { playSe('guard', 0.98); playSe('clash', 0.4, 1.25); },
   holy: () => { playSe('heal', 0.95); playSe('ding', 0.8, 1.3); },
   hit: () => playSe('hit', 0.9),
-  crit: () => playSe('crit', 1),
+  crit: () => playSe('crit', 0.85),
   miss: () => playSe('miss', 0.75),
   magic: () => playSe('magic', 0.85),
   heal: () => playSe('heal', 0.8),
   cutin: () => playSe('cutin', 0.95),
   levelup: () => playSe('levelup', 0.9),
   death: () => playSe('death', 0.85),
-  turn: () => playSe('turn', 0.8),
-  ding: (i = 0) => playSe('ding', 0.7, 1 + i * 0.06),
-  coin: () => playSe('coin', 0.75),
+  turn: () => playSe('turn', 0.6),
+  ding: (i = 0) => playSe('ding', 0.55, 1 + i * 0.06),
+  coin: () => playSe('coin', 0.6),
   fanfare: () => playSe('fanfare', 0.9),
   horse: () => playSe('horse', 0.72),
   // 馬蹄奔跑節奏（單次約 1 秒兩組蹄聲）：逐格移動時呼叫；連續奔跑用 startHoofbeat()/stopHoofbeat()。
@@ -209,18 +222,18 @@ export const sfx = {
   // 魔法爆裂：爆發 + 火炎層，命中 ducking 至約 35%、0.4 秒恢復。
   magicBurst: () => { duck(0.65, 400); playSe('magicBurst', 1); },
   // HP 逐格：上（回血）高音、下（扣血）低音；hpTick(true/false) 或 hpTickUp/hpTickDown。
-  hpTick: (up: boolean) => playSe(up ? 'hpTickUp' : 'hpTickDown', 0.55),
-  hpTickUp: () => playSe('hpTickUp', 0.55),
-  hpTickDown: () => playSe('hpTickDown', 0.55),
+  hpTick: (up: boolean) => playSe(up ? 'hpTickUp' : 'hpTickDown', 0.4),
+  hpTickUp: () => playSe('hpTickUp', 0.4),
+  hpTickDown: () => playSe('hpTickDown', 0.4),
   // EXP 逐格：i 為格序，音高逐格微升（上限 +48%）。
-  expTick: (i = 0) => playSe('expTick', 0.55, 1 + Math.min(Math.max(i, 0), 12) * 0.04),
-  // 階段切換：低沉鼓滾（自軍，ドラムロール降調）/ 低沉教會鐘（敵軍，教会の鐘1降調），俐落轉場不用ほら貝。
-  phaseHorn: () => playSe('phaseHorn', 0.9),
-  turnHorn: () => playSe('phaseHorn', 0.9),
-  phaseDrum: () => playSe('phaseDrum', 0.95),
+  expTick: (i = 0) => playSe('expTick', 0.42, 1 + Math.min(Math.max(i, 0), 12) * 0.04),
+  // 階段切換（尤特納式短促低沉轉場）：自軍低沉鼓滾 0.65s / 敵軍低沉鐘 0.8s，低通去刺耳、快速 fade，不用法螺/喇叭、不拖長。
+  phaseHorn: () => playSe('phaseHorn', 0.7),
+  turnHorn: () => playSe('phaseHorn', 0.7),
+  phaseDrum: () => playSe('phaseDrum', 0.65),
   phaseChange: (enemy = false) => {
-    if (enemy) { playSe('phaseDrum', 0.95); }
-    else { playSe('phaseHorn', 0.9); }
+    if (enemy) { playSe('phaseDrum', 0.65); }
+    else { playSe('phaseHorn', 0.7); }
   },
   critBoom: () => { duckHold(0.32); playSe('critBoom', 1); },
   weapon: (type?: string, magic = false) => {

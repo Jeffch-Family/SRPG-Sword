@@ -149,7 +149,7 @@
     {
       "characterId": "brigand",
       "x": 12,
-      "y": 6,
+      "y": 5,
       "ai": "aggressive",
       "level": 5,
       "gold": 220,

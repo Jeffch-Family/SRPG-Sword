@@ -446,9 +446,8 @@ export class BattleScene {
     const guarded = !!ev.guardSkillName;
     if (guarded) { sfx.guard(); this.guardDome(target, actor.facing); this.floatText(target.root.x, GROUND - 330, `🛡 ${ev.guardSkillName}`, 34, 0x9fe0ff); }
     else sfx.clash();
-    sfx.impact(big);
+    sfx.impact(big, guarded ? 0.45 : 1); // impact 已含 hit 音，不再疊同音避免糊/破音
     if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(W / 2, 170, 'CRITICAL', 52, 0xffd23c); }
-    else if (!guarded) sfx.hit();
     if (big) restoreBgm(400); // Cut-in ducking 命中後0.4s恢復
     this.shake(big ? 7 : 4, big ? 300 : 220);
     this.sparksDir(target.root.x - actor.facing * 20, target.groundY - 150, actor.facing, ev.crit ? 0xffd23c : 0xffe9a8, big ? 26 : 15);

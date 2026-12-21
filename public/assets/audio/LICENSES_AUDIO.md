@@ -177,3 +177,28 @@ limit_reached（used 5/5）暫保留舊曲；2026-12-20 日本時間午夜上限
 qsin crossfade 入頭成 40 s loop、loudnorm I=-16/TP=-1.5、128 kbps
 同步 public、96 kbps base64 內嵌 audio2.ts，6 首 BGM 全數替換完成。
 選段依波形能量，未實際聆聽，請使用者試聽把關。
+
+## 混音層次調整（2026-12-21，PS1 管弦戰棋方向）
+
+參考感覺：短促俐落、厚實打擊、回合轉場低沉不刺耳；未使用或
+模仿任何原作音源，素材仍為上表魔王魂 BGM／効果音ラボ SE。
+選音/加工依波形與時長分析，未實際聆聽，請使用者試聽把關。
+
+- 回合切換：`se_phase_horn.ogg`（自軍，ドラムロール1 降調）
+  https://soundeffect-lab.info/sound/anime/mp3/drum-roll1.mp3
+  裁 1.70s→0.65s、lowpass 3200Hz、尾 fade 0.25s、播放音量 0.70。
+  `se_phase_drum.ogg`（敵軍，教会の鐘1 降調）
+  https://soundeffect-lab.info/sound/anime/mp3/church-bell1.mp3
+  裁 2.20s→0.80s、lowpass 2400Hz、尾 fade 0.35s、播放音量 0.65。
+  `se_turn.ogg`（和太鼓でドン，後備）裁 1.10s→0.55s、
+  lowpass 2800Hz、播放音量 0.60。不用法螺/喇叭類素材。
+- BGM 分模式音量（原統一 0.55）：title 0.50 / prep 0.42 /
+  map 0.48 / battle 0.40 / boss 0.44，BGM 退後讓打擊 SE 穿透；
+  曲目試聽見上表 BGM Source page。交叉淡出 700ms→450ms。
+- Ducking 平滑化：壓低 70ms ramp、命中後 280ms ramp 恢復，
+  避免音量瞬跳；必殺仍壓至約 30–32%。
+- SE 層次：UI/逐格音退後（cursor 0.38、confirm 0.62、
+  cancel 0.50、move 0.35、HP tick 0.40、EXP tick 0.42、
+  ding 0.55、coin 0.60），打擊維持突出（hit 0.92–1.0、
+  crit 層 0.85）；戰鬥命中移除 impact+hit 同音雙疊，
+  格擋時 impact 降至 45% 讓盾音為主。
