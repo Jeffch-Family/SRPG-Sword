@@ -822,8 +822,7 @@ async function checkEnd(): Promise<boolean> {
   campaign.gold += clearGold;
   goldEarned += clearGold;
   syncPartyFromBattle(campaign, state.units);
-  playBgm('prep');
-  sfx.fanfare();
+  playBgm('victory');
   await playDialogueById(data.chapter.dialogues?.ending, 'story');
   const next = nextChapterId(campaign.chapterId);
   const el = $('result');

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { sfx, startHoofbeat, stopHoofbeat } from '../src/audio/sfx';
+import { sfx, startHoofbeat, stopHoofbeat, playBgm } from '../src/audio/sfx';
 import { AUDIO_SE } from '../src/assets/audioSe';
+import { AUDIO_BGM2 } from '../src/assets/audio2';
 
 describe('sfx API (module 5 / thick SE)', () => {
   it('exposes new callable methods', () => {
@@ -33,5 +34,13 @@ describe('sfx API (module 5 / thick SE)', () => {
       expect(v.startsWith('data:audio/ogg;base64,')).toBe(true);
       expect(v.length).toBeGreaterThan(1000);
     }
+  });
+
+  it('victory BGM is embedded and selectable as a BGM mode', () => {
+    expect(AUDIO_BGM2['bgm_victory.mp3']?.startsWith('data:audio/')).toBe(true);
+    expect(AUDIO_BGM2['bgm_victory.mp3'].length).toBeGreaterThan(1000);
+    // 未 unlock 時只記錄模式不觸 DOM；型別層面確保 'victory' 是合法 BgmMode
+    expect(() => playBgm('victory')).not.toThrow();
+    expect(() => playBgm('off')).not.toThrow();
   });
 });

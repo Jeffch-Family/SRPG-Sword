@@ -6,11 +6,11 @@ import { AUDIO_SE } from '../assets/audioSe';
 import { AUDIO_BGM2 } from '../assets/audio2';
 const AUDIO: Record<string,string> = { ...AUDIO_BGM, ...AUDIO_BGM2, ...AUDIO_SE };
 
-export type BgmMode = 'title' | 'map' | 'battle' | 'boss' | 'prep' | 'off';
+export type BgmMode = 'title' | 'map' | 'battle' | 'boss' | 'prep' | 'victory' | 'off';
 
 const BGM_FILE: Record<Exclude<BgmMode, 'off'>, string> = {
   title: 'bgm_title.mp3', prep: 'bgm_prep.mp3', map: 'bgm_map.mp3',
-  battle: 'bgm_battle.mp3', boss: 'bgm_boss.mp3',
+  battle: 'bgm_battle.mp3', boss: 'bgm_boss.mp3', victory: 'bgm_victory.mp3',
 };
 const SE_FILE: Record<string, string> = {
   cursor: 'se_cursor.ogg', confirm: 'se_confirm.ogg', cancel: 'se_cancel.ogg', move: 'se_move.ogg',
@@ -32,7 +32,7 @@ let bgmActive = 0;
 let fadeTimer: number | null = null;
 // PS1 管弦戰棋混音層次：BGM 退後讓 SE 打擊穿透；戰鬥/Boss 再壓低，標題/地圖稍抬。
 const BGM_VOL: Record<Exclude<BgmMode, 'off'>, number> = {
-  title: 0.50, prep: 0.42, map: 0.48, battle: 0.40, boss: 0.44,
+  title: 0.50, prep: 0.42, map: 0.48, battle: 0.40, boss: 0.44, victory: 0.46,
 };
 const bgmBase = () => (bgmMode === 'off' ? 0.45 : BGM_VOL[bgmMode]);
 
