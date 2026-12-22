@@ -692,6 +692,11 @@
     <div id="prep" class="overlay"></div>
     <div id="levelup" class="center-panel overlay clickable"></div>
     <div id="result" class="center-panel overlay"></div>
+    <div id="phase-banner" class="overlay" style="display:none"><div class="pb-inner">
+      <svg class="pb-emblem pb-star" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 3 L29 19 L45 24 L29 29 L24 45 L19 29 L3 24 L19 19 Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 14 L27 21 L34 24 L27 27 L24 34 L21 27 L14 24 L21 21 Z" fill="currentColor" opacity=".85"/></svg>
+      <svg class="pb-emblem pb-shield" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 L40 9 V24 C40 34 33 41 24 45 C15 41 8 34 8 24 V9 Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 12 V36 M15 20 H33" stroke="currentColor" stroke-width="2.6"/></svg>
+      <div class="pb-text"><div class="pb-main">異鄉人進軍</div><div class="pb-sub">PLAYER PHASE · TURN 1</div></div>
+    </div></div>
     <div id="toast" class="overlay"></div>
     <div id="title-screen" class="overlay">
       <h1>異世界傳說（仮）</h1>
@@ -710,6 +715,7 @@
         <label><input type="checkbox" id="dbg-skill"> 必殺技 100% 發動</label>
         <button id="dbg-levelup">強制升級（選中角色）</button>
         <button id="dbg-heal">我方全回復</button>
+        <button id="dbg-war-fx">戰場氛圍強化：開</button>
       </div>
     </div>
   </div>
@@ -748,4 +754,27 @@
   #cutin .ci-band img{left:0;top:0;width:100%;height:100%;object-fit:cover}
   /* 5 版本浮水印僅標題：stage非in-title一律隱藏（CSS雙重防護，不靠JS refresh時機） */
   #stage:not(.in-title) #version-badge{display:none!important}
+
+  /* ===== #11 回合軍旗橫幅 z24（地圖HUD之上、對話22之上? 規格約24，結算/升級更高） ===== */
+  #phase-banner{inset:0;z-index:24;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;background:transparent}
+  .pb-inner{position:relative;overflow:hidden;display:flex;align-items:center;gap:2.2cqw;padding:2.2cqh 6cqw;min-width:52cqw;justify-content:center;
+    clip-path:polygon(3% 0,97% 0,100% 50%,97% 100%,3% 100%,0 50%);
+    transform:translateX(-115%);opacity:0}
+  #phase-banner.player .pb-inner{background:linear-gradient(100deg,rgba(8,28,58,.94),rgba(18,58,104,.92) 55%,rgba(8,28,58,.94));
+    border-top:2px solid #c8d4e2;border-bottom:2px solid #c8d4e2;color:#e8f0fa;box-shadow:0 0 34px rgba(40,110,190,.45)}
+  #phase-banner.enemy .pb-inner{background:linear-gradient(100deg,rgba(34,8,14,.95),rgba(92,22,34,.92) 55%,rgba(26,8,12,.95));
+    border-top:2px solid #b08a5a;border-bottom:2px solid #b08a5a;color:#f4e2d4;box-shadow:0 0 34px rgba(150,40,50,.45)}
+  #phase-banner.show .pb-inner{animation:pb-slide .85s cubic-bezier(.22,.9,.3,1) forwards}
+  @keyframes pb-slide{0%{transform:translateX(-115%);opacity:0}19%{transform:translateX(0);opacity:1}78%{transform:translateX(0);opacity:1}100%{transform:translateX(115%);opacity:0}}
+  .pb-inner::after{content:'';position:absolute;top:0;bottom:0;width:34%;left:-40%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);transform:skewX(-18deg)}
+  #phase-banner.show .pb-inner::after{animation:pb-sweep .85s ease forwards}
+  @keyframes pb-sweep{0%,18%{left:-40%}72%,100%{left:112%}}
+  .pb-emblem{width:7.5cqh;height:7.5cqh;flex:none}
+  #phase-banner.player .pb-emblem{color:#cfe2f6}
+  #phase-banner.enemy .pb-emblem{color:#d8a878}
+  #phase-banner.player .pb-shield,#phase-banner.enemy .pb-star{display:none}
+  .pb-main{font-size:clamp(20px,5.6cqh,44px);font-weight:900;letter-spacing:.34em;text-indent:.34em;line-height:1.15;text-shadow:0 2px 14px rgba(0,0,0,.65)}
+  .pb-sub{font-size:clamp(10px,2.2cqh,17px);letter-spacing:.42em;text-indent:.42em;opacity:.85;text-align:center;margin-top:.5cqh}
+  #stage.in-dialogue #phase-banner,#stage.in-result #phase-banner,#stage.in-title #phase-banner{display:none!important}
 </style>

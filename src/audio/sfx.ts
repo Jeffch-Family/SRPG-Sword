@@ -28,6 +28,7 @@ const SE_FILE: Record<string, string> = {
 let unlocked = false;
 let muted = false;
 export const isMuted = () => muted;
+export const isAudioUnlocked = () => unlocked;
 export function setMuted(m: boolean) {
   muted = m;
   for (const el of bgmEls) el.muted = m;

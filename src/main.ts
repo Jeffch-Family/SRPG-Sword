@@ -18,6 +18,8 @@ import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth 
 import { battleSides, logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm, duckHold, restoreBgm, setMuted, isMuted } from './audio/sfx';
+import { warAmbience } from './audio/warAmbience';
+import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed } from './render/warAtmosphere';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
@@ -64,6 +66,26 @@ function toast(msg: string, ms = 2200) {
 function clearToast() {
   window.clearTimeout(toastTimer);
   const t = $('toast'); t.textContent = ''; t.style.display = 'none';
+}
+
+let phaseBannerTimer = 0;
+/** 回合軍旗橫幅850ms，點擊略過；僅地圖回合觸發，title/prep/dialogue/over不誤觸。 */
+function showPhaseBanner(side: 'player' | 'enemy') {
+  if (!warFxEnabled() || !phaseBannerAllowed(mode, side)) return;
+  const el = $('phase-banner');
+  el.className = `overlay ${side}`;
+  el.querySelector('.pb-main')!.textContent = side === 'player' ? '異鄉人進軍' : '帝國軍進擊';
+  el.querySelector('.pb-sub')!.textContent = `${side === 'player' ? 'PLAYER' : 'ENEMY'} PHASE · TURN ${state.turn}`;
+  el.style.display = 'flex';
+  el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  warAmbience.banner(side === 'enemy');
+  window.clearTimeout(phaseBannerTimer);
+  phaseBannerTimer = window.setTimeout(() => { el.style.display = 'none'; el.classList.remove('show'); }, 850);
+}
+function hidePhaseBanner() {
+  window.clearTimeout(phaseBannerTimer);
+  const el = document.getElementById('phase-banner');
+  if (el) { el.style.display = 'none'; el.classList.remove('show'); }
 }
 
 function refreshHud() {
@@ -647,6 +669,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   hpOverride = displayHp;
   refreshHud();
   playBgm(attacker.isBoss || defender.isBoss ? 'boss' : 'battle');
+  warAmbience.setEnabled(warFxEnabled()); warAmbience.start(attacker.isBoss || defender.isBoss);
   $('stage').classList.add('in-battle');
   await battleScene.show(attacker, defender, terr.id, { // 背景先解碼顯示再藏地圖，消空白閃屏
     attackerTerrainId: terrainAt(data, data.chapter, attacker.x, attacker.y).id,
@@ -701,7 +724,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   hpOverride = null;
   $('battle-hud').style.display = 'none';
   $('stage').classList.remove('in-battle');
-  battleScene.hide();
+  battleScene.hide(); warAmbience.stop(); // 離場淡出，不洩漏回地圖
   mapScene.root.visible = true;
   playBgm('map');
   collectGold(attacker, defender); // 回地圖後才跳金幣
@@ -746,6 +769,7 @@ async function doHeal(healer: Unit, target: Unit) {
   refreshHud();
   // 切換實機戰鬥畫面：左受治療隊友、右牧師（地形背景依隊友格）
   const terr = terrainAt(data, data.chapter, target.x, target.y);
+  warAmbience.setEnabled(warFxEnabled()); warAmbience.start(false);
   $('stage').classList.add('in-battle');
   await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: manhattan(healer, target), forceSingle: true }); // 治療單背景雙人同框
   mapScene.root.visible = false;
@@ -802,7 +826,7 @@ async function doHeal(healer: Unit, target: Unit) {
   hud.style.display = 'none';
   hpOverride = null;
   $('stage').classList.remove('in-battle');
-  battleScene.hide();
+  battleScene.hide(); warAmbience.stop();
   mapScene.root.visible = true;
   refreshHud();
   if (ups.length) await showLevelUps(healer, ups);
@@ -864,6 +888,7 @@ async function checkEnd(): Promise<boolean> {
   const r = checkVictory(state);
   if (!r) return false;
   mode = 'over';
+  hidePhaseBanner(); warAmbience.stop();
   $('stage').classList.add('in-result'); // 結算清場：隱藏地圖 HUD（CSS），全屏遮罩聚焦（#06）
   clearSuspend(storage);
   if (r === 'defeat') {
@@ -923,8 +948,8 @@ async function enemyPhase() {
   mode = 'enemy';
   deselectSilent();
   refreshHud();
-  toast('敵方階段', 1200);
-  if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn();
+  showPhaseBanner('enemy');
+  if (!warFxEnabled()) { toast('敵方階段', 1200); if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn(); }
   await wait(800);
   for (const enemy of state.units.filter((u) => u.faction === 'enemy' && u.alive)) {
     if ((mode as Mode) === 'over') return;
@@ -952,8 +977,8 @@ async function enemyPhase() {
   const reinf = applyReinforcements(state, campaign.party);
   mode = 'idle';
   refreshHud();
-  if ((sfx as any).phaseHorn) (sfx as any).phaseHorn(); else sfx.turn();
-  toast(`第 ${state.turn} 回合・我方階段`, 1400);
+  showPhaseBanner('player');
+  if (!warFxEnabled()) { if ((sfx as any).phaseHorn) (sfx as any).phaseHorn(); else sfx.turn(); toast(`第 ${state.turn} 回合・我方階段`, 1400); }
   if (reinf.units.length) {
     refreshHud();
     await playDialogueById(reinf.dialogueId);
@@ -1190,6 +1215,7 @@ function startBattle() {
   playBgm('map');
   refreshHud();
   mapScene.setCursor(cursor.x, cursor.y);
+  showPhaseBanner('player');
   toast(`${data.chapter.title}　點選我方角色開始行動`, 2600);
 }
 
@@ -1593,7 +1619,7 @@ async function init() {
   const syncMute = () => { muteBtn.textContent = isMuted() ? '🔇 靜音' : '🔊 音效'; muteBtn.classList.toggle('off', isMuted()); };
   if (storage.getItem('srpg-muted') === 'on') setMuted(true);
   syncMute();
-  muteBtn.onclick = () => { unlockAudio(); setMuted(!isMuted()); storage.setItem('srpg-muted', isMuted() ? 'on' : 'off'); syncMute(); if (!isMuted()) { playBgm(mode === 'title' ? 'title' : 'map'); sfx.confirm(); } };
+  muteBtn.onclick = () => { unlockAudio(); setMuted(!isMuted()); if (isMuted()) warAmbience.stop(); storage.setItem('srpg-muted', isMuted() ? 'on' : 'off'); syncMute(); if (!isMuted()) { playBgm(mode === 'title' ? 'title' : 'map'); sfx.confirm(); } };
   let audioToastAt = 0;
   window.addEventListener('srpg-audio-error', (e) => {
     const d = (e as CustomEvent).detail;
@@ -1625,6 +1651,17 @@ async function init() {
     refreshHud(); showUnitCard(u);
     await showLevelUps(u, [r]);
   };
+  const warFxBtn = $('dbg-war-fx');
+  const syncWarFx = () => { warFxBtn.textContent = `戰場氛圍強化：${warFxEnabled() ? '開' : '關'}`; };
+  syncWarFx();
+  warFxBtn.onclick = () => {
+    unlockAudio();
+    const on = !warFxEnabled();
+    setWarFxEnabled(on); syncWarFx();
+    warAmbience.setEnabled(on);
+    toast(on ? '戰場氛圍強化：開（下一場戰鬥生效）' : '戰場氛圍強化：關（純單挑演出）', 1600);
+  };
+  $('phase-banner').onclick = () => hidePhaseBanner(); // 點擊立即略過
   $('dbg-heal').onclick = () => {
     for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;
     sfx.heal(); refreshHud();
