@@ -8,7 +8,7 @@ import { buyItem, sellItem } from './core/shop';
 import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
-import { forecast, resolveCombat, type CombatResult } from './core/combat';
+import { forecast, resolveCombat, healAmount, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon } from './core/advanced';
 import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
@@ -33,6 +33,7 @@ let titleBg: Sprite;
 type Mode = 'title' | 'prep' | 'dialogue' | 'idle' | 'move' | 'command' | 'target' | 'forecast' | 'battle' | 'enemy' | 'removing' | 'over';
 let mode: Mode = 'title';
 let selected: Unit | null = null;
+let inspectedUnit: Unit | null = null; // 速查卡目前查看單位（DEBUG升級優先，含已行動）
 let origin: Pos | null = null;
 let remainingMov = 0;
 let moveTiles = new Map<string, { x: number; y: number; cost: number; path: Pos[] }>();
@@ -115,6 +116,7 @@ function renderMinimap() {
 
 function showUnitCard(u: Unit | null) {
   const card = $('unit-card');
+  inspectedUnit = u;
   if (!u) { card.style.display = 'none'; $('weapon-bar').style.display = 'none'; $('stage').classList.remove('has-quick-card'); return; }
   $('stage').classList.add('has-quick-card'); // 速查卡開啟時隱藏隊伍列表，避免重疊（金錢為全域 HUD 不隱藏）
   const w = equippedWeapon(data, u);
@@ -131,7 +133,7 @@ function showUnitCard(u: Unit | null) {
     </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
     <div class="uc-core">
-      <div><span>${attackLabelForWeapon(w)}</span><b>${w?.magic ? d.magAtk : d.physAtk}</b></div><div><span>命中</span><b>${d.hit}</b></div>
+      <div><span>${attackLabelForWeapon(w)}</span><b>${w?.magic ? d.magAtk : d.physAtk}</b></div><div><span>${w?.type === 'staff' ? '回復' : '命中'}</span><b>${w?.type === 'staff' ? `+${healAmount(data, u)}` : d.hit}</b></div>
       <div><span>耐物</span><b>${d.physDef}</b></div><div><span>耐魔</span><b>${d.magDef}</b></div>
       <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
       <div><span>射程</span><b>${d.range}</b></div>
@@ -385,11 +387,13 @@ function showForecast(target: Unit) {
     const uw = equippedWeapon(data, u);
     const m = side?.mods;
     const triCls = !m || m.triangleHit === 0 ? 'fc-mod-none' : m.triangleHit > 0 ? 'fc-mod-good' : 'fc-mod-bad';
-    const terBad = !!m && (m.targetTerrainAvoid > 0 || m.targetTerrainDef > 0);
+    const ownTerr = terrainAt(data, data.chapter, u.x, u.y); // 面板一律顯示該單位自己所在格地形（mods.targetTerrain是對手地形，勿貼錯側）
+    const terGood = ownTerr.avoidBonus > 0 || ownTerr.defBonus > 0;
+    const terrainDiv = `<div class="fc-mod ${terGood ? 'fc-mod-good' : 'fc-mod-none'}">地形 ${ownTerr.name} 迴避${sgn(ownTerr.avoidBonus)} 防${sgn(ownTerr.defBonus)}</div>`;
     const mods = m ? `
         <div class="fc-mod ${triCls}">相剋 ${m.triangleHit === 0 ? '無' : `命中${sgn(m.triangleHit)} 傷害${sgn(m.triangleDmg)}`}${m.effective ? '　特效×3' : ''}</div>
-        <div class="fc-mod ${terBad ? 'fc-mod-bad' : 'fc-mod-none'}">地形 ${m.targetTerrainName} 迴避${sgn(m.targetTerrainAvoid)} 防${sgn(m.targetTerrainDef)}</div>`
-      : `<div class="fc-mod fc-mod-none">不能反擊</div>`;
+        ${terrainDiv}`
+      : `<div class="fc-mod fc-mod-none">不能反擊</div>${terrainDiv}`;
     return `
     <div class="fc-panel ${cls}">
       <img src="${portraitUrl(u)}" alt="">
@@ -1597,8 +1601,11 @@ async function init() {
   };
   $('dbg-levelup').onclick = async () => {
     unlockAudio();
-    const u = (selected?.faction === 'player' ? selected : null)
+    const inspected = inspectedUnit?.alive ? inspectedUnit : null;
+    const u = (inspected?.faction === 'player' ? inspected : null)
+      ?? (selected?.faction === 'player' ? selected : null)
       ?? state.units.find((x) => x.faction === 'player' && x.alive);
+    if (inspected && inspected.faction !== 'player') toast('查看中為敵軍，改升目前選中我方');
     if (!u) { toast('強制升級僅限我方角色'); return; }
     const r = forceLevelUp(u, state.rng);
     refreshHud(); showUnitCard(u);

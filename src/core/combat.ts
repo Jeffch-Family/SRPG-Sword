@@ -21,6 +21,7 @@ export function triangleBonus(atkType: string, defType: string): { hit: number; 
 export interface ForecastMods {
   triangleHit: number; triangleDmg: number;
   targetTerrainName: string; targetTerrainAvoid: number; targetTerrainDef: number;
+  ownTerrainName: string; ownTerrainAvoid: number; ownTerrainDef: number;
   effective: boolean;
 }
 interface SideCalc { damage: number; hit: number; crit: number; as: number; mods: ForecastMods }
@@ -33,7 +34,8 @@ function calcSide(
   const defClass = data.classes.get(def.classId);
   const effective = !!atkWeapon.effectiveAgainst?.includes(defClass?.movType ?? '');
   const might = effective ? atkWeapon.might * 3 : atkWeapon.might;
-  const terrain = terrainAt(data, chapter, def.x, def.y);
+  const terrain = terrainAt(data, chapter, def.x, def.y); // 計算正確：受擊方地形
+  const ownTerrain = terrainAt(data, chapter, atk.x, atk.y);
   const atkStat = atkWeapon.magic ? atk.stats.mag : atk.stats.str;
   const defStat = atkWeapon.magic ? def.stats.res : def.stats.def;
   const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrain.defBonus);
@@ -45,7 +47,8 @@ function calcSide(
   return { damage, hit, crit, as: attackSpeed(atk, atkWeapon), mods: {
     triangleHit: tri.hit, triangleDmg: tri.dmg,
     targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
-    targetTerrainDef: terrain.defBonus, effective,
+    targetTerrainDef: terrain.defBonus,
+    ownTerrainName: ownTerrain.name, ownTerrainAvoid: ownTerrain.avoidBonus, ownTerrainDef: ownTerrain.defBonus, effective,
   } };
 }
 

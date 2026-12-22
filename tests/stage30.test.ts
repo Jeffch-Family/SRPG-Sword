@@ -57,7 +57,7 @@ describe('地圖站位',()=>{
  });
 });
 describe('昨晚6大項回歸證據',()=>{
- it('米歐雙行/EXP時機/Debug僅我方/佔位清',()=>{
+ it('蕾娜雙行/EXP時機/Debug僅我方/佔位清',()=>{
   const bs=read('src/render/battleScene.ts'), main=read('src/main.ts'), html=read('index.html');
   expect(bs).toContain('CRITICAL HEAL'); expect(main).toContain("heal-exp').style.visibility = 'visible'");
   expect(main).toContain("selected?.faction === 'player'");

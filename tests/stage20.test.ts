@@ -52,7 +52,7 @@ describe('階段2.0 主力必殺與反擊判定', () => {
     expect(counter!.skillId).toBe('azure_combo');
   });
 
-  it('米歐治療必殺 Debug100% 必觸發，×1.8 溢出回滿', () => {
+  it('蕾娜治療必殺 Debug100% 必觸發，×1.8 溢出回滿', () => {
     const { data, byUid, chapter } = setup();
     const mio = byUid('sister_mio'); const kai = byUid('kai');
     mio.x = 5; mio.y = 5; kai.x = 6; kai.y = 5;
