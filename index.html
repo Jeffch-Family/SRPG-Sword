@@ -329,8 +329,9 @@
   #cutin .ci-band { position:absolute; left:-4cqw; right:-4cqw; top:34cqh; height:30cqh; overflow:hidden;
     clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);
     box-shadow:0 0 44px rgba(53,196,255,.75); animation:ci-band-in .3s cubic-bezier(.16,1.15,.3,1); }
-  #cutin .ci-band img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 24%;
-    filter:saturate(1.25) contrast(1.08); transform:scale(1.12); animation:ci-eye-zoom 1.15s ease-out forwards; }
+  #cutin .ci-band img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+    object-position:50% var(--ci-pos-y,23%); transform-origin:50% var(--ci-pos-y,23%);
+    filter:saturate(1.25) contrast(1.08); animation:ci-eye-zoom 1.15s ease-out forwards; }
   #cutin .ci-band .ci-tint { position:absolute; inset:0; mix-blend-mode:screen; opacity:.26; }
   #cutin .ci-band .ci-edge { position:absolute; inset:0; box-shadow:inset 0 0 0 2px rgba(190,240,255,.9), inset 0 -26px 34px rgba(0,20,50,.55), inset 0 18px 26px rgba(255,255,255,.18); }
   @keyframes ci-band-in { from { transform:translateX(9cqw) skewX(-4deg); opacity:0; } to { transform:none; opacity:1; } }
@@ -606,8 +607,13 @@
   #suspend-btn{opacity:1!important;filter:none!important}
   #sys-bar button.sys-dim{opacity:.45}
   #suspend-btn.sys-dim{opacity:1!important}
-  /* 巴頓Cut-in校準：眼部帶上移、臉置中 */
-  #cutin .ci-band img.ci-img-barton{object-position:50% 12%;transform:scale(1.12)}
+  /* #03 Cut-in 眼線：--ci-pos-y 為 object-position 換算值（眼睛%見註解），縮放以眼睛為中心 */
+  #cutin .ci-band img.ci-img-kai{--ci-pos-y:18%}        /* 眼睛約24% */
+  #cutin .ci-band img.ci-img-barton{--ci-pos-y:16%}     /* 眼睛約21%，雙眼鼻樑完整 */
+  #cutin .ci-band img.ci-img-nia{--ci-pos-y:27%}        /* 眼睛約29% */
+  #cutin .ci-band img.ci-img-sister_mio{--ci-pos-y:23%} /* 眼睛約27% */
+  #cutin .ci-band img.ci-img-lise{--ci-pos-y:23%}       /* 眼睛約27% */
+  #cutin .ci-band img.ci-img-boss_garem{--ci-pos-y:14%} /* 眼睛約21% */
   .result-slots{display:flex;flex-direction:column;gap:8px;margin-top:16px;align-items:stretch}
   .result-slot{font-size:clamp(12px,2dvh,16px);padding:1.2cqh 2cqw;text-align:left}
   #mute-btn.off{opacity:.55;filter:grayscale(.6)}
@@ -616,7 +622,7 @@
      地圖速查/指令/武器/地形/金錢 6~8｜預覽12｜戰鬥HUD20｜對話22｜Cut-in30
      升級35(遮罩)｜詳情45(遮罩.88+blur)｜DEBUG50｜公式60 */
   #gold-bar{left:max(.8cqw,var(--safe-l));right:auto;top:max(1.2cqh,var(--safe-t));z-index:8}
-  #unit-card{z-index:7} #commands{z-index:7} #weapon-bar{z-index:6} #terrain-info{z-index:6} #minimap{z-index:6}
+  #unit-card{z-index:7;top:max(8.2cqh,calc(var(--safe-t) + 7cqh))} /* 金錢列高約4.5cqh，速查卡讓出不重疊 */ #commands{z-index:7} #weapon-bar{z-index:6} #terrain-info{z-index:6} #minimap{z-index:6}
   #forecast{z-index:12} #battle-hud{z-index:20} #dialogue{z-index:22} #cutin{z-index:30}
   #levelup{z-index:35;box-shadow:0 0 0 200vmax rgba(2,6,18,.62),0 0 44px rgba(53,196,255,.5)}
   #stage.in-levelup #unit-card,#stage.in-levelup #weapon-bar{display:none!important}

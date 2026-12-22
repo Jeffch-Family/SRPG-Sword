@@ -50,8 +50,7 @@ describe('總監#02 資料契約', () => {
     expect(bs).not.toContain("inventory.find((i) => this.data.weapons.get(i.itemId)?.type !== 'item')");
     expect(bs).toContain('const preHp = ev.targetHpBefore');
     expect(bs).toContain('Math.max(ev.targetHpAfter, preHp - dealt)');
-    expect(main).toContain("kind === 'damage') shown = Math.min(cur, shown)");
-    expect(main).toContain("kind === 'heal') shown = Math.max(cur, shown)");
+    expect(main).toContain('monotonicHudHp(hudShown.get(uid), hp, kind)'); // #03 純函式單調防護
   });
   it('UI: 金錢全域/速查無金錢/指令同步/EXP標籤/版本僅標題/z-index', () => {
     const main = read('src/main.ts'), html = read('index.html');

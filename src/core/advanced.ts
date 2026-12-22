@@ -53,3 +53,33 @@ export function isRangedPresentation(dist: number, weapon: WeaponDef | null, for
 
 export const BATTLE_ANIM_KEY = 'srpg-battle-anim';
 export function parseBattleAnim(value: string | null): boolean { return value !== 'off'; }
+
+/** #03 呈現模式：同地形遠程單背景、異地形才雙背景遮罩轉場、貼臉魔法走法術、治療雙人同框。 */
+export type BattlePresentation = 'melee' | 'magic-close' | 'ranged-single' | 'ranged-dual' | 'heal-single';
+export function battlePresentation(dist: number, weapon: WeaponDef | null,
+  attackerTerrainId = 'plain', defenderTerrainId = 'plain', heal = false): BattlePresentation {
+  if (heal || weapon?.type === 'staff') return 'heal-single';
+  const isMagic = !!weapon?.magic && weapon.type !== 'staff';
+  if (isMagic && dist <= 1) return 'magic-close';
+  if (dist >= 2 && weapon && weapon.range[1] >= 2) {
+    return terrainBgGroup(attackerTerrainId) === terrainBgGroup(defenderTerrainId)
+      ? 'ranged-single' : 'ranged-dual';
+  }
+  return 'melee';
+}
+export const shouldDualBackgroundPresentation = (dist: number, a = 'plain', d = 'plain') =>
+  dist >= 2 && terrainBgGroup(a) !== terrainBgGroup(d);
+/** HUD HP 單調防護（純函式）：damage 不可變高、heal 不可變低、init/reset 直接覆寫基準。 */
+export function monotonicHudHp(cur: number | undefined, hp: number, kind: 'init' | 'damage' | 'heal'): number {
+  const shown = Math.max(0, hp);
+  if (cur === undefined || kind === 'init') return shown;
+  return kind === 'damage' ? Math.min(cur, shown) : Math.max(cur, shown);
+}
+/** Cut-in 眼睛垂直位置（立繪高度%）：2026-12-22 目視量測 504x504 立繪。 */
+export const CUTIN_EYE_Y: Record<string, number> = {
+  kai: 24, barton: 21, nia: 29, sister_mio: 27, lise: 27, boss_garem: 21,
+};
+/** object-position Y%：寬幅 band 可見切片約 13~16% 高，換算使眼睛落在 band 中央附近。 */
+export const CUTIN_POS_Y: Record<string, number> = {
+  kai: 18, barton: 16, nia: 27, sister_mio: 23, lise: 23, boss_garem: 14,
+};

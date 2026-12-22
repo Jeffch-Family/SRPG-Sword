@@ -9,7 +9,7 @@ import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY }
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
 import { forecast, resolveCombat, type CombatResult } from './core/combat';
-import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY } from './core/advanced';
+import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp } from './core/advanced';
 import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
@@ -644,10 +644,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   // 單調防護：受傷顯示不可變高、補血不可低於目前顯示（消滅 4→5→0 逆增）
   const setHudHp = (uid: string, hp: number, kind: 'init' | 'damage' | 'heal' = 'damage') => {
     const u = state.units.find((x) => x.uid === uid)!;
-    const cur = hudShown.get(uid);
-    let shown = Math.max(0, hp);
-    if (cur !== undefined && kind === 'damage') shown = Math.min(cur, shown);
-    if (cur !== undefined && kind === 'heal') shown = Math.max(cur, shown);
+    const shown = monotonicHudHp(hudShown.get(uid), hp, kind);
     hudShown.set(uid, shown);
     const num = document.querySelector(`[data-hp="${uid}"]`);
     const bar = document.querySelector(`[data-bar="${uid}"]`) as HTMLElement | null;
@@ -657,11 +654,15 @@ async function doBattle(attacker: Unit, defender: Unit) {
     displayHp.set(uid, shown);
     refreshHud(); // 隊伍列表 HP 與戰鬥 HUD 同步（戰鬥中列表隱藏，回地圖即正確）
   };
-  setHudHp(attacker.uid, hpBefore.get(attacker.uid)!, 'init');
-  setHudHp(defender.uid, hpBefore.get(defender.uid)!, 'init');
+  // 每場戰鬥重置基準，避免跨戰鬥被前一場低血量卡住
+  const resetHudHp = (uid: string, hp: number) => { hudShown.delete(uid); setHudHp(uid, hp, 'init'); };
+  resetHudHp(attacker.uid, hpBefore.get(attacker.uid)!);
+  resetHudHp(defender.uid, hpBefore.get(defender.uid)!);
   if (bossFirst) await playBossTalk(); // 戰鬥畫面內 Boss 立繪+專屬台詞，播完再交鋒
   const byUid = new Map(state.units.map((u) => [u.uid, u]));
   for (const ev of result.events) {
+    // 每個獨立事件組以 targetHpBefore 明確覆寫起始值（切換單位/反擊不沿用舊基準）
+    resetHudHp(ev.targetUid, ev.targetHpBefore);
     if (ev.skillName && ev.cutIn) await showCutIn(byUid.get(ev.actorUid)!, ev.skillName);
     await battleScene.playStrike(ev, byUid, (partialHp) => {
       // 連斬逐段扣血時 partialHp 為該段扣完的 HP，否則用事件最終 HP
@@ -733,7 +734,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const terr = terrainAt(data, data.chapter, target.x, target.y);
   $('stage').classList.add('in-battle');
   mapScene.root.visible = false;
-  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: 2 });
+  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: manhattan(healer, target), forceSingle: true }); // 治療單背景雙人同框
   // 治療 HUD：左右血條 + 底部牧師 EXP 條
   const hud = $('battle-hud');
   const side = (u: Unit, cls: string, hp: number, label: string) => `

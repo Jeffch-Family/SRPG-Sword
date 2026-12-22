@@ -17,7 +17,8 @@ describe('stage2.2 fullscreen viewport', () => {
     expect(groundYForTerrain('bridge')).toBeLessThan(groundYForTerrain('plain'));
   });
   it('melee stop distance prevents overlap, mounted farther', () => {
-    expect(meleeStopDistance({ weaponType: 'sword' })).toBeGreaterThanOrEqual(120);
+    expect(meleeStopDistance({ weaponType: 'sword' })).toBeGreaterThanOrEqual(72); // #03 接觸距離
+    expect(meleeStopDistance({ weaponType: 'sword' })).toBeLessThanOrEqual(96);
     expect(meleeStopDistance({ actorMounted: true, weaponType: 'lance' }))
       .toBeGreaterThan(meleeStopDistance({ weaponType: 'sword' }));
     expect(meleeStopDistance({ actorMounted: true, targetMounted: true }))

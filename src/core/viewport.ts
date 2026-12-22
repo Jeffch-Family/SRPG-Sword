@@ -29,10 +29,12 @@ export function groundYForTerrain(terrainId: string): number {
 export function meleeStopDistance(opts: {
   actorMounted?: boolean; targetMounted?: boolean; weaponType?: string; skill?: boolean;
 }): number {
-  let d = opts.weaponType === 'lance' ? 168 : opts.weaponType === 'axe' ? 156 : 150;
-  if (opts.actorMounted) d = Math.max(d, 208); // 馬頭不穿進目標身體
-  if (opts.targetMounted) d += 38;
-  if (opts.skill) d += 8;
+  // #03 接觸距離：sprite 畫布 512 寬但可視身體僅約 90~190px（idle 量測），
+  // strike 幀武器伸至可視寬 190~310px；停步須讓武器尖觸及受擊框邊緣。
+  let d = opts.weaponType === 'lance' ? 112 : opts.weaponType === 'axe' ? 92 : 84;
+  if (opts.actorMounted) d = Math.max(d, 118);
+  if (opts.targetMounted) d += 12;
+  if (opts.skill) d += 4;
   return d;
 }
 
@@ -70,6 +72,8 @@ export const footOffsetYFor = (charId: string) => FOOT_OFFSET_Y[charId] ?? 0;
 
 /** 近戰停步 standoffPx：依雙方半寬＋武器身位，禁止貼臉/踩上對方。 */
 export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; actorMounted?: boolean; targetMounted?: boolean; weaponType?: string; skill?: boolean }): number {
-  const half = ((opts.actorWidth ?? 150) + (opts.targetWidth ?? 150)) / 2;
-  return Math.max(meleeStopDistance(opts), Math.round(half + 34));
+  // 不再用整張畫布寬（512*縮放≈371px）推算，否則停步 >400px 必然揮空；
+  // actorWidth/targetWidth 保留介面相容，實際以武器/騎乘接觸距離為準。
+  void opts.actorWidth; void opts.targetWidth;
+  return meleeStopDistance(opts);
 }
