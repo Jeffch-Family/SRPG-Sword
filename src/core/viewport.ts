@@ -38,3 +38,38 @@ export function meleeStopDistance(opts: {
 
 /** 結算順序：EXP（含升級）必須在回地圖/金幣提示之前。 */
 export const SETTLEMENT_ORDER = ['exp', 'levelup', 'return-map', 'gold'] as const;
+
+export type BattleSide = 'left' | 'right';
+/** 固定站位：敵方永遠左（面右）、我方永遠右（面左），不隨攻守翻轉；同陣營（補血）攻擊/治療者在右、受治療者在左。 */
+export function battleSides(attackerFaction: string, defenderFaction: string): { attacker: BattleSide; defender: BattleSide } {
+  if (attackerFaction === defenderFaction) return { attacker: 'right', defender: 'left' };
+  return attackerFaction === 'player'
+    ? { attacker: 'right', defender: 'left' }
+    : { attacker: 'left', defender: 'right' };
+}
+export const facingForSide = (side: BattleSide): 1 | -1 => side === 'left' ? 1 : -1;
+
+/** 每張戰鬥背景專屬左右地面線：木橋斜角左高右低貼橋面中線，其餘近水平。 */
+export function groundYsForTerrain(terrainId: string): { leftGroundY: number; rightGroundY: number } {
+  switch (terrainId) {
+    case 'bridge': case 'river': return { leftGroundY: 452, rightGroundY: 492 };
+    case 'fort': case 'gate': case 'wall': case 'village': return { leftGroundY: 592, rightGroundY: 600 };
+    case 'forest': return { leftGroundY: 602, rightGroundY: 610 };
+    default: return { leftGroundY: 608, rightGroundY: 616 };
+  }
+}
+export const groundYForSide = (terrainId: string, side: BattleSide) =>
+  side === 'left' ? groundYsForTerrain(terrainId).leftGroundY : groundYsForTerrain(terrainId).rightGroundY;
+
+/** 腳底透明留白校正（邏輯px，往下補）：2026-12-22 量測 10 角色×8 幀 alpha bbox 底皆貼齊畫布底，留白 0。 */
+export const FOOT_OFFSET_Y: Record<string, number> = {
+  kai: 0, barton: 0, nia: 0, sister_mio: 0, lise: 0,
+  soldier: 0, brigand: 0, enemy_archer: 0, enemy_mage: 0, boss_garem: 0,
+};
+export const footOffsetYFor = (charId: string) => FOOT_OFFSET_Y[charId] ?? 0;
+
+/** 近戰停步 standoffPx：依雙方半寬＋武器身位，禁止貼臉/踩上對方。 */
+export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; actorMounted?: boolean; targetMounted?: boolean; weaponType?: string; skill?: boolean }): number {
+  const half = ((opts.actorWidth ?? 150) + (opts.targetWidth ?? 150)) / 2;
+  return Math.max(meleeStopDistance(opts), Math.round(half + 34));
+}

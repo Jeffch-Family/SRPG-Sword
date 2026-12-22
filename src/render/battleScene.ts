@@ -9,7 +9,7 @@ import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage } from './skillFx';
 import { shouldDualBackground, terrainBgGroup, WHIP_PAN_MS, isRangedPresentation } from '../core/advanced';
 import { equippedWeapon, manhattan } from '../core/grid';
-import { battleHomeX, groundYForTerrain, meleeStopDistance } from '../core/viewport';
+import { battleHomeX, battleSides, facingForSide, footOffsetYFor, groundYForSide, standoffPx, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -21,7 +21,7 @@ const MOUNTED_H = 297; // 騎兵連人帶馬比步兵高約28%
 export type FighterState = 'idle' | 'charge' | 'dash' | 'attack' | 'skill' | 'hurt' | 'dodge' | 'return';
 interface Fighter {
   unit: Unit; root: Container; img: Sprite; homeX: number; facing: 1 | -1; state: FighterState; terrainId: string;
-  height: number; dead: boolean; groundY: number; mounted: boolean; frames: Partial<Record<AnimFrame, Texture>>;
+  height: number; dead: boolean; groundY: number; mounted: boolean; side: BattleSide; footOffsetY: number; frames: Partial<Record<AnimFrame, Texture>>;
   frame: AnimFrame; runClock: number;
 }
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
@@ -62,6 +62,7 @@ export class BattleScene {
     f.img.scale.set(s * f.facing, s);
   }
 
+  private fighterWidth(f: Fighter) { const t = f.img.texture; return t.height > 0 ? f.height * t.width / t.height : 150; }
   /** 多幀狀態機：idle/charge/dash/attack/skill/hurt/dodge/return，幀與狀態同步。 */
   private setState(f: Fighter, state: FighterState, frame?: AnimFrame) {
     f.state = state;
@@ -114,12 +115,15 @@ export class BattleScene {
     this.root.addChild(this.bgLayer);
     const shade = new Graphics().rect(0, GROUND - 26, W, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 });
     this.root.addChild(shade);
-    // 拉開對峙距離：左 300 / 右 980，中央留戰場空間
-    await this.addFighter(attacker, battleHomeX(W,'left',this.attackerTerrainId), 1, this.attackerTerrainId);
-    await this.addFighter(defender, battleHomeX(W,'right',this.defenderTerrainId), -1, this.defenderTerrainId);
+    // 固定站位：敵左面右、我右面左（含敵回合）；補血同陣營治療者右、受治療者左
+    const sides = battleSides(attacker.faction, defender.faction);
+    const aGround = this.dualBg ? this.attackerTerrainId : this.defenderTerrainId;
+    const dGround = this.defenderTerrainId;
+    await this.addFighter(attacker, battleHomeX(W, sides.attacker, aGround), sides.attacker, aGround);
+    await this.addFighter(defender, battleHomeX(W, sides.defender, dGround), sides.defender, dGround);
     if (this.dualBg) { // A圖只見攻擊方，防守方在B圖
       const a = this.fighters.get(attacker.uid)!, d = this.fighters.get(defender.uid)!;
-      a.homeX = W * 0.34; a.root.x = a.homeX; d.root.alpha = 0;
+      a.homeX = this.aPos(a); a.root.x = a.homeX; d.root.alpha = 0;
     }
     this.root.addChild(this.fx);
     this.root.visible = true;
@@ -134,14 +138,16 @@ export class BattleScene {
     await wait(160);
   }
 
-  private async addFighter(unit: Unit, x: number, facing: 1 | -1, terrainId = 'plain') {
-    const groundY = groundYForTerrain(terrainId);
+  private async addFighter(unit: Unit, x: number, side: BattleSide, terrainId = 'plain') {
+    const facing = facingForSide(side);
+    const footOffsetY = footOffsetYFor(unit.charId);
+    const groundY = groundYForSide(terrainId, side); // 陰影/特效/腳底共用此錨點
     const root = new Container(); root.x = x; root.y = groundY;
     const mounted = this.data.classes.get(unit.classId)?.movType === 'mounted';
     // 接觸陰影：柔和半透明深灰橢圓（拔掉UI感亮色細圓環）
     const shadow = new Graphics()
-      .ellipse(0, 7, mounted ? 104 : 70, mounted ? 15 : 12).fill({ color: 0x10151c, alpha: .34 })
-      .ellipse(0, 6, mounted ? 78 : 50, mounted ? 11 : 9).fill({ color: 0x05070a, alpha: .42 });
+      .ellipse(0, 2, mounted ? 104 : 70, mounted ? 15 : 12).fill({ color: 0x10151c, alpha: .34 })
+      .ellipse(0, 1, mounted ? 78 : 50, mounted ? 11 : 9).fill({ color: 0x05070a, alpha: .42 });
     shadow.label = 'shadow'; root.addChild(shadow);
     const frames: Partial<Record<AnimFrame, Texture>> = {};
     const sheet = ANIM[unit.charId];
@@ -151,10 +157,10 @@ export class BattleScene {
       frames.idle = await this.tex(SPRITES[unit.charId] ?? IMAGES[unit.charId]);
     }
     const img = new Sprite(frames.idle);
-    img.anchor.set(0.5, 1);
+    img.anchor.set(0.5, 1); img.y = footOffsetY;
     root.addChild(img);
     this.root.addChild(root);
-    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: unit.isBoss ? BOSS_H : mounted ? MOUNTED_H : FIGHTER_H, dead: false, groundY, mounted, frames, frame: 'idle', runClock: 0 };
+    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: unit.isBoss ? BOSS_H : mounted ? MOUNTED_H : FIGHTER_H, dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0 };
     this.setFrame(f, 'idle');
     this.fighters.set(unit.uid, f);
   }
@@ -169,7 +175,7 @@ export class BattleScene {
     }
     this.bgLayer.x = this.dualBg && this.bgSide === 'defender' ? -W : 0;
     for (const f of this.fighters.values()) {
-      f.homeX = battleHomeX(W, f.facing === 1 ? 'left' : 'right', this.defenderTerrainId);
+      f.homeX = battleHomeX(W, f.side, f.terrainId);
       if (!this.busy) { f.root.x = f.homeX; f.root.y = f.groundY; }
     }
     this.applyCamera();
@@ -312,7 +318,7 @@ export class BattleScene {
       });
       actor.img.rotation = actor.facing * .05;
       if (actor.mounted) sfx.horse(); else sfx.whoosh();
-      const dashX = target.homeX - actor.facing * meleeStopDistance({actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:weapon?.type});
+      const dashX = target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:weapon?.type});
       await this.runTo(actor, dashX, big ? 300 : 340);
       this.setFrame(actor, 'windup');
       await wait(90);
@@ -775,7 +781,7 @@ export class BattleScene {
     onHp: (partialTargetHp?: number) => void) {
     sfx.whoosh();
     actor.img.rotation = actor.facing * .1;
-    await this.dashGhost(actor, target.homeX - actor.facing * meleeStopDistance({actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:'sword',skill:true}), 200, color, 16);
+    await this.dashGhost(actor, target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:'sword',skill:true}), 200, color, 16);
     const parts = splitDamage(ev.damage, 3);
     const preHp = ev.targetHpAfter + ev.damage;
     const angles = [-.75, .6, -.1]; // 斜斬 / 上挑 / 下劈
@@ -829,7 +835,7 @@ export class BattleScene {
       streak.position.set(i * 12, (i - 3) * 17); cone.addChild(streak);
     }
     cone.scale.x = actor.facing; cone.blendMode = 'add'; this.fx.addChild(cone);
-    const fromX = actor.root.x, destX = target.homeX - actor.facing * meleeStopDistance({actorMounted:true,targetMounted:target.mounted,weaponType:'lance',skill:true});
+    const fromX = actor.root.x, destX = target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:true,targetMounted:target.mounted,weaponType:'lance',skill:true});
     let lastGhost = -1;
     await tween(300, (t) => {
       const k = easeIn(t);

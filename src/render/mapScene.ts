@@ -45,6 +45,7 @@ export class MapScene {
   private lastAttack = new Set<string>();
   private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
+    this.unitLayer.sortableChildren = true; // Y-sorting：下方列自然遮上方列腳部
     this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
     this.drawTerrain();
   }
@@ -179,6 +180,18 @@ export class MapScene {
         for(let i=0;i<3;i++)deck.circle(px+10+i*20,py+TILE-3,2.6).fill(0x3d2c17);}
     }
     this.terrainLayer.addChild(deck);
+    // 城門格：門洞＋石板地面疊在底圖上，單位站在石板上不懸空貼牆
+    const gateG = new Graphics();
+    for (let y=0;y<ch.map.height;y++) for (let x=0;x<ch.map.width;x++)
+      if (terrainAt(this.data,ch,x,y).id==='gate') {
+        const px=MAP_X+x*TILE, py=MAP_Y+y*TILE;
+        gateG.rect(px+2,py+30,TILE-4,28).fill(0x9aa0a8); // 石板地面（下半格，腳落處）
+        gateG.rect(px+2,py+30,TILE-4,4).fill(0xc3c9d1);
+        for(let i=0;i<3;i++) gateG.rect(px+6+i*18,py+38,14,8).stroke({width:1.4,color:0x6d747e,alpha:.9});
+        gateG.poly([px+14,py+32,px+14,py+12,px+30,py+2,px+46,py+12,px+46,py+32]).fill(0x2c313a); // 門洞
+        gateG.poly([px+14,py+32,px+14,py+12,px+30,py+2,px+46,py+12,px+46,py+32]).stroke({width:3,color:0x8b93a1});
+      }
+    gateG.label='gate-slab'; this.terrainLayer.addChild(gateG);
     const place = (tex: Texture) => {
       if (token !== this.terrainToken || grid.destroyed) return null;
       const spr = new Sprite(tex);
@@ -513,6 +526,7 @@ export class MapScene {
       if (!c) { c = this.makeUnitSprite(u); this.unitSprites.set(u.uid, c); this.unitLayer.addChild(c); }
       c.x = MAP_X + u.x * TILE + TILE / 2;
       c.y = MAP_Y + u.y * TILE + TILE / 2;
+      c.zIndex = u.y * 10 + u.x * 0.01; // row 由上而下
       const acted = u.acted && u.faction === 'player';
       c.alpha = acted ? 0.82 : 1;
       const spr = (c.getChildByLabel('body') as Container | null)?.getChildByLabel('sprite') as Sprite | null;
@@ -522,16 +536,16 @@ export class MapScene {
       hp.clear();
       const frac = Math.max(0, Math.min(1, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp));
       const a0 = Math.PI * 0.14, a1 = Math.PI * 0.86;
-      hp.arc(0, 0, 28, a0, a1).stroke({width: 8, color: 0x0a1420, alpha: .72, cap: 'round'});
+      hp.arc(0, 0, 23, a0, a1).stroke({width: 8, color: 0x0a1420, alpha: .72, cap: 'round'});
       if (frac > 0)
-        hp.arc(0, 0, 28, a0, a0 + (a1 - a0) * frac)
+        hp.arc(0, 0, 23, a0, a0 + (a1 - a0) * frac)
           .stroke({width: 5, color: u.faction === 'player' ? 0x2ee6ff : 0xff5a7a, alpha: .98, cap: 'round'});
       // 懸浮徽章：我方/Boss 常駐，敵方選中時顯示；選中放大
       const badge = c.getChildByLabel('badge') as Container | null;
       if (badge) {
         const show = u.faction === 'player' || u.isBoss || u.uid === selectedUid;
         badge.visible = show;
-        const bs = u.uid === selectedUid ? 1.22 : 1;
+        const bs = u.uid === selectedUid ? 0.88 : 0.72; // 徽章收斂單格寬內
         badge.scale.set(bs);
         badge.alpha = acted ? .75 : 1;
       }
@@ -567,14 +581,14 @@ export class MapScene {
       // 必須用 Assets.load 非同步載入；載入前先顯示後備小人，避免單位消失。
       const spr = new Sprite(Texture.EMPTY);
       spr.label = 'sprite';
-      spr.anchor.set(0.5, 1);
+      spr.anchor.set(0.5, 0.88); // 底部置中錨點，雙腳/馬蹄落格中下緣
       spr.visible = false;
       const targetH = (u.classId === 'cavalier' ? 86 : 80) * s;
       const applySize = () => {
         const tw = spr.texture.width, th = spr.texture.height;
         if (tw > 1 && th > 1) { spr.height = targetH; spr.width = targetH * tw / th; spr.visible = true; }
       };
-      spr.y = 26;
+      spr.y = 24 - 0.12 * targetH; // 腳底 = y+0.12*高 ≈ 格中心+24
       body.addChild(spr);
       const fallback = this.fallbackFigure(u); fallback.label = 'fallback';
       body.addChild(fallback);
@@ -590,7 +604,7 @@ export class MapScene {
     c.addChild(body);
     const ring = new Graphics(); ring.label = 'ring'; c.addChild(ring);
     const hp = new Graphics(); hp.label = 'hp'; hp.position.set(0, 14); hp.scale.y = .42; c.addChild(hp);
-    const weapon = new Graphics(); weapon.label = 'weapon'; weapon.position.set(-35, -4); c.addChild(weapon);
+    const weapon = new Graphics(); weapon.label = 'weapon'; weapon.position.set(-21, -2); c.addChild(weapon);
     c.addChild(this.makeBadge(u));
     return c;
   }
@@ -599,7 +613,7 @@ export class MapScene {
   private makeBadge(u: Unit): Container {
     const badge = new Container();
     badge.label = 'badge';
-    badge.position.set(0, -86);
+    badge.position.set(0, -58);
     const frameCol = u.faction === 'player' ? 0x2ee6ff : 0xff5a7a;
     const bg = new Graphics();
     bg.poly([0, -30, 24, 0, 0, 30, -24, 0]).fill({color: 0x0d2138, alpha: .94});
@@ -826,7 +840,7 @@ export class MapScene {
     if (this.cursorPos) this.drawCursor();
     for (const c of this.unitSprites.values()) {
       const badge = c.getChildByLabel('badge') as Container | null;
-      if (badge && badge.visible) badge.y = -86 + Math.sin(this.time * 2.6 + c.x * 0.04) * 2.2;
+      if (badge && badge.visible) badge.y = -58 + Math.sin(this.time * 2.6 + c.x * 0.04) * 2.2;
       const body = c.getChildByLabel('body') as Container | null;
       if (body) {
         const ph = this.time * 2.6 + c.x * 0.04 + c.y * 0.03;

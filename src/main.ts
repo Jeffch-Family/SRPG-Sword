@@ -15,7 +15,7 @@ import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
-import { logicalWidthForViewport } from './core/viewport';
+import { battleSides, logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm, duckHold, restoreBgm, setMuted, isMuted } from './audio/sfx';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
@@ -44,6 +44,8 @@ let deployment: { charId: string; x: number; y: number }[] = [];
 let bossDialogueDone = false;
 let goldEarned = 0;
 const storage = window.localStorage;
+// 暫定名：手機通知列/MediaSession 標題（存檔 key 前綴不動）
+try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: '異世界傳說（仮）', artist: '第一章（暫定）', album: '異鄉人' }); } catch { /* 不支援略過 */ }
 let battleAnimOn = parseBattleAnim(storage.getItem(BATTLE_ANIM_KEY));
 let hpOverride: Map<string, number> | null = null;
 
@@ -121,7 +123,7 @@ function showUnitCard(u: Unit | null) {
     <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">i</button>
     <div class="uc-head"><div style="min-width:0">
       <div class="uc-name">${u.name} <span class="uc-sub">${cls?.name ?? ''}　LV ${u.level}</span></div>
-      <div class="uc-faction">${u.faction === 'player' ? '蒼晶軍' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
+      <div class="uc-faction">${u.faction === 'player' ? '異鄉人' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
       <div class="uc-sub">HP</div>
       <div class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div>
     </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
@@ -189,7 +191,7 @@ function showUnitDetail(u: Unit) {
       <div class="ud-box"><div class="ud-head2">
         <button class="ud-nav" id="ud-prev">◀</button>
         <div style="flex:1;min-width:0"><div class="ud-name">${u.name}</div>
-        <div class="ud-sub">${cls?.name ?? ''}　LV ${u.level}　移動 ${u.mov}　體格 ${u.stats.con}　${u.faction === 'player' ? '蒼晶軍' : '帝國軍'}</div>
+        <div class="ud-sub">${cls?.name ?? ''}　LV ${u.level}　移動 ${u.mov}　體格 ${u.stats.con}　${u.faction === 'player' ? '異鄉人' : '帝國軍'}</div>
         <div class="uc-hpbig">HP ${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div></div>
         <img class="ud-portrait2" src="${portraitUrl(u)}" alt="">
         <button class="ud-nav" id="ud-next">▶</button>
@@ -435,7 +437,13 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
       </div>
     </div>`;
-  el.innerHTML = side(attacker, 'left', fcHit[0], fcCrit[0]) + side(defender, 'right', fcHit[1], fcCrit[1]);
+  // 固定站位 HUD：敵左我右（同陣營攻擊者在右），與戰鬥場一致不隨攻守翻轉
+  const sides = battleSides(attacker.faction, defender.faction);
+  const entries = [
+    { u: attacker, cls: sides.attacker, hit: fcHit[0], crit: fcCrit[0] },
+    { u: defender, cls: sides.defender, hit: fcHit[1], crit: fcCrit[1] },
+  ].sort((a, b) => (a.cls === 'left' ? 0 : 1) - (b.cls === 'left' ? 0 : 1));
+  el.innerHTML = entries.map((e) => side(e.u, e.cls, e.hit, e.crit)).join('');
   el.style.display = 'block';
 }
 function updateBattleHud(units: Unit[]) {
@@ -1175,7 +1183,7 @@ function renderPrep() {
   const el = $('prep');
   const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '商店'], ['save', '存檔']];
   el.innerHTML = `
-    <div id="prep-head"><h2>出擊準備</h2><div>${data.chapter.title}</div>
+    <div id="prep-head"><h2>出擊準備</h2><div>異鄉人　${data.chapter.title}</div>
       <div id="prep-gold">💰 ${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
     <div id="prep-body">${prepTabHtml()}</div>
