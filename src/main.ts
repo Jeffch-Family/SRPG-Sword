@@ -3,7 +3,7 @@ declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan } from './core/grid';
-import { newCampaign, syncPartyFromBattle, nextChapterId, type Campaign, type PartyMember } from './core/campaign';
+import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
 import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
@@ -205,8 +205,8 @@ function showUnitDetail(u: Unit) {
         ['物攻', `${d.physAtk}`], ['耐物', `${d.physDef}${terr.defBonus > 0 ? `<small>（含地形+${terr.defBonus}）</small>` : ''}${mark(false, terr.defBonus > 0)}`],
         ['魔攻', `${d.magAtk}`], ['耐魔', `${d.magDef}`],
         ['攻速', `${d.atkSpeed}${mark(burden > 0, false)}`], ['迴避', `${d.avoid}${mark(false, terr.avoidBonus > 0)}`],
-        ['命中', `${d.hit}`], ['必殺迴避', `${d.critAvoid}`],
-        ['必殺', `${d.crit}`], ['射程', w ? `${w.range[0]}-${w.range[1]}` : '—']])}
+        w?.type === 'staff' ? ['回復', `+${healAmount(data, u)}`] : ['命中', `${d.hit}`], ['必殺迴避', `${d.critAvoid}`],
+        ['必殺', w?.type === 'staff' ? '—' : `${d.crit}`], ['射程', w ? `${w.range[0]}-${w.range[1]}` : '—']])}
         ${burden > 0 ? `<div class="ud-desc">▼ 負重：武器重量使攻速 -${burden}</div>` : ''}
         ${terr.avoidBonus || terr.defBonus ? `<div class="ud-desc">▲ 地形增益：${terr.name} 迴避+${terr.avoidBonus} 防禦+${terr.defBonus}</div>` : ''}
       </div>
@@ -230,7 +230,7 @@ function showUnitDetail(u: Unit) {
       <b>戰鬥公式（敵我同一公式）</b><br>
       物攻=力量+武器威力（相剋傷害±1、特效×3）／魔攻=魔力+武器威力<br>
       攻速=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
-      命中=武器命中+技巧×2+幸運/2+魅力+相剋命中（${u.name}：${w ? `${w.hit}+${u.stats.skl * 2}+${Math.floor(u.stats.lck / 2)}+${u.stats.cha}=${d.hit}` : '—'}，再扣對方迴避）<br>
+      ${w?.type === 'staff' ? `回復量=杖回復+魔力/2+魅力/4（${u.name}：回復 +${healAmount(data, u)}）` : `命中=武器命中+技巧×2+幸運/2+魅力+相剋命中（${u.name}：${w ? `${w.hit}+${u.stats.skl * 2}+${Math.floor(u.stats.lck / 2)}+${u.stats.cha}=${d.hit}` : '—'}，再扣對方迴避）`}<br>
       迴避=速度×2+幸運+魅力/2+地形迴避<br>
       必殺=武器必殺+技巧/2+魅力/2（${u.name}：${w ? `${w.crit}+${Math.floor(u.stats.skl / 2)}+${Math.floor(u.stats.cha / 2)}=${d.crit}` : '—'}，再扣對方必避）；必殺傷害×3<br>
       必殺迴避=幸運+魅力/2；耐物=防禦+地形防禦；耐魔=魔防<br>
@@ -489,7 +489,7 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
   for (const r of results) {
     const after = r.statsAfter ?? { ...unit.stats, hp: unit.maxHp };
     const el = $('levelup');
-    el.innerHTML = `<h2>LEVEL UP!</h2>
+    el.innerHTML = `<div class="lu-panel"><h2>LEVEL UP!</h2>
       <div class="gain">${unit.name}　Lv.${r.level - 1} ▶ <b>Lv.${r.level}</b></div>
       <div class="lu-grid">${keys.map((k) => {
         const gain = r.gains[k] ?? 0;
@@ -498,8 +498,8 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
           <span class="lu-val">${after[k] - gain}</span>
           <span class="lu-gain">${gain ? `+${gain}` : ''}</span></div>`;
       }).join('')}</div>
-      <div style="margin-top:10px;color:#8df3ff">點擊繼續</div>`;
-    el.style.display = 'block';
+      <div style="margin-top:10px;color:#8df3ff">點擊繼續</div></div>`;
+    el.style.display = 'flex'; // 全屏遮罩容器 flex 置中面板（#06）
     sfx.levelup();
     let skipped = false;
     let animDone = false;
@@ -532,6 +532,10 @@ async function playBossTalk() {
   const def = data.chapter.dialogues?.boss ? data.dialogues.get(data.chapter.dialogues.boss) : undefined;
   if (!def) return;
   const el = $('boss-talk');
+  const hud = $('battle-hud');
+  const hudPrevDisplay = hud.style.display;
+  hud.style.display = 'none'; // Boss 對話期間隱藏戰鬥 HUD，立繪不蓋巴頓血條（#06）
+  $('stage').classList.add('in-boss-talk');
   for (const line of def.lines) {
     const speaker = line.speaker ? data.characters.get(line.speaker) : undefined;
     const side = line.side ?? (speaker?.faction === 'enemy' ? 'right' : 'left');
@@ -547,6 +551,8 @@ async function playBossTalk() {
   }
   el.onclick = null;
   el.style.display = 'none';
+  $('stage').classList.remove('in-boss-talk');
+  hud.style.display = hudPrevDisplay; // 對話結束恢復戰鬥 HUD
 }
 
 
@@ -752,8 +758,9 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
       <div class="bh-bar"><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;
+  const healWeapon = equippedWeapon(data, healer);
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
-    + side(healer, 'right', healer.hp, critHeal ? `聖光奇蹟　回復 ${amount}` : `治療杖　回復 ${amount}`)
+    + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${amount}` : `${healWeapon?.name ?? '回復杖'}　回復 ${amount}`)
     + `<div id="heal-exp" style="visibility:hidden"><span class="exp-label">${healer.name} EXP</span>
        <div class="exp-track"><i id="heal-exp-fill" style="width:${expBefore}%"></i></div>
        <span id="heal-exp-num" class="exp-num">EXP ${expBefore}/100</span></div>`;
@@ -857,21 +864,24 @@ async function checkEnd(): Promise<boolean> {
   const r = checkVictory(state);
   if (!r) return false;
   mode = 'over';
+  $('stage').classList.add('in-result'); // 結算清場：隱藏地圖 HUD（CSS），全屏遮罩聚焦（#06）
   clearSuspend(storage);
   if (r === 'defeat') {
     playBgm('off');
     sfx.death();
     const el = $('result');
-    el.innerHTML = `<h2>敗北…</h2><div class="gain">主角倒下了。調整走位再試一次吧。</div>
-      <div style="margin-top:20px"><button class="dia-btn" id="result-title">回到標題</button></div>`;
-    el.style.display = 'block';
+    el.innerHTML = `<div class="result-panel"><h2>敗北…</h2><div class="gain">主角倒下了。調整走位再試一次吧。</div>
+      <div style="margin-top:20px"><button class="dia-btn" id="result-title">回到標題</button></div></div>`;
+    refreshHud();
+    el.style.display = 'flex';
     $('result-title').onclick = () => location.reload();
     return true;
   }
   // 勝利：過關金錢 → 章末對話 → 結算 → 存檔 → 下一章整備
   const clearGold = data.chapter.clearGold ?? 0;
-  campaign.gold += clearGold;
+  applyClearGold(campaign, clearGold);
   goldEarned += clearGold;
+  refreshHud(); // 發獎當下立即同步 #gold-bar，不等結算窗（#06）
   syncPartyFromBattle(campaign, state.units);
   playBgm('victory');
   await playDialogueById(data.chapter.dialogues?.ending, 'story');
@@ -880,14 +890,16 @@ async function checkEnd(): Promise<boolean> {
   if (next) campaign.chapterId = next; // 存檔點推進到下一章，讀檔不重打本章
   const el = $('result');
   const slotBtns = [0, 1, 2].map((i) => `<button class="dia-btn result-slot" data-result-save="${i}">${slotLabel(i)}</button>`).join('');
-  el.innerHTML = `<h2>勝利！</h2>
+  mode = 'over'; // 章末對話改過 mode，結算前切回並同步金錢 HUD
+  refreshHud();
+  el.innerHTML = `<div class="result-panel"><h2>勝利！</h2>
     <div class="gain">${clearedTitle}<br>第 ${state.turn} 回合通關<br>獲得金錢 <b>${goldEarned} G</b>（含過關獎勵 ${clearGold} G）<br>目前持有 <b>${campaign.gold} G</b></div>
     <div class="result-slots">${slotBtns}</div>
     <div id="result-saved" style="min-height:1.4em;color:#8df3ff"></div>
     <div style="margin-top:10px;display:flex;gap:14px;justify-content:center">
       <button class="dia-btn" id="result-next">${next ? '前往下一章' : '回到標題'}</button>
-    </div>`;
-  el.style.display = 'block';
+    </div></div>`;
+  el.style.display = 'flex';
   el.querySelectorAll('[data-result-save]').forEach((b) => {
     (b as HTMLElement).onclick = () => {
       unlockAudio();
@@ -900,6 +912,7 @@ async function checkEnd(): Promise<boolean> {
   });
   $('result-next').onclick = () => {
     el.style.display = 'none';
+    $('stage').classList.remove('in-result');
     if (next) void chapterFlow(false); // 進第二章播開場對話
     else location.reload();
   };
@@ -1144,6 +1157,7 @@ async function chapterFlow(skipOpening = false) {
   titleBg.visible = false;
   $('title-screen').style.display = 'none';
   $('stage').classList.remove('in-title');
+  $('stage').classList.remove('in-result');
   bossDialogueDone = false;
   goldEarned = 0;
   // 預設編成：隊伍前 maxDeploy 人依序站出擊格（主角必出擊）

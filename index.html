@@ -637,6 +637,30 @@
   .fc-mod-none{color:#d7e9f7;background:rgba(10,28,48,.85);border:2px solid #5a7896}
   .fc-weapon-name{font-size:clamp(12px,1.5cqw,19px);font-weight:900;color:#10233c;background:rgba(255,226,122,.92);
     border:2px solid #b8860b;border-radius:999px;padding:.35cqh .8cqw;margin-top:.55cqh;display:inline-block;white-space:nowrap}
+
+  /* ===== 總監#06 收官精修 ===== */
+  /* Boss/劇情對話期間戰鬥 HUD 不穿幫 */
+  #stage.in-boss-talk #battle-hud,#stage.in-dialogue #battle-hud{display:none!important}
+  /* 升級/結算：真全屏遮罩容器（fixed inset:0 .78）flex 置中面板，z35/38 壓 battle-hud20 與地圖HUD */
+  #levelup,#result{position:fixed;inset:0;left:0;top:0;transform:none;width:auto;min-width:0;max-width:none;
+    background:rgba(2,6,18,.78);display:none;align-items:center;justify-content:center;
+    clip-path:none;border:none;box-shadow:none;padding:2cqh 2cqw;box-sizing:border-box;pointer-events:auto}
+  #levelup{z-index:35}
+  #result{z-index:38}
+  .lu-panel,.result-panel{background:linear-gradient(165deg,rgba(8,26,52,.97),rgba(14,52,96,.95));
+    border:1px solid rgba(120,220,255,.7);box-shadow:0 0 44px rgba(53,196,255,.5);
+    padding:clamp(14px,3cqh,28px) clamp(18px,4cqw,44px);text-align:center;
+    width:max-content;min-width:min(380px,88cqw);max-width:94cqw;max-height:94cqh;overflow-y:auto;
+    clip-path:polygon(4% 0,96% 0,100% 8%,100% 92%,96% 100%,4% 100%,0 92%,0 8%)}
+  .lu-panel{min-width:min(620px,92cqw)}
+  .lu-panel h2,.result-panel h2{font-size:clamp(20px,3.6cqw,34px);letter-spacing:.25em;margin-bottom:14px;text-shadow:0 0 16px #35c4ff}
+  .lu-panel .gain,.result-panel .gain{font-size:clamp(14px,2.1cqw,20px);line-height:1.7}
+  .result-panel .gain b{color:#8df3ff}
+  /* 勝利/敗北結算清場：速查/DEBUG/地形/武器/清單/系統/小地圖/指令/回合/提示全隱藏（金錢列保留並已同步） */
+  #stage.in-result #unit-card,#stage.in-result #debug,#stage.in-result #terrain-info,
+  #stage.in-result #weapon-bar,#stage.in-result #party-list,#stage.in-result #sys-bar,
+  #stage.in-result #minimap,#stage.in-result #commands,#stage.in-result #turn-banner,
+  #stage.in-result #toast,#stage.in-result #battle-hud{display:none!important}
 </style>
 </head>
 <body>

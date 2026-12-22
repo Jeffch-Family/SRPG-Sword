@@ -21,6 +21,12 @@ export interface Campaign {
 }
 
 export const STARTING_GOLD = 3000;
+
+/** 發放過關獎勵並回傳新持有金；呼叫端須立即 refreshHud() 同步 #gold-bar（#06）。 */
+export function applyClearGold(campaign: Campaign, clearGold: number): number {
+  campaign.gold += clearGold;
+  return campaign.gold;
+}
 export const CHAPTER_ORDER = ['chapter01', 'chapter02'];
 
 export function memberFromDef(data: GameData, charId: string): PartyMember {

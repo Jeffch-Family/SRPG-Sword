@@ -1,6 +1,6 @@
 import type { GameData, SkillDef, Unit } from './types';
 import { equippedWeapon, terrainAt } from './grid';
-import { attackSpeed, type CombatResult } from './combat';
+import { attackSpeed, baseCritRate, baseHitRate, type CombatResult } from './combat';
 import { activationRate } from './skills';
 
 export interface DerivedStats {
@@ -16,9 +16,9 @@ export function derivedStats(data: GameData, unit: Unit): DerivedStats {
     physAtk: unit.stats.str + (w && !w.magic ? might : 0),
     magAtk: unit.stats.mag + (w?.magic ? might : 0),
     atkSpeed: attackSpeed(unit, w),
-    hit: w && w.type !== 'staff' ? w.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + (unit.stats.cha ?? 0) : 0,
+    hit: baseHitRate(w, unit), // SSOT：與速查卡/combat 同一函式（staff/item=0，UI 改顯示回復）
     avoid: unit.stats.spd * 2 + unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2) + terr.avoidBonus,
-    crit: w && w.type !== 'staff' ? w.crit + Math.floor(unit.stats.skl / 2) + Math.floor((unit.stats.cha ?? 0) / 2) : 0,
+    crit: baseCritRate(w, unit),
     critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
     physDef: unit.stats.def + terr.defBonus, magDef: unit.stats.res,
     range: w ? `${w.range[0]}-${w.range[1]}` : '—',

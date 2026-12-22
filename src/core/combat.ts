@@ -5,6 +5,18 @@ import type { Rng } from './rng';
 
 const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
 
+/** 基礎命中（Single Source of Truth）：速查卡/詳細頁/combat 實算共用，禁各寫一份。
+ *  staff/item 不走命中（回 0，UI 顯示回復量）；相剋與對方迴避在 calcSide 另扣。 */
+export function baseHitRate(weapon: WeaponDef | null, unit: Unit): number {
+  if (!weapon || weapon.type === 'staff' || weapon.type === 'item') return 0;
+  return weapon.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + (unit.stats.cha ?? 0);
+}
+/** 基礎必殺（同上 SSOT；對方必避在 calcSide 另扣）。 */
+export function baseCritRate(weapon: WeaponDef | null, unit: Unit): number {
+  if (!weapon || weapon.type === 'staff' || weapon.type === 'item') return 0;
+  return weapon.crit + Math.floor(unit.stats.skl / 2) + Math.floor((unit.stats.cha ?? 0) / 2);
+}
+
 export function attackSpeed(unit: Unit, weapon: WeaponDef | null): number {
   if (!weapon) return unit.stats.spd;
   return unit.stats.spd - Math.max(0, weapon.weight - (unit.stats.con ?? 5));
@@ -40,10 +52,10 @@ function calcSide(
   const defStat = atkWeapon.magic ? def.stats.res : def.stats.def;
   const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrain.defBonus);
   const hit = clamp100(
-    atkWeapon.hit + atk.stats.skl * 2 + Math.floor(atk.stats.lck / 2) + (atk.stats.cha ?? 0) + tri.hit
+    baseHitRate(atkWeapon, atk) + tri.hit
     - (def.stats.spd * 2 + def.stats.lck + Math.floor((def.stats.cha ?? 0) / 2) + terrain.avoidBonus),
   );
-  const crit = clamp100(atkWeapon.crit + Math.floor(atk.stats.skl / 2) + Math.floor((atk.stats.cha ?? 0) / 2) - def.stats.lck - Math.floor((def.stats.cha ?? 0) / 2));
+  const crit = clamp100(baseCritRate(atkWeapon, atk) - def.stats.lck - Math.floor((def.stats.cha ?? 0) / 2));
   return { damage, hit, crit, as: attackSpeed(atk, atkWeapon), mods: {
     triangleHit: tri.hit, triangleDmg: tri.dmg,
     targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
