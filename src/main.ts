@@ -9,7 +9,7 @@ import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY }
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
 import { forecast, resolveCombat, type CombatResult } from './core/combat';
-import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp } from './core/advanced';
+import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon } from './core/advanced';
 import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
@@ -88,7 +88,7 @@ function refreshHud() {
   gb.textContent = `💰 ${campaign.gold} G`;
   gb.style.display = ['title', 'prep', 'dialogue'].includes(mode) ? 'none' : 'block';
   const vb = document.getElementById('version-badge');
-  if (vb) vb.style.display = mode === 'title' ? 'block' : 'none'; // 版本浮水印僅標題畫面
+  if (vb) vb.style.display = versionBadgeVisible(mode) ? 'block' : 'none'; // 版本浮水印僅標題畫面
   mapScene.syncUnits(state.units, selected?.uid, hpOverride ?? undefined);
   renderMinimap();
   ($('anim-toggle') as HTMLElement).style.display = ['title', 'prep', 'dialogue', 'over'].includes(mode) ? 'none' : 'block';
@@ -131,7 +131,7 @@ function showUnitCard(u: Unit | null) {
     </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
     <div class="uc-core">
-      <div><span>物攻</span><b>${d.physAtk}</b></div><div><span>命中</span><b>${d.hit}</b></div>
+      <div><span>${attackLabelForWeapon(w)}</span><b>${w?.magic ? d.magAtk : d.physAtk}</b></div><div><span>命中</span><b>${d.hit}</b></div>
       <div><span>耐物</span><b>${d.physDef}</b></div><div><span>耐魔</span><b>${d.magDef}</b></div>
       <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
       <div><span>射程</span><b>${d.range}</b></div>
@@ -388,7 +388,7 @@ function showForecast(target: Unit) {
     const terBad = !!m && (m.targetTerrainAvoid > 0 || m.targetTerrainDef > 0);
     const mods = m ? `
         <div class="fc-mod ${triCls}">相剋 ${m.triangleHit === 0 ? '無' : `命中${sgn(m.triangleHit)} 傷害${sgn(m.triangleDmg)}`}${m.effective ? '　特效×3' : ''}</div>
-        <div class="fc-mod ${terBad ? 'fc-mod-bad' : 'fc-mod-none'}">目標地形 ${m.targetTerrainName} 迴避${sgn(m.targetTerrainAvoid)} 防禦${sgn(m.targetTerrainDef)}</div>`
+        <div class="fc-mod ${terBad ? 'fc-mod-bad' : 'fc-mod-none'}">地形 ${m.targetTerrainName} 迴避${sgn(m.targetTerrainAvoid)} 防${sgn(m.targetTerrainDef)}</div>`
       : `<div class="fc-mod fc-mod-none">不能反擊</div>`;
     return `
     <div class="fc-panel ${cls}">
@@ -430,9 +430,11 @@ function showForecast(target: Unit) {
   sfx.cursor();
 }
 
-function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCrit: [number, number]) {
+function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCrit: [number, number], canCounter = true) {
   const el = $('battle-hud');
-  const side = (u: Unit, cls: string, hit: number, crit: number) => `
+  const side = (u: Unit, cls: string, hit: number, crit: number, noCounter = false) => {
+    const uw = equippedWeapon(data, u);
+    return `
     <div class="bh-side ${cls}">
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
       <div>
@@ -440,15 +442,17 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
         <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, u.hp)}</span>/${u.maxHp}</div>
         <div class="bh-bar"><i data-bar="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
+        <div class="bh-meta">⚔ ${uw ? uw.name : '無裝備'}${noCounter ? '　不可反擊' : ''}</div>
       </div>
     </div>`;
+  };
   // 固定站位 HUD：敵左我右（同陣營攻擊者在右），與戰鬥場一致不隨攻守翻轉
   const sides = battleSides(attacker.faction, defender.faction);
   const entries = [
-    { u: attacker, cls: sides.attacker, hit: fcHit[0], crit: fcCrit[0] },
-    { u: defender, cls: sides.defender, hit: fcHit[1], crit: fcCrit[1] },
+    { u: attacker, cls: sides.attacker, hit: fcHit[0], crit: fcCrit[0], noCounter: false },
+    { u: defender, cls: sides.defender, hit: fcHit[1], crit: fcCrit[1], noCounter: !canCounter },
   ].sort((a, b) => (a.cls === 'left' ? 0 : 1) - (b.cls === 'left' ? 0 : 1));
-  el.innerHTML = entries.map((e) => side(e.u, e.cls, e.hit, e.crit)).join('');
+  el.innerHTML = entries.map((e) => side(e.u, e.cls, e.hit, e.crit, e.noCounter)).join('');
   el.style.display = 'block';
 }
 function updateBattleHud(units: Unit[]) {
@@ -634,12 +638,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
   refreshHud();
   playBgm(attacker.isBoss || defender.isBoss ? 'boss' : 'battle');
   $('stage').classList.add('in-battle');
-  mapScene.root.visible = false;
-  await battleScene.show(attacker, defender, terr.id, {
+  await battleScene.show(attacker, defender, terr.id, { // 背景先解碼顯示再藏地圖，消空白閃屏
     attackerTerrainId: terrainAt(data, data.chapter, attacker.x, attacker.y).id,
     distance: manhattan(attacker, defender),
   });
-  battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0]);
+  mapScene.root.visible = false;
+  battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0], !!fc.defender);
   const hudShown = new Map<string, number>();
   // 單調防護：受傷顯示不可變高、補血不可低於目前顯示（消滅 4→5→0 逆增）
   const setHudHp = (uid: string, hp: number, kind: 'init' | 'damage' | 'heal' = 'damage') => {
@@ -733,8 +737,8 @@ async function doHeal(healer: Unit, target: Unit) {
   // 切換實機戰鬥畫面：左受治療隊友、右牧師（地形背景依隊友格）
   const terr = terrainAt(data, data.chapter, target.x, target.y);
   $('stage').classList.add('in-battle');
-  mapScene.root.visible = false;
   await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: manhattan(healer, target), forceSingle: true }); // 治療單背景雙人同框
+  mapScene.root.visible = false;
   // 治療 HUD：左右血條 + 底部牧師 EXP 條
   const hud = $('battle-hud');
   const side = (u: Unit, cls: string, hp: number, label: string) => `
@@ -966,6 +970,8 @@ function playDialogue(lines: DialogueLine[], kind: 'story' | 'field' = 'field'):
   return new Promise((resolve) => {
     mode = 'dialogue';
     $('stage').classList.add('in-dialogue');
+    const vb = document.getElementById('version-badge');
+    if (vb) vb.style.display = 'none'; // 對話一律隱藏浮水印（舊bug:改mode未refreshHud，徽章停在title顯示）
     dlg = { lines, idx: 0, log: [], auto: false, fast: false, typing: false, timer: null, done: resolve, left: null, right: null, kind };
     renderDialogueLine();
   });
@@ -1144,6 +1150,7 @@ async function chapterFlow(skipOpening = false) {
   deployment = ordered.slice(0, maxDeploy).map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
   state = createGame(data, undefined, { deployment, party: campaign.party });
   mapScene.root.visible = true;
+  mode = skipOpening ? 'prep' : 'dialogue'; // 先切mode再refresh，浮水印不殘留到對話
   refreshHud();
   if (!skipOpening) {
     playBgm('prep');
@@ -1433,8 +1440,8 @@ async function init() {
   const vb = document.createElement('div');
   vb.id = 'version-badge';
   vb.textContent = 'v ' + __BUILD_TIME__.slice(0, 16).replace('T', ' ');
-  vb.style.cssText = 'position:fixed;right:6px;bottom:4px;z-index:5;font-size:11px;color:#9fd8ff;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000';
-  document.body.appendChild(vb);
+  vb.style.cssText = 'position:absolute;right:6px;bottom:4px;z-index:5;font-size:11px;color:#9fd8ff;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000';
+  $('stage').appendChild(vb); // 掛stage內，CSS #stage:not(.in-title) 強制隱藏（雙重防護）
   setLogicalWidth(logicalWidthForViewport(window.innerWidth, window.innerHeight));
   app = new Application();
   await app.init({ width: W, height: H, background: 0x0a1428, antialias: true, resolution: Math.min(2, window.devicePixelRatio || 1), autoDensity: true });
@@ -1480,6 +1487,7 @@ async function init() {
   mapScene = new MapScene(data);
   mapScene.root.visible = false;
   battleScene = new BattleScene(data);
+  void battleScene.preload(); // 預載戰鬥背景，進戰鬥不空白閃屏
   app.stage.addChild(mapScene.root, battleScene.root);
   applyViewport();
   app.ticker.add((ticker) => {
