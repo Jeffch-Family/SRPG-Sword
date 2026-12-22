@@ -11,7 +11,7 @@ import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation,
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleHomeX, battleSides, facingForSide, footOffsetYFor, groundYForSide, isMountedVisual, standoffPx, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleHomeX, battleSides, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, isMountedVisual, mountedStrikeFrame, standoffPx, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -72,7 +72,7 @@ export class BattleScene {
 
   private fighterWidth(f: Fighter) { const t = f.img.texture; return t.height > 0 ? f.height * t.width / t.height : 150; }
   private chestY(f: Fighter) { return f.groundY - (f.mounted ? 235 : Math.max(150, Math.min(210, f.height * 0.58))); }
-  private floatBaseY(f: Fighter) { return f.groundY - Math.min(430, Math.max(320, f.height * 0.72)); }
+  private floatBaseY(f: Fighter, dy = 0) { return damageFloatY(f.groundY, f.height, dy); } // #14 clamp HUD下方安全區
   /** 多幀狀態機：idle/charge/dash/attack/skill/hurt/dodge/return，幀與狀態同步。 */
   private setState(f: Fighter, state: FighterState, frame?: AnimFrame) {
     f.state = state;
@@ -488,7 +488,7 @@ export class BattleScene {
       await this.runTo(actor, dashX, big ? 300 : 340, true);
       this.setFrame(actor, 'windup');
       await wait(90);
-      this.setFrame(actor, 'strike');
+      this.setFrame(actor, mountedStrikeFrame(actor.mounted, target.mounted, !!actor.frames.strike_low)); // #14 對步兵俯刺/對騎乘水平
       sfx.weapon(weapon?.type, !!weapon?.magic);
       this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big); // 接觸點：受擊框邊緣
       if (ev.hit) {
@@ -734,14 +734,14 @@ export class BattleScene {
       target.root.x = Math.max(96, Math.min(W - 96, tx + actor.facing * Math.sin(Math.min(1, t * 1.2) * Math.PI) * (opts?.knockback ?? (big ? 42 : 28))));
       target.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.13; // 大後仰
     }).then(() => { target.img.tint = 0xffffff; target.img.alpha = 1; target.img.rotation = 0; target.root.x = target.homeX; });
-    this.floatText(target.root.x + (opts?.floatDx ?? 0), this.floatBaseY(target) + (opts?.floatDy ?? 0), String(opts?.damageShown ?? ev.damage), ev.crit || opts?.gold ? 84 : 62, ev.crit || opts?.gold ? 0xffd23c : 0xffffff);
+    this.floatText(target.root.x + (opts?.floatDx ?? 0), this.floatBaseY(target, opts?.floatDy ?? 0), String(opts?.damageShown ?? ev.damage), ev.crit || opts?.gold ? 84 : 62, ev.crit || opts?.gold ? 0xffd23c : 0xffffff);
     onHp(opts?.hpAfter);
     if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
   }
 
   /** 盾之守護：舉盾格擋＋藍金光罩彈開 */
   private guardDome(target: Fighter, facing: number) {
-    this.setFrame(target, 'windup'); // 舉盾架勢
+    this.setFrame(target, target.mounted ? 'hurt' : 'windup'); // #14 騎兵受擊禁windup人立，用hurt後仰；步兵舉盾
     const dome = new Graphics()
       .arc(0, 0, 86, facing > 0 ? Math.PI * .62 : -Math.PI * .38, facing > 0 ? Math.PI * 1.38 : Math.PI * .38)
       .stroke({ width: 6, color: 0x54c8ff, alpha: .95 })
@@ -833,7 +833,7 @@ export class BattleScene {
       void tween(380, (u) => { line.x += actor.facing * 90 * u; line.alpha = .55 * (1 - u); }).then(() => line.destroy());
     }
     // 聚集粒子：由外圍吸入角色胸前
-    const chestX = cx + actor.facing * 30, chestY = GROUND - 150;
+    const chestX = cx + actor.facing * (actor.mounted ? 90 : 30), chestY = actor.mounted ? actor.groundY - 295 : GROUND - 150; // #14 騎兵匯聚騎手/槍尖，非馬胸
     for (let i = 0; i < 24; i++) {
       const ang = (i / 24) * Math.PI * 2 + Math.random() * .4;
       const r0 = 120 + Math.random() * 90;
@@ -856,23 +856,23 @@ export class BattleScene {
       orb.blendMode = 'add'; orb.scale.set(.2); this.fx.addChild(orb);
       void tween(350, (t) => orb!.scale.set(.2 + easeOut(t) * 1.05));
     }
-    if (kind === 'knight') { // 巴頓蓄力：馬蹄微揚塵土＋槍尖金銀旋轉氣流
-      for (let i = 0; i < 16; i++) {
-        const d = new Graphics().circle(0, 0, 3 + Math.random() * 5).fill({ color: 0xcbb98a, alpha: .55 });
-        const x0 = cx - actor.facing * (30 + Math.random() * 60);
-        d.position.set(x0, GROUND - Math.random() * 12); this.fx.addChild(d);
-        void tween(420, (t) => { d.position.set(x0 - actor.facing * t * 46, GROUND - t * 26); d.alpha = .55 * (1 - t); d.scale.set(1 + t); })
-          .then(() => d.destroy());
+    if (kind === 'knight') { // #14 巴頓蓄力：錨點騎手/槍尖（groundY-300），金白光暈+微粒匯聚，刪馬胸小圓環
+      const tipX = cx + actor.facing * 120, tipY = actor.groundY - 300;
+      for (let i = 0; i < 22; i++) {
+        const ang = (i / 22) * Math.PI * 2, r0 = 90 + Math.random() * 80;
+        const x0 = tipX + Math.cos(ang) * r0, y0 = tipY + Math.sin(ang) * r0 * .7;
+        const g = new Graphics().poly([0, -6, 3, 0, 0, 6, -3, 0]).fill({ color: i % 3 ? 0xffd76a : 0xffffff, alpha: .95 });
+        g.position.set(x0, y0); g.blendMode = 'add'; this.fx.addChild(g);
+        void tween(340 + Math.random() * 60, (t) => {
+          const k = easeIn(t);
+          g.position.set(x0 + (tipX - x0) * k, y0 + (tipY - y0) * k);
+          g.scale.set(1 - t * .5); g.alpha = t < .85 ? 1 : 1 - (t - .85) / .15;
+        }).then(() => g.destroy());
       }
-      const swirl = new Container();
-      for (let i = 0; i < 3; i++) {
-        const arc = new Graphics().arc(0, 0, 16 + i * 11, -.8, 1.5)
-          .stroke({ width: 3.2, color: i % 2 ? 0xe8f2ff : 0xffd76a, alpha: .95 });
-        arc.rotation = i * 2.1; swirl.addChild(arc);
-      }
-      swirl.position.set(cx + actor.facing * 78, GROUND - 168); swirl.blendMode = 'add'; this.fx.addChild(swirl);
-      void tween(520, (t) => { swirl.rotation = actor.facing * t * Math.PI * 3.2; swirl.alpha = t < .7 ? 1 : 1 - (t - .7) / .3; })
-        .then(() => swirl.destroy());
+      const glow = new Graphics().circle(0, 0, 26).fill({ color: 0xffd76a, alpha: .35 }).circle(0, 0, 12).fill({ color: 0xffffff, alpha: .8 });
+      glow.position.set(tipX, tipY); glow.blendMode = 'add'; glow.scale.set(.4); this.fx.addChild(glow);
+      void tween(420, (t) => { glow.scale.set(.4 + easeOut(t) * 1.1); glow.alpha = t < .75 ? 1 : 1 - (t - .75) / .25; }).then(() => glow.destroy());
+      this.atmosphere.dustBurst(cx - actor.facing * 90, actor.groundY, actor.facing, 6, 0xa89880, 0.5, 58); // 馬蹄揚塵
     }
     if (kind === 'mage') { // #13 必殺法術環境壓暗（火系暖暗紅橘/暗奧術深藍紫）
       this.magicDimOn(color === 0xff8a3c || this.lastWeaponType === 'fire');
@@ -1039,7 +1039,7 @@ export class BattleScene {
           target.root.x = tx + actor.facing * Math.sin(t * Math.PI) * 20;
           target.img.tint = t < .3 ? 0xffdddd : 0xffffff;
         }).then(() => { target.img.tint = 0xffffff; });
-        this.floatText(target.root.x + COMBO_TRACKS[i].dx, this.floatBaseY(target) + COMBO_TRACKS[i].dy, String(parts[i]), 54, 0xbfeaff); // #13 固定分軌-42/-10、0/-48
+        this.floatText(target.root.x + COMBO_TRACKS[i].dx, this.floatBaseY(target, COMBO_TRACKS[i].dy), String(parts[i]), 54, 0xbfeaff); // #13 固定分軌-42/-10、0/-48
         onHp(Math.max(ev.targetHpAfter, preHp - dealt)); // HP 逐段扣，不低於最終 HP
         sfx.hit();
         await wait(COMBO_SEGMENT_DELAY_MS); // 段間延遲150ms
@@ -1058,26 +1058,20 @@ export class BattleScene {
   private async skillKnight(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     onHp: (partialTargetHp?: number) => void) {
     await wait(120); // 馬匹蓄勢定格
-    this.setFrame(actor, 'strike');
+    this.setFrame(actor, mountedStrikeFrame(true, target.mounted, !!actor.frames.strike_low)); // #14 必殺對步兵亦俯刺
     actor.img.rotation = actor.facing * .08; // 壓低長槍
     sfx.horse(); sfx.lance();
-    // 螺旋貫穿光錐（槍尖前方，突進時跟隨+旋轉）
+    // #14 衝鋒尾流：3~4道細長兩端漸淡金白疾風線（尖銳收尾alpha.35~.55），刪階梯粗白條
     const cone = new Container();
-    for (let i = 0; i < 7; i++) { // 橫向平行地面長條衝鋒殘影/疾風線（#04校正：禁偏垂直白斜線）
-      const len = 150 + i * 22;
-      const streak = new Graphics().rect(-len, -1.6, len, 3.2).fill({ color: i % 2 ? color : 0xffffff, alpha: .8 });
-      streak.position.set(0, (i - 3) * 15); cone.addChild(streak);
+    for (let i = 0; i < 4; i++) {
+      const len = 170 + i * 36;
+      const streak = new Graphics().poly([0, 0, -len * .55, -2.2, -len, 0, -len * .55, 2.2])
+        .fill({ color: i % 2 ? 0xffd76a : 0xffffff, alpha: .45 });
+      streak.position.set(0, (i - 1.5) * 26); cone.addChild(streak);
     }
-    cone.scale.x = actor.facing; cone.blendMode = 'add'; this.behindFx.addChild(cone); // #13 氣流在騎兵身後，不蓋白馬本體
+    cone.scale.x = actor.facing; cone.blendMode = 'add'; this.behindFx.addChild(cone); // 身後層，不蓋白馬本體
     const fromX = actor.root.x, destX = target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:true,targetMounted:target.mounted,weaponType:'lance',skill:true});
-    // 速度線完整跨越衝鋒起訖（不畫到一半斷掉）
-    for (let i = 0; i < 9; i++) {
-      const len = Math.abs(destX - fromX) + 120;
-      const line = new Graphics().rect(0, -1.5, len, 3).fill({ color: i % 2 ? color : 0xffffff, alpha: .38 });
-      line.position.set(Math.min(fromX, destX) - 40, actor.groundY - 60 - i * 22);
-      line.blendMode = 'add'; this.behindFx.addChild(line); // #13 衝鋒線身後層
-      void tween(520, (u) => { line.alpha = .38 * (1 - u); }).then(() => line.destroy());
-    }
+    this.atmosphere.dustBurst(fromX - actor.facing * 100, actor.groundY, actor.facing, 8, 0xa89880, 0.55, 62); // 馬蹄捲塵加大
     let lastGhost = -1;
     await tween(300, (t) => {
       const k = easeIn(t);
@@ -1089,12 +1083,7 @@ export class BattleScene {
       if (step !== lastGhost) {
         lastGhost = step;
         this.afterimage(actor, color);
-        // 風壓長條
-        const streak = new Graphics().rect(0, -1.5, 130, 3).fill({ color: 0xffffff, alpha: .5 });
-        streak.position.set(actor.root.x - actor.facing * 170, actor.groundY - 80 - Math.random() * 160);
-        streak.scale.x = actor.facing; streak.blendMode = 'add'; this.behindFx.addChild(streak);
-        void tween(240, (u) => { streak.alpha = .5 * (1 - u); streak.x -= actor.facing * 90 * u; })
-          .then(() => streak.destroy());
+        this.atmosphere.dustBurst(actor.root.x - actor.facing * 110, actor.groundY, actor.facing, 2, 0xa89880, 0.5, 58); // 馬蹄後柔邊揚塵
       }
     });
     actor.root.y = actor.groundY;

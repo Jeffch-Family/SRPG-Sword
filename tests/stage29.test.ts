@@ -37,7 +37,7 @@ describe('5.5-6 頭身戰鬥角色（全職業）', () => {
     const ids = ['kai','nia','soldier','barton','brigand','enemy_archer','enemy_mage','lise','sister_mio','boss_garem'];
     for (const id of ids) {
       // public/ 二進位不進 repo（snapshot 文字推送），以內嵌 ANIM 為準
-      expect(Object.keys(ANIM[id] ?? {}).length, id).toBe(8);
+      expect(Object.keys(ANIM[id] ?? {}).length, id).toBe(id === 'barton' ? 9 : 8); // #14 barton多strike_low俯刺幀
       for (const v of Object.values(ANIM[id]!)) expect(v!.startsWith('data:image/webp;base64,')).toBe(true);
     }
   });

@@ -613,7 +613,7 @@
   #suspend-btn.sys-dim{opacity:1!important}
   /* #03 Cut-in 眼線：--ci-pos-y 為 object-position 換算值（眼睛%見註解），縮放以眼睛為中心 */
   #cutin .ci-band img.ci-img-kai{--ci-pos-y:26%}        /* #13 +4%雙眼置中 */
-  #cutin .ci-band img.ci-img-barton{--ci-pos-y:24%;object-position:42% var(--ci-pos-y,24%)} /* #13 +4%、x42%移出右緣馬面甲 */
+  #cutin .ci-band img.ci-img-barton{--ci-pos-y:50%;object-position:50% var(--ci-pos-y,50%)} /* #14 專用預裁圖只留臉/肩甲，雙眼居中50%，右側槍頭0殘留 */
   #cutin .ci-band img.ci-img-nia{--ci-pos-y:31%}        /* 眼睛約29% */
   #cutin .ci-band img.ci-img-sister_mio{--ci-pos-y:24%} /* 眼睛約27% */
   #cutin .ci-band img.ci-img-lise{--ci-pos-y:23%}       /* 眼睛約27% */
@@ -632,6 +632,7 @@
   #stage.in-levelup #unit-card,#stage.in-levelup #weapon-bar{display:none!important}
   #unit-detail{z-index:45;background:rgba(2,6,18,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   #debug{z-index:50} #debug-body{max-height:45cqh;overflow-y:auto}
+  #stage.has-quick-card #debug-body{max-height:24cqh} /* #14 DEBUG展開頂部低於速查卡底緣，不吃最後一行武器/地形 */
   .ud-formula-pop{z-index:60}
   #toast{bottom:16cqh;z-index:8} /* 避開底部武器欄 */
   .bh-meta{display:inline-block;background:rgba(8,12,24,.72);padding:2px 8px;border-radius:4px}

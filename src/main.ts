@@ -22,6 +22,7 @@ import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
+import { BARTON_CUTIN } from './assets/cutinBarton';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
 
@@ -512,7 +513,7 @@ async function showCutIn(unit: Unit, skillName: string) {
     ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
     : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
-    <div class="ci-band"><img class="ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt=""><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
+    <div class="ci-band"><img class="ci-img-${unit.charId}" src="${unit.charId === 'barton' ? BARTON_CUTIN : portraitUrl(unit)}" alt=""><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
     <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
@@ -564,6 +565,8 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
     el.style.display = 'none';
   }
   $('stage').classList.remove('in-levelup');
+  refreshHud(); // #14 升級結算後立即刷新隊伍清單（level/maxHp已由gainExp寫回unit）
+  if (selected?.uid === unit.uid || inspectedUnit?.uid === unit.uid) showUnitCard(unit); // 速查卡同步新LV/HP
 }
 
 async function playBossTalk() {
@@ -860,6 +863,7 @@ async function afterAction(unit: Unit) {
   if (unit.alive && unit.classId === 'cavalier' && remainingMov > 0) {
     selected = unit;
     mode = 'removing';
+    showUnitCard(unit); // #14 再移動入口強制重繪速查卡，修升級後仍顯示舊LV/HP（根因：afterAction只refreshHud未重繪卡片）
     toast(`再移動：${unit.name} 還可移動 ${remainingMov} 格（點自己或待機結束）`, 2600);
     moveTiles = movementRange(data, data.chapter, state.units, unit, remainingMov);
     mapScene.setHighlights(new Set(moveTiles.keys()), new Set());

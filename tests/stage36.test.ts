@@ -7,7 +7,10 @@ import {
 } from '../src/render/warAtmosphere';
 import { WarAmbience, WAR_AMBIENCE_CONFIG, warAmbienceForBattle } from '../src/audio/warAmbience';
 import { expBarPlan, expFillPercent } from '../src/core/expBar';
-import { battleCanvasHeight, battleVisualHeight, battleHeadVisualHeight, INFANTRY_VISUAL_H } from '../src/core/viewport';
+import { battleCanvasHeight, battleVisualHeight, battleHeadVisualHeight, INFANTRY_VISUAL_H, mountedStrikeFrame, STRIKE_LOW_ANGLE_DEG, damageFloatY, DAMAGE_FLOAT_MIN_Y, meleeStopDistance } from '../src/core/viewport';
+import { gainExp } from '../src/core/growth';
+import { loadGameData } from '../src/data/loader';
+import { createGame } from '../src/core/state';
 import { COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS } from '../src/render/skillFx';
 import { magicProjectileStyle } from '../src/core/advanced';
 
@@ -211,7 +214,45 @@ describe('#13 真比例/推鏡/壓暗/殘血/橫幅', () => {
     expect(main).toContain("'width .32s ease .14s'"); // 停140ms追320ms
     const html = read('index.html');
     expect(html).toContain('.damage-trail');
-    expect(html).toContain('ci-img-barton{--ci-pos-y:24%');
-    expect(html).toContain('object-position:42%');
+    expect(html).toContain('ci-img-barton{--ci-pos-y:50%'); // #14預裁圖雙眼居中
+  });
+});
+
+describe('#14 去旗/俯刺/升級刷新/穿幫精修', () => {
+  it('騎兵對步兵strike_low、對騎乘水平strike，角度22~28', () => {
+    expect(mountedStrikeFrame(true, false, true)).toBe('strike_low');
+    expect(mountedStrikeFrame(true, true, true)).toBe('strike');
+    expect(mountedStrikeFrame(false, false, true)).toBe('strike');
+    expect(mountedStrikeFrame(true, false, false)).toBe('strike'); // 無幀fallback不切idle
+    expect(STRIKE_LOW_ANGLE_DEG).toBeGreaterThanOrEqual(22);
+    expect(STRIKE_LOW_ANGLE_DEG).toBeLessThanOrEqual(28);
+    const b = read('src/render/battleScene.ts');
+    expect(b).toContain('mountedStrikeFrame(actor.mounted, target.mounted');
+    expect(b).not.toContain('sprite.rotation');
+    expect(read('src/assets/anim.ts')).toContain('"strike_low"');
+  });
+  it('騎兵擊殺升級後再移動：level/maxHp寫回且速查卡強制刷新', () => {
+    const data = loadGameData(); const state = createGame(data);
+    const barton = state.units.find((u) => u.charId === 'barton')!;
+    barton.level = 4; barton.exp = 90; const maxBefore = barton.maxHp; const hpBefore = barton.hp;
+    const ups = gainExp(barton, 30, { roll100: () => 0 } as any); // 全成長必中含HP
+    expect(ups.length).toBe(1); expect(barton.level).toBe(5);
+    expect(barton.maxHp).toBeGreaterThan(maxBefore); expect(barton.hp).toBe(hpBefore + (barton.maxHp - maxBefore));
+    const main = read('src/main.ts');
+    const after = main.slice(main.indexOf('async function afterAction'), main.indexOf('function finishUnit'));
+    expect(after).toContain('showUnitCard(unit)'); // 再移動入口重繪（根因修復）
+    expect(main).toContain('BARTON_CUTIN');
+  });
+  it('騎兵傷害飄字Y不越HUD安全線、步兵standoff下限', () => {
+    expect(damageFloatY(616, 596)).toBeGreaterThanOrEqual(DAMAGE_FLOAT_MIN_Y);
+    expect(damageFloatY(616, 596, -48)).toBeGreaterThanOrEqual(DAMAGE_FLOAT_MIN_Y);
+    expect(damageFloatY(616, 274)).toBeGreaterThanOrEqual(300);
+    expect(meleeStopDistance({ weaponType: 'sword' })).toBeGreaterThanOrEqual(123); // 99+24
+    expect(meleeStopDistance({ weaponType: 'axe' })).toBeGreaterThanOrEqual(133);
+    expect(meleeStopDistance({ weaponType: 'lance' })).toBeGreaterThanOrEqual(156);
+    expect(meleeStopDistance({ actorMounted: true, targetMounted: true })).toBeGreaterThan(meleeStopDistance({ actorMounted: true }));
+    const b = read('src/render/battleScene.ts');
+    expect(b).toContain("target.mounted ? 'hurt' : 'windup'"); // 受擊禁人立
+    expect(read('index.html')).toContain('#stage.has-quick-card #debug-body{max-height:24cqh}');
   });
 });

@@ -38,8 +38,8 @@ describe('戰鬥固定站位/接地',()=>{
  it('footOffsetY全角色有校正值，standoff依寬度',()=>{
   for(const id of ['kai','barton','nia','sister_mio','lise','soldier','brigand','enemy_archer','enemy_mage','boss_garem'])
     expect(footOffsetYFor(id)).toBe(0); // 量測bbox底貼齊
-  expect(standoffPx({actorWidth:371,targetWidth:371,weaponType:'sword'})).toBe(99); // #13 步兵放大停步
-  expect(standoffPx({actorMounted:true,weaponType:'lance'})).toBe(238);
+  expect(standoffPx({actorWidth:371,targetWidth:371,weaponType:'sword'})).toBe(127); // #14 步兵+28
+  expect(standoffPx({actorMounted:true,weaponType:'lance'})).toBe(270);
  });
  it('battleScene用固定side/同錨點陰影，HUD同序',()=>{
   const bs=read('src/render/battleScene.ts'), main=read('src/main.ts');

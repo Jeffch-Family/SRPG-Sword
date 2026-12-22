@@ -31,8 +31,8 @@ export function meleeStopDistance(opts: {
 }): number {
   // #03 接觸距離：sprite 畫布 512 寬但可視身體僅約 90~190px（idle 量測），
   // strike 幀武器伸至可視寬 190~310px；停步須讓武器尖觸及受擊框邊緣。
-  let d = opts.weaponType === 'lance' ? 132 : opts.weaponType === 'axe' ? 109 : 99; // #13 步兵1.18x同步
-  if (opts.actorMounted) d = Math.max(d, 238); // #13 騎士真比例：馬頭前緣約root+187，停步防穿模
+  let d = opts.weaponType === 'lance' ? 160 : opts.weaponType === 'axe' ? 137 : 127; // #14 步兵放大後+28防肩膀穿模（劍127/斧137/槍160）
+  if (opts.actorMounted) d = Math.max(d, opts.targetMounted ? 238 : 270); // #14 對步兵strike_low槍尖較長，停步270防馬頭壓臉；對騎乘238+64
   if (opts.targetMounted) d += 64; // 目標騎兵馬頭外推
   if (opts.skill) d += 4;
   return d;
@@ -109,4 +109,16 @@ export function battleVisualHeight(charId: string, mounted: boolean, isBoss = fa
 export function battleHeadVisualHeight(charId: string, mounted: boolean, isBoss = false): number {
   if (!mounted) return battleVisualHeight(charId, false, isBoss);
   return battleCanvasHeight(charId, true) * (RIDER_HEAD_HEIGHT[charId] ?? 203) / SPRITE_CANVAS_H;
+}
+
+/** #14 騎士突刺幀分流：對步兵斜下俯刺strike_low（槍尖對胸口），對騎乘水平strike；禁旋轉整個sprite。 */
+export function mountedStrikeFrame(actorMounted: boolean, targetMounted: boolean, hasStrikeLow: boolean): 'strike' | 'strike_low' {
+  return actorMounted && !targetMounted && hasStrikeLow ? 'strike_low' : 'strike';
+}
+export const STRIKE_LOW_ANGLE_DEG = 25; // strike_low幀槍身斜下25°（22~28°規範內）
+/** #14 傷害飄字安全Y：初始中心不得高於252（HUD底約130+上升63+半字高），騎兵高大也不撞SKILL/HIT列。 */
+export const DAMAGE_FLOAT_MIN_Y = 252;
+export function damageFloatY(groundY: number, height: number, dy = 0): number {
+  const base = Math.max(300, groundY - Math.min(430, Math.max(320, height * 0.72)));
+  return Math.max(DAMAGE_FLOAT_MIN_Y, base + dy);
 }

@@ -18,7 +18,7 @@ describe('stage2.2 fullscreen viewport', () => {
   });
   it('melee stop distance prevents overlap, mounted farther', () => {
     expect(meleeStopDistance({ weaponType: 'sword' })).toBeGreaterThanOrEqual(72); // #03 接觸距離
-    expect(meleeStopDistance({ weaponType: 'sword' })).toBeLessThanOrEqual(110); // #13 步兵放大
+    expect(meleeStopDistance({ weaponType: 'sword' })).toBe(127); // #14 步兵+28防穿模
     expect(meleeStopDistance({ actorMounted: true, weaponType: 'lance' }))
       .toBeGreaterThan(meleeStopDistance({ weaponType: 'sword' }));
     expect(meleeStopDistance({ actorMounted: true, targetMounted: true }))

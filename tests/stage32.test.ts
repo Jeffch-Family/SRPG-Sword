@@ -21,10 +21,10 @@ describe('總監#03 戰鬥演出重構', () => {
     expect(html).toContain('top:max(8.2cqh,calc(var(--safe-t) + 7cqh))'); // gold/unit-card 不重疊
   });
   it('B standoff 接觸距離範圍', () => {
-    expect(meleeStopDistance({ weaponType: 'sword' })).toBe(99);
-    expect(meleeStopDistance({ weaponType: 'axe' })).toBe(109);
-    expect(meleeStopDistance({ weaponType: 'lance' })).toBe(132);
-    expect(standoffPx({ actorMounted: true, weaponType: 'lance' })).toBe(238);
+    expect(meleeStopDistance({ weaponType: 'sword' })).toBe(127);
+    expect(meleeStopDistance({ weaponType: 'axe' })).toBe(137);
+    expect(meleeStopDistance({ weaponType: 'lance' })).toBe(160);
+    expect(standoffPx({ actorMounted: true, weaponType: 'lance' })).toBe(270);
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('hitstopMs: 65');
     expect(bs).toContain('COMBO_TRACKS[i].dx'); // #13連擊固定分軌
