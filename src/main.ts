@@ -1625,6 +1625,16 @@ async function init() {
     refreshHud(); showUnitCard(u);
     await showLevelUps(u, [r]);
   };
+  // #08 小軍團開關（預設開，localStorage srpg_legion_enabled；下一場戰鬥生效）
+  const legionBtn = $('dbg-legion') as HTMLButtonElement;
+  const syncLegionBtn = () => { legionBtn.textContent = `小軍團大亂鬥：${storage.getItem('srpg_legion_enabled') === 'off' ? '關' : '開'}`; };
+  syncLegionBtn();
+  legionBtn.onclick = () => {
+    const off = storage.getItem('srpg_legion_enabled') === 'off';
+    storage.setItem('srpg_legion_enabled', off ? 'on' : 'off');
+    syncLegionBtn(); sfx.confirm();
+    toast(`小軍團大亂鬥：${off ? '開' : '關'}（下一場戰鬥生效）`);
+  };
   $('dbg-heal').onclick = () => {
     for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;
     sfx.heal(); refreshHud();
