@@ -11,7 +11,7 @@ export function logicalWidthForViewport(clientW: number, clientH: number): numbe
 /** 戰鬥站位中央安全區：寬螢幕只擴背景，雙方距離不被拉散。 */
 export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?: string): number {
   // 橋面背景是斜向木橋：站位收窄到橋面範圍內，禁止站在水邊石頭/橋外
-  const half = terrainId === 'bridge' || terrainId === 'river' ? 255 : 340;
+  const half = terrainId === 'bridge' || terrainId === 'river' ? 280 : 365; // #13 中近景放大後站距外推
   return logicalW / 2 + (side === 'left' ? -half : half);
 }
 
@@ -31,9 +31,9 @@ export function meleeStopDistance(opts: {
 }): number {
   // #03 接觸距離：sprite 畫布 512 寬但可視身體僅約 90~190px（idle 量測），
   // strike 幀武器伸至可視寬 190~310px；停步須讓武器尖觸及受擊框邊緣。
-  let d = opts.weaponType === 'lance' ? 112 : opts.weaponType === 'axe' ? 92 : 84;
-  if (opts.actorMounted) d = Math.max(d, 132); // #12 騎兵放大後停步外推，避免馬頭穿模
-  if (opts.targetMounted) d += 18;
+  let d = opts.weaponType === 'lance' ? 132 : opts.weaponType === 'axe' ? 109 : 99; // #13 步兵1.18x同步
+  if (opts.actorMounted) d = Math.max(d, 238); // #13 騎士真比例：馬頭前緣約root+187，停步防穿模
+  if (opts.targetMounted) d += 64; // 目標騎兵馬頭外推
   if (opts.skill) d += 4;
   return d;
 }
@@ -83,20 +83,30 @@ export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   kai: 320, barton: 306, nia: 283, sister_mio: 295, lise: 294,
   soldier: 309, brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313,
 };
+/** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
+export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 203 };
 export const SPRITE_CANVAS_H = 320;
-export const INFANTRY_VISUAL_H = 232;
-export const MOUNTED_VISUAL_H = 304; // 304/232 = 1.31x 步兵
-export const BOSS_VISUAL_H = 262;
+export const INFANTRY_VISUAL_H = 274; // #13 中近景：232*1.181，頭頂距HUD仍有餘裕
+export const INFANTRY_CANVAS_H = INFANTRY_VISUAL_H;
+export const MOUNTED_HEAD_VISUAL_H = 378; // 378/274 = 1.38x 步兵（馬蹄到騎士頭頂）
+export const MOUNTED_VISUAL_H = MOUNTED_HEAD_VISUAL_H;
+export const BOSS_VISUAL_H = 323; // 站立Boss約1.18x步兵
 export const isMountedVisual = (charId: string, classId: string, movType?: string) =>
-  movType === 'mounted' || classId === 'cavalier' || classId === 'knight' || charId === 'boss_garem';
-/** 依 opaqueHeight 反推畫布渲染高度，使騎士+馬可視總高達 1.28~1.35x 步兵。 */
+  charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
+/** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
-  if (mounted) return Math.round(MOUNTED_VISUAL_H * SPRITE_CANVAS_H / opaque);
+  if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
   if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);
-  return INFANTRY_VISUAL_H;
+  return INFANTRY_CANVAS_H;
 }
+/** 含武器尖端的總可視高度。 */
 export function battleVisualHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   return battleCanvasHeight(charId, mounted, isBoss) * opaque / SPRITE_CANVAS_H;
+}
+/** 騎乘單位馬蹄到騎士頭頂可視高度（步兵=總可視高度）。 */
+export function battleHeadVisualHeight(charId: string, mounted: boolean, isBoss = false): number {
+  if (!mounted) return battleVisualHeight(charId, false, isBoss);
+  return battleCanvasHeight(charId, true) * (RIDER_HEAD_HEIGHT[charId] ?? 203) / SPRITE_CANVAS_H;
 }

@@ -19,7 +19,7 @@ import { battleSides, logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm, duckHold, restoreBgm, setMuted, isMuted } from './audio/sfx';
 import { warAmbience } from './audio/warAmbience';
-import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue } from './render/warAtmosphere';
+import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { IMAGES } from './assets/images';
@@ -74,6 +74,7 @@ function clearToast() {
 }
 
 let phaseBannerTimer = 0;
+let phaseBannerShownAt = 0;
 let phaseBannerDone: (() => void) | null = null;
 function finishPhaseBanner() {
   window.clearTimeout(phaseBannerTimer);
@@ -93,7 +94,8 @@ function showPhaseBanner(side: 'player' | 'enemy'): Promise<void> {
   el.querySelector('.pb-sub')!.textContent = `${side === 'player' ? 'PLAYER' : 'ENEMY'} PHASE · TURN ${state.turn}`;
   el.style.display = 'flex';
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
-  el.onclick = () => finishPhaseBanner();
+  phaseBannerShownAt = performance.now(); // #13 顯示後450ms內點擊不略過，防對話連點/搶點吃掉橫幅
+  el.onclick = () => { if (phaseBannerSkipAllowed(phaseBannerShownAt, performance.now())) finishPhaseBanner(); };
   warAmbience.banner(side === 'enemy');
   return new Promise((resolve) => {
     phaseBannerDone = resolve;
@@ -480,7 +482,7 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
       <div>
         <div class="bh-name">${u.name}${u.title ? `・${u.title}` : ''}</div>
         <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, u.hp)}</span>/${u.maxHp}</div>
-        <div class="bh-bar"><i data-bar="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
+        <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></b><i data-bar="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
         <div class="bh-meta">⚔ ${uw ? uw.name : '無裝備'}${noCounter ? '　不可反擊' : ''}</div>
       </div>
@@ -708,9 +710,15 @@ async function doBattle(attacker: Unit, defender: Unit) {
     hudShown.set(uid, shown);
     const num = document.querySelector(`[data-hp="${uid}"]`);
     const bar = document.querySelector(`[data-bar="${uid}"]`) as HTMLElement | null;
+    const trail = document.querySelector(`[data-trail="${uid}"]`) as HTMLElement | null;
     if (num && num.textContent !== String(shown)) (sfx as any).hpTick?.(shown > Number(num.textContent));
     if (num) num.textContent = String(shown);
-    if (bar) bar.style.width = `${Math.max(0, shown / u.maxHp * 100)}%`;
+    const pct = `${Math.max(0, shown / u.maxHp * 100)}%`;
+    if (bar) bar.style.width = pct; // 主血條立即縮
+    if (trail) { // #13 殘血條：扣血停140ms後320ms追扣（CSS transition delay）；治療/初始化即時同步
+      trail.style.transition = kind === 'damage' ? 'width .32s ease .14s' : 'none';
+      trail.style.width = pct;
+    }
     displayHp.set(uid, shown);
     refreshHud(); // 隊伍列表 HP 與戰鬥 HUD 同步（戰鬥中列表隱藏，回地圖即正確）
   };
@@ -802,7 +810,7 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
       <div><div class="bh-name">${u.name}${u.title ? `・${u.title}` : ''}</div>
       <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
-      <div class="bh-bar"><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
+      <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${hp / u.maxHp * 100}%"></b><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;
   const healWeapon = equippedWeapon(data, healer);
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
@@ -813,8 +821,10 @@ async function doHeal(healer: Unit, target: Unit) {
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
     const num = document.querySelector(`[data-hp="${target.uid}"]`);
     const bar = document.querySelector(`[data-bar="${target.uid}"]`) as HTMLElement | null;
+    const trail = document.querySelector(`[data-trail="${target.uid}"]`) as HTMLElement | null;
     if (num) num.textContent = String(target.hp);
     if (bar) { bar.style.transition = 'width .85s ease'; bar.style.width = `${target.hp / target.maxHp * 100}%`; }
+    if (trail) { trail.style.transition = 'width .85s ease'; trail.style.width = `${target.hp / target.maxHp * 100}%`; }
     hpOverride?.set(target.uid, target.hp); refreshHud();
   }, critHeal);
   await playExpBar($('heal-exp'), healer, healResult.expGained, ups, expBefore); // 與一般戰鬥共用 EXP 元件
@@ -1660,7 +1670,7 @@ async function init() {
     warAmbience.setEnabled(on);
     toast(on ? '戰場氛圍強化：開（下一場戰鬥生效）' : '戰場氛圍強化：關（純單挑演出）', 1600);
   };
-  $('phase-banner').onclick = () => hidePhaseBanner(); // 點擊立即略過
+  $('phase-banner').onclick = () => { if (phaseBannerSkipAllowed(phaseBannerShownAt, performance.now())) hidePhaseBanner(); }; // 寬限後點擊略過
   $('dbg-heal').onclick = () => {
     for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;
     sfx.heal(); refreshHud();

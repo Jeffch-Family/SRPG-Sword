@@ -41,9 +41,9 @@ describe('5.5-6 頭身戰鬥角色（全職業）', () => {
       for (const v of Object.values(ANIM[id]!)) expect(v!.startsWith('data:image/webp;base64,')).toBe(true);
     }
   });
-  it('站位高度維持 28-35%（232/720、騎兵 297、Boss 262）', () => {
+  it('#13 中近景站位高度（步兵274、騎兵畫布596、Boss 330）', () => {
     const bs = readFileSync('src/render/battleScene.ts', 'utf8');
-    expect(bs).toContain('FIGHTER_H = 232');
+    expect(bs).toContain('FIGHTER_H = 274');
     expect(bs).toContain('battleCanvasHeight(unit.charId, mounted, unit.isBoss)'); // #12 opaqueHeight校正
   });
 });

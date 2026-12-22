@@ -67,7 +67,7 @@ describe('總監#04 P0/P1 精準修復', () => {
     expect(html).toContain('.fc-panel{top:1.5cqh;height:66cqh;overflow:visible;');
     expect(CUTIN_POS_Y.kai).toBe(22); expect(CUTIN_POS_Y.barton).toBe(20); // 較#03的18/16調大上拉眼睛
     expect(CUTIN_POS_Y.lise).toBe(23); // 實機完美基準不動
-    expect(html).toContain('ci-img-kai{--ci-pos-y:22%}');
+    expect(html).toContain('ci-img-kai{--ci-pos-y:26%}'); // #13 +4%
     expect(html).toContain('transform-origin:50% 50%');
     expect(html).toContain('#cutin .ci-dark{background:rgba(2,6,18,.88)}');
   });

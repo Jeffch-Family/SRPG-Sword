@@ -6,3 +6,10 @@ export function splitDamage(total: number, parts = 3): number[] {
   out[parts - 1] += total - out.reduce((a, b) => a + b, 0);
   return out;
 }
+/** #13 連擊3段固定大間距分軌（段間延遲150ms），三數字零重疊。 */
+export const COMBO_TRACKS = [
+  { dx: -42, dy: -10 },
+  { dx: 0, dy: -48 },
+  { dx: 46, dy: -22 },
+] as const;
+export const COMBO_SEGMENT_DELAY_MS = 150;

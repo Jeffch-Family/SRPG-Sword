@@ -81,9 +81,10 @@
   .bh-dia img { filter: saturate(1.4) contrast(1.05) brightness(1.07); width: 100%; height: 100%; object-fit: cover; object-position: top; transform: scale(1.25); }
   .bh-name { font-size: 1.55cqw; white-space: nowrap; font-weight: 800; text-shadow: 0 2px 5px #000; }
   .bh-hpnum { font-size: 2.1cqw; font-weight: 800; text-shadow: 0 2px 5px #000; }
-  .bh-bar { width: 18cqw; height: 1.5cqh; background: rgba(0,0,0,.65); transform: skewX(-18deg); margin: 3px 0; }
+  .bh-bar { position: relative; width: 18cqw; height: 1.5cqh; background: rgba(0,0,0,.65); transform: skewX(-18deg); margin: 3px 0; }
   .bh-side.right .bh-bar { margin-left: auto; }
-  .bh-bar i { display: block; height: 100%; transition: width .45s; }
+  .bh-bar .damage-trail { position: absolute; left: 0; top: 0; height: 100%; background: linear-gradient(90deg,#ffb03c,#fff2c8); transition: width .32s ease .14s; }
+  .bh-bar i { position: absolute; left: 0; top: 0; display: block; height: 100%; transition: width .12s ease; }
   .bh-side.left .bh-bar i { background: linear-gradient(90deg,#27c4ff,#8df3ff); }
   .bh-side.right .bh-bar i { background: linear-gradient(90deg,#ff5a3c,#ffb03c); }
   .bh-meta { font-size: 1.15cqw; white-space: nowrap; font-weight: 700; text-shadow: 0 1px 4px #000; }
@@ -611,8 +612,8 @@
   #sys-bar button.sys-dim{opacity:.45}
   #suspend-btn.sys-dim{opacity:1!important}
   /* #03 Cut-in 眼線：--ci-pos-y 為 object-position 換算值（眼睛%見註解），縮放以眼睛為中心 */
-  #cutin .ci-band img.ci-img-kai{--ci-pos-y:22%}        /* 眼睛約24% */
-  #cutin .ci-band img.ci-img-barton{--ci-pos-y:20%}     /* 眼睛約21%，雙眼鼻樑完整 */
+  #cutin .ci-band img.ci-img-kai{--ci-pos-y:26%}        /* #13 +4%雙眼置中 */
+  #cutin .ci-band img.ci-img-barton{--ci-pos-y:24%;object-position:42% var(--ci-pos-y,24%)} /* #13 +4%、x42%移出右緣馬面甲 */
   #cutin .ci-band img.ci-img-nia{--ci-pos-y:31%}        /* 眼睛約29% */
   #cutin .ci-band img.ci-img-sister_mio{--ci-pos-y:24%} /* 眼睛約27% */
   #cutin .ci-band img.ci-img-lise{--ci-pos-y:23%}       /* 眼睛約27% */

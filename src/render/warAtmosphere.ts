@@ -58,12 +58,21 @@ export function phaseBannerAllowed(mode: string, side: 'player' | 'enemy'): bool
 export function phaseBannerAfterDialogue(hadDialogue: boolean, mode: string): boolean {
   return hadDialogue && phaseBannerAllowed(mode, 'player');
 }
+/** #13 推鏡倍率：一般近戰1.06、衝鋒/必殺1.13（舊1.04被背景1.05 overscan吃掉幾乎無感）。 */
+export const CAMERA_ZOOM = { normal: 1.06, big: 1.13, returnMs: 280 } as const;
+/** #13 法術環境壓暗：火系暖暗紅橘、暗奧術深藍紫，結束250ms淡回。 */
+export const MAGIC_DIM = { fire: { color: 0x401106, alpha: 0.43 }, dark: { color: 0x0d1030, alpha: 0.47 }, fadeOutMs: 250 } as const;
+/** #13 橫幅防誤觸：顯示後450ms內點擊不略過（對話連點/回合開始搶點不再吃掉橫幅）。 */
+export const PHASE_BANNER_SKIP_GRACE_MS = 450;
+export function phaseBannerSkipAllowed(shownAtMs: number, nowMs: number): boolean {
+  return nowMs - shownAtMs >= PHASE_BANNER_SKIP_GRACE_MS;
+}
 export const WAR_FX_VISIBILITY = {
   emberRadius: [3, 6] as const, emberAlpha: [0.65, 0.85] as const,
   smokeAlpha: [0.16, 0.24] as const,
   arrowTrail: [70, 110] as const, arrowAlpha: [0.5, 0.65] as const,
   arrowY: [0.10, 0.35] as const, arrowGapSec: [1.3, 2.0] as const,
-  dustDiameter: [28, 56] as const, dustAlpha: 0.55,
+  dustDiameter: [36, 68] as const, dustAlpha: 0.55, dustLifeSec: 0.45,
 };
 
 let softTex: Texture | null = null;
@@ -101,6 +110,7 @@ const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
 export class WarAtmosphere {
   readonly back = new Container();
+  readonly mid = new Container(); // #13 揚塵/焦煙層：角色身後腳底，不被背景蓋也不蓋角色
   readonly front = new Container();
   private particles: P[] = [];
   private dust: P[] = [];
@@ -115,6 +125,7 @@ export class WarAtmosphere {
 
   constructor(private w: number, private h: number) {
     this.back.label = 'atmosphereBack';
+    this.mid.label = 'atmosphereMid';
     this.front.label = 'atmosphereFront';
     this.vignette = new Sprite(vignetteTexture(w, h));
     this.vignette.width = w; this.vignette.height = h;
@@ -125,6 +136,7 @@ export class WarAtmosphere {
   setEnabled(on: boolean) {
     this.enabled = on;
     this.back.visible = on;
+    this.mid.visible = on;
     this.front.visible = on;
     if (!on) { this.clearArrows(); }
   }
@@ -205,27 +217,27 @@ export class WarAtmosphere {
     if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
       const s = new Sprite(softTexture());
-      s.anchor.set(0.5); s.tint = tint; s.alpha = rnd(0.42, 0.55);
+      s.anchor.set(0.5); s.tint = tint; s.alpha = rnd(0.5, 0.62);
       const sz = size * rnd(0.7, 1.3);
       s.width = sz; s.height = sz * 0.55;
       s.position.set(x + rnd(-14, 14), y + rnd(-4, 2));
-      this.front.addChildAt(s, 0); // 暗角之下
+      this.mid.addChild(s); // 角色身後腳底層
       this.dust.push({
-        s, vx: -dir * rnd(18, 52), vy: rnd(-26, -8), life: 0, maxLife: life * rnd(0.85, 1.2),
+        s, vx: -dir * rnd(18, 52), vy: rnd(-34, -12), life: 0, maxLife: life * rnd(0.85, 1.2),
         baseAlpha: s.alpha, grow: rnd(1.6, 2.6), spin: 0, flicker: 0, sway: 0, phase: 0,
       });
     }
   }
   /** 魔法殘留焦煙：淡黑升煙＋小火星，約 .9s。 */
   magicSmoke(x: number, groundY: number) {
-    this.dustBurst(x, groundY - 6, 0, 4, 0x2e2a30, 0.8, 64); // 深灰黑焦煙緩升0.8s
+    this.dustBurst(x, groundY - 6, 0, 5, 0x2e2a30, 0.85, 72); // 深灰黑焦煙緩升0.85s
     if (!this.enabled) return;
     for (let i = 0; i < 6; i++) {
       const s = new Sprite(softTexture());
       s.anchor.set(0.5); s.tint = 0xe8a05a; s.blendMode = 'add'; s.alpha = 0.7;
       s.width = s.height = rnd(4, 8);
       s.position.set(x + rnd(-30, 30), groundY - rnd(0, 30));
-      this.front.addChildAt(s, 0);
+      this.mid.addChild(s);
       this.dust.push({
         s, vx: rnd(-16, 16), vy: rnd(-70, -36), life: 0, maxLife: rnd(0.5, 0.9),
         baseAlpha: 0.7, grow: 0, spin: 0, flicker: 6, sway: 0, phase: rnd(0, 6),

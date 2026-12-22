@@ -41,7 +41,7 @@ describe('stage2.3 詳情/EXP/停步', () => {
   it('河/橋地面同高不站河裡；騎兵停步不穿模', () => {
     expect(groundYForTerrain('river')).toBe(groundYForTerrain('bridge'));
     expect(meleeStopDistance({ actorMounted: true, weaponType: 'lance' })).toBeGreaterThanOrEqual(105); // #03 騎兵接觸
-    expect(meleeStopDistance({ actorMounted: true, weaponType: 'lance' })).toBeLessThanOrEqual(140);
+    expect(meleeStopDistance({ actorMounted: true, weaponType: 'lance' })).toBeLessThanOrEqual(250); // #13 騎士真比例停步238
     expect(meleeStopDistance({ actorMounted: true, targetMounted: true }))
       .toBeGreaterThan(meleeStopDistance({ actorMounted: true }));
   });

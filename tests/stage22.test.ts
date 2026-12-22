@@ -10,15 +10,15 @@ describe('stage2.2 fullscreen viewport', () => {
     expect(logicalWidthForViewport(1024, 768)).toBe(1280);
   });
   it('battle positions stay in center safe area on ultrawide', () => {
-    expect(battleHomeX(1680, 'left')).toBe(500);
-    expect(battleHomeX(1680, 'right')).toBe(1180);
+    expect(battleHomeX(1680, 'left')).toBe(475); // #13 站距365
+    expect(battleHomeX(1680, 'right')).toBe(1205);
   });
   it('bridge ground is above river/plain ground', () => {
     expect(groundYForTerrain('bridge')).toBeLessThan(groundYForTerrain('plain'));
   });
   it('melee stop distance prevents overlap, mounted farther', () => {
     expect(meleeStopDistance({ weaponType: 'sword' })).toBeGreaterThanOrEqual(72); // #03 接觸距離
-    expect(meleeStopDistance({ weaponType: 'sword' })).toBeLessThanOrEqual(96);
+    expect(meleeStopDistance({ weaponType: 'sword' })).toBeLessThanOrEqual(110); // #13 步兵放大
     expect(meleeStopDistance({ actorMounted: true, weaponType: 'lance' }))
       .toBeGreaterThan(meleeStopDistance({ weaponType: 'sword' }));
     expect(meleeStopDistance({ actorMounted: true, targetMounted: true }))

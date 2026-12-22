@@ -3,11 +3,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import {
   WAR_FX_KEY, warFxEnabled, setWarFxEnabled, warTerrainConfig, warTerrainOf,
-  clampCameraOffset, phaseBannerAllowed, phaseBannerAfterDialogue, WAR_FX_VISIBILITY,
+  clampCameraOffset, phaseBannerAllowed, phaseBannerAfterDialogue, WAR_FX_VISIBILITY, CAMERA_ZOOM, MAGIC_DIM, phaseBannerSkipAllowed,
 } from '../src/render/warAtmosphere';
 import { WarAmbience, WAR_AMBIENCE_CONFIG, warAmbienceForBattle } from '../src/audio/warAmbience';
 import { expBarPlan, expFillPercent } from '../src/core/expBar';
-import { battleCanvasHeight, battleVisualHeight, INFANTRY_VISUAL_H } from '../src/core/viewport';
+import { battleCanvasHeight, battleVisualHeight, battleHeadVisualHeight, INFANTRY_VISUAL_H } from '../src/core/viewport';
+import { COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS } from '../src/render/skillFx';
 import { magicProjectileStyle } from '../src/core/advanced';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -113,14 +114,14 @@ describe('#12 EXP/騎兵/音景/氛圍重調', () => {
     expect(main).toContain("playExpBar($('heal-exp')");
     expect(main).toContain("host.querySelector('.exp-fill')");
   });
-  it('騎兵可視高度約1.28~1.35x步兵，馬蹄groundY錨點不變', () => {
-    for (const id of ['barton', 'boss_garem']) {
-      const ratio = battleVisualHeight(id, true, id === 'boss_garem') / INFANTRY_VISUAL_H;
-      expect(ratio).toBeGreaterThanOrEqual(1.28);
-      expect(ratio).toBeLessThanOrEqual(1.35);
-      expect(battleCanvasHeight(id, true)).toBeGreaterThan(297);
-    }
-    expect(battleVisualHeight('kai', false)).toBe(232);
+  it('#13 騎士馬蹄到頭頂1.35~1.42x步兵、步兵1.18x中近景', () => {
+    const ratio = battleHeadVisualHeight('barton', true) / INFANTRY_VISUAL_H;
+    expect(ratio).toBeGreaterThanOrEqual(1.35);
+    expect(ratio).toBeLessThanOrEqual(1.42);
+    expect(INFANTRY_VISUAL_H).toBe(274); // 232*1.181
+    expect(battleVisualHeight('kai', false)).toBe(274);
+    expect(battleCanvasHeight('barton', true)).toBe(596);
+    expect(battleVisualHeight('barton', true)).toBeGreaterThan(battleHeadVisualHeight('barton', true)); // 含槍尖更高
     expect(read('src/render/battleScene.ts')).toContain('root.y = groundY');
   });
   it('治療不啟動底噪，音景無高頻刮擦、慢鼓低通、馬蹄3拍', () => {
@@ -152,8 +153,8 @@ describe('#12 EXP/騎兵/音景/氛圍重調', () => {
   });
   it('連擊間距>=24、對話後補播橫幅、敵方播完才移動', () => {
     const battle = read('src/render/battleScene.ts');
-    expect(battle).toContain('(i - 1) * 28');
-    expect(battle).toContain('floatDx: 28');
+    expect(battle).toContain('COMBO_TRACKS[i].dx');
+    expect(battle).toContain('floatDx: COMBO_TRACKS[2].dx');
     expect(phaseBannerAfterDialogue(true, 'idle')).toBe(true);
     expect(phaseBannerAfterDialogue(true, 'dialogue')).toBe(false);
     expect(phaseBannerAfterDialogue(false, 'idle')).toBe(false);
@@ -161,5 +162,56 @@ describe('#12 EXP/騎兵/音景/氛圍重調', () => {
     expect(main).toContain("await showPhaseBanner('enemy')");
     expect(main).toContain('phaseBannerAfterDialogue(hadDialogue, mode)');
     expect(main).toContain('pendingToast');
+  });
+});
+
+describe('#13 真比例/推鏡/壓暗/殘血/橫幅', () => {
+  it('推鏡作用於含bgLayer根舞台、倍率1.06/1.13、clamp歸零', () => {
+    expect(CAMERA_ZOOM.normal).toBe(1.06);
+    expect(CAMERA_ZOOM.big).toBeGreaterThanOrEqual(1.12);
+    expect(CAMERA_ZOOM.big).toBeLessThanOrEqual(1.15);
+    expect(CAMERA_ZOOM.returnMs).toBe(280);
+    const b = read('src/render/battleScene.ts');
+    expect(b).toContain('this.root.addChild(this.bgLayer)');
+    expect(b).toContain('this.root.addChild(this.atmosphere.back)');
+    expect(b).toContain('this.root.addChild(this.atmosphere.mid)');
+    expect(b).toContain('this.root.addChild(this.fx)');
+    expect(b).toContain('this.root.scale.set(this.camZoom)'); // 根舞台縮放含背景
+    expect(clampCameraOffset(CAMERA_ZOOM.big, 0, 0, 1280, 720).x).toBeLessThanOrEqual(1280 * (CAMERA_ZOOM.big - 1) / 2 + 1e-9);
+    expect(clampCameraOffset(1, 0, 0, 1280, 720)).toEqual({ x: 0, y: 0 });
+  });
+  it('法術壓暗火.38~.48/暗.42~.52、250ms淡回、法陣炎柱焦煙', () => {
+    expect(MAGIC_DIM.fire.alpha).toBeGreaterThanOrEqual(0.38);
+    expect(MAGIC_DIM.fire.alpha).toBeLessThanOrEqual(0.48);
+    expect(MAGIC_DIM.dark.alpha).toBeGreaterThanOrEqual(0.42);
+    expect(MAGIC_DIM.dark.alpha).toBeLessThanOrEqual(0.52);
+    expect(MAGIC_DIM.fadeOutMs).toBe(250);
+    const b = read('src/render/battleScene.ts');
+    expect(b).toContain('magicDimOn');
+    expect(b).toContain('magicChargeFx');
+    expect(b).toContain('behindFx.addChild(line)'); // 衝鋒線身後
+    expect(read('src/render/warAtmosphere.ts')).toContain('0.85, 72'); // 焦煙.85s
+  });
+  it('連擊3軌座標距離足夠、延遲150ms', () => {
+    expect(COMBO_TRACKS).toEqual([{ dx: -42, dy: -10 }, { dx: 0, dy: -48 }, { dx: 46, dy: -22 }]);
+    for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+      const d = Math.hypot(COMBO_TRACKS[i].dx - COMBO_TRACKS[j].dx, COMBO_TRACKS[i].dy - COMBO_TRACKS[j].dy);
+      expect(d).toBeGreaterThanOrEqual(42);
+    }
+    expect(COMBO_SEGMENT_DELAY_MS).toBe(150);
+  });
+  it('Turn3對話後與Turn4我方橫幅穩定、450ms防誤觸', () => {
+    expect(phaseBannerSkipAllowed(1000, 1200)).toBe(false);
+    expect(phaseBannerSkipAllowed(1000, 1500)).toBe(true);
+    const main = read('src/main.ts');
+    expect(main).toContain('phaseBannerAfterDialogue(hadDialogue, mode)'); // Turn3對話後補播
+    expect(main).toContain("await showPhaseBanner('player')"); // 每回合我方（含Turn4）
+    expect(main).toContain('phaseBannerSkipAllowed(phaseBannerShownAt');
+    expect(main).toContain('damage-trail'); // 殘血條
+    expect(main).toContain("'width .32s ease .14s'"); // 停140ms追320ms
+    const html = read('index.html');
+    expect(html).toContain('.damage-trail');
+    expect(html).toContain('ci-img-barton{--ci-pos-y:24%');
+    expect(html).toContain('object-position:42%');
   });
 });
