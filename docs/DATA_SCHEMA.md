@@ -8,7 +8,7 @@
 {
   "id": "kai",                    // 唯一 id
   "name": "凱",                   // 顯示名（原創）
-  "title": "蒼晶之劍",            // 稱號（狀態欄/對話顯示）
+  "title": "異鄉之劍",            // 稱號（狀態欄/對話顯示）
   "classId": "lord",              // 職業 → classes.json
   "faction": "player",            // player | enemy | npc
   "level": 3,
@@ -61,7 +61,7 @@
 ## 4. data/skills.json — 隨機必殺技
 ```jsonc
 {
-  "id": "azure_combo", "name": "蒼晶連斬",
+  "id": "azure_combo", "name": "裂空連斬",
   "type": "extra_strike",         // extra_strike | damage_multiplier | crit_boost | guard | heal_on_hit | negate_counter
   "trigger": "on_attack",         // on_attack | on_defend
   "activation": { "formula": "skl" },   // 發動率公式，見下方
@@ -95,7 +95,7 @@
 ## 6. data/chapters/chapter01.json — 章節地圖
 ```jsonc
 {
-  "id": "chapter01", "title": "第一章 蒼晶的黎明（暫）",
+  "id": "chapter01", "title": "第一章 異鄉人的黎明（暫）",
   "map": {
     "width": 16, "height": 12,
     "terrain": ["ppppffffpppppppp", "..."],   // 每列字串，一字一格，對應 legend
@@ -125,7 +125,7 @@ AI 類型：`aggressive`（主動索敵）、`stationary`（進入射程才動�
   "id": "ch01_opening",
   "lines": [
     { "speaker": "kai", "expression": "normal", "text": "（佔位劇本）要塞就在前方。" },
-    { "speaker": null, "text": "旁白：黎明時分，蒼晶騎士團抵達邊境。" }
+    { "speaker": null, "text": "旁白：黎明時分，異鄉人一行抵達邊境。" }
   ]
 }
 ```

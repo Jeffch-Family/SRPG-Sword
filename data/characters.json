@@ -2,7 +2,7 @@
   {
     "id": "kai",
     "name": "凱",
-    "title": "蒼晶之劍",
+    "title": "異鄉之劍",
     "classId": "lord",
     "faction": "player",
     "level": 3,
@@ -50,7 +50,7 @@
   {
     "id": "barton",
     "name": "巴頓",
-    "title": "蒼晶騎士團長",
+    "title": "異鄉騎士團長",
     "classId": "cavalier",
     "faction": "player",
     "level": 4,

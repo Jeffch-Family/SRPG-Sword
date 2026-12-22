@@ -31,7 +31,7 @@ describe('stage2.3 詳情/EXP/停步', () => {
     const kai = state.units.find((u) => u.charId === 'kai')!;
     enemy.alive = false;
     const result: CombatResult = {
-      events: [{ actorUid: kai.uid, targetUid: enemy.uid, hit: true, crit: false, damage: 99, targetHpAfter: 0, actorHpAfter: kai.hp }],
+      events: [{ actorUid: kai.uid, targetUid: enemy.uid, hit: true, crit: false, damage: 99, targetHpBefore: 4, targetHpAfter: 0, actorHpAfter: kai.hp }],
       expGained: 30, defenderDied: false, attackerDied: true,
     };
     const rec = expRecipientFor(enemy, kai, result);

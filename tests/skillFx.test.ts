@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { splitDamage } from '../src/render/skillFx';
 
-describe('蒼晶連斬三段傷害拆分', () => {
+describe('裂空連斬三段傷害拆分', () => {
   it('總和恆等於結算傷害，末段最重', () => {
     for (const total of [1, 2, 3, 7, 10, 27, 99, 123]) {
       const parts = splitDamage(total, 3);

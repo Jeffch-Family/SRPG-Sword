@@ -84,9 +84,11 @@ function refreshHud() {
     b.disabled = !sysUsable;
     b.classList.toggle('sys-dim', !sysUsable);
   }
-  const gb = $('gold-bar');
+  const gb = $('gold-bar'); // 全域固定金錢 HUD：位置不隨速查卡跳動/隱藏
   gb.textContent = `💰 ${campaign.gold} G`;
   gb.style.display = ['title', 'prep', 'dialogue'].includes(mode) ? 'none' : 'block';
+  const vb = document.getElementById('version-badge');
+  if (vb) vb.style.display = mode === 'title' ? 'block' : 'none'; // 版本浮水印僅標題畫面
   mapScene.syncUnits(state.units, selected?.uid, hpOverride ?? undefined);
   renderMinimap();
   ($('anim-toggle') as HTMLElement).style.display = ['title', 'prep', 'dialogue', 'over'].includes(mode) ? 'none' : 'block';
@@ -114,7 +116,7 @@ function renderMinimap() {
 function showUnitCard(u: Unit | null) {
   const card = $('unit-card');
   if (!u) { card.style.display = 'none'; $('weapon-bar').style.display = 'none'; $('stage').classList.remove('has-quick-card'); return; }
-  $('stage').classList.add('has-quick-card'); // 速查卡開啟時隱藏隊伍列表/金錢，避免重疊
+  $('stage').classList.add('has-quick-card'); // 速查卡開啟時隱藏隊伍列表，避免重疊（金錢為全域 HUD 不隱藏）
   const w = equippedWeapon(data, u);
   const cls = data.classes.get(u.classId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
@@ -134,7 +136,7 @@ function showUnitCard(u: Unit | null) {
       <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
       <div><span>射程</span><b>${d.range}</b></div>
     </div>
-    <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${terr.name} 迴避+${terr.avoidBonus}　<span style="color:#ffe27a;font-weight:800">💰 ${campaign.gold} G</span></div>`;
+    <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${terr.name} 迴避+${terr.avoidBonus}</div>`;
   card.style.display = 'block';
   const db = document.getElementById('uc-detail-btn');
   if (db) db.onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.cursor(); showUnitDetail(u); };
@@ -148,6 +150,7 @@ function showUnitCard(u: Unit | null) {
 /** 第二層詳情疊層：半透明地圖中央留空、◀▶切換、特技/物品/戰技/熟練度。 */
 let detailTab: 'items' | 'arts' = 'items';
 function showUnitDetail(u: Unit) {
+  $('levelup').style.display = 'none'; // 詳情開啟時底層升級窗不透出
   const el = $('unit-detail');
   $('stage').classList.add('in-detail'); // 隱藏 DEBUG/指令鈕
   const cls = data.classes.get(u.classId);
@@ -197,8 +200,8 @@ function showUnitDetail(u: Unit) {
         <button class="ud-nav" id="ud-next">▶</button>
       </div></div>
       <div class="ud-box"><h4>戰鬥能力 <button class="ud-help" id="ud-formula-btn" title="公式說明">?</button></h4>${grid([
-        ['物攻', `${d.physAtk}`], ['耐物', `${u.stats.def}${mark(false, terr.defBonus > 0)}`],
-        ['魔攻', `${d.magAtk}`], ['耐魔', `${u.stats.res}`],
+        ['物攻', `${d.physAtk}`], ['耐物', `${d.physDef}${terr.defBonus > 0 ? `<small>（含地形+${terr.defBonus}）</small>` : ''}${mark(false, terr.defBonus > 0)}`],
+        ['魔攻', `${d.magAtk}`], ['耐魔', `${d.magDef}`],
         ['攻速', `${d.atkSpeed}${mark(burden > 0, false)}`], ['迴避', `${d.avoid}${mark(false, terr.avoidBonus > 0)}`],
         ['命中', `${d.hit}`], ['必殺迴避', `${d.critAvoid}`],
         ['必殺', `${d.crit}`], ['射程', w ? `${w.range[0]}-${w.range[1]}` : '—']])}
@@ -207,8 +210,7 @@ function showUnitDetail(u: Unit) {
       </div>
       <div class="ud-box ud-basic"><h4>基本能力　綜合能力 ${total}</h4>${grid([
         ['力量', `${u.stats.str}`], ['防禦', `${u.stats.def}`], ['魔力', `${u.stats.mag}`], ['魔防', `${u.stats.res}`],
-        ['速度', `${u.stats.spd}`], ['幸運', `${u.stats.lck}`], ['技巧', `${u.stats.skl}`], ['魅力', `${u.stats.cha}`],
-        ['體格', `${u.stats.con}`], ['移動', `${u.mov}`], ['HP', `${u.maxHp}`], ['LV', `${u.level}`]])}
+        ['速度', `${u.stats.spd}`], ['幸運', `${u.stats.lck}`], ['技巧', `${u.stats.skl}`], ['魅力', `${u.stats.cha}`]])}
       </div>
     </div>
     <div class="ud-col ud-mid"><div class="ud-box" style="flex:1"><h4>特技</h4>${skillSlots}
@@ -273,6 +275,7 @@ function showUnitDetail(u: Unit) {
 }
 
 function showCommands(u: Unit) {
+  showUnitCard(u); // 指令選單與左上資訊卡同步（查看敵軍後點回自己不殘留）
   const box = $('commands');
   const w = equippedWeapon(data, u);
   const isStaff = w?.type === 'staff';
@@ -379,6 +382,7 @@ function showForecast(target: Unit) {
   const w = equippedWeapon(data, selected);
   const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   const panel = (u: Unit, side: typeof fc.attacker | null, cls: string, hpAfterOverride?: number) => {
+    const uw = equippedWeapon(data, u);
     const m = side?.mods;
     const triCls = !m || m.triangleHit === 0 ? 'fc-mod-none' : m.triangleHit > 0 ? 'fc-mod-good' : 'fc-mod-bad';
     const terBad = !!m && (m.targetTerrainAvoid > 0 || m.targetTerrainDef > 0);
@@ -393,7 +397,8 @@ function showForecast(target: Unit) {
       <div class="fc-stats">
         <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : (hpAfterOverride ?? u.hp)}</div>
         <div class="fc-dmg">${side ? `${side.damage}${side.strikes > 1 ? ` ×${side.strikes}` : ''}` : '—'}</div>
-        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}</div>${mods}
+        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}</div>
+        <div class="fc-weapon-name">${uw ? `⚔ ${uw.name}　射程 ${uw.range[0]}-${uw.range[1]}` : '無裝備武器'}</div>${mods}
       </div>
     </div>`;
   };
@@ -542,7 +547,7 @@ async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: Le
   const expAfter = unit.exp;
   host.innerHTML = `<span class="exp-label">${unit.name} EXP +${amount}</span>
     <div class="exp-track"><i class="exp-fill" style="width:${expBefore}%"></i></div>
-    <span class="exp-num">${expBefore}</span>`;
+    <span class="exp-num">EXP ${expBefore}/100</span>`;
   host.style.display = 'flex';
   const fill = host.querySelector('.exp-fill') as HTMLElement;
   const num = host.querySelector('.exp-num') as HTMLElement;
@@ -552,8 +557,8 @@ async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: Le
       const step = (now: number) => {
         const t = Math.min(1, (now - t0) / ms);
         const v = Math.round(from + (to - from) * t);
-        if (v !== Number(num.textContent) && v % 5 === 0) (sfx as any).expTick?.(Math.floor(v/5));
-        fill.style.width = `${v}%`; num.textContent = String(v);
+        if (v !== Number(num.dataset.v ?? -1) && v % 5 === 0) (sfx as any).expTick?.(Math.floor(v/5));
+        fill.style.width = `${v}%`; num.dataset.v = String(v); num.textContent = `EXP ${v}/100`;
         if (t < 1) requestAnimationFrame(step); else resolve();
       };
       requestAnimationFrame(step);
@@ -563,7 +568,7 @@ async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: Le
   if (ups.length) {
     await animateExp(expBefore, 100, 700);
     await wait(240);
-    fill.style.width = '0%'; num.textContent = '0';
+    fill.style.width = '0%'; num.dataset.v = '0'; num.textContent = 'EXP 0/100';
     if (expAfter > 0) await animateExp(0, expAfter, 420);
   } else await animateExp(expBefore, expAfter, 700);
   await wait(320);
@@ -635,28 +640,33 @@ async function doBattle(attacker: Unit, defender: Unit) {
     distance: manhattan(attacker, defender),
   });
   battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0]);
-  const setHudHp = (uid: string, hp: number) => {
+  const hudShown = new Map<string, number>();
+  // 單調防護：受傷顯示不可變高、補血不可低於目前顯示（消滅 4→5→0 逆增）
+  const setHudHp = (uid: string, hp: number, kind: 'init' | 'damage' | 'heal' = 'damage') => {
     const u = state.units.find((x) => x.uid === uid)!;
+    const cur = hudShown.get(uid);
+    let shown = Math.max(0, hp);
+    if (cur !== undefined && kind === 'damage') shown = Math.min(cur, shown);
+    if (cur !== undefined && kind === 'heal') shown = Math.max(cur, shown);
+    hudShown.set(uid, shown);
     const num = document.querySelector(`[data-hp="${uid}"]`);
     const bar = document.querySelector(`[data-bar="${uid}"]`) as HTMLElement | null;
-    if (num && num.textContent !== String(Math.max(0, hp))) (sfx as any).hpTick?.(hp > Number(num.textContent));
-    if (num) num.textContent = String(Math.max(0, hp));
-    if (bar) bar.style.width = `${Math.max(0, hp / u.maxHp * 100)}%`;
-    displayHp.set(uid, Math.max(0, hp));
+    if (num && num.textContent !== String(shown)) (sfx as any).hpTick?.(shown > Number(num.textContent));
+    if (num) num.textContent = String(shown);
+    if (bar) bar.style.width = `${Math.max(0, shown / u.maxHp * 100)}%`;
+    displayHp.set(uid, shown);
     refreshHud(); // 隊伍列表 HP 與戰鬥 HUD 同步（戰鬥中列表隱藏，回地圖即正確）
   };
-  setHudHp(attacker.uid, hpBefore.get(attacker.uid)!);
-  setHudHp(defender.uid, hpBefore.get(defender.uid)!);
+  setHudHp(attacker.uid, hpBefore.get(attacker.uid)!, 'init');
+  setHudHp(defender.uid, hpBefore.get(defender.uid)!, 'init');
   if (bossFirst) await playBossTalk(); // 戰鬥畫面內 Boss 立繪+專屬台詞，播完再交鋒
   const byUid = new Map(state.units.map((u) => [u.uid, u]));
   for (const ev of result.events) {
     if (ev.skillName && ev.cutIn) await showCutIn(byUid.get(ev.actorUid)!, ev.skillName);
-    displayHp.set(ev.targetUid, ev.targetHpAfter);
-    if (ev.healed) displayHp.set(ev.actorUid, ev.actorHpAfter);
     await battleScene.playStrike(ev, byUid, (partialHp) => {
       // 連斬逐段扣血時 partialHp 為該段扣完的 HP，否則用事件最終 HP
-      setHudHp(ev.targetUid, partialHp ?? ev.targetHpAfter);
-      if (ev.healed) setHudHp(ev.actorUid, ev.actorHpAfter);
+      setHudHp(ev.targetUid, partialHp ?? ev.targetHpAfter, ev.healed ? 'heal' : 'damage');
+      if (ev.healed) setHudHp(ev.actorUid, ev.actorHpAfter, 'heal');
     });
   }
   await wait(300);
@@ -737,7 +747,7 @@ async function doHeal(healer: Unit, target: Unit) {
     + side(healer, 'right', healer.hp, critHeal ? `聖光奇蹟　回復 ${amount}` : `治療杖　回復 ${amount}`)
     + `<div id="heal-exp" style="visibility:hidden"><span class="exp-label">${healer.name} EXP</span>
        <div class="exp-track"><i id="heal-exp-fill" style="width:${expBefore}%"></i></div>
-       <span id="heal-exp-num" class="exp-num">${expBefore}</span></div>`;
+       <span id="heal-exp-num" class="exp-num">EXP ${expBefore}/100</span></div>`;
   hud.style.display = 'block';
   if (critHeal && healEv.skillName) await showCutIn(healer, healEv.skillName);
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
@@ -756,8 +766,8 @@ async function doHeal(healer: Unit, target: Unit) {
       const step = (now: number) => {
         const t = Math.min(1, (now - t0) / ms);
         const v = Math.round(from + (to - from) * t);
-        if (v !== Number(num.textContent) && v % 5 === 0) (sfx as any).expTick?.(Math.floor(v/5));
-        fill.style.width = `${v}%`; num.textContent = String(v);
+        if (v !== Number(num.dataset.v ?? -1) && v % 5 === 0) (sfx as any).expTick?.(Math.floor(v/5));
+        fill.style.width = `${v}%`; num.dataset.v = String(v); num.textContent = `EXP ${v}/100`;
         if (t < 1) requestAnimationFrame(step); else resolve();
       };
       requestAnimationFrame(step);
@@ -767,7 +777,7 @@ async function doHeal(healer: Unit, target: Unit) {
   if (ups.length) {
     await animateExp(expBefore, 100, 700);
     await wait(260);
-    fill.style.width = '0%'; num.textContent = '0';
+    fill.style.width = '0%'; num.dataset.v = '0'; num.textContent = 'EXP 0/100';
     if (expAfter > 0) await animateExp(0, expAfter, 420);
   } else {
     await animateExp(expBefore, expAfter, 700);
@@ -1420,8 +1430,9 @@ function bindPrepBody() {
 
 async function init() {
   const vb = document.createElement('div');
+  vb.id = 'version-badge';
   vb.textContent = 'v ' + __BUILD_TIME__.slice(0, 16).replace('T', ' ');
-  vb.style.cssText = 'position:fixed;right:6px;bottom:4px;z-index:99;font-size:11px;color:#9fd8ff;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000';
+  vb.style.cssText = 'position:fixed;right:6px;bottom:4px;z-index:5;font-size:11px;color:#9fd8ff;opacity:.85;pointer-events:none;text-shadow:0 1px 3px #000';
   document.body.appendChild(vb);
   setLogicalWidth(logicalWidthForViewport(window.innerWidth, window.innerHeight));
   app = new Application();

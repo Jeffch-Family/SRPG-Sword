@@ -3,7 +3,7 @@
   "lines": [
     {
       "speaker": null,
-      "text": "黎明時分，蒼晶騎士團抵達邊境要塞。"
+      "text": "黎明時分，異鄉人一行抵達邊境要塞。"
     },
     {
       "speaker": "kai",
@@ -26,7 +26,7 @@
     {
       "speaker": "sister_mio",
       "expression": "normal",
-      "text": "願蒼晶的光守護大家。出發吧。",
+      "text": "願曙光守護大家。出發吧。",
       "side": "left"
     }
   ]

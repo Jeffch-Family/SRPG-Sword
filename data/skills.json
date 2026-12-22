@@ -1,7 +1,7 @@
 [
   {
     "id": "azure_combo",
-    "name": "蒼晶連斬",
+    "name": "裂空連斬",
     "type": "extra_strike",
     "trigger": "on_attack",
     "activation": {
@@ -88,7 +88,7 @@
   },
   {
     "id": "barton_charge",
-    "name": "蒼晶衝鋒",
+    "name": "破陣衝鋒",
     "type": "damage_multiplier",
     "trigger": "on_attack",
     "activation": {

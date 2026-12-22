@@ -286,8 +286,9 @@ export class BattleScene {
     if (!actor || !target) return;
     this.busy = true;
     const actorUnit = units.get(ev.actorUid);
-    const weaponId = actorUnit?.inventory.find((i) => this.data.weapons.get(i.itemId)?.type !== 'item')?.itemId ?? '';
-    const weapon = this.data.weapons.get(weaponId);
+    // 武器來源契約：優先事件記錄的實際裝備武器，無傳入退回當前裝備欄位（equippedWeapon），非背包第一項
+    const weapon = (ev.attackerWeaponId ? this.data.weapons.get(ev.attackerWeaponId) : undefined)
+      ?? (actorUnit ? equippedWeapon(this.data, actorUnit) : null) ?? undefined;
     const isMagic = !!weapon?.magic && weapon.type !== 'staff';
     const isBow = weapon?.type === 'bow';
     const isHeal = weapon?.type === 'staff';
@@ -776,14 +777,14 @@ export class BattleScene {
     await tween(210, (t) => { actor.root.y = yL + (actor.groundY - yL) * easeIn(t); actor.img.rotation *= 1 - t; });
   }
 
-  /** 劍士・蒼晶連斬：藍殘影衝刺→3段不同角度斬擊，各自跳傷，末擊頓幀爆發 */
+  /** 劍士・裂空連斬：藍殘影衝刺→3段不同角度斬擊，各自跳傷，末擊頓幀爆發 */
   private async skillSword(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     onHp: (partialTargetHp?: number) => void) {
     sfx.whoosh();
     actor.img.rotation = actor.facing * .1;
     await this.dashGhost(actor, target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:'sword',skill:true}), 200, color, 16);
     const parts = splitDamage(ev.damage, 3);
-    const preHp = ev.targetHpAfter + ev.damage;
+    const preHp = ev.targetHpBefore; // 結算前真實 HP，禁止 targetHpAfter+damage 反推（overkill 逆增根因）
     const angles = [-.75, .6, -.1]; // 斜斬 / 上挑 / 下劈
     let dealt = 0;
     for (let i = 0; i < 3; i++) {
@@ -807,7 +808,7 @@ export class BattleScene {
           target.img.tint = t < .3 ? 0xffdddd : 0xffffff;
         }).then(() => { target.img.tint = 0xffffff; });
         this.floatText(target.root.x, GROUND - 278, String(parts[i]), 54, 0xbfeaff);
-        onHp(preHp - dealt); // HP 逐段扣
+        onHp(Math.max(ev.targetHpAfter, preHp - dealt)); // HP 逐段扣，不低於最終 HP
         sfx.hit();
         await wait(165); // 段間短頓幀
       } else {

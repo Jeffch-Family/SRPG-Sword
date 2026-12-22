@@ -105,7 +105,11 @@ export interface StrikeEvent {
   actorUid: string; targetUid: string;
   hit: boolean; crit: boolean; damage: number;
   skillId?: string; skillName?: string; cutIn?: boolean;
+  /** 該擊結算前目標真實 HP（overkill 時 targetHpAfter 已 clamp 0，演出分段扣血須以此為起點，禁止反推）。 */
+  targetHpBefore: number;
   targetHpAfter: number; actorHpAfter: number;
+  /** 本次實際使用的裝備武器（治療杖同）；演出判定類型以此為準，非背包第一項。 */
+  attackerWeaponId?: string; attackerWeaponType?: string;
   healed?: number;
   guardSkillId?: string; guardSkillName?: string;
 }
@@ -145,11 +149,13 @@ export function resolveCombat(
     const skill = rollSkill(data, attacker, 'on_heal', rng, !!opts?.forceSkill);
     const mult = skill?.type === 'heal_multiplier' ? skill.value : 1;
     const amount = Math.min(Math.ceil(healAmount(data, attacker) * mult), defender.maxHp - defender.hp);
+    const targetHpBefore = defender.hp;
     defender.hp += amount;
     const staffItem = equippedItem(data, attacker); if (staffItem) staffItem.uses = Math.max(0, staffItem.uses - 1);
     events.push({
       actorUid: attacker.uid, targetUid: defender.uid, hit: true, crit: !!skill,
-      damage: 0, healed: amount, targetHpAfter: defender.hp, actorHpAfter: attacker.hp,
+      damage: 0, healed: amount, targetHpBefore, targetHpAfter: defender.hp, actorHpAfter: attacker.hp,
+      attackerWeaponId: atkW.id, attackerWeaponType: atkW.type,
       skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
     });
     return { events, expGained: 15, defenderDied: false, attackerDied: false };
@@ -162,6 +168,7 @@ export function resolveCombat(
     if (!actor.alive || !target.alive) return;
     const weapon = equippedWeapon(data, actor);
     if (!weapon || weapon.type === 'staff') return;
+    const targetHpBefore = target.hp; // 該擊前真實 HP（extra_strike 遞迴各自記錄）
     const targetWeapon = equippedWeapon(data, target);
     const calc = calcSide(data, chapter, actor, target, weapon, targetWeapon);
 
@@ -211,7 +218,8 @@ export function resolveCombat(
     events.push({
       actorUid: actor.uid, targetUid: target.uid, hit, crit, damage,
       skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
-      targetHpAfter: target.hp, actorHpAfter: actor.hp,
+      targetHpBefore, targetHpAfter: target.hp, actorHpAfter: actor.hp,
+      attackerWeaponId: weapon.id, attackerWeaponType: weapon.type,
       healed, guardSkillId, guardSkillName,
     });
     if (skill?.type === 'extra_strike' && !isExtra && target.alive && actor.alive) {

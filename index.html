@@ -533,7 +533,7 @@
   #sys-bar button.sys-dim{opacity:.45;filter:grayscale(.5)}
   #sys-bar button:disabled{cursor:default}
   /* 2 速查卡開啟時隱藏隊伍列表與金錢（金錢已併入速查卡），不再重疊 */
-  #stage.has-quick-card #party-list,#stage.has-quick-card #gold-bar{display:none!important}
+  #stage.has-quick-card #party-list{display:none!important} /* 金錢全域HUD不隨速查卡隱藏 */
   /* 隊伍列加寬、斜切收斂、HP分母完整不裁 */
   #party-list{width:min(17.5cqw,31cqh);top:44cqh}
   .party-row{clip-path:polygon(0 0,100% 0,96% 100%,0 100%)}
@@ -611,6 +611,26 @@
   .result-slots{display:flex;flex-direction:column;gap:8px;margin-top:16px;align-items:stretch}
   .result-slot{font-size:clamp(12px,2dvh,16px);padding:1.2cqh 2cqw;text-align:left}
   #mute-btn.off{opacity:.55;filter:grayscale(.6)}
+
+  /* ===== 總監#02 資料/UI止血：z-index層級表 =====
+     地圖速查/指令/武器/地形/金錢 6~8｜預覽12｜戰鬥HUD20｜對話22｜Cut-in30
+     升級35(遮罩)｜詳情45(遮罩.88+blur)｜DEBUG50｜公式60 */
+  #gold-bar{left:max(.8cqw,var(--safe-l));right:auto;top:max(1.2cqh,var(--safe-t));z-index:8}
+  #unit-card{z-index:7} #commands{z-index:7} #weapon-bar{z-index:6} #terrain-info{z-index:6} #minimap{z-index:6}
+  #forecast{z-index:12} #battle-hud{z-index:20} #dialogue{z-index:22} #cutin{z-index:30}
+  #levelup{z-index:35;box-shadow:0 0 0 200vmax rgba(2,6,18,.62),0 0 44px rgba(53,196,255,.5)}
+  #stage.in-levelup #unit-card,#stage.in-levelup #weapon-bar{display:none!important}
+  #unit-detail{z-index:45;background:rgba(2,6,18,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #debug{z-index:50} #debug-body{max-height:45cqh;overflow-y:auto}
+  .ud-formula-pop{z-index:60}
+  #toast{bottom:16cqh;z-index:8} /* 避開底部武器欄 */
+  .bh-meta{display:inline-block;background:rgba(8,12,24,.72);padding:2px 8px;border-radius:4px}
+  .fc-mod{font-size:clamp(12px,1.45cqw,19px);font-weight:900;padding:.35cqh .8cqw;border-radius:999px;margin-top:.55cqh;display:inline-block}
+  .fc-mod-good{color:#b6ffd2;background:rgba(6,60,32,.92);border:2px solid #2ee66b}
+  .fc-mod-bad{color:#ffd2d2;background:rgba(70,8,16,.92);border:2px solid #ff4d5e}
+  .fc-mod-none{color:#d7e9f7;background:rgba(10,28,48,.85);border:2px solid #5a7896}
+  .fc-weapon-name{font-size:clamp(12px,1.5cqw,19px);font-weight:900;color:#10233c;background:rgba(255,226,122,.92);
+    border:2px solid #b8860b;border-radius:999px;padding:.35cqh .8cqw;margin-top:.55cqh;display:inline-block;white-space:nowrap}
 </style>
 </head>
 <body>

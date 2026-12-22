@@ -28,7 +28,7 @@ describe('階段2.0 主力必殺與反擊判定', () => {
     expect(lise.skillIds).toContain('flame_burst');
   });
 
-  it('巴頓 Debug100% 必觸發蒼晶衝鋒（傷害2倍）', () => {
+  it('巴頓 Debug100% 必觸發破陣衝鋒（傷害2倍）', () => {
     const { data, byUid, chapter } = setup();
     const barton = byUid('barton'); const soldier = byUid('soldier_1');
     barton.x = 5; barton.y = 5; soldier.x = 6; soldier.y = 5;

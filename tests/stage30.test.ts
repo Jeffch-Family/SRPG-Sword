@@ -12,10 +12,13 @@ describe('暫定改名 異世界傳說（仮）/異鄉人',()=>{
   expect(read('README.md')).toContain('# 異世界傳說（仮）');
   expect(main).toContain("title: '異世界傳說（仮）'");
  });
- it('軍團顯示異鄉人，敵方/招式/存檔key保留',()=>{
+ it('軍團顯示異鄉人，敵方/新招式名/存檔key保留，data/src無舊團名',()=>{
   const main=read('src/main.ts'), skills=read('data/skills.json'), save=read('src/core/save.ts');
   expect(main).not.toContain('蒼晶軍'); expect(main).toContain("'異鄉人'"); expect(main).toContain('帝國軍');
-  expect(skills).toContain('蒼晶連斬'); expect(skills).toContain('蒼晶衝鋒');
+  expect(skills).toContain('裂空連斬'); expect(skills).toContain('破陣衝鋒');
+  const chars=read('data/characters.json'); expect(chars).toContain('異鄉之劍'); expect(chars).toContain('異鄉騎士團長');
+  // 負向斷言字串本身除外：data/ 與 src/ 全域不得殘留舊團名
+  for(const p of ['data/characters.json','data/skills.json','data/dialogues/chapter01.json','data/dialogues/ch01_boss.json','data/dialogues/ch01_ending.json','data/dialogues/ch02_boss.json','src/main.ts','src/render/battleScene.ts','src/core/combat.ts']) expect(read(p),p).not.toContain('蒼晶');
   expect(save).toContain('srpg-sword:save:'); // key前綴不動舊存檔有效
  });
 });
