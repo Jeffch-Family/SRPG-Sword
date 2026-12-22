@@ -10,7 +10,6 @@ import { splitDamage } from './skillFx';
 import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation, dualBgVisible, magicProjectileStyle, DUAL_BG_WIDTH_RATIO } from '../core/advanced';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { battleHomeX, battleSides, facingForSide, footOffsetYFor, groundYForSide, standoffPx, type BattleSide } from '../core/viewport';
-import { LegionLayer, legionEnabled, legionKindFor, legionPaletteFor, casualtiesForHit, preloadLegionTextures } from './legionLayer';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -49,7 +48,6 @@ export class BattleScene {
   private initialDefenderUid = '';
   private dip = new Graphics(); // 異地形遮罩轉場（dip-to-black），禁止左右拼貼
   private bgSprites: Partial<Record<'attacker' | 'defender', Sprite>> = {};
-  private legion: LegionLayer | null = null; // #08 5v5小軍團（DEBUG可關，關閉不建立）
   constructor(private data: GameData) { this.root.visible = false; }
 
   private async tex(url: string): Promise<Texture> {
@@ -86,7 +84,6 @@ export class BattleScene {
   /** 預載戰鬥背景，進戰鬥不空白閃屏。 */
   async preload() {
     for (const tid of ['plain', 'forest', 'bridge', 'fort']) await this.tex(this.bgUrlFor(tid)).catch(() => null);
-    if (legionEnabled()) await preloadLegionTextures().catch(() => null); // #09 厚塗小兵預載
   }
   /** dualBg背景切換：嚴格1.0W單張visible切換（全黑遮罩下呼叫），絕不並排滑動露縫。 */
   private setBgSide(side: 'attacker' | 'defender') {
@@ -94,7 +91,6 @@ export class BattleScene {
     this.bgLayer.x = 0;
     if (this.bgSprites.attacker) this.bgSprites.attacker.visible = side === 'attacker';
     if (this.bgSprites.defender) this.bgSprites.defender.visible = side === 'defender';
-    this.legion?.setCameraSide(side); // dualBg只顯示當前鏡頭側小兵
   }
 
   async show(attacker: Unit, defender: Unit, terrainId: string,
@@ -131,9 +127,6 @@ export class BattleScene {
     this.root.addChild(this.bgLayer);
     const shade = new Graphics().rect(0, GROUND - 26, W, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 });
     this.root.addChild(shade);
-    // #08 圖層：bgLayer → shade → legionLayer → fighters → fx（小兵永遠在主角後方）
-    this.legion = legionEnabled() ? new LegionLayer() : null;
-    if (this.legion) this.root.addChild(this.legion.root);
     // 固定站位：敵左面右、我右面左（含敵回合）；補血同陣營治療者右、受治療者左
     const sides = battleSides(attacker.faction, defender.faction);
     const aGround = this.dualBg ? this.attackerTerrainId : this.defenderTerrainId;
@@ -143,18 +136,6 @@ export class BattleScene {
     if (this.dualBg) { // A圖只見攻擊方，防守方在B圖
       const a = this.fighters.get(attacker.uid)!, d = this.fighters.get(defender.uid)!;
       a.homeX = this.aPos(a); a.root.x = a.homeX; d.root.alpha = 0;
-    }
-    if (this.legion) {
-      const spec = (u: Unit) => {
-        const f = this.fighters.get(u.uid)!;
-        const w = equippedWeapon(this.data, u);
-        return { uid: u.uid, role: (u.uid === attacker.uid ? 'attacker' : 'defender') as 'attacker' | 'defender',
-          kind: legionKindFor(u.classId, w?.type), palette: legionPaletteFor(u.faction, u.charId, u.classId),
-          facing: f.facing, homeX: f.homeX, groundY: f.groundY, hp: u.hp, maxHp: u.maxHp, heroHeight: f.height, terrainId: f.terrainId };
-      };
-      const healBattle = attacker.faction === defender.faction;
-      this.legion.setup([spec(attacker), spec(defender)],
-        { dualBg: this.dualBg, worldW: W, mode: healBattle ? 'heal' : this.dualBg || this.battleDist >= 2 ? 'formation' : 'melee' });
     }
     this.root.addChild(this.fx);
     this.dip = new Graphics().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0x02040a, alpha: 1 });
@@ -199,8 +180,6 @@ export class BattleScene {
   }
 
   hide() { this.root.visible = false; }
-  /** #09 Boss/劇情對話期間隱藏小軍團，結束淡入衝鋒。 */
-  setLegionDialogueHidden(hidden: boolean) { this.legion?.setDialogueHidden(hidden); }
   /** resize/旋轉：背景填滿新寬度，站位回中央安全區。 */
   relayout() {
     for (const bg of this.bgLayer.children as Sprite[]) {
@@ -214,7 +193,6 @@ export class BattleScene {
       f.homeX = battleHomeX(W, f.side, f.terrainId);
       if (!this.busy) { f.root.x = f.homeX; f.root.y = f.groundY; }
     }
-    this.legion?.syncAnchors([...this.fighters.values()].map(f => ({ uid: f.unit.uid, homeX: f.homeX, groundY: f.groundY })), W);
     this.applyCamera();
   }
   private sideOf(f: Fighter): 'attacker' | 'defender' {
@@ -300,9 +278,6 @@ export class BattleScene {
     if (!this.dualBg) { actor.root.alpha = 1; target.root.alpha = 1; return; }
     actor.homeX = this.aPos(actor); actor.root.x = actor.homeX; actor.root.y = actor.groundY;
     target.homeX = this.bPos(target); target.root.x = target.homeX; target.root.y = target.groundY;
-    this.legion?.setMode('formation');
-    this.legion?.syncAnchors([{ uid: actor.unit.uid, homeX: actor.homeX, groundY: actor.groundY },
-      { uid: target.unit.uid, homeX: target.homeX, groundY: target.groundY }], W);
     if (this.bgSide !== this.sideOf(actor)) await this.whipPan(this.sideOf(actor), actor, target);
     else { actor.root.alpha = 1; target.root.alpha = 0; }
   }
@@ -390,10 +365,8 @@ export class BattleScene {
     // 雙背景：遠攻先確保在攻擊方地形背景施放（反擊遠攻亦同，actor 所在側）
     if (isRanged) await this.prepareRanged(actor, target);
     else { actor.root.alpha = 1; target.root.alpha = 1; }
-    this.legion?.setMode(isHeal ? 'heal' : isRanged || magicClose ? 'formation' : 'melee');
     // 必殺技走專屬 4 拍演出（Cut-in 已由 main 播完），不接普攻
     if (ev.skillName && !isHeal) {
-      this.legion?.surge(actor.unit.uid, true); // 必殺：攻方小兵集體爆發前壓
       await this.playSkillStrike(actor, target, ev, weapon, onHp);
       await this.finishStrike(ev, actor, target);
       return;
@@ -412,7 +385,6 @@ export class BattleScene {
       });
       actor.img.rotation = actor.facing * .05;
       if (actor.mounted) sfx.horse(); else sfx.whoosh();
-      this.legion?.surge(actor.unit.uid); // 近戰衝鋒：小兵同步向中央壓進
       const dashX = target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:weapon?.type});
       await this.runTo(actor, dashX, big ? 300 : 340);
       this.setFrame(actor, 'windup');
@@ -445,12 +417,8 @@ export class BattleScene {
       if (isBow) sfx.bow();
       const mStyle = isMagic ? magicProjectileStyle(weapon?.type, actor.unit.faction === 'enemy') : undefined;
       const projColor = mStyle ? mStyle.color : isHeal ? 0x7dff9a : 0xeaf6ff;
-      const volleyKind = isMagic ? 'magic' : isBow ? 'arrow' : 'thrown';
-      if (!isHeal) this.legion?.volley(actor.unit.uid, volleyKind, projColor, this.dualBg, target.unit.uid);
-      if (magicClose) this.legion?.suppressed(target.unit.uid); // 貼臉魔法彈幕壓退守方小兵
       await this.projectile(actor, target, projColor, isBow, this.dualBg, mStyle, magicClose);
       await this.transitionToTarget(actor, target);
-      if (!isHeal && this.dualBg) this.legion?.incoming(target.unit.uid, volleyKind, projColor);
       await this.projectileEnter(actor, target, projColor, isBow, mStyle);
       if (isMagic && ev.hit) this.magicBurstFx(target.root.x - actor.facing * 18, target.groundY - 150, projColor); // 貼臉/遠程皆爆裂光圈+火花+微震
       if (isHeal) {
@@ -505,7 +473,6 @@ export class BattleScene {
       if (this.dualBg && !actor.dead && !dualBgVisible(this.sideOf(actor), this.bgSide))
         await this.whipPan(this.sideOf(actor), actor, target);
       applyAlpha();
-      this.legion?.victory(actor.unit.uid); // 勝方存活小兵舉武器歡呼
     }
     restoreBgm(400);
     this.busy = false;
@@ -541,8 +508,6 @@ export class BattleScene {
         g.alpha = t < .85 ? 1 : 1 - (t - .85) / .15;
       }); g.destroy(); })();
     }
-    this.legion?.setMode('heal');
-    this.legion?.heal(healerUid, targetUid, Math.max(0, target.unit.hp - amount), target.unit.hp, target.unit.maxHp);
     await wait(460);
     if (critHeal) { sfx.holy(); this.holyBurst(target.root.x); } else sfx.heal();
     // 金/翠綠聖光粒子自上方降落在隊友身上
@@ -636,7 +601,7 @@ export class BattleScene {
 
   private onHit(actor: Fighter, target: Fighter, ev: StrikeEvent, big: boolean,
     onHp: (partialTargetHp?: number) => void,
-    opts?: { damageShown?: number; showCrit?: boolean; hpAfter?: number; knockback?: number; gold?: boolean; floatDx?: number; floatDy?: number; legionDeaths?: number }) {
+    opts?: { damageShown?: number; showCrit?: boolean; hpAfter?: number; knockback?: number; gold?: boolean; floatDx?: number; floatDy?: number }) {
     const guarded = !!ev.guardSkillName;
     if (guarded) { sfx.guard(); this.guardDome(target, actor.facing); this.floatText(target.root.x, GROUND - 330, `🛡 ${ev.guardSkillName}`, 34, 0x9fe0ff); }
     else sfx.clash();
@@ -653,10 +618,6 @@ export class BattleScene {
       target.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.13; // 大後仰
     }).then(() => { target.img.tint = 0xffffff; target.img.alpha = 1; target.img.rotation = 0; target.root.x = target.homeX; });
     this.floatText(target.root.x + (opts?.floatDx ?? 0), target.groundY - 285 + (opts?.floatDy ?? 0), String(opts?.damageShown ?? ev.damage), ev.crit || opts?.gold ? 84 : 62, ev.crit || opts?.gold ? 0xffd23c : 0xffffff);
-    // #08 傷亡嚴格對齊核心數值（連擊由 forcedDeaths 分段分散）
-    this.legion?.applyHit(target.unit.uid, opts?.damageShown ?? ev.damage,
-      opts?.hpAfter ?? ev.targetHpAfter, target.unit.maxHp,
-      { forcedDeaths: opts?.legionDeaths, attackerFacing: actor.facing });
     onHp(opts?.hpAfter);
     if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
   }
@@ -694,7 +655,6 @@ export class BattleScene {
   }
 
   private onMiss(target: Fighter) {
-    this.legion?.applyMiss(target.unit.uid); // MISS 0陣亡：集體閃避/格擋
     sfx.miss();
     this.setState(target, 'dodge');
     const tx = target.root.x;
@@ -849,7 +809,7 @@ export class BattleScene {
   /** 第4拍 命中爆發：接觸閃光→100ms頓幀→粒子爆開+大後仰+震動→CRITICAL/傷害 */
   private async skillImpact(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     onHp: (partialTargetHp?: number) => void,
-    opts?: { damageShown?: number; hpAfter?: number; knockback?: number; hitstopMs?: number; floatDx?: number; floatDy?: number; fx?: 'slash' | 'pierce' | 'magic'; legionDeaths?: number }) {
+    opts?: { damageShown?: number; hpAfter?: number; knockback?: number; hitstopMs?: number; floatDx?: number; floatDy?: number; fx?: 'slash' | 'pierce' | 'magic' }) {
     const x = target.root.x - actor.facing * 34, y = target.groundY - 150; // 武器尖/受擊框接觸點
     if (opts?.fx === 'pierce') this.pierceFx(x, y, actor.facing, color); // 弓箭穿刺，嚴禁slashArc
     else if (opts?.fx === 'magic') this.magicBurstFx(x, y, color);
@@ -867,7 +827,7 @@ export class BattleScene {
       void tween(420, (u) => { d.y -= 1.6; d.alpha = .5 * (1 - u); d.scale.set(1 + u); }).then(() => d.destroy());
     }
     this.onHit(actor, target, ev, true, onHp,
-      { gold: true, knockback: opts?.knockback ?? 58, damageShown: opts?.damageShown, hpAfter: opts?.hpAfter, floatDx: opts?.floatDx, floatDy: opts?.floatDy, legionDeaths: opts?.legionDeaths });
+      { gold: true, knockback: opts?.knockback ?? 58, damageShown: opts?.damageShown, hpAfter: opts?.hpAfter, floatDx: opts?.floatDx, floatDy: opts?.floatDy });
   }
 
   /** 弓手・鷹眼狙擊：騰空拉滿弓→能量箭貫穿全場（Sonic Ring+拖尾）→飛到才爆 */
@@ -882,7 +842,6 @@ export class BattleScene {
     });
     this.setFrame(actor, 'strike');
     sfx.bow();
-    this.legion?.volley(actor.unit.uid, 'arrow', color, this.dualBg, target.unit.uid); // 小弓兵齊射
     orb?.destroy();
     // 發光能量箭矢
     const arrow = new Graphics()
@@ -914,7 +873,6 @@ export class BattleScene {
     });
     arrow.destroy();
     await this.transitionToTarget(actor, target); // 遮罩轉場至防守方地形
-    if (this.dualBg) this.legion?.incoming(target.unit.uid, 'arrow', color);
     await this.projectileEnter(actor, target, color, true); // 箭自邊緣飛入胸口才結算
     if (ev.hit) {
       sfx.arrowHit();
@@ -936,10 +894,6 @@ export class BattleScene {
     actor.img.rotation = actor.facing * .1;
     await this.dashGhost(actor, target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:'sword',skill:true}), 200, color, 16);
     const parts = splitDamage(ev.damage, 3);
-    // 連擊陣亡分散各段：總數由核心數值公式決定，依段落比例分配
-    const legionTotal = ev.hit && this.legion
-      ? casualtiesForHit(this.legion.aliveOf(target.unit.uid), ev.damage, ev.targetHpAfter, target.unit.maxHp) : 0;
-    const legionSeg = (i: number) => Math.floor(legionTotal * (i + 1) / 3) - Math.floor(legionTotal * i / 3);
     const preHp = ev.targetHpBefore; // 結算前真實 HP，禁止 targetHpAfter+damage 反推（overkill 逆增根因）
     const angles = [-.75, .6, -.1]; // 斜斬 / 上挑 / 下劈
     let dealt = 0;
@@ -964,14 +918,12 @@ export class BattleScene {
           target.img.tint = t < .3 ? 0xffdddd : 0xffffff;
         }).then(() => { target.img.tint = 0xffffff; });
         this.floatText(target.root.x + (i - 1) * 14, target.groundY - 272 - i * 26, String(parts[i]), 54, 0xbfeaff); // 錯位飄字防重疊
-        this.legion?.applyHit(target.unit.uid, parts[i], Math.max(ev.targetHpAfter, preHp - dealt),
-          target.unit.maxHp, { forcedDeaths: legionSeg(i), attackerFacing: actor.facing });
         onHp(Math.max(ev.targetHpAfter, preHp - dealt)); // HP 逐段扣，不低於最終 HP
         sfx.hit();
         await wait(130); // 段間 110~150ms 時間差
       } else {
         await this.skillImpact(actor, target, ev, color, onHp,
-          { damageShown: parts[i], hpAfter: ev.targetHpAfter, knockback: 66, floatDx: 14, floatDy: -52, legionDeaths: legionSeg(i) }); // 末段錯位＋大字收尾
+          { damageShown: parts[i], hpAfter: ev.targetHpAfter, knockback: 66, floatDx: 14, floatDy: -52 }); // 末段錯位＋大字收尾
       }
     }
     this.setFrame(actor, 'recovery');
@@ -1069,7 +1021,6 @@ export class BattleScene {
     const mx1 = this.dualBg ? (actor.facing > 0 ? W + 80 : -80) : target.root.x, my1 = target.groundY - 120;
     if (!ev.hit) setTimeout(() => this.onMiss(target), 190); // 落點前閃避
 
-    this.legion?.volley(actor.unit.uid, 'magic', color, this.dualBg, target.unit.uid); // 小法師齊放
     await tween(300, (t) => {
       const k = easeIn(t);
       meteor.position.set(mx0 + (mx1 - mx0) * k, my0 + (my1 - my0) * k);
@@ -1078,7 +1029,6 @@ export class BattleScene {
     });
     meteor.destroy();
     await this.transitionToTarget(actor, target);
-    if (this.dualBg) this.legion?.incoming(target.unit.uid, 'magic', color);
     await this.projectileEnter(actor, target, color, false, magicProjectileStyle(this.lastWeaponType, actor.unit.faction === 'enemy'));
     circle.alpha = 1; sfx.fire();
     // 光柱貫穿＋晶體爆裂
@@ -1191,7 +1141,6 @@ export class BattleScene {
   update(dt: number) {
     if (!this.root.visible) return;
     this.time += dt;
-    this.legion?.update(dt); // 小軍團 ticker（戰線拉鋸/纏鬥/姿態）
     for (const f of this.fighters.values()) {
       if (f.dead || f.root.alpha <= 0) continue;
       if (!this.busy && f.frame === 'idle') {

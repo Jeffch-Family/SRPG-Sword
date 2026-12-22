@@ -535,7 +535,6 @@ async function playBossTalk() {
   const hud = $('battle-hud');
   const hudPrevDisplay = hud.style.display;
   hud.style.display = 'none'; // Boss 對話期間隱藏戰鬥 HUD，立繪不蓋巴頓血條（#06）
-  battleScene?.setLegionDialogueHidden(true); // #09 小軍團不擋中央毀氣氛
   $('stage').classList.add('in-boss-talk');
   for (const line of def.lines) {
     const speaker = line.speaker ? data.characters.get(line.speaker) : undefined;
@@ -554,7 +553,6 @@ async function playBossTalk() {
   el.style.display = 'none';
   $('stage').classList.remove('in-boss-talk');
   hud.style.display = hudPrevDisplay; // 對話結束恢復戰鬥 HUD
-  battleScene?.setLegionDialogueHidden(false); // #09 淡入衝鋒就位
 }
 
 
@@ -1626,16 +1624,6 @@ async function init() {
     const r = forceLevelUp(u, state.rng);
     refreshHud(); showUnitCard(u);
     await showLevelUps(u, [r]);
-  };
-  // #08 小軍團開關（預設開，localStorage srpg_legion_enabled；下一場戰鬥生效）
-  const legionBtn = $('dbg-legion') as HTMLButtonElement;
-  const syncLegionBtn = () => { legionBtn.textContent = `小軍團大亂鬥：${storage.getItem('srpg_legion_enabled') === 'off' ? '關' : '開'}`; };
-  syncLegionBtn();
-  legionBtn.onclick = () => {
-    const off = storage.getItem('srpg_legion_enabled') === 'off';
-    storage.setItem('srpg_legion_enabled', off ? 'on' : 'off');
-    syncLegionBtn(); sfx.confirm();
-    toast(`小軍團大亂鬥：${off ? '開' : '關'}（下一場戰鬥生效）`);
   };
   $('dbg-heal').onclick = () => {
     for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;
