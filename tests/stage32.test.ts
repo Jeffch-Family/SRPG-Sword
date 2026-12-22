@@ -32,7 +32,7 @@ describe('總監#03 戰鬥演出重構', () => {
   });
   it('C 距離1法術不走近戰、治療單背景雙人同框', () => {
     expect(battlePresentation(1, w('fire_tome'))).toBe('magic-close');
-    expect(battlePresentation(2, w('fire_tome'), 'plain', 'plain')).toBe('ranged-single');
+    expect(battlePresentation(2, w('fire_tome'), 'plain', 'plain')).toBe('ranged-dual'); // #04覆寫:同地形距離2也兩段分鏡
     expect(battlePresentation(1, w('heal_staff'), 'plain', 'forest', true)).toBe('heal-single');
     const main = read('src/main.ts'), bs = read('src/render/battleScene.ts');
     expect(main).toContain('forceSingle: true');
@@ -40,14 +40,14 @@ describe('總監#03 戰鬥演出重構', () => {
     expect(bs).toContain('magicClose');
     expect(bs).toContain('healer.root.alpha = 1; target.root.alpha = 1');
   });
-  it('D 同地形單背景、異地形遮罩、alpha 恢復、brigand 幀', () => {
-    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(false);
+  it('D 距離>=2一律dualBg遮罩、alpha契約、brigand 幀', () => {
+    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(true); // #04覆寫
     expect(shouldDualBackgroundPresentation(2, 'plain', 'bridge')).toBe(true);
     expect(battlePresentation(2, w('hand_axe'), 'plain', 'bridge')).toBe('ranged-dual');
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('tween(70'); expect(bs).toContain('tween(80');
     expect(bs).toContain('projectileEnter');
-    expect(bs).toContain('if (!actor.dead) actor.root.alpha = 1');
+    expect(bs).toContain('dualBgVisible(this.sideOf(actor), this.bgSide)'); // dualBg結算只當前鏡頭側alpha=1
     const anim = read('src/assets/anim.ts');
     expect(anim).toContain('brigand');
   });
@@ -58,7 +58,7 @@ describe('總監#03 戰鬥演出重構', () => {
     }
     const html = read('index.html');
     expect(html).toContain('object-position:50% var(--ci-pos-y,23%)');
-    expect(html).toContain('transform-origin:50% var(--ci-pos-y,23%)');
+    expect(html).toContain('transform-origin:50% 50%'); // #04縮放以橫幅中心為錨
     expect(html).not.toContain('ci-img-barton{object-position:50% 12%');
     for (const id of ['kai', 'barton', 'nia', 'sister_mio', 'lise', 'boss_garem'])
       expect(html).toContain(`ci-img-${id}{--ci-pos-y:`);

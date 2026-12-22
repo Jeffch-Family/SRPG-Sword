@@ -57,7 +57,7 @@ describe('總監#02 資料契約', () => {
     expect(main).not.toContain('💰 ${campaign.gold} G</span>');
     expect(main).toContain('function showCommands(u: Unit) {\n  showUnitCard(u);');
     expect(main).toContain('EXP ${v}/100');
-    expect(main).toContain("vb.style.display = mode === 'title'");
+    expect(main).toContain('vb.style.display = versionBadgeVisible(mode)'); // #04浮水印僅title
     expect(html).toContain('#levelup{z-index:35');
     expect(html).toContain('#unit-detail{z-index:45;background:rgba(2,6,18,.88);backdrop-filter:blur(6px)');
     expect(html).toContain('#dialogue{z-index:22}');
