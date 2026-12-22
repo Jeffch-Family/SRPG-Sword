@@ -237,7 +237,7 @@
     background:linear-gradient(90deg,transparent,rgba(5,20,45,.88) 16%,rgba(5,20,45,.88) 84%,transparent); padding:1cqh 4cqw; }
   #heal-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
-  #heal-exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
+  #heal-exp .exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
 
   /* 階段1.8 prep/HUD 對位全面修復 */
   #prep { flex-direction: column; }
@@ -370,7 +370,7 @@
     background:linear-gradient(90deg,transparent,rgba(5,20,45,.88) 16%,rgba(5,20,45,.88) 84%,transparent); padding:1cqh 4cqw; }
   #battle-exp .exp-track { width:30cqw; height:1.6cqh; min-height:8px; background:rgba(0,0,0,.65); transform:skewX(-18deg);
     box-shadow:inset 0 0 0 1px rgba(255,255,255,.35); overflow:hidden; }
-  #battle-exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
+  #battle-exp .exp-fill { display:block; height:100%; background:linear-gradient(90deg,#ffb03c,#ffe27a); box-shadow:0 0 12px rgba(255,210,90,.85); }
 
   /* 階段2.1 進階操作：系統列/武器切換/地圖EXP */
   #sys-bar { right:1cqw; top:1.2cqh; display:flex; flex-direction:column; align-items:flex-end; gap:.8cqh; z-index:9; }
@@ -551,6 +551,9 @@
   .exp-label{white-space:nowrap;color:#ffe9a8}
   .exp-num{display:inline-block;min-width:3.2ch;text-align:center;font-variant-numeric:tabular-nums;
     background:rgba(0,0,0,.55);border:1px solid rgba(255,210,90,.6);border-radius:4px;padding:.1cqh .5cqw}
+  .exp-track{border-radius:999px}
+  .exp-fill{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#ff9a2c,#ffd76a 55%,#fff3a6);box-shadow:0 0 14px rgba(255,210,90,.95)}
+  .exp-fill.exp-flash{filter:brightness(1.9);box-shadow:0 0 26px rgba(255,240,170,1)}
   /* 5 邊區HUD利用：小地圖放大貼右邊、速查卡貼左邊 */
   #minimap{width:min(13.5cqw,24cqh);opacity:.92}
 

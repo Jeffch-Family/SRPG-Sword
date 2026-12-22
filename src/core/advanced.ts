@@ -80,6 +80,7 @@ export function attackLabelForWeapon(weapon: WeaponDef | null | undefined): '魔
 /** 魔法投射物規格：火球半徑>=18、暗/奧術>=16，飛行220~280ms清晰可見。 */
 export function magicProjectileStyle(weaponType: string | undefined, enemy = false):
   { color: number; radius: number; flightMs: number; enterMs: number; closeMs: number } {
+  if (weaponType === 'fire') return { color: 0xff6a1f, radius: 18, flightMs: 260, enterMs: 220, closeMs: 200 }; // 炎之書一律橘紅火球
   if (enemy) return { color: 0x9a5cff, radius: 16, flightMs: 240, enterMs: 200, closeMs: 200 }; // 帝國魔導兵紫藍能量球
   if (weaponType === 'thunder') return { color: 0xffe14d, radius: 16, flightMs: 240, enterMs: 200, closeMs: 190 };
   if (weaponType === 'wind') return { color: 0x6affc4, radius: 16, flightMs: 240, enterMs: 200, closeMs: 190 };

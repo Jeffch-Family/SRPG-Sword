@@ -39,7 +39,7 @@ describe('戰鬥固定站位/接地',()=>{
   for(const id of ['kai','barton','nia','sister_mio','lise','soldier','brigand','enemy_archer','enemy_mage','boss_garem'])
     expect(footOffsetYFor(id)).toBe(0); // 量測bbox底貼齊
   expect(standoffPx({actorWidth:371,targetWidth:371,weaponType:'sword'})).toBe(84); // 畫布寬不再推停步
-  expect(standoffPx({actorMounted:true,weaponType:'lance'})).toBe(118);
+  expect(standoffPx({actorMounted:true,weaponType:'lance'})).toBe(132);
  });
  it('battleScene用固定side/同錨點陰影，HUD同序',()=>{
   const bs=read('src/render/battleScene.ts'), main=read('src/main.ts');
@@ -59,7 +59,7 @@ describe('地圖站位',()=>{
 describe('昨晚6大項回歸證據',()=>{
  it('蕾娜雙行/EXP時機/Debug僅我方/佔位清',()=>{
   const bs=read('src/render/battleScene.ts'), main=read('src/main.ts'), html=read('index.html');
-  expect(bs).toContain('CRITICAL HEAL'); expect(main).toContain("heal-exp').style.visibility = 'visible'");
+  expect(bs).toContain('CRITICAL HEAL'); expect(main).toContain("playExpBar($('heal-exp')"); // #12治療共用EXP元件
   expect(main).toContain("selected?.faction === 'player'");
   expect(html).toContain('#stage.in-levelup #debug');
  });

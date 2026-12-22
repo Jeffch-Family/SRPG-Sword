@@ -19,7 +19,8 @@ import { battleSides, logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm, duckHold, restoreBgm, setMuted, isMuted } from './audio/sfx';
 import { warAmbience } from './audio/warAmbience';
-import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed } from './render/warAtmosphere';
+import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue } from './render/warAtmosphere';
+import { expBarPlan, expFillPercent } from './core/expBar';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
@@ -57,36 +58,49 @@ const portraitUrl = (u: Unit) => IMAGES[u.charId];
 const statNames: Record<string, string> = { hp: 'HP', str: '力量', mag: '魔力', skl: '技巧', spd: '速度', lck: '幸運', def: '防禦', res: '魔防', cha: '魅力', con: '體格' };
 
 let toastTimer = 0;
+let pendingToast: { msg: string; ms: number } | null = null;
 function toast(msg: string, ms = 2200) {
+  const banner = document.getElementById('phase-banner');
+  if (banner && banner.style.display === 'flex') { pendingToast = { msg, ms }; return; } // #12 橫幅期間延後 Toast
   const t = $('toast'); t.textContent = msg; t.style.display = 'block';
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { t.style.display = 'none'; }, ms);
 }
 /** 進入戰鬥場景前強制清空地圖提示，避免殘留字帶進戰鬥/下一場。 */
 function clearToast() {
+  pendingToast = null;
   window.clearTimeout(toastTimer);
   const t = $('toast'); t.textContent = ''; t.style.display = 'none';
 }
 
 let phaseBannerTimer = 0;
-/** 回合軍旗橫幅850ms，點擊略過；僅地圖回合觸發，title/prep/dialogue/over不誤觸。 */
-function showPhaseBanner(side: 'player' | 'enemy') {
-  if (!warFxEnabled() || !phaseBannerAllowed(mode, side)) return;
+let phaseBannerDone: (() => void) | null = null;
+function finishPhaseBanner() {
+  window.clearTimeout(phaseBannerTimer);
+  const el = document.getElementById('phase-banner');
+  if (el) { el.style.display = 'none'; el.classList.remove('show'); }
+  const done = phaseBannerDone; phaseBannerDone = null;
+  if (pendingToast) { const t = pendingToast; pendingToast = null; toast(t.msg, t.ms); }
+  done?.();
+}
+/** 回合軍旗橫幅850ms，點擊略過；回傳 Promise 供敵方階段播完才移動。 */
+function showPhaseBanner(side: 'player' | 'enemy'): Promise<void> {
+  if (!warFxEnabled() || !phaseBannerAllowed(mode, side)) return Promise.resolve();
+  finishPhaseBanner();
   const el = $('phase-banner');
   el.className = `overlay ${side}`;
   el.querySelector('.pb-main')!.textContent = side === 'player' ? '異鄉人進軍' : '帝國軍進擊';
   el.querySelector('.pb-sub')!.textContent = `${side === 'player' ? 'PLAYER' : 'ENEMY'} PHASE · TURN ${state.turn}`;
   el.style.display = 'flex';
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  el.onclick = () => finishPhaseBanner();
   warAmbience.banner(side === 'enemy');
-  window.clearTimeout(phaseBannerTimer);
-  phaseBannerTimer = window.setTimeout(() => { el.style.display = 'none'; el.classList.remove('show'); }, 850);
+  return new Promise((resolve) => {
+    phaseBannerDone = resolve;
+    phaseBannerTimer = window.setTimeout(finishPhaseBanner, 850);
+  });
 }
-function hidePhaseBanner() {
-  window.clearTimeout(phaseBannerTimer);
-  const el = document.getElementById('phase-banner');
-  if (el) { el.style.display = 'none'; el.classList.remove('show'); }
-}
+function hidePhaseBanner() { finishPhaseBanner(); }
 
 function refreshHud() {
   // 左側我方列表
@@ -578,15 +592,20 @@ async function playBossTalk() {
 }
 
 
-/** EXP 條演出（戰鬥場景或地圖簡易模式共用）：跑滿100→歸零跑剩餘。 */
+/** EXP 條演出（攻擊/反擊/擊殺/治療共用）：old%→new%，溢出拉滿閃光再折返剩餘。 */
 async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: LevelUpResult[], expBefore: number) {
   const expAfter = unit.exp;
   host.innerHTML = `<span class="exp-label">${unit.name} EXP +${amount}</span>
-    <div class="exp-track"><i class="exp-fill" style="width:${expBefore}%"></i></div>
+    <div class="exp-track"><i class="exp-fill" style="width:${expFillPercent(expBefore)}"></i></div>
     <span class="exp-num">EXP ${expBefore}/100</span>`;
+  host.style.visibility = 'visible';
   host.style.display = 'flex';
   const fill = host.querySelector('.exp-fill') as HTMLElement;
   const num = host.querySelector('.exp-num') as HTMLElement;
+  const setExp = (v: number) => {
+    fill.style.width = expFillPercent(v); num.dataset.v = String(v); num.textContent = `EXP ${v}/100`;
+  };
+  setExp(expBefore);
   const animateExp = async (from: number, to: number, ms: number) => {
     const t0 = performance.now();
     await new Promise<void>((resolve) => {
@@ -594,19 +613,23 @@ async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: Le
         const t = Math.min(1, (now - t0) / ms);
         const v = Math.round(from + (to - from) * t);
         if (v !== Number(num.dataset.v ?? -1) && v % 5 === 0) (sfx as any).expTick?.(Math.floor(v/5));
-        fill.style.width = `${v}%`; num.dataset.v = String(v); num.textContent = `EXP ${v}/100`;
+        setExp(v);
         if (t < 1) requestAnimationFrame(step); else resolve();
       };
       requestAnimationFrame(step);
     });
   };
   sfx.ding(0);
-  if (ups.length) {
-    await animateExp(expBefore, 100, 700);
-    await wait(240);
-    fill.style.width = '0%'; num.dataset.v = '0'; num.textContent = 'EXP 0/100';
-    if (expAfter > 0) await animateExp(0, expAfter, 420);
-  } else await animateExp(expBefore, expAfter, 700);
+  for (const seg of expBarPlan(expBefore, expAfter, ups.length)) {
+    if (seg.from === 0) setExp(0);
+    await animateExp(seg.from, seg.to, seg.flashAtEnd ? 700 : 700);
+    if (seg.flashAtEnd) {
+      fill.classList.add('exp-flash');
+      await wait(240);
+      fill.classList.remove('exp-flash');
+      setExp(0);
+    }
+  }
   await wait(320);
   host.style.display = 'none';
 }
@@ -750,7 +773,6 @@ async function doHeal(healer: Unit, target: Unit) {
   const critHeal = !!healEv?.skillName;
   const expBefore = healer.exp;
   const ups = gainExp(healer, healResult.expGained, state.rng);
-  const expAfter = healer.exp;
   if (!battleAnimOn) { // 地圖簡易治療
     hpOverride = new Map(state.units.map((u) => [u.uid, u.hp]));
     hpOverride.set(target.uid, hpBefore);
@@ -769,7 +791,7 @@ async function doHeal(healer: Unit, target: Unit) {
   refreshHud();
   // 切換實機戰鬥畫面：左受治療隊友、右牧師（地形背景依隊友格）
   const terr = terrainAt(data, data.chapter, target.x, target.y);
-  warAmbience.setEnabled(warFxEnabled()); warAmbience.start(false);
+  warAmbience.stop(); // #12 治療戰鬥強制靜音戰場底噪
   $('stage').classList.add('in-battle');
   await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: manhattan(healer, target), forceSingle: true }); // 治療單背景雙人同框
   mapScene.root.visible = false;
@@ -785,9 +807,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const healWeapon = equippedWeapon(data, healer);
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
     + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${amount}` : `${healWeapon?.name ?? '回復杖'}　回復 ${amount}`)
-    + `<div id="heal-exp" style="visibility:hidden"><span class="exp-label">${healer.name} EXP</span>
-       <div class="exp-track"><i id="heal-exp-fill" style="width:${expBefore}%"></i></div>
-       <span id="heal-exp-num" class="exp-num">EXP ${expBefore}/100</span></div>`;
+    + `<div id="heal-exp" style="visibility:hidden"></div>`;
   hud.style.display = 'block';
   if (critHeal && healEv.skillName) await showCutIn(healer, healEv.skillName);
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
@@ -797,32 +817,7 @@ async function doHeal(healer: Unit, target: Unit) {
     if (bar) { bar.style.transition = 'width .85s ease'; bar.style.width = `${target.hp / target.maxHp * 100}%`; }
     hpOverride?.set(target.uid, target.hp); refreshHud();
   }, critHeal);
-  $('heal-exp').style.visibility = 'visible'; // EXP 等 Cut-in+治療演出後才出現
-  // 底部 EXP 條跑完（滿100→升級，歸零後跑到剩餘）
-  const fill = $('heal-exp-fill'), num = $('heal-exp-num');
-  const animateExp = async (from: number, to: number, ms: number) => {
-    const t0 = performance.now();
-    await new Promise<void>((resolve) => {
-      const step = (now: number) => {
-        const t = Math.min(1, (now - t0) / ms);
-        const v = Math.round(from + (to - from) * t);
-        if (v !== Number(num.dataset.v ?? -1) && v % 5 === 0) (sfx as any).expTick?.(Math.floor(v/5));
-        fill.style.width = `${v}%`; num.dataset.v = String(v); num.textContent = `EXP ${v}/100`;
-        if (t < 1) requestAnimationFrame(step); else resolve();
-      };
-      requestAnimationFrame(step);
-    });
-  };
-  sfx.ding(0);
-  if (ups.length) {
-    await animateExp(expBefore, 100, 700);
-    await wait(260);
-    fill.style.width = '0%'; num.dataset.v = '0'; num.textContent = 'EXP 0/100';
-    if (expAfter > 0) await animateExp(0, expAfter, 420);
-  } else {
-    await animateExp(expBefore, expAfter, 700);
-  }
-  await wait(420);
+  await playExpBar($('heal-exp'), healer, healResult.expGained, ups, expBefore); // 與一般戰鬥共用 EXP 元件
   hud.style.display = 'none';
   hpOverride = null;
   $('stage').classList.remove('in-battle');
@@ -948,9 +943,8 @@ async function enemyPhase() {
   mode = 'enemy';
   deselectSilent();
   refreshHud();
-  showPhaseBanner('enemy');
-  if (!warFxEnabled()) { toast('敵方階段', 1200); if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn(); }
-  await wait(800);
+  if (warFxEnabled()) await showPhaseBanner('enemy'); // 每回合播完橫幅才移動第一隻敵人
+  else { toast('敵方階段', 1200); if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn(); await wait(800); }
   for (const enemy of state.units.filter((u) => u.faction === 'enemy' && u.alive)) {
     if ((mode as Mode) === 'over') return;
     const decision = decideAi(data, data.chapter, state.units, enemy);
@@ -977,12 +971,17 @@ async function enemyPhase() {
   const reinf = applyReinforcements(state, campaign.party);
   mode = 'idle';
   refreshHud();
-  showPhaseBanner('player');
-  if (!warFxEnabled()) { if ((sfx as any).phaseHorn) (sfx as any).phaseHorn(); else sfx.turn(); toast(`第 ${state.turn} 回合・我方階段`, 1400); }
-  if (reinf.units.length) {
+  const hadDialogue = reinf.units.length > 0;
+  if (hadDialogue) {
+    await playDialogueById(reinf.dialogueId); // 先播增援對話，結束回地圖再補播橫幅
+    if (await checkEnd()) return;
+    mode = 'idle';
     refreshHud();
-    await playDialogueById(reinf.dialogueId);
+    if (phaseBannerAfterDialogue(hadDialogue, mode)) await showPhaseBanner('player');
+  } else {
+    await showPhaseBanner('player');
   }
+  if (!warFxEnabled()) { if ((sfx as any).phaseHorn) (sfx as any).phaseHorn(); else sfx.turn(); toast(`第 ${state.turn} 回合・我方階段`, 1400); }
   if (await checkEnd()) return;
   mode = 'idle';
   refreshHud();
@@ -1215,7 +1214,7 @@ function startBattle() {
   playBgm('map');
   refreshHud();
   mapScene.setCursor(cursor.x, cursor.y);
-  showPhaseBanner('player');
+  void showPhaseBanner('player');
   toast(`${data.chapter.title}　點選我方角色開始行動`, 2600);
 }
 

@@ -33,7 +33,7 @@ export interface WarTerrainConfig {
 export function warTerrainConfig(terrainId: string, boss = false): WarTerrainConfig {
   const terrain = warTerrainOf(terrainId);
   switch (terrain) {
-    case 'plain': return { terrain, embers: boss ? 18 : 15, smoke: 4, wolfSmoke: 2, leaves: 0, glows: 0, wind: 0, arrows: true };
+    case 'plain': return { terrain, embers: boss ? 26 : 23, smoke: 4, wolfSmoke: 2, leaves: 0, glows: 0, wind: 0, arrows: true };
     case 'bridge': return { terrain, embers: 6, smoke: 2, wolfSmoke: 0, leaves: 0, glows: 0, wind: 7, arrows: true };
     case 'forest': return { terrain, embers: 0, smoke: 2, wolfSmoke: 0, leaves: 16, glows: 7, wind: 0, arrows: true };
     case 'fort': return { terrain, embers: boss ? 20 : 13, smoke: 2, wolfSmoke: 0, leaves: 0, glows: 4, wind: 0, arrows: false };
@@ -54,6 +54,17 @@ export function clampCameraOffset(zoom: number, focusX: number, focusY: number, 
 export function phaseBannerAllowed(mode: string, side: 'player' | 'enemy'): boolean {
   return side === 'player' ? mode === 'idle' : mode === 'enemy';
 }
+/** #12 增援對話結束回地圖後補播當回合玩家橫幅。 */
+export function phaseBannerAfterDialogue(hadDialogue: boolean, mode: string): boolean {
+  return hadDialogue && phaseBannerAllowed(mode, 'player');
+}
+export const WAR_FX_VISIBILITY = {
+  emberRadius: [3, 6] as const, emberAlpha: [0.65, 0.85] as const,
+  smokeAlpha: [0.16, 0.24] as const,
+  arrowTrail: [70, 110] as const, arrowAlpha: [0.5, 0.65] as const,
+  arrowY: [0.10, 0.35] as const, arrowGapSec: [1.3, 2.0] as const,
+  dustDiameter: [28, 56] as const, dustAlpha: 0.55,
+};
 
 let softTex: Texture | null = null;
 function softTexture(): Texture {
@@ -93,10 +104,11 @@ export class WarAtmosphere {
   readonly front = new Container();
   private particles: P[] = [];
   private dust: P[] = [];
-  private arrows: { s: Sprite; t: number; dur: number; x0: number; x1: number; y0: number; arc: number }[] = [];
+  private arrows: { s: Sprite; t: number; dur: number; x0: number; x1: number; y0: number; arc: number; baseAlpha: number }[] = [];
+  private arrowOpeningDone = false;
   private vignette: Sprite;
   private vignetteTarget = 0.22 / 0.36;
-  private arrowTimer = rnd(1.4, 2.4);
+  private arrowTimer = 0.25; // 開場0.6s內保證第一批流矢
   private cfg: WarTerrainConfig = warTerrainConfig('plain');
   private time = 0;
   enabled = true;
@@ -124,7 +136,7 @@ export class WarAtmosphere {
     for (const p of this.particles) p.s.destroy();
     this.particles = [];
     this.clearArrows();
-    this.arrowTimer = rnd(1.4, 2.4);
+    this.arrowTimer = 0.25; this.arrowOpeningDone = false;
     const tex = softTexture();
     const add = (tint: number, size: number, alpha: number, vx: number, vy: number,
       opts: Partial<P> & { x?: number; y?: number; blend?: 'add' | 'normal'; sy?: number } = {}) => {
@@ -143,11 +155,11 @@ export class WarAtmosphere {
     const c = this.cfg;
     // 火星餘燼：暗橘/金紅，斜向緩飄微閃爍（additive 柔光）
     for (let i = 0; i < c.embers; i++)
-      add(i % 3 ? 0xd9825a : 0xe8b06a, rnd(5, 11), rnd(0.35, 0.7), rnd(-16, -6), rnd(-22, -10),
+      add(i % 3 ? 0xff8a3c : 0xffc46a, rnd(12, 24), rnd(0.65, 0.85), rnd(-22, -10), rnd(-28, -14),
         { blend: 'add', flicker: rnd(2, 5), y: rnd(this.h * 0.25, this.h * 0.92) });
     // 低空硝煙霧帶：極淡緩動
     for (let i = 0; i < c.smoke; i++)
-      add(0x8a8fa8, rnd(320, 560), rnd(0.08, 0.14), rnd(6, 14), rnd(-2, 2),
+      add(0x8a8fa8, rnd(320, 560), c.terrain === 'plain' ? rnd(0.16, 0.24) : rnd(0.08, 0.14), rnd(6, 14), rnd(-2, 2),
         { y: rnd(this.h * 0.55, this.h * 0.88), sy: 0.32 });
     // 遠方狼煙：地平線極細淡垂直緩升
     for (let i = 0; i < c.wolfSmoke; i++)
@@ -177,23 +189,23 @@ export class WarAtmosphere {
     const dir = Math.random() < 0.5 ? 1 : -1;
     const s = new Sprite(softTexture());
     s.anchor.set(0.5); s.tint = 0xf2f6ff; s.blendMode = 'add';
-    s.width = rnd(70, 110); s.height = 3.2; // 極細流矢＋淡白光尾
-    s.alpha = rnd(0.25, 0.4);
-    const y0 = rnd(this.h * 0.08, this.h * 0.34);
+    s.width = rnd(70, 110); s.height = 4.6; // 淡金白拖尾70~110px
+    s.tint = 0xffe9b0; s.alpha = rnd(0.5, 0.65);
+    const y0 = rnd(this.h * 0.10, this.h * 0.35);
     this.back.addChild(s);
     this.arrows.push({
       s, t: 0, dur: rnd(0.75, 1.05),
       x0: dir > 0 ? -80 : this.w + 80, x1: dir > 0 ? this.w + 80 : -80,
-      y0, arc: rnd(26, 54),
+      y0, arc: rnd(26, 54), baseAlpha: s.alpha,
     });
   }
 
   /** 地面揚塵：柔和灰褐煙團，邊擴大邊淡出（front 層、腳底、不遮數字）。 */
-  dustBurst(x: number, y: number, dir: number, n = 3, tint = 0xa89880, life = 0.38, size = 34) {
+  dustBurst(x: number, y: number, dir: number, n = 3, tint = 0xa89880, life = 0.42, size = 42) {
     if (!this.enabled) return;
     for (let i = 0; i < n; i++) {
       const s = new Sprite(softTexture());
-      s.anchor.set(0.5); s.tint = tint; s.alpha = rnd(0.16, 0.3);
+      s.anchor.set(0.5); s.tint = tint; s.alpha = rnd(0.42, 0.55);
       const sz = size * rnd(0.7, 1.3);
       s.width = sz; s.height = sz * 0.55;
       s.position.set(x + rnd(-14, 14), y + rnd(-4, 2));
@@ -206,7 +218,7 @@ export class WarAtmosphere {
   }
   /** 魔法殘留焦煙：淡黑升煙＋小火星，約 .9s。 */
   magicSmoke(x: number, groundY: number) {
-    this.dustBurst(x, groundY - 6, 0, 3, 0x3a3644, 0.9, 52);
+    this.dustBurst(x, groundY - 6, 0, 4, 0x2e2a30, 0.8, 64); // 深灰黑焦煙緩升0.8s
     if (!this.enabled) return;
     for (let i = 0; i < 6; i++) {
       const s = new Sprite(softTexture());
@@ -260,9 +272,10 @@ export class WarAtmosphere {
     if (this.cfg.arrows) {
       this.arrowTimer -= dt;
       if (this.arrowTimer <= 0) {
-        this.arrowTimer = rnd(1.4, 2.4);
-        this.spawnArrow();
-        if (Math.random() < 0.4) this.spawnArrow();
+        this.arrowTimer = rnd(1.3, 2.0);
+        const n = this.arrowOpeningDone ? (Math.random() < 0.55 ? 2 : 1) : 3; // 開場保證2~3道
+        for (let i = 0; i < n; i++) this.spawnArrow();
+        this.arrowOpeningDone = true;
       }
     }
     for (let i = this.arrows.length - 1; i >= 0; i--) {
@@ -273,7 +286,7 @@ export class WarAtmosphere {
       const y = a.y0 - Math.sin(a.t * Math.PI) * a.arc + a.t * 30;
       a.s.position.set(x, y);
       a.s.rotation = Math.atan2((a.t < 0.5 ? -1 : 1) * a.arc * 0.9, (a.x1 - a.x0) * 0.32);
-      a.s.alpha = Math.min(0.4, a.s.alpha) * Math.sin(Math.min(1, a.t * 1.15) * Math.PI) + 0.001;
+      a.s.alpha = a.baseAlpha * Math.sin(Math.min(1, a.t * 1.15) * Math.PI) + 0.001;
     }
     // 揚塵/焦煙/碎屑
     for (let i = this.dust.length - 1; i >= 0; i--) {

@@ -24,10 +24,10 @@ describe('總監#03 戰鬥演出重構', () => {
     expect(meleeStopDistance({ weaponType: 'sword' })).toBe(84);
     expect(meleeStopDistance({ weaponType: 'axe' })).toBe(92);
     expect(meleeStopDistance({ weaponType: 'lance' })).toBe(112);
-    expect(standoffPx({ actorMounted: true, weaponType: 'lance' })).toBe(118);
+    expect(standoffPx({ actorMounted: true, weaponType: 'lance' })).toBe(132);
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('hitstopMs: 65');
-    expect(bs).toContain('(i - 1) * 14'); // 連擊錯位
+    expect(bs).toContain('(i - 1) * 28'); // #12連擊錯位加大
     expect(bs).not.toContain('actor.root.x = actor.homeX; actor.root.y = actor.groundY; actor.root.alpha = 1; actor.img.rotation = 0;');
   });
   it('C 距離1法術不走近戰、治療單背景雙人同框', () => {

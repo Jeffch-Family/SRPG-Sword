@@ -54,7 +54,7 @@ describe('總監#04 P0/P1 精準修復', () => {
     expect(archer).not.toContain('slashArc');
     expect(magicProjectileStyle('fire').radius).toBeGreaterThanOrEqual(18);
     expect(magicProjectileStyle('fire', true).radius).toBeGreaterThanOrEqual(16); // 帝國魔導兵紫藍
-    expect(magicProjectileStyle('fire', true).color).toBe(0x9a5cff);
+    expect(magicProjectileStyle('fire', true).color).toBe(0xff6a1f); // #12炎之書一律橘紅
     for (const st of [magicProjectileStyle('fire'), magicProjectileStyle('fire', true)]) {
       expect(st.flightMs).toBeGreaterThanOrEqual(220); expect(st.flightMs).toBeLessThanOrEqual(280);
       expect(st.closeMs).toBeGreaterThanOrEqual(160); expect(st.closeMs).toBeLessThanOrEqual(220);

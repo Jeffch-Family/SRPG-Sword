@@ -44,6 +44,6 @@ describe('5.5-6 頭身戰鬥角色（全職業）', () => {
   it('站位高度維持 28-35%（232/720、騎兵 297、Boss 262）', () => {
     const bs = readFileSync('src/render/battleScene.ts', 'utf8');
     expect(bs).toContain('FIGHTER_H = 232');
-    expect(bs).toContain('MOUNTED_H = 297');
+    expect(bs).toContain('battleCanvasHeight(unit.charId, mounted, unit.isBoss)'); // #12 opaqueHeight校正
   });
 });

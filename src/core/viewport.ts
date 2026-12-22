@@ -32,8 +32,8 @@ export function meleeStopDistance(opts: {
   // #03 接觸距離：sprite 畫布 512 寬但可視身體僅約 90~190px（idle 量測），
   // strike 幀武器伸至可視寬 190~310px；停步須讓武器尖觸及受擊框邊緣。
   let d = opts.weaponType === 'lance' ? 112 : opts.weaponType === 'axe' ? 92 : 84;
-  if (opts.actorMounted) d = Math.max(d, 118);
-  if (opts.targetMounted) d += 12;
+  if (opts.actorMounted) d = Math.max(d, 132); // #12 騎兵放大後停步外推，避免馬頭穿模
+  if (opts.targetMounted) d += 18;
   if (opts.skill) d += 4;
   return d;
 }
@@ -76,4 +76,27 @@ export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; ac
   // actorWidth/targetWidth 保留介面相容，實際以武器/騎乘接觸距離為準。
   void opts.actorWidth; void opts.targetWidth;
   return meleeStopDistance(opts);
+}
+
+/** #12 idle 幀 alpha bbox 真實可視高度（512x320 畫布，2026-12-22 量測）。 */
+export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
+  kai: 320, barton: 306, nia: 283, sister_mio: 295, lise: 294,
+  soldier: 309, brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313,
+};
+export const SPRITE_CANVAS_H = 320;
+export const INFANTRY_VISUAL_H = 232;
+export const MOUNTED_VISUAL_H = 304; // 304/232 = 1.31x 步兵
+export const BOSS_VISUAL_H = 262;
+export const isMountedVisual = (charId: string, classId: string, movType?: string) =>
+  movType === 'mounted' || classId === 'cavalier' || classId === 'knight' || charId === 'boss_garem';
+/** 依 opaqueHeight 反推畫布渲染高度，使騎士+馬可視總高達 1.28~1.35x 步兵。 */
+export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
+  const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
+  if (mounted) return Math.round(MOUNTED_VISUAL_H * SPRITE_CANVAS_H / opaque);
+  if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);
+  return INFANTRY_VISUAL_H;
+}
+export function battleVisualHeight(charId: string, mounted: boolean, isBoss = false): number {
+  const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
+  return battleCanvasHeight(charId, mounted, isBoss) * opaque / SPRITE_CANVAS_H;
 }

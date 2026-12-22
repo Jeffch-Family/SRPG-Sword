@@ -11,14 +11,13 @@ import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation,
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleHomeX, battleSides, facingForSide, footOffsetYFor, groundYForSide, standoffPx, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleHomeX, battleSides, facingForSide, footOffsetYFor, groundYForSide, isMountedVisual, standoffPx, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
 const GROUND = 612;
 const FIGHTER_H = 232; // 232/720 = 32%
-const BOSS_H = 262;
-const MOUNTED_H = 297; // 騎兵連人帶馬比步兵高約28%
+// #12 騎兵依 opaqueHeight 反推畫布高，可視總高304px=1.31x步兵232px
 
 export type FighterState = 'idle' | 'charge' | 'dash' | 'attack' | 'skill' | 'hurt' | 'dodge' | 'return';
 interface Fighter {
@@ -70,6 +69,7 @@ export class BattleScene {
   }
 
   private fighterWidth(f: Fighter) { const t = f.img.texture; return t.height > 0 ? f.height * t.width / t.height : 150; }
+  private chestY(f: Fighter) { return f.groundY - Math.max(140, Math.min(192, f.height * 0.58)); }
   /** 多幀狀態機：idle/charge/dash/attack/skill/hurt/dodge/return，幀與狀態同步。 */
   private setState(f: Fighter, state: FighterState, frame?: AnimFrame) {
     f.state = state;
@@ -168,11 +168,11 @@ export class BattleScene {
     const footOffsetY = footOffsetYFor(unit.charId);
     const groundY = groundYForSide(terrainId, side); // 陰影/特效/腳底共用此錨點
     const root = new Container(); root.x = x; root.y = groundY;
-    const mounted = this.data.classes.get(unit.classId)?.movType === 'mounted';
+    const mounted = isMountedVisual(unit.charId, unit.classId, this.data.classes.get(unit.classId)?.movType);
     // 接觸陰影：柔和半透明深灰橢圓（拔掉UI感亮色細圓環）
     const shadow = new Graphics()
-      .ellipse(0, 2, mounted ? 104 : 70, mounted ? 15 : 12).fill({ color: 0x10151c, alpha: .34 })
-      .ellipse(0, 1, mounted ? 78 : 50, mounted ? 11 : 9).fill({ color: 0x05070a, alpha: .42 });
+      .ellipse(0, 2, mounted ? 122 : 70, mounted ? 17 : 12).fill({ color: 0x10151c, alpha: .34 })
+      .ellipse(0, 1, mounted ? 92 : 50, mounted ? 13 : 9).fill({ color: 0x05070a, alpha: .42 });
     shadow.label = 'shadow'; root.addChild(shadow);
     const frames: Partial<Record<AnimFrame, Texture>> = {};
     const sheet = ANIM[unit.charId];
@@ -185,7 +185,7 @@ export class BattleScene {
     img.anchor.set(0.5, 1); img.y = footOffsetY;
     root.addChild(img);
     this.root.addChild(root);
-    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: unit.isBoss ? BOSS_H : mounted ? MOUNTED_H : FIGHTER_H, dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0 };
+    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: battleCanvasHeight(unit.charId, mounted, unit.isBoss), dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0 };
     this.setFrame(f, 'idle');
     this.fighters.set(unit.uid, f);
   }
@@ -247,8 +247,8 @@ export class BattleScene {
     } else g.poly([44, 0, 0, -13, -56, 0, 0, 13]).fill({ color, alpha: .98 })
       .poly([24, 0, 0, -6, -30, 0, 0, 6]).fill({ color: 0xffffff, alpha: .98 })
       .rect(-118, -3, 66, 6).fill({ color, alpha: .8 });
-    const x0 = actor.facing > 0 ? -80 : W + 80, y0 = target.groundY - 158;
-    const x1 = target.root.x - actor.facing * 18, y1 = target.groundY - 150;
+    const x0 = actor.facing > 0 ? -80 : W + 80, y0 = this.chestY(target) - 8;
+    const x1 = target.root.x - actor.facing * 18, y1 = this.chestY(target);
     g.position.set(x0, y0); g.scale.x = actor.facing; g.blendMode = 'add'; this.fx.addChild(g);
     await tween(magic ? Math.max(200, magic.enterMs) : 200, (t) => { // 飛入180~220ms清晰可見
       g.position.set(x0 + (x1 - x0) * easeIn(t), y0 + (y1 - y0) * t);
@@ -257,12 +257,14 @@ export class BattleScene {
     g.destroy();
   }
   /** 魔法命中爆裂：光環炸裂+火花+微震（火環/紫電光圈），禁閃白直接扣血。 */
-  private magicBurstFx(x: number, y: number, color: number) {
-    const ring = new Graphics().circle(0, 0, 30).stroke({ width: 6, color, alpha: .95 })
-      .circle(0, 0, 18).stroke({ width: 3, color: 0xffffff, alpha: .95 });
+  private magicBurstFx(x: number, y: number, color: number, groundY = y + 150) {
+    const fire = color === 0xff6a1f || color === 0xff8a3c;
+    const ring = new Graphics().circle(0, 0, fire ? 38 : 30).fill({ color: fire ? 0xff5a14 : color, alpha: fire ? .55 : .25 })
+      .circle(0, 0, 30).stroke({ width: 7, color, alpha: .98 })
+      .circle(0, 0, 18).stroke({ width: 3, color: fire ? 0xffd76a : 0xffffff, alpha: .95 });
     ring.position.set(x, y); ring.blendMode = 'add'; ring.scale.set(.4); this.fx.addChild(ring);
     void tween(380, (t) => { ring.scale.set(.4 + easeOut(t) * 1.5); ring.alpha = 1 - t; }).then(() => ring.destroy());
-    this.atmosphere.magicSmoke(x, y + 150); // 命中後腳底焦煙.9s
+    this.atmosphere.magicSmoke(x, groundY); // 命中後腳底深灰焦煙.8s
     this.sparks(x, y, color, 26);
     this.sparksDir(x, y, 1, color, 10); this.sparksDir(x, y, -1, 0xffffff, 10);
     this.shake(4, 220);
@@ -331,7 +333,7 @@ export class BattleScene {
   private async runTo(f: Fighter, destX: number, ms: number, hoof = false) {
     const from = f.root.x;
     if (Math.abs(destX - from) > 120) {
-      this.atmosphere.dustBurst(f.root.x, f.groundY, Math.sign(destX - from) || f.facing, f.mounted ? 4 : 3);
+      this.atmosphere.dustBurst(f.root.x, f.groundY, Math.sign(destX - from) || f.facing, f.mounted ? 5 : 4, 0xa89880, 0.42, f.mounted ? 52 : 42);
       if (hoof && f.mounted) warAmbience.hoofbeats(f.terrainId);
     }
     let last = -1; let lastFx = -1;
@@ -343,7 +345,6 @@ export class BattleScene {
       const step = Math.floor(t * ms / 95) % 2;
       if (step !== last) {
         last = step; this.setFrame(f, step ? 'run2' : 'run1');
-        if (f.mounted) (sfx as any).hoofbeat?.(); // 馬蹄與起伏同步
       }
       const fxStep = Math.floor(t * ms / 55); // 騎兵揚塵45~65ms一團
       if (fxStep !== lastFx && Math.abs(destX - from) > 120) {
@@ -354,12 +355,12 @@ export class BattleScene {
         line.scale.x = dir; line.blendMode = 'add'; this.fx.addChild(line);
         void tween(190, (u) => { line.alpha = .42 * (1 - u); line.x -= dir * 70 * u; }).then(() => line.destroy());
         // 腳下揚塵：柔邊煙團邊擴大邊淡出約380ms
-        this.atmosphere.dustBurst(f.root.x - dir * 26, f.groundY - 2, dir, f.mounted ? 2 : 1);
+        this.atmosphere.dustBurst(f.root.x - dir * 26, f.groundY - 2, dir, f.mounted ? 3 : 2, 0xa89880, 0.42, f.mounted ? 52 : 40);
       }
       f.img.rotation = f.facing * 0.05;
     });
     f.root.x = destX; f.root.y = f.groundY; f.img.rotation = 0;
-    if (Math.abs(destX - from) > 120) this.atmosphere.dustBurst(destX, f.groundY, dir, 4); // 急停揚塵
+    if (Math.abs(destX - from) > 120) this.atmosphere.dustBurst(destX, f.groundY, dir, 5, 0xa89880, 0.42, f.mounted ? 54 : 44); // 急停揚塵
     this.setFrame(f, 'idle');
   }
 
@@ -418,13 +419,13 @@ export class BattleScene {
       actor.img.rotation = actor.facing * .05;
       if (actor.mounted) sfx.horse(); else sfx.whoosh();
       const dashX = target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:actor.mounted,targetMounted:target.mounted,weaponType:weapon?.type});
-      void this.zoomTo(big ? 1.09 : 1.06, 300, (actor.homeX + target.homeX) / 2, target.groundY - 130);
+      void this.zoomTo(big ? 1.10 : 1.04, 300, (actor.homeX + target.homeX) / 2, this.chestY(target) - 30); // root含bg+fighters+fx整舞台推鏡
       await this.runTo(actor, dashX, big ? 300 : 340, true);
       this.setFrame(actor, 'windup');
       await wait(90);
       this.setFrame(actor, 'strike');
       sfx.weapon(weapon?.type, !!weapon?.magic);
-      this.slashArc(target.root.x - actor.facing * 38, target.groundY - 150, actor.facing, big); // 接觸點：受擊框邊緣
+      this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big); // 接觸點：受擊框邊緣
       if (ev.hit) {
         await wait(80); // Hitstop 頓幀
         this.onHit(actor, target, ev, big, onHp);
@@ -440,7 +441,7 @@ export class BattleScene {
     } else {
       // 遠程：拉弓/詠唱幀 → 釋放幀 → 小投射物
       this.setFrame(actor, 'windup');
-      void this.zoomTo(1.06, 260, actor.root.x, actor.groundY - 140);
+      void this.zoomTo(big ? 1.10 : 1.04, 260, actor.root.x, this.chestY(actor) - 24);
       if (isBow) sfx.bowDraw(); else if (isMagic) { if ((sfx as any).chant) (sfx as any).chant(); else sfx.magic(); }
       await tween(240, (t) => { // 蓄力傾斜壓縮
         actor.img.rotation = -actor.facing * .07 * easeOut(t);
@@ -455,7 +456,7 @@ export class BattleScene {
       await this.projectile(actor, target, projColor, isBow, this.dualBg, mStyle, magicClose);
       await this.transitionToTarget(actor, target);
       await this.projectileEnter(actor, target, projColor, isBow, mStyle);
-      if (isMagic && ev.hit) this.magicBurstFx(target.root.x - actor.facing * 18, target.groundY - 150, projColor); // 貼臉/遠程皆爆裂光圈+火花+微震
+      if (isMagic && ev.hit) this.magicBurstFx(target.root.x - actor.facing * 18, this.chestY(target), projColor, target.groundY); // 貼臉/遠程皆爆裂光圈+火花+微震
       if (isHeal) {
         this.sparks(actor.root.x, chestY, 0x7dff9a, 12);
         if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
@@ -647,9 +648,9 @@ export class BattleScene {
     if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(W / 2, 170, 'CRITICAL', 52, 0xffd23c); }
     if (big) restoreBgm(400); // Cut-in ducking 命中後0.4s恢復
     this.shake(big ? 5 : 4, big ? 300 : 220); // 微震 4~6px 衰減
-    this.sparksDir(target.root.x - actor.facing * 34, target.groundY - 150, actor.facing, ev.crit ? 0xffd23c : 0xffe9a8, big ? 26 : 15); // 接觸點火花
-    this.atmosphere.dustBurst(target.root.x, target.groundY, actor.facing, 4); // 受擊滑退揚塵
-    if (big || ev.crit) this.atmosphere.debris(target.root.x - actor.facing * 34, target.groundY - 150, actor.facing);
+    this.sparksDir(target.root.x - actor.facing * 38, this.chestY(target), actor.facing, ev.crit ? 0xffd23c : 0xffe9a8, big ? 26 : 15); // 接觸點火花
+    this.atmosphere.dustBurst(target.root.x, target.groundY, actor.facing, 5, 0xa89880, 0.42, 48); // 受擊滑退揚塵
+    if (big || ev.crit) this.atmosphere.debris(target.root.x - actor.facing * 38, this.chestY(target), actor.facing);
     this.setState(target, 'hurt');
     const tx = target.root.x;
     void tween(380, (t) => {
@@ -657,7 +658,7 @@ export class BattleScene {
       target.root.x = Math.max(96, Math.min(W - 96, tx + actor.facing * Math.sin(Math.min(1, t * 1.2) * Math.PI) * (opts?.knockback ?? (big ? 42 : 28))));
       target.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.13; // 大後仰
     }).then(() => { target.img.tint = 0xffffff; target.img.alpha = 1; target.img.rotation = 0; target.root.x = target.homeX; });
-    this.floatText(target.root.x + (opts?.floatDx ?? 0), target.groundY - 285 + (opts?.floatDy ?? 0), String(opts?.damageShown ?? ev.damage), ev.crit || opts?.gold ? 84 : 62, ev.crit || opts?.gold ? 0xffd23c : 0xffffff);
+    this.floatText(target.root.x + (opts?.floatDx ?? 0), target.groundY - Math.max(285, target.height + 30) + (opts?.floatDy ?? 0), String(opts?.damageShown ?? ev.damage), ev.crit || opts?.gold ? 84 : 62, ev.crit || opts?.gold ? 0xffd23c : 0xffffff);
     onHp(opts?.hpAfter);
     if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
   }
@@ -818,7 +819,7 @@ export class BattleScene {
         actor.root.y = actor.groundY - 26 * k; actor.img.rotation = actor.facing * .04 * k;
       }
     });
-    await Promise.all([pose, this.zoomTo(1.09, 350, actor.root.x, actor.groundY - 140)]);
+    await Promise.all([pose, this.zoomTo(1.10, 350, actor.root.x, this.chestY(actor) - 24)]);
     return orb;
   }
 
@@ -836,7 +837,7 @@ export class BattleScene {
   private async dashGhost(f: Fighter, destX: number, ms: number, color: number, arc = 0) {
     const fromX = f.root.x, fromY = f.root.y;
     if (f.mounted) warAmbience.hoofbeats(f.terrainId);
-    this.atmosphere.dustBurst(fromX, f.groundY, Math.sign(destX - fromX) || f.facing, f.mounted ? 5 : 3);
+    this.atmosphere.dustBurst(fromX, f.groundY, Math.sign(destX - fromX) || f.facing, f.mounted ? 6 : 4, 0xa89880, 0.42, f.mounted ? 54 : 42);
     let lastGhost = -1;
     await tween(ms, (t) => {
       const k = easeIn(t);
@@ -852,9 +853,9 @@ export class BattleScene {
   private async skillImpact(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     onHp: (partialTargetHp?: number) => void,
     opts?: { damageShown?: number; hpAfter?: number; knockback?: number; hitstopMs?: number; floatDx?: number; floatDy?: number; fx?: 'slash' | 'pierce' | 'magic' }) {
-    const x = target.root.x - actor.facing * 34, y = target.groundY - 150; // 武器尖/受擊框接觸點
+    const x = target.root.x - actor.facing * 38, y = this.chestY(target); // 武器尖/受擊框接觸點
     if (opts?.fx === 'pierce') this.pierceFx(x, y, actor.facing, color); // 弓箭穿刺，嚴禁slashArc
-    else if (opts?.fx === 'magic') this.magicBurstFx(x, y, color);
+    else if (opts?.fx === 'magic') this.magicBurstFx(x, y, color, target.groundY);
     else {
       this.slashArc(x, y, actor.facing, true, color);
       this.slashArc(x, y + 18, actor.facing, true, 0xffe9a8, actor.facing * .7);
@@ -943,7 +944,7 @@ export class BattleScene {
       this.setFrame(actor, i === 1 ? 'windup' : 'strike');
       actor.img.rotation = actor.facing * (i === 1 ? -.08 : .12);
       sfx.sword();
-      this.slashArc(target.root.x - actor.facing * 22, target.groundY - 152 + (i - 1) * 26,
+      this.slashArc(target.root.x - actor.facing * 24, this.chestY(target) + (i - 1) * 30,
         actor.facing, true, i === 2 ? 0xbfeaff : color, angles[i] * actor.facing);
       if (!ev.hit) {
         if (i === 0) this.onMiss(target);
@@ -952,20 +953,20 @@ export class BattleScene {
       }
       dealt += parts[i];
       if (i < 2) {
-        this.sparks(target.root.x - actor.facing * 18, GROUND - 152, color, 16);
+        this.sparks(target.root.x - actor.facing * 20, this.chestY(target), color, 16);
         this.setFrame(target, 'hurt');
         const tx = target.root.x;
         void tween(200, (t) => {
           target.root.x = tx + actor.facing * Math.sin(t * Math.PI) * 20;
           target.img.tint = t < .3 ? 0xffdddd : 0xffffff;
         }).then(() => { target.img.tint = 0xffffff; });
-        this.floatText(target.root.x + (i - 1) * 14, target.groundY - 272 - i * 26, String(parts[i]), 54, 0xbfeaff); // 錯位飄字防重疊
+        this.floatText(target.root.x + (i - 1) * 28, target.groundY - Math.max(284, target.height + 34) - i * 38, String(parts[i]), 54, 0xbfeaff); // #12 水平±28/垂直拉開防沾黏
         onHp(Math.max(ev.targetHpAfter, preHp - dealt)); // HP 逐段扣，不低於最終 HP
         sfx.hit();
         await wait(130); // 段間 110~150ms 時間差
       } else {
         await this.skillImpact(actor, target, ev, color, onHp,
-          { damageShown: parts[i], hpAfter: ev.targetHpAfter, knockback: 66, floatDx: 14, floatDy: -52 }); // 末段錯位＋大字收尾
+          { damageShown: parts[i], hpAfter: ev.targetHpAfter, knockback: 66, floatDx: 28, floatDy: -64 }); // 末段錯位＋大字收尾
       }
     }
     this.setFrame(actor, 'recovery');
