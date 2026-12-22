@@ -224,20 +224,22 @@ export class BattleScene {
     magic?: { radius: number; enterMs: number }) {
     if (!this.dualBg) return;
     const g = new Graphics();
-    if (isBow) g.poly([26, 0, 4, -4, 10, 0, 4, 4]).fill(0xffffff).rect(-34, -2, 40, 4).fill({ color: 0xd8ffd0, alpha: .95 });
+    if (isBow) g.poly([38, 0, 6, -7, 14, 0, 6, 7]).fill(0xffffff).rect(-72, -3.5, 78, 7).fill({ color: 0xd8ffd0, alpha: .98 })
+      .rect(-120, -2, 52, 4).fill({ color, alpha: .75 }).poly([-72, 0, -94, -12, -84, 0, -94, 12]).fill({ color: 0xffd76a, alpha: .95 });
     else if (magic) { // 魔法彈自邊緣飛入：大光球+焰尾，與弓箭拖尾同等清晰
       const r = magic.radius;
       g.poly([-r * .4, -r * .55, -r * 3.4, 0, -r * .4, r * .55]).fill({ color, alpha: .55 })
         .circle(0, 0, r).fill({ color, alpha: .95 })
         .circle(0, 0, r * .55).fill({ color: 0xffffff, alpha: .95 });
-    } else g.poly([30, 0, 0, -8, -38, 0, 0, 8]).fill({ color, alpha: .95 })
-      .poly([16, 0, 0, -3.5, -20, 0, 0, 3.5]).fill({ color: 0xffffff, alpha: .95 });
+    } else g.poly([44, 0, 0, -13, -56, 0, 0, 13]).fill({ color, alpha: .98 })
+      .poly([24, 0, 0, -6, -30, 0, 0, 6]).fill({ color: 0xffffff, alpha: .98 })
+      .rect(-118, -3, 66, 6).fill({ color, alpha: .8 });
     const x0 = actor.facing > 0 ? -80 : W + 80, y0 = target.groundY - 158;
     const x1 = target.root.x - actor.facing * 18, y1 = target.groundY - 150;
     g.position.set(x0, y0); g.scale.x = actor.facing; g.blendMode = 'add'; this.fx.addChild(g);
-    await tween(magic ? magic.enterMs : 130, (t) => {
+    await tween(magic ? Math.max(200, magic.enterMs) : 200, (t) => { // 飛入180~220ms清晰可見
       g.position.set(x0 + (x1 - x0) * easeIn(t), y0 + (y1 - y0) * t);
-      this.sparks(g.x - actor.facing * (magic ? magic.radius + 14 : 22), g.y, color, magic ? 3 : 2);
+      this.sparks(g.x - actor.facing * (magic ? magic.radius + 14 : 30), g.y, color, magic ? 3 : 4);
     });
     g.destroy();
   }
@@ -494,7 +496,7 @@ export class BattleScene {
     for (let i = 0; i < 14; i++) this.risingSpark(healer.root.x + (Math.random() - .5) * 90, GROUND);
     await wait(520);
     this.setState(healer, 'skill');
-    // 光粒子弧線：米歐杖端 → 凱胸口
+    // 光粒子弧線：蕾娜杖端 → 凱胸口
     for (let i = 0; i < 18; i++) {
       const g = new Graphics().poly([0, -6, 3.5, 0, 0, 6, -3.5, 0])
         .fill({ color: i % 2 ? 0xffd76a : 0x7dff9a, alpha: .95 });
@@ -553,7 +555,7 @@ export class BattleScene {
     await wait(160);
   }
 
-  /** 米歐聖光奇蹟：隊友腳下金色魔法陣 */
+  /** 蕾娜聖光奇蹟：隊友腳下金色魔法陣 */
   private holyCircle(x: number) {
     const c = new Container();
     const rings = new Graphics()
@@ -693,9 +695,9 @@ export class BattleScene {
   }
 
   private chantText(actor: Fighter): string {
-    if (actor.unit.charId === 'lise') return '「炎紋よ、爆ぜよ！」';
-    return this.lastWeaponType === 'thunder' ? '「雷霆よ、轟け！」'
-      : this.lastWeaponType === 'wind' ? '「風よ、切り裂け！」' : '「炎よ、集え！」';
+    if (actor.unit.charId === 'lise') return '「炎紋啊，爆裂吧！」';
+    return this.lastWeaponType === 'thunder' ? '「雷霆啊，轟鳴吧！」'
+      : this.lastWeaponType === 'wind' ? '「風啊，撕裂吧！」' : '「火焰啊，聚集吧！」';
   }
   /** 第2拍 蓄力 0.35s：專屬架勢＋腳下光圈＋聚集粒子＋鏡頭 Zoom-in；回傳能量光球（弓/法） */
   private async skillCharge(actor: Fighter, kind: SkillKind, color: number): Promise<Graphics | null> {

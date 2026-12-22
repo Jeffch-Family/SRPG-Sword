@@ -1,6 +1,6 @@
 # 戰鬥動畫規格（5.5–6 頭身生圖規格 + 幀數表）
 
-> 2026-12-21 已實際生成並替換全 10 角色（凱/妮雅/士兵/巴頓/山賊/敵弓/敵魔/莉瑟/米歐/Boss）
+> 2026-12-21 已實際生成並替換全 10 角色（凱/妮雅/士兵/巴頓/山賊/敵弓/敵魔/莉瑟/蕾娜/Boss）
 > 5.5–6 頭身 8 幀 sheet（art-src/anim6/），切幀至 public/assets/anim/ 並內嵌 src/assets/anim.ts；
 > `battleScene` 狀態機 idle/charge/dash/attack/skill/hurt/dodge/return 已對應下列幀。實機比例待驗收。
 

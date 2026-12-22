@@ -5,7 +5,7 @@
 程式硬畫僅剩：地形格、特效圖形（劍氣/粒子/光柱，ADD 發光）、UI 框體——屬演出層，非角色/背景佔位。
 
 ## 全身戰鬥立繪 public/assets/battle/{id}.png（高 640px，透明底）
-kai 巴頓 barton 妮雅 nia 米歐 sister_mio 莉瑟 lise / soldier brigand enemy_archer enemy_mage boss_garem
+kai 巴頓 barton 妮雅 nia 蕾娜 sister_mio 莉瑟 lise / soldier brigand enemy_archer enemy_mage boss_garem
 來源：art-src/ 兩張 5 人 sprite sheet（洋紅底），去背裁切；嵌入 src/assets/battle.ts（base64，因 snapshot push 僅文字檔）。
 替換：換同名 PNG（建議高 640–900px、透明底、全身、朝右，我方/敵方程式自動翻轉）後重跑嵌入腳本產生 battle.ts。
 
