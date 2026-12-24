@@ -6,6 +6,7 @@ import { equippedWeapon } from '../src/core/grid';
 import {
   forecastWeaponOptions, equipWeaponAt, terrainBgGroup, shouldDualBackground, parseBattleAnim,
 } from '../src/core/advanced';
+import { addToBag, makeItem } from '../src/core/inventory';
 
 function setup() {
   const data = loadGameData();
@@ -19,8 +20,9 @@ describe('階段2.1 戰前切換武器', () => {
     const { data, byUid, chapter } = setup();
     const barton = byUid('barton'); const soldier = byUid('soldier_1');
     barton.x = 5; barton.y = 5; soldier.x = 6; soldier.y = 5;
+    addToBag(data, barton, makeItem(data, 'iron_sword')); // #22-Hotfix開局只鐵槍+飛投，雙修切劍以手動配給驗證
     const opts = forecastWeaponOptions(data, barton, 1);
-    expect(opts.map((o) => o.weapon.id)).toEqual(['iron_lance', 'javelin', 'iron_sword']); // #22巴頓第2格飛投槍
+    expect(opts.map((o) => o.weapon.id)).toEqual(['iron_lance', 'javelin', 'iron_sword']); // #22-Hotfix開局鐵槍+飛投，手動補鐵劍驗雙修
     expect(opts[0].equipped).toBe(true);
     const before = forecast(data, chapter, barton, soldier);
     expect(equipWeaponAt(barton, opts[2].index)).toBe(true);

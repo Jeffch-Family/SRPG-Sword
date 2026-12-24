@@ -725,17 +725,18 @@
     <div id="debug">
       <button id="debug-toggle">⚙ DEBUG</button>
       <div id="debug-body">
+        <button id="dbg-grant22">發放#22測試裝備</button>
+        <button id="dbg-onehp">設選中角為 1HP</button>
         <label><input type="checkbox" id="dbg-skill"> 必殺技 100% 發動</label>
         <button id="dbg-levelup">強制升級（選中角色）</button>
         <button id="dbg-heal">我方全回復</button>
         <button id="dbg-war-fx">戰場氛圍強化：開</button>
-        <div id="dbg-bgm-state" style="margin:6px 0;color:#ffd76a">BGM：off</div>
+        <div id="dbg-bgm-state" style="color:#ffd76a">BGM：off</div>
         <button id="dbg-bgm-map-enemy">♪ 試聽：敵方地圖</button>
         <button id="dbg-bgm-battle-enemy">♪ 試聽：敵方危機戰</button>
         <button id="dbg-bgm-battle-player">♪ 試聽：我方戰</button>
         <button id="dbg-bgm-ally-death">♪ 試聽：我方陣亡曲</button>
         <button id="dbg-death-quote">測試遺言（蒼真／葛雷姆）</button>
-        <button id="dbg-grant22">發放#22測試裝備</button>
       </div>
     </div>
   </div>
@@ -893,4 +894,17 @@
   /* #22微瑕3：左側5人隊伍欄避左下地形條（上移+壓縮列高+底緣留白） */
   #party-list{top:41.5cqh;gap:.55cqh;max-height:47cqh}
   .party-row{height:8cqh;min-height:34px}
+</style>
+
+<style>
+  /* #22-Hotfix DEBUG 2欄緊湊網格：避左隊伍欄與底部武器條，測試鈕置頂零捲動 */
+  #debug{left:170px;bottom:44px;z-index:60;display:flex;flex-direction:column-reverse;align-items:flex-start;gap:4px}
+  #debug-body{display:none;grid-template-columns:1fr 1fr;gap:5px;width:min(470px,calc(100vw - 190px));
+    max-height:calc(100vh - 70px);overflow-y:auto;padding:7px;box-sizing:border-box;margin-top:0}
+  #stage.has-quick-card #debug-body{max-height:calc(100vh - 70px)}
+  #debug-body button{display:block;width:auto;margin:0;padding:5px 7px;font-size:12px;line-height:1.2;white-space:nowrap}
+  #debug-body label{display:flex;align-items:center;gap:4px;margin:0;font-size:12px;line-height:1.2;white-space:nowrap}
+  #dbg-bgm-state{grid-column:1 / -1;margin:0;font-size:12px}
+  #dbg-grant22{background:linear-gradient(180deg,#8a6410,#5c4208)!important;border:2px solid #ffd76a!important;
+    color:#fff3c4!important;font-weight:900;box-shadow:0 0 12px rgba(255,215,106,.65)}
 </style>

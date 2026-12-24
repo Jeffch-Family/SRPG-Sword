@@ -1,6 +1,6 @@
 import type { GameData, SkillDef, Unit } from './types';
 import { equippedWeapon, terrainAt } from './grid';
-import { attackSpeed, baseCritRate, baseHitRate, type CombatResult } from './combat';
+import { combatStatsForWeapon, type CombatResult } from './combat';
 import { activationRate } from './skills';
 
 export interface DerivedStats {
@@ -11,18 +11,9 @@ export interface DerivedStats {
 export function derivedStats(data: GameData, unit: Unit): DerivedStats {
   const w = equippedWeapon(data, unit);
   const terr = terrainAt(data, data.chapter, unit.x, unit.y);
-  const might = w && w.type !== 'staff' && w.type !== 'item' ? w.might : 0;
-  return {
-    physAtk: unit.stats.str + (w && !w.magic ? might : 0),
-    magAtk: unit.stats.mag + (w?.magic ? might : 0),
-    atkSpeed: attackSpeed(unit, w),
-    hit: baseHitRate(w, unit), // SSOT：與速查卡/combat 同一函式（staff/item=0，UI 改顯示回復）
-    avoid: unit.stats.spd * 2 + unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2) + terr.avoidBonus,
-    crit: baseCritRate(w, unit),
-    critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
-    physDef: unit.stats.def + terr.defBonus, magDef: unit.stats.res,
-    range: w ? (w.range[0] === w.range[1] ? `${w.range[0]}` : `${w.range[0]}~${w.range[1]}`) : '—',
-  };
+  const s = combatStatsForWeapon(unit, w, terr); // SSOT：速查/詳細/試算/combat同一純函式
+  return { physAtk: s.physAtk, magAtk: s.magAtk, atkSpeed: s.atkSpeed, hit: s.hit, avoid: s.avoid,
+    crit: s.crit, critAvoid: s.critAvoid, physDef: s.physDef, magDef: s.magDef, range: s.range };
 }
 
 export const WEAPON_TYPE_NAMES: Record<string, string> = {
@@ -54,7 +45,7 @@ export function weaponTypeSvg(type: string): string {
 export const TRAIT_NAMES: Record<string, string> = {
   mounted: '騎兵', flying: '飛行', armored: '重甲', undead: '死靈', demon: '魔族', beast: '魔獸', dragon: '龍',
 };
-export const PROMOTION_STAGES = ['學生', '初級', '中級', '高級', '菁英'] as const;
+export const PROMOTION_STAGES = ['異界學生', '初級', '中級', '高級', '菁英'] as const;
 export const PROMOTION_LEVELS = [1, 5, 12, 22, 32] as const;
 
 /** 技能發動公式中文說明（含目前實際發動率，已含 ×1.5 調整）。 */

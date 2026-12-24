@@ -105,8 +105,7 @@
     ],
     "inventory": [
       "iron_lance",
-      "javelin",
-      "iron_sword"
+      "javelin"
     ],
     "portrait": "assets/portraits/barton.png",
     "mapSprite": "assets/sprites/barton.png",
@@ -121,7 +120,14 @@
     "traits": [
       "mounted"
     ],
-    "promotionStage": 1
+    "promotionStage": 2,
+    "promotionLine": [
+      "見習騎士",
+      "輕騎兵",
+      "騎士",
+      "聖騎士",
+      "皇家統領"
+    ]
   },
   {
     "id": "nia",
@@ -175,7 +181,14 @@
       "bow"
     ],
     "traits": [],
-    "promotionStage": 0
+    "promotionStage": 0,
+    "promotionLine": [
+      "異界學生",
+      "初級",
+      "中級",
+      "高級",
+      "菁英"
+    ]
   },
   {
     "id": "sister_mio",
@@ -231,7 +244,14 @@
       "light"
     ],
     "traits": [],
-    "promotionStage": 0
+    "promotionStage": 1,
+    "promotionLine": [
+      "見習修女",
+      "巡禮修女",
+      "祭司",
+      "主教",
+      "大聖司"
+    ]
   },
   {
     "id": "lise",
@@ -287,7 +307,14 @@
       "wind"
     ],
     "traits": [],
-    "promotionStage": 0
+    "promotionStage": 1,
+    "promotionLine": [
+      "見習法師",
+      "魔導士",
+      "炎紋賢者",
+      "魔導將",
+      "大賢者"
+    ]
   },
   {
     "id": "soldier",

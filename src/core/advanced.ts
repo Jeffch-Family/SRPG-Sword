@@ -1,7 +1,7 @@
 import type { GameData, ItemInstance, Unit, WeaponDef } from './types';
 import { equippedItem } from './grid';
 import { canEquip, ensureBag, syncInventory } from './inventory';
-import { attackSpeed, baseCritRate, baseHitRate, isEffectiveAgainst } from './combat';
+import { combatStatsForWeapon, isEffectiveAgainst } from './combat';
 
 export interface ForecastWeaponOption {
   index: number; item: ItemInstance; weapon: WeaponDef;
@@ -12,13 +12,14 @@ export interface ForecastWeaponOption {
 export interface WeaponCompareRow { label: string; cur: string; next: string; diff: number; arrow: '▲' | '▼' | '' }
 /** #22切武器即時試算：攻擊/射程/命中/必殺/攻速差值，上升綠▲下降紅▼（含重武器扣Spd）。 */
 export function compareWeapons(data: GameData, unit: Unit, cur: WeaponDef | null, next: WeaponDef, target?: Unit): WeaponCompareRow[] {
-  const atk = (w: WeaponDef | null) => !w ? 0 : (w.magic || w.damageType === 'magic' ? unit.stats.mag : unit.stats.str) + w.might;
+  const cs = combatStatsForWeapon(unit, cur); // SSOT：與速查/詳細同一純函式
+  const ns = combatStatsForWeapon(unit, next);
   const rows: Array<[string, number, number, string?, string?]> = [
-    ['攻擊', atk(cur), atk(next)],
-    ['射程', cur?.range[1] ?? 0, next.range[1], cur ? `${cur.range[0]}~${cur.range[1]}` : '—', `${next.range[0]}~${next.range[1]}`],
-    ['命中', baseHitRate(cur, unit), baseHitRate(next, unit)],
-    ['必殺', baseCritRate(cur, unit), baseCritRate(next, unit)],
-    ['攻速', attackSpeed(unit, cur), attackSpeed(unit, next)],
+    ['攻擊', cs.attack, ns.attack],
+    ['射程', cur?.range[1] ?? 0, next.range[1], cs.range, ns.range],
+    ['命中', cs.hit, ns.hit],
+    ['必殺', cs.crit, ns.crit],
+    ['攻速', cs.atkSpeed, ns.atkSpeed],
   ];
   const out = rows.map(([label, c, n, cs, ns]) => ({
     label, cur: cs ?? String(c), next: ns ?? String(n), diff: n - c,

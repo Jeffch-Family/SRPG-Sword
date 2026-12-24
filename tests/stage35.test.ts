@@ -42,8 +42,8 @@ describe('#06 命中 SSOT（詳細頁=速查卡=combat 實算）', () => {
     // #22四象限：命中/迴避同列，staff改回復+N（同源derivedStats）
     expect(main).toContain("w?.type === 'staff' ? `回復+${healAmount(data, u)} / ${d.avoid}` : `${d.hit} / ${d.avoid}`");
     expect(main.match(/derivedStats\(data, u\)/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(read('src/core/detail.ts')).toContain('hit: baseHitRate(w, unit)');
-    expect(read('src/core/combat.ts')).toContain('baseHitRate(atkWeapon, atk) + tri.hit');
+    expect(read('src/core/detail.ts')).toContain('combatStatsForWeapon(unit, w, terr)');
+    expect(read('src/core/combat.ts')).toContain('atkStats.hit + tri.hit - defStats.avoid');
   });
 });
 

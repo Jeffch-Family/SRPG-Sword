@@ -46,18 +46,25 @@ export function makeUnit(
     }
   }
   const maxHp = member?.maxHp ?? stats.hp;
+  const faction = factionOverride ?? ((deploy.faction as Faction) ?? (def.faction as Faction));
+  // #22-Hotfix：敵兵配發武器不得被Wlv門檻鎖死（山賊手斧/士兵飛投槍req4但模板wlv3→equippedWeapon回null空手）。
+  const enemyReqWlv = Math.max(0, ...bag.weapons.map((i) => data.weapons.get(i.itemId)?.reqWlv ?? 1));
+  const baseWlv = member?.wlv ?? def.wlv ?? 3;
+  const wlv = faction === 'enemy' && !member ? Math.max(baseWlv, enemyReqWlv) : baseWlv;
   return {
     uid, charId: def.id, name: def.name, title: def.title, classId: def.classId,
-    faction: factionOverride ?? ((deploy.faction as Faction) ?? (def.faction as Faction)),
+    faction,
     level, exp: member?.exp ?? 0,
     stats, maxHp, hp: maxHp,
     mov: def.baseStats.mov ?? cls?.baseMov ?? 5,
     x: deploy.x, y: deploy.y,
     weapons: bag.weapons, items: bag.items, inventory,
-    wlv: member?.wlv ?? def.wlv ?? 3, wlvGrowth: def.wlvGrowth ?? 35,
+    wlv, wlvGrowth: def.wlvGrowth ?? 35,
     winPoints: member?.winPoints ?? 0,
     traits: [...(def.traits ?? cls?.traits ?? [])],
-    weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
+    // 敵兵配發武器種一律可裝備（ch02魔導兵落雷thunder不在模板fire/dark內亦然）
+    weaponTypes: [...new Set([...(def.weaponTypes ?? cls?.usableWeapons ?? []),
+      ...(faction === 'enemy' ? bag.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[] : [])])],
     promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, fullName: def.fullName,
     goldDrop: deploy.gold ?? 0,
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
@@ -200,6 +207,10 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       portrait: def.portrait,
     };
   });
+  for (const u of units) if (u.faction === 'enemy') { // 舊中斷存檔同修：敵兵武器不被Wlv/武器種鎖死
+    u.wlv = Math.max(u.wlv ?? 3, ...u.weapons.map((i) => data.weapons.get(i.itemId)?.reqWlv ?? 1));
+    u.weaponTypes = [...new Set([...u.weaponTypes, ...u.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[]])];
+  }
   return {
     data, units, turn: suspend.turn, phase: suspend.phase,
     rng: new Rng(seed), reinforcementsDone: new Set(suspend.eventsDone),

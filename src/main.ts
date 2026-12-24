@@ -232,6 +232,7 @@ function showUnitDetail(u: Unit) {
   const itemSlots = Array.from({ length: 4 }, (_, i) => slotHtml(bagI[i], 'item')).join('');
   const stage = Math.min(4, Math.max(0, u.promotionStage ?? 0));
   const promoNames = u.promotionLine ?? PROMOTION_STAGES;
+  const currentClassLabel = promoNames[stage] === cls?.name ? promoNames[stage] : `${promoNames[stage]}・${cls?.name ?? ''}`;
   const promoSlots = PROMOTION_STAGES.map((s, i) =>
     `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><b>${promoNames[i] ?? s}</b><small>${i === 0 ? 'Lv.1' : `Lv.${PROMOTION_LEVELS[i]}`}</small></div>`).join('<span class="ud-promo-arrow">▶</span>');
   const derivedRows: Array<[string, string]> = [
@@ -255,7 +256,7 @@ function showUnitDetail(u: Unit) {
         <div style="flex:1;min-width:0">
           <div class="ud-title">${u.title ?? ''}</div>
           <div class="ud-name">${u.fullName ?? u.name}</div>
-          <div class="ud-sub">${cls?.name ?? ''}　${u.faction === 'player' ? '曉之王國' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
+          <div class="ud-sub">${currentClassLabel}　${u.faction === 'player' ? '曉之王國' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
           <div class="uc-hpbig">HP ${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div>
           <div class="ud-sub">LV ${u.level}　EXP ${u.exp}%　MV ${u.mov}${selected?.uid === u.uid && mode === 'move' ? `　剩餘 ${remainingMov} 格` : ''}</div>
         </div>
@@ -1756,7 +1757,7 @@ async function init() {
   });
   $('debug-toggle').onclick = () => {
     const b = $('debug-body');
-    b.style.display = b.style.display === 'block' ? 'none' : 'block';
+    b.style.display = b.style.display === 'grid' ? 'none' : 'grid';
   };
   $('dbg-levelup').onclick = async () => {
     unlockAudio();
@@ -1832,6 +1833,16 @@ async function init() {
     sfx.confirm(); refreshHud();
     if (selected) showUnitCard(selected);
     toast('#22測試裝備已發放：蒼真星鋼/☆初陽、巴頓銀槍、楓長弓(2~3)、莉瑟落雷、蕾娜閃光/聖輝/遠癒；敵兵已標undead/demon與flying', 4200);
+  };
+  $('dbg-onehp').onclick = () => {
+    unlockAudio();
+    const u = (inspectedUnit?.faction === 'player' && inspectedUnit.alive ? inspectedUnit : null)
+      ?? (selected?.faction === 'player' && selected.alive ? selected : null)
+      ?? state.units.find((x) => x.charId === 'kai' && x.alive)
+      ?? state.units.find((x) => x.faction === 'player' && x.alive);
+    if (!u) { toast('沒有可設為 1HP 的我方角色'); return; }
+    u.hp = 1; sfx.confirm(); refreshHud(); showUnitCard(u);
+    toast(`${u.name} 已設為 1HP，可實測護身符發動`, 2200);
   };
   $('dbg-heal').onclick = () => {
     for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;

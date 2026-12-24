@@ -1,4 +1,4 @@
-import type { ChapterDef, GameData, Unit, WeaponDef } from './types';
+import type { ChapterDef, GameData, TerrainDef, Unit, WeaponDef } from './types';
 import { equippedItem, equippedWeapon, manhattan, terrainAt, unitTraits } from './grid';
 import { ensureBag, syncInventory } from './inventory';
 import { rollSkill, unitSkills, activationRate } from './skills';
@@ -21,6 +21,32 @@ export function baseCritRate(weapon: WeaponDef | null, unit: Unit): number {
 export function attackSpeed(unit: Unit, weapon: WeaponDef | null): number {
   if (!weapon) return unit.stats.spd;
   return unit.stats.spd - Math.max(0, weapon.weight - (unit.stats.con ?? 5));
+}
+
+export interface CombatStats {
+  physAtk: number; magAtk: number; attack: number; hit: number; avoid: number;
+  crit: number; critAvoid: number; atkSpeed: number; physDef: number; magDef: number; range: string;
+}
+/** #22-Hotfix 唯一衍生數值純函式：速查卡/詳細頁/切武器試算/combat迴避必避全走此處。
+ *  命中=武器命中+Skl*2+floor(Lck/2)+Cha（Cha全額；誤用Cha/2會少floor(Cha/2)，蒼真Cha8即115 vs正確119）。 */
+export function combatStatsForWeapon(
+  unit: Unit, weapon: WeaponDef | null,
+  terrain?: Pick<TerrainDef, 'avoidBonus' | 'defBonus'>,
+): CombatStats {
+  const might = weapon && weapon.type !== 'staff' && weapon.type !== 'item' ? weapon.might : 0;
+  const physAtk = unit.stats.str + (weapon && !weapon.magic && weapon.damageType !== 'magic' ? might : 0);
+  const magAtk = unit.stats.mag + (weapon && (weapon.magic || weapon.damageType === 'magic') ? might : 0);
+  return {
+    physAtk, magAtk,
+    attack: weapon && (weapon.magic || weapon.damageType === 'magic') ? magAtk : physAtk,
+    hit: baseHitRate(weapon, unit),
+    avoid: unit.stats.spd * 2 + unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2) + (terrain?.avoidBonus ?? 0),
+    crit: baseCritRate(weapon, unit),
+    critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
+    atkSpeed: attackSpeed(unit, weapon),
+    physDef: unit.stats.def + (terrain?.defBonus ?? 0), magDef: unit.stats.res,
+    range: weapon ? (weapon.range[0] === weapon.range[1] ? `${weapon.range[0]}` : `${weapon.range[0]}~${weapon.range[1]}`) : '—',
+  };
 }
 
 /** 物理三剋 劍>斧>槍>劍。monster天然兵器不參與物理三剋。 */
@@ -80,11 +106,10 @@ function calcSide(
   const atkStat = isMagicDmg ? atk.stats.mag : atk.stats.str;
   const defStat = isMagicDmg ? def.stats.res : def.stats.def;
   const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrain.defBonus);
-  const hit = clamp100(
-    baseHitRate(atkWeapon, atk) + tri.hit
-    - (def.stats.spd * 2 + def.stats.lck + Math.floor((def.stats.cha ?? 0) / 2) + terrain.avoidBonus),
-  );
-  const crit = clamp100(baseCritRate(atkWeapon, atk) - def.stats.lck - Math.floor((def.stats.cha ?? 0) / 2));
+  const atkStats = combatStatsForWeapon(atk, atkWeapon, ownTerrain);
+  const defStats = combatStatsForWeapon(def, defWeapon, terrain);
+  const hit = clamp100(atkStats.hit + tri.hit - defStats.avoid);
+  const crit = clamp100(atkStats.crit - defStats.critAvoid);
   return { damage, hit, crit, as: attackSpeed(atk, atkWeapon), mods: {
     triangleHit: tri.hit, triangleDmg: tri.dmg,
     targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
