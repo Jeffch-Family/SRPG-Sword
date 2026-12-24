@@ -133,6 +133,8 @@ export class WarAtmosphere {
     this.front.addChild(this.vignette);
   }
 
+  /** #15-v2 模式B滑鏡：遠景粒子/暗角維持螢幕空間（揚塵mid維持世界座標跟腳底）。 */
+  setScreenOffset(x: number) { this.back.x = x; this.vignette.x = x; }
   setEnabled(on: boolean) {
     this.enabled = on;
     this.back.visible = on;

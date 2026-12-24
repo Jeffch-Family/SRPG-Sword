@@ -29,7 +29,7 @@ describe('總監#04 P0/P1 精準修復', () => {
     expect(bs).toContain('bg.width = W * DUAL_BG_WIDTH_RATIO');
     expect(bs).not.toContain('W / 2 + W'); // 不再雙圖並排重疊露右緣縫
     expect(bs).toContain('this.bgSprites.defender.visible');
-    expect(bs).toContain('await this.whipPan(this.sideOf(actor), actor, target)'); // 勝者dip切回
+    expect(bs).toContain('留在守方空戰場'); // #15-v2擊殺留守方空場EXP，不切回/不瞬移
   });
   it('5 版本浮水印非title隱藏', () => {
     expect(versionBadgeVisible('title')).toBe(true);

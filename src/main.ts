@@ -15,7 +15,7 @@ import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
-import { battleSides, logicalWidthForViewport } from './core/viewport';
+import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { sfx, unlockAudio, playBgm, duckHold, restoreBgm, setMuted, isMuted } from './audio/sfx';
 import { warAmbience } from './audio/warAmbience';
@@ -473,6 +473,38 @@ function showForecast(target: Unit) {
   sfx.cursor();
 }
 
+/** #15-v2 HP數字+血條連續滾動：傷250ms/治療420ms，單調、終值精準停targetHpAfter，殘血條保留延遲追扣。 */
+const hudRollToken = new Map<string, number>();
+const hudRollShown = new Map<string, number>();
+function rollHudHp(uid: string, from: number, to: number, maxHp: number, kind: 'init' | 'damage' | 'heal') {
+  const token = (hudRollToken.get(uid) ?? 0) + 1;
+  hudRollToken.set(uid, token);
+  const num = document.querySelector(`[data-hp="${uid}"]`);
+  const bar = document.querySelector(`[data-bar="${uid}"]`) as HTMLElement | null;
+  const trail = document.querySelector(`[data-trail="${uid}"]`) as HTMLElement | null;
+  const paint = (v: number) => {
+    hudRollShown.set(uid, v);
+    if (num) num.textContent = String(v);
+    const pct = `${Math.max(0, v / maxHp * 100)}%`;
+    if (bar) { bar.style.transition = 'none'; bar.style.width = pct; }
+    if (trail && kind !== 'damage') { trail.style.transition = 'none'; trail.style.width = pct; }
+  };
+  if (kind === 'damage' && trail) { // 殘血底條停140ms後320ms追至最終值
+    trail.style.transition = 'width .32s ease .14s';
+    trail.style.width = `${Math.max(0, to / maxHp * 100)}%`;
+  }
+  if (kind === 'init' || from === to) { paint(to); return; }
+  const ms = kind === 'heal' ? HP_ROLL_MS.heal : HP_ROLL_MS.damage;
+  const t0 = performance.now();
+  const step = (now: number) => {
+    if (hudRollToken.get(uid) !== token) return; // 新一擊取消舊滾動，以中間值續滾
+    const t = Math.min(1, (now - t0) / ms);
+    paint(hpRollValue(from, to, t));
+    if (t < 1) requestAnimationFrame(step);
+    else paint(to); // 終值精準
+  };
+  requestAnimationFrame(step);
+}
 function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCrit: [number, number], canCounter = true) {
   const el = $('battle-hud');
   const side = (u: Unit, cls: string, hit: number, crit: number, noCounter = false) => {
@@ -710,18 +742,10 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const setHudHp = (uid: string, hp: number, kind: 'init' | 'damage' | 'heal' = 'damage') => {
     const u = state.units.find((x) => x.uid === uid)!;
     const shown = monotonicHudHp(hudShown.get(uid), hp, kind);
+    const from = kind === 'init' ? shown : (hudRollShown.get(uid) ?? hudShown.get(uid) ?? shown);
     hudShown.set(uid, shown);
-    const num = document.querySelector(`[data-hp="${uid}"]`);
-    const bar = document.querySelector(`[data-bar="${uid}"]`) as HTMLElement | null;
-    const trail = document.querySelector(`[data-trail="${uid}"]`) as HTMLElement | null;
-    if (num && num.textContent !== String(shown)) (sfx as any).hpTick?.(shown > Number(num.textContent));
-    if (num) num.textContent = String(shown);
-    const pct = `${Math.max(0, shown / u.maxHp * 100)}%`;
-    if (bar) bar.style.width = pct; // 主血條立即縮
-    if (trail) { // #13 殘血條：扣血停140ms後320ms追扣（CSS transition delay）；治療/初始化即時同步
-      trail.style.transition = kind === 'damage' ? 'width .32s ease .14s' : 'none';
-      trail.style.width = pct;
-    }
+    if (from !== shown) (sfx as any).hpTick?.(shown > from);
+    rollHudHp(uid, from, shown, u.maxHp, kind); // #15-v2 連續滾動，終值=targetHpAfter
     displayHp.set(uid, shown);
     refreshHud(); // 隊伍列表 HP 與戰鬥 HUD 同步（戰鬥中列表隱藏，回地圖即正確）
   };
@@ -821,13 +845,9 @@ async function doHeal(healer: Unit, target: Unit) {
     + `<div id="heal-exp" style="visibility:hidden"></div>`;
   hud.style.display = 'block';
   if (critHeal && healEv.skillName) await showCutIn(healer, healEv.skillName);
+  hudRollShown.set(target.uid, hpBefore);
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
-    const num = document.querySelector(`[data-hp="${target.uid}"]`);
-    const bar = document.querySelector(`[data-bar="${target.uid}"]`) as HTMLElement | null;
-    const trail = document.querySelector(`[data-trail="${target.uid}"]`) as HTMLElement | null;
-    if (num) num.textContent = String(target.hp);
-    if (bar) { bar.style.transition = 'width .85s ease'; bar.style.width = `${target.hp / target.maxHp * 100}%`; }
-    if (trail) { trail.style.transition = 'width .85s ease'; trail.style.width = `${target.hp / target.maxHp * 100}%`; }
+    rollHudHp(target.uid, hpBefore, target.hp, target.maxHp, 'heal'); // 420ms連續回升滾動
     hpOverride?.set(target.uid, target.hp); refreshHud();
   }, critHeal);
   await playExpBar($('heal-exp'), healer, healResult.expGained, ups, expBefore); // 與一般戰鬥共用 EXP 元件

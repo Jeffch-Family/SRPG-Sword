@@ -90,15 +90,15 @@ export class WarAmbience {
     osc.start(t); osc.stop(t + 0.45);
   }
   /** 騎兵衝鋒嚴格節流：僅衝刺位移內 3 拍溫潤低沉馬蹄（0/110/220ms），無噪音連打。 */
-  hoofbeats(terrainId = 'plain') {
+  hoofbeats(terrainId = 'plain', beats: number = WAR_AMBIENCE_CONFIG.hoofBeats) { // #15-v2 模式B衝鋒4~5拍漸強
     if (!this.canPlay()) return;
     if (!this.playing) {
       const ctx = this.ensureCtx(); if (!ctx || !this.master) return;
       this.master.gain.setValueAtTime(MASTER_VOL, ctx.currentTime);
     }
     const bridge = terrainId === 'bridge' || terrainId === 'river';
-    for (let i = 0; i < WAR_AMBIENCE_CONFIG.hoofBeats; i++) {
-      const vol = 0.34 + i * 0.1;
+    for (let i = 0; i < beats; i++) {
+      const vol = 0.3 + i * 0.09; // 漸強
       window.setTimeout(() => { if (!isMuted()) this.drum(vol, bridge ? 96 : 68); }, i * 110);
     }
   }

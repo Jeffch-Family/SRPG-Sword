@@ -122,3 +122,63 @@ export function damageFloatY(groundY: number, height: number, dy = 0): number {
   const base = Math.max(300, groundY - Math.min(430, Math.max(320, height * 0.72)));
   return Math.max(DAMAGE_FLOAT_MIN_Y, base + dy);
 }
+
+/** #15-v2 尤特納3模式鏡頭：A固定同框 / B騎兵寬幅滑鏡 / C遠程單側分鏡。 */
+export type BattleCameraMode = 'A' | 'B' | 'C';
+export const MODE_B_BG_RATIO = 1.7; // 寬幅跑道背景1.65~1.75W
+export const MODE_B_WORLD_GAP = 820; // 世界站距760~860px（含木橋不壓縮）
+export const MODE_B_CHARGE_MS = 520; // 480~560ms easeInQuad全速奔馳
+export const MODE_B_COUNTER_GAP = 350; // 反擊/追擊近中交戰距320~380px，不倒車
+export const MODE_B_HITSTOP_MS = 72; // 65~80ms
+export function battleCameraMode(opts: {
+  distance: number; attackerMounted: boolean; forceSingle?: boolean; attackerRangedOrMagic?: boolean;
+}): BattleCameraMode {
+  if (opts.distance >= 2 && !opts.forceSingle) return 'C';
+  // B僅單背景1格且主動攻擊方騎乘近戰；步兵vs步兵、步兵先攻騎兵皆A中距同框
+  if (opts.distance <= 1 && opts.attackerMounted && !opts.forceSingle && !opts.attackerRangedOrMagic) return 'B';
+  return 'A';
+}
+export function modeBHomeX(logicalW: number, side: BattleSide): number {
+  return logicalW / 2 + (side === 'left' ? -MODE_B_WORLD_GAP / 2 : MODE_B_WORLD_GAP / 2);
+}
+/**
+ * #15-v2 clampCamera：cameraX為世界鏡頭中心，bg以畫面中心為軸鋪寬bgRatio*W。
+ * 橫移+推鏡+震動疊加後總偏移嚴格clamp，16:9/20:9四邊0黑邊。
+ * 回傳clamp後cameraX與root偏移（screen = world*zoom + offset，pivot=W/2）。
+ */
+export function clampCamera(cameraX: number, zoom: number, viewW: number, viewH: number,
+  bgRatio = MODE_B_BG_RATIO, shakeX = 0, shakeY = 0, bgRatioY = bgRatio) {
+  const z = Math.max(1, zoom);
+  const maxOffsetX = Math.max(0, viewW * (bgRatio * z - 1) / 2);
+  const maxOffsetY = Math.max(0, viewH * (bgRatioY * z - 1) / 2);
+  const clamp = (v: number, m: number) => Math.max(-m, Math.min(m, v));
+  const offsetX = clamp((viewW / 2 - cameraX) * z + shakeX, maxOffsetX);
+  const offsetY = clamp(shakeY, maxOffsetY);
+  return {
+    cameraX: viewW / 2 - (offsetX - shakeX) / z,
+    offsetX, offsetY, maxOffsetX, maxOffsetY,
+    // 背景覆蓋檢查：視口世界區間是否完全落在背景區間內
+    coversViewport: Math.abs(offsetX) <= maxOffsetX + 1e-9 && Math.abs(offsetY) <= maxOffsetY + 1e-9,
+  };
+}
+/** #15-v2 模式C法術強光閃爆：alpha0→0.92峰值切鏡→0散開（取代普通黑幕dip）。 */
+export const MAGIC_FLASH = { peakAlpha: 0.92, riseMs: 140, fallMs: 190 } as const;
+export function magicFlashTransition(distance: number, isMagic: boolean): boolean {
+  return isMagic && distance >= 2;
+}
+/** #15-v2 3格超遠程：高仰角射出/陡降貫穿+140ms飛行時間差；2格維持低弧。 */
+export function rangedArcParams(distance: number) {
+  if (distance >= 3) return { launchAngleDeg: 35, enterAngleDeg: 38, extraFlightMs: 140, highArc: true };
+  return { launchAngleDeg: 8, enterAngleDeg: 8, extraFlightMs: 0, highArc: false };
+}
+/** #15-v2 HP滾動：傷220~280ms、治療380~450ms，單調且終值精準=targetHpAfter。 */
+export const HP_ROLL_MS = { damage: 250, heal: 420 } as const;
+export function hpRollValue(from: number, to: number, t: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  if (k >= 1) return Math.max(0, Math.round(to));
+  const v = Math.round(from + (to - from) * k);
+  // 單調防護：扣血不逆增、回血不倒退
+  return Math.max(0, to < from ? Math.min(from, Math.max(to, v)) : Math.max(from, Math.min(to, v)));
+}
+/** #15-v2 步兵必殺蓄力戰氣：紫紅/青白剪影脈動~200ms。 */
+export const INFANTRY_SKILL_AURA = { ms: 200, colors: [0xd84dff, 0xbfeaff] as const } as const;
