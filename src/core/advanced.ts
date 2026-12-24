@@ -1,6 +1,6 @@
 import type { GameData, ItemInstance, Unit, WeaponDef } from './types';
 import { equippedItem } from './grid';
-import { canEquip, ensureBag, syncInventory } from './inventory';
+import { addToBag, canEquip, ensureBag, makeItem, syncInventory } from './inventory';
 import { combatStatsForWeapon, isEffectiveAgainst } from './combat';
 
 export interface ForecastWeaponOption {
@@ -60,6 +60,48 @@ export function equipWeaponAt(unit: Unit, index: number): boolean {
     unit.weapons = [it, ...unit.weapons.filter((i) => i !== it)];
     syncInventory(unit);
   }
+  return true;
+}
+
+
+export interface DetailEquipContext { phase: string; mode?: string }
+/** #22-v2 詳細頁換裝權限：僅我方回合、我方且未行動；敵軍/已待機唯讀。 */
+export function detailEquipAllowed(unit: Unit, ctx: DetailEquipContext): boolean {
+  return ctx.phase === 'player' && unit.faction === 'player' && unit.alive && !unit.acted;
+}
+/** 詳細頁點選裝備：驗證合法武器後才移到主手；非法/唯讀不動背包。 */
+export function equipFromDetail(data: GameData, unit: Unit, index: number, ctx: DetailEquipContext): boolean {
+  if (!detailEquipAllowed(unit, ctx)) return false;
+  const item = unit.inventory[index];
+  const weapon = item ? data.weapons.get(item.itemId) : undefined;
+  if (!item || !weapon || weapon.type === 'item' || item.uses <= 0) return false;
+  if (!canEquip(data, unit, item.itemId).ok) return false;
+  return equipWeaponAt(unit, index);
+}
+
+/** #22-v2 DEBUG發放單一單位（可測）：補Wlv8、缺裝補齊、欄滿擠掉同欄最後一件，新攻擊武器置主手。 */
+export function grantDebugEquipment(data: GameData, unit: Unit, ids: string[]): void {
+  unit.wlv = Math.max(unit.wlv ?? 1, 8);
+  for (const id of ids) {
+    if (unit.inventory.some((i) => i.itemId === id)) continue;
+    if (!addToBag(data, unit, makeItem(data, id))) {
+      const { weapons, items } = ensureBag(data, unit);
+      const bag = data.weapons.get(id)?.type === 'item' ? items : weapons;
+      if (!bag.length) continue;
+      bag[bag.length - 1] = makeItem(data, id);
+      syncInventory(unit);
+    }
+  }
+  const { weapons } = ensureBag(data, unit);
+  const firstNew = weapons.find((i) => ids.includes(i.itemId) && data.weapons.get(i.itemId)?.type !== 'staff');
+  if (firstNew) { unit.weapons = [firstNew, ...weapons.filter((i) => i !== firstNew)]; syncInventory(unit); }
+}
+/** 莉瑟未登場先按發放：旗標在增援入場後補落雷+Wlv8；已補或未設旗標回傳false。 */
+export function applyPendingLiseGrant(data: GameData, units: Unit[], pending: boolean): boolean {
+  if (!pending) return false;
+  const lise = units.find((u) => u.charId === 'lise' && u.faction === 'player' && u.alive);
+  if (!lise) return false;
+  grantDebugEquipment(data, lise, ['thunder_bolt']);
   return true;
 }
 

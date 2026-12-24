@@ -526,41 +526,53 @@ export async function elementBurst(fx: Container, visual: MagicVisual, x: number
     return;
   }
   if (visual.element === 'light') {
-    // #22光魔法：金白雙層聖紋法陣→3道交錯審判光矛急墜→白金審判光柱＋碎裂光晶（銳利高對比，區隔治癒暖金）
-    telegraphSeal(fx, x, groundY, 88 * scale, 0xffe9a8, 130);
+    // #22-v2光魔法：鎖定法陣→3道金白審判光矛斜墜（尖銳尾光）→1.7x審判聖柱（純白熾核+淡金外暈）+菱晶碎片
+    telegraphSeal(fx, x, groundY, 104 * scale, 0xffe9a8, 150);
+    expandRing(fx, x, groundY - 128 * scale, 0xfff6d8, 72 * scale, 72 * scale, 360, 0.9); // 鎖定光環
+    starFlare(fx, x, groundY - 128 * scale, 0xffffff, 0.95 * scale, 340); // 十字鎖印
     for (let i = 0; i < LIGHT_FX.spears; i++) {
-      const sx = x + (i - 1) * 74 * scale;
-      const spear = softSprite(beamTex(), i === 1 ? 0xffffff : 0xffe9a8, sx, -60, 30 * scale, 300 * scale, 0.95);
-      spear.rotation = (i - 1) * 0.32; fx.addChild(spear); // 交錯斜墜
+      const sx = x + (i - 1) * 118 * scale;
+      const spear = new Container();
+      const tail = softSprite(beamTex(), i === 1 ? 0xffffff : 0xffe9a8, 0, -118 * scale, 22 * scale, 300 * scale, 0.82);
+      const core = softSprite(beamTex(), 0xffffff, 0, 0, 34 * scale, 330 * scale, 0.98);
+      const tip = new Graphics().poly([0, 92 * scale, -13 * scale, 28 * scale, 0, 48 * scale, 13 * scale, 28 * scale])
+        .fill({ color: 0xffffff, alpha: 0.98 });
+      spear.addChild(tail, core, tip);
+      spear.position.set(sx, -150);
+      spear.rotation = (i - 1) * 0.38; // 交錯斜墜
+      spear.blendMode = 'add';
+      fx.addChild(spear);
       const delay = i * 55;
       void (async () => {
         await wait(delay);
-        await tween(170, (t) => {
-          spear.position.set(sx + (x - sx) * easeIn(t), -60 + (groundY - 130 + 60) * easeIn(t));
-          spear.alpha = 0.95 * (t < 0.8 ? 1 : 1 - (t - 0.8) / 0.2);
+        await tween(175, (t) => {
+          spear.position.set(sx + (x - sx) * easeIn(t), -150 + (groundY - 105 + 150) * easeIn(t));
+          spear.alpha = t < 0.82 ? 1 : 1 - (t - 0.82) / 0.18;
+          if (t > 0.25) trailDot(fx, spear.x - (i - 1) * 26, spear.y - 130 * scale, 0xffe9a8, 34, 0.55);
         });
-        spear.destroy();
+        spear.destroy({ children: true });
       })();
     }
-    await wait(230);
-    starFlare(fx, x, groundY - 150, 0xffffff, 1.35 * scale, 420); // 十字光印爆閃
-    for (const [color, w, alpha] of [[0xffe9a8, 150, 0.5], [0xfff6d8, 96, 0.72], [0xffffff, 44, 0.95]] as Array<[number, number, number]>) {
-      const beam = softSprite(beamTex(), color, x, groundY - 200 * scale, w * scale, 430 * scale, 0);
+    await wait(245);
+    starFlare(fx, x, groundY - 150, 0xffffff, 1.55 * scale, 460); // 十字光印爆閃
+    // 柱寬1.7x：150/96/44 → 255/163/75（淡金外暈/白金中層/純白熾核）
+    for (const [color, w, alpha] of [[0xffe9a8, 150, 0.52], [0xfff6d8, 96, 0.76], [0xffffff, 44, 0.98]] as Array<[number, number, number]>) {
+      const beam = softSprite(beamTex(), color, x, groundY - 215 * scale, w * LIGHT_FX.pillarWidthMult * scale, 470 * scale, 0);
       fx.addChild(beam);
-      fadeDestroy(beam, 560, (t) => { beam.alpha = alpha * Math.sin(Math.min(1, t * 1.15) * Math.PI); });
+      fadeDestroy(beam, 620, (t) => { beam.alpha = alpha * Math.sin(Math.min(1, t * 1.12) * Math.PI); });
     }
-    for (let i = 0; i < LIGHT_FX.crystalShards; i++) { // 碎裂光晶
-      const s = softSprite(shardTex(), i % 3 ? 0xffe9a8 : 0xffffff, x, groundY - 130, 54, 11, 0.95);
-      const ang = (i / LIGHT_FX.crystalShards) * Math.PI * 2;
+    for (let i = 0; i < LIGHT_FX.crystalShards; i++) { // 菱形光晶碎片飛散
+      const s = softSprite(shardTex(), i % 3 ? 0xffe9a8 : 0xffffff, x, groundY - 130, 62, 13, 0.98);
+      const ang = (i / LIGHT_FX.crystalShards) * Math.PI * 2 + (i % 2) * 0.16;
       s.rotation = ang; fx.addChild(s);
-      const dist = 100 + Math.random() * 120;
-      fadeDestroy(s, 540, (t) => {
-        s.position.set(x + Math.cos(ang) * dist * easeOut(t), groundY - 130 + Math.sin(ang) * dist * 0.7 * easeOut(t) + t * t * 70);
-        s.alpha = 0.95 * (1 - t); s.rotation = ang + t * 2.6;
+      const dist = 120 + Math.random() * 150;
+      fadeDestroy(s, 600, (t) => {
+        s.position.set(x + Math.cos(ang) * dist * easeOut(t), groundY - 130 + Math.sin(ang) * dist * 0.72 * easeOut(t) + t * t * 82);
+        s.alpha = 0.98 * (1 - t); s.rotation = ang + t * 3.1;
       });
     }
-    expandRing(fx, x, groundY + 2, 0xffe9a8, 96 * scale, 24 * scale, 520);
-    directionalSparks(fx, x, groundY - 120, facing, 0xffffff, 14);
+    expandRing(fx, x, groundY + 2, 0xffe9a8, 118 * scale, 30 * scale, 560);
+    directionalSparks(fx, x, groundY - 120, facing, 0xffffff, 18);
     return;
   }
   // wind：青白雙螺旋風刃龍捲＋風切弧＋飄葉

@@ -124,22 +124,82 @@ export function threatRange(
   return out;
 }
 
-/**
- * 從 from（預設 unit 目前位置）可攻擊的目標：
- * 一般武器 → 敵對存活單位；staff → 友方受傷單位（不含自己）。
- */
-export function targetsInRange(data: GameData, units: Unit[], unit: Unit, from?: Pos): Unit[] {
-  const weapon = equippedWeapon(data, unit);
-  if (!weapon) return [];
+
+export type ActionKind = 'attack' | 'heal';
+export interface LegalWeaponOption { index: number; item: ItemInstance; weapon: WeaponDef; equipped: boolean }
+export interface ActionAvailability {
+  attackWeapons: LegalWeaponOption[]; healWeapons: LegalWeaponOption[];
+  attackTargets: Unit[]; healTargets: Unit[];
+  canAttack: boolean; canHeal: boolean;
+}
+
+/** #22-v2：獨立掃描武器欄4格，不受目前主手限制；合法=武器種/Wlv/專屬通過且耐久>0。 */
+export function legalWeaponOptions(data: GameData, unit: Unit, action?: ActionKind): LegalWeaponOption[] {
+  const { weapons } = ensureBag(data, unit);
+  const eq = equippedItem(data, unit);
+  const out: LegalWeaponOption[] = [];
+  weapons.slice(0, 4).forEach((item) => {
+    const weapon = data.weapons.get(item.itemId);
+    if (!weapon || weapon.type === 'item' || item.uses <= 0) return;
+    if (!canEquip(data, unit, item.itemId).ok) return;
+    if (action === 'attack' && weapon.type === 'staff') return;
+    if (action === 'heal' && weapon.type !== 'staff') return;
+    out.push({ index: unit.inventory.indexOf(item), item, weapon, equipped: item === eq });
+  });
+  return out;
+}
+
+/** 指定武器可命中的目標；治療只認受傷友軍，攻擊只認敵軍。 */
+export function targetsForWeapon(data: GameData, units: Unit[], unit: Unit, weapon: WeaponDef, from?: Pos): Unit[] {
   const origin = from ?? unit;
   const [min, max] = weapon.range;
   return units.filter((u) => {
     if (!u.alive || u.uid === unit.uid) return false;
     const d = manhattan(origin, u);
     if (d < min || d > max) return false;
-    if (weapon.type === 'staff') return u.faction === unit.faction && u.hp < u.maxHp;
-    return u.faction !== unit.faction;
+    return weapon.type === 'staff'
+      ? u.faction === unit.faction && u.hp < u.maxHp
+      : u.faction !== unit.faction;
   });
+  void data;
+}
+
+/** #22-v2 雙模式判定：攻擊與治療各自掃全背包，可同時成立、互不抑制。 */
+export function actionAvailability(data: GameData, units: Unit[], unit: Unit, from?: Pos): ActionAvailability {
+  const attackWeapons = legalWeaponOptions(data, unit, 'attack');
+  const healWeapons = legalWeaponOptions(data, unit, 'heal');
+  const uniq = (lists: Unit[][]) => [...new Map(lists.flat().map((u) => [u.uid, u])).values()];
+  const attackTargets = uniq(attackWeapons.map((o) => targetsForWeapon(data, units, unit, o.weapon, from)));
+  const healTargets = uniq(healWeapons.map((o) => targetsForWeapon(data, units, unit, o.weapon, from)));
+  return {
+    attackWeapons, healWeapons, attackTargets, healTargets,
+    canAttack: attackTargets.length > 0, canHeal: healTargets.length > 0,
+  };
+}
+
+/** 移動預覽紅/綠格：每個可停留格聯集全部合法攻擊武器/法杖的實際射程環（含各自最大射程）。 */
+export function actionPreviewTiles(
+  data: GameData, unit: Unit, moveTiles: Iterable<Pos>, mapWidth: number, mapHeight: number,
+): { attack: Set<string>; heal: Set<string> } {
+  const attack = new Set<string>(); const heal = new Set<string>();
+  const atkWeapons = legalWeaponOptions(data, unit, 'attack').map((o) => o.weapon);
+  const healWeapons = legalWeaponOptions(data, unit, 'heal').map((o) => o.weapon);
+  for (const tile of moveTiles) {
+    for (const w of atkWeapons) for (const p of attackTilesFrom(tile, w))
+      if (p.x >= 0 && p.y >= 0 && p.x < mapWidth && p.y < mapHeight) attack.add(keyOf(p.x, p.y));
+    for (const w of healWeapons) for (const p of attackTilesFrom(tile, w))
+      if (p.x >= 0 && p.y >= 0 && p.x < mapWidth && p.y < mapHeight) heal.add(keyOf(p.x, p.y));
+  }
+  return { attack, heal };
+}
+
+/**
+ * 從 from（預設 unit 目前位置）可攻擊的目標：
+ * 一般武器 → 敵對存活單位；staff → 友方受傷單位（不含自己）。
+ */
+export function targetsInRange(data: GameData, units: Unit[], unit: Unit, from?: Pos): Unit[] {
+  const weapon = equippedWeapon(data, unit);
+  return weapon ? targetsForWeapon(data, units, unit, weapon, from) : [];
 }
 
 /** 騎兵（mounted）行動後可再移動（canto）：剩餘移動力 = unit.mov - pathCost。 */

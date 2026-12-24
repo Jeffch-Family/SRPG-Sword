@@ -2,15 +2,15 @@ import { Application, Sprite } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
-import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits } from './core/grid';
+import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon } from './core/grid';
 import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
 import { forecast, resolveCombat, healAmount, type CombatResult } from './core/combat';
-import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon } from './core/advanced';
-import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, PROMOTION_STAGES, PROMOTION_LEVELS } from './core/detail';
+import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
+import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, PROMOTION_STAGES, PROMOTION_LEVELS, promotionStageForLevel, debugTraitBadges } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -45,6 +45,8 @@ let remainingMov = 0;
 let moveTiles = new Map<string, { x: number; y: number; cost: number; path: Pos[] }>();
 let pendingTarget: Unit | null = null;
 let pendingAction: 'attack' | 'heal' = 'attack';
+let pendingHealWeaponIndex: number | null = null; // #22-v2 治療切換列選中法杖（確認目標才自動裝備）
+let pendingDebugGrant22Lise = false; // #22-v2 莉瑟未登場先按發放，增援入場補落雷
 let cursor: Pos = { x: 2, y: 9 };
 let campaign: Campaign = newCampaign(data);
 let deployment: { charId: string; x: number; y: number }[] = [];
@@ -178,7 +180,7 @@ function showUnitCard(u: Unit | null) {
   card.innerHTML = `
     <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">i</button>
     <div class="uc-head"><div style="min-width:0">
-      <div class="uc-name">${u.name} <span class="uc-sub">${cls?.name ?? ''}　LV ${u.level}</span></div>
+      <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')} <span class="uc-sub">${cls?.name ?? ''}　LV ${u.level}</span></div>
       <div class="uc-faction">${u.faction === 'player' ? '異鄉人' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
       <div class="uc-sub">HP</div>
       <div class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div>
@@ -201,8 +203,7 @@ function showUnitCard(u: Unit | null) {
 }
 
 
-/** #22《尤特納》四象限一頁詳細頁（16:9/20:9無捲動）：左上名/HP/職/LV EXP MV、右上立繪+6行衍生、
- *  左下基礎屬性+Job/Wpn/S.Skl圖示列+5階轉職槽、右下武器4格+道具4格。 */
+/** #22-v2 暗黑幻想燙金英雄詳細頁：一頁無捲動，左英雄柱＋右戰術面板（6膠囊/10屬性/4+4裝備/5階紋章軌）。 */
 function showUnitDetail(u: Unit) {
   $('levelup').style.display = 'none';
   const el = $('unit-detail');
@@ -211,77 +212,88 @@ function showUnitDetail(u: Unit) {
   const d = derivedStats(data, u);
   const eq = equippedItem(data, u);
   const w = equippedWeapon(data, u);
-  const charDef = data.characters.get(u.charId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
   const burden = w ? Math.max(0, w.weight - u.stats.con) : 0;
   const { weapons: bagW, items: bagI } = ensureBag(data, u);
   const skills = u.skillIds.map((id) => data.skills.get(id)).filter(Boolean);
   const traits = unitTraits(data, u);
+  const canDetailEquip = detailEquipAllowed(u, { phase: state.phase, mode });
   const slotHtml = (it: typeof bagW[number] | undefined, kind: 'weapon' | 'item') => {
-    if (!it) return `<div class="ud-slot empty"><span class="ud-ico">◇</span><span class="ud-slot-name">—</span></div>`;
+    if (!it) return `<div class="ud-slot empty"><span class="ud-ico">◇</span><span class="ud-slot-name">—</span><span class="ud-meta"></span><i class="ud-dur"><b style="width:0%"></b></i></div>`;
     const wd = data.weapons.get(it.itemId)!;
     const chk = kind === 'weapon' ? canEquip(data, u, it.itemId) : { ok: true as const };
     const equipped = it === eq && kind === 'weapon';
     const idx = u.inventory.indexOf(it);
-    return `<div class="ud-slot ${equipped ? 'equipped' : ''} ${chk.ok ? '' : 'locked'}" data-item="${idx}">
+    const durPct = Math.max(0, Math.min(100, it.uses / Math.max(1, wd.uses) * 100));
+    return `<div class="ud-slot ${equipped ? 'equipped' : ''} ${wd.exclusiveCharId ? 'exclusive' : ''} ${chk.ok ? '' : 'locked'}" data-item="${idx}" data-kind="${kind}" title="點擊查看說明${kind === 'weapon' && canDetailEquip && chk.ok && !equipped ? '，雙擊直接裝備' : ''}">
       <span class="ud-ico">${weaponTypeSvg(wd.type)}</span>
       <span class="ud-slot-name">${wd.exclusiveCharId ? '☆' : ''}${wd.name}${equipped ? '<span class="ud-eqtag">E</span>' : ''}${chk.ok ? '' : `<span class="ud-lock">${chk.reason}</span>`}</span>
-      <span class="ud-meta">${it.uses}/${wd.uses}</span></div>`;
+      <span class="ud-meta">${kind === 'weapon' ? `${wd.range[0]}~${wd.range[1]}　` : ''}${it.uses}/${wd.uses}</span>
+      <i class="ud-dur"><b style="width:${durPct}%"></b></i></div>`;
   };
   const weaponSlots = Array.from({ length: 4 }, (_, i) => slotHtml(bagW[i], 'weapon')).join('');
   const itemSlots = Array.from({ length: 4 }, (_, i) => slotHtml(bagI[i], 'item')).join('');
-  const stage = Math.min(4, Math.max(0, u.promotionStage ?? 0));
+  const stage = promotionStageForLevel(u.level); // Lv.3必亮第1階，不吃舊promotionStage誤值
+  u.promotionStage = stage;
   const promoNames = u.promotionLine ?? PROMOTION_STAGES;
-  const currentClassLabel = promoNames[stage] === cls?.name ? promoNames[stage] : `${promoNames[stage]}・${cls?.name ?? ''}`;
+  const currentClassLabel = promoNames[stage] ?? cls?.name ?? '';
+  const factionLabel = u.faction === 'player' ? '曉之王國' : '帝國軍';
   const promoSlots = PROMOTION_STAGES.map((s, i) =>
-    `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><b>${promoNames[i] ?? s}</b><small>${i === 0 ? 'Lv.1' : `Lv.${PROMOTION_LEVELS[i]}`}</small></div>`).join('<span class="ud-promo-arrow">▶</span>');
-  const derivedRows: Array<[string, string]> = [
+    `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><span class="ud-promo-dia"></span><b>${promoNames[i] ?? s}</b><small>${i === 0 ? 'Lv.1' : `Lv.${PROMOTION_LEVELS[i]}`}</small></div>`).join('');
+  const capsules: Array<[string, string]> = [
     ['攻擊 Atc', `${w?.magic || w?.damageType === 'magic' ? d.magAtk : d.physAtk} ${w ? weaponTypeSvg(w.type) : ''}`],
     ['射程 Rng', d.range],
-    ['命中/迴避', w?.type === 'staff' ? `回復+${healAmount(data, u)} / ${d.avoid}` : `${d.hit} / ${d.avoid}`],
-    ['必殺/必避', w?.type === 'staff' ? `— / ${d.critAvoid}` : `${d.crit} / ${d.critAvoid}`],
-    ['物防(魔防)', `${d.physDef} (${d.magDef})`],
+    ['命中 / 迴避', w?.type === 'staff' ? `回復+${healAmount(data, u)} / ${d.avoid}` : `${d.hit} / ${d.avoid}`],
+    ['必殺 / 必避', w?.type === 'staff' ? `— / ${d.critAvoid}` : `${d.crit} / ${d.critAvoid}`],
+    ['物防 (魔防)', `${d.physDef} (${d.magDef})`],
     ['攻速 Spd', `${d.atkSpeed}${burden > 0 ? `<span class="ud-down">▼-${burden}</span>` : ''}`],
   ];
-  const baseRows: Array<[string, number]> = [
-    ['MHP', u.maxHp], ['Str', u.stats.str], ['Mag', u.stats.mag], ['Skl', u.stats.skl],
-    ['Agi', u.stats.spd], ['Luk', u.stats.lck], ['Def', u.stats.def], ['Res', u.stats.res],
-    ['Wlv', u.wlv ?? 1], ['W.P.', u.winPoints ?? 0],
+  const baseRows: Array<[string, number, number]> = [
+    ['MHP', u.maxHp, 45], ['Str', u.stats.str, 25], ['Mag', u.stats.mag, 25], ['Skl', u.stats.skl, 25],
+    ['Agi', u.stats.spd, 25], ['Luk', u.stats.lck, 25], ['Def', u.stats.def, 25], ['Res', u.stats.res, 25],
+    ['Wlv', u.wlv ?? 1, 25], ['W.P.', u.winPoints ?? 0, 25],
   ];
+  const corner = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M3 45 L3 14 Q3 3 14 3 L45 3 M10 38 L10 17 Q10 10 17 10 L38 10 M3 24 L12 24 M24 3 L24 12" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
   el.innerHTML = `
-  <div class="ud-quad">
-    <section class="ud-box ud-q-tl">
-      <div class="ud-head2">
-        <button class="ud-nav" id="ud-prev">◀</button>
-        <div style="flex:1;min-width:0">
-          <div class="ud-title">${u.title ?? ''}</div>
-          <div class="ud-name">${u.fullName ?? u.name}</div>
-          <div class="ud-sub">${currentClassLabel}　${u.faction === 'player' ? '曉之王國' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
-          <div class="uc-hpbig">HP ${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div>
-          <div class="ud-sub">LV ${u.level}　EXP ${u.exp}%　MV ${u.mov}${selected?.uid === u.uid && mode === 'move' ? `　剩餘 ${remainingMov} 格` : ''}</div>
-        </div>
-        <button class="ud-nav" id="ud-next">▶</button>
+  <div class="ud-quad ud-hero-page ${u.faction}">
+    <span class="ud-corner tl">${corner}</span><span class="ud-corner tr">${corner}</span>
+    <span class="ud-corner bl">${corner}</span><span class="ud-corner br">${corner}</span>
+    <aside class="ud-hero-col">
+      <div class="ud-portrait-wrap"><img class="ud-portrait2" src="${portraitUrl(u)}" alt=""></div>
+      <div class="ud-nameplate">
+        <div class="ud-navrow"><button class="ud-nav" id="ud-prev">◀</button><span class="ud-mv-badge">MV ${u.mov}</span><button class="ud-nav" id="ud-next">▶</button></div>
+        <div class="ud-name">${u.fullName ?? u.name}</div>
+        <div class="ud-sub">${currentClassLabel}・${factionLabel}${u.isBoss ? '・Boss' : ''}</div>
+        <div class="ud-hp-track"><i style="width:${Math.max(0, Math.min(100, u.hp / Math.max(1, u.maxHp) * 100))}%"></i><b>HP ${Math.max(0, u.hp)} / ${u.maxHp}</b></div>
+        <div class="ud-lv-row"><span>LV ${u.level}</span><span class="ud-exp-track"><i style="width:${Math.max(0, Math.min(100, u.exp))}%"></i></span><span>EXP ${u.exp}%</span></div>
       </div>
-    </section>
-    <section class="ud-box ud-q-tr">
-      <img class="ud-portrait2" src="${portraitUrl(u)}" alt="">
-      <div class="ud-derived">${derivedRows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-      <button class="ud-help" id="ud-formula-btn" title="公式說明">?</button>
-    </section>
-    <section class="ud-box ud-q-bl">
-      <div class="ud-basegrid">${baseRows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
-      <div class="ud-iconrow"><span class="ud-rowlabel">Job</span>${traits.length ? traits.map((t) => `<span class="ud-chip" title="${TRAIT_NAMES[t] ?? t}">${TRAIT_NAMES[t] ?? t}</span>`).join('') : '<span class="ud-chip">步兵</span>'}
-        <span class="ud-meta">${terr.name} 迴避+${terr.avoidBonus} 防+${terr.defBonus}</span></div>
-      <div class="ud-iconrow"><span class="ud-rowlabel">Wpn</span>${(u.weaponTypes ?? []).map((t) => `<span class="ud-chip" title="${WEAPON_TYPE_NAMES[t] ?? t}">${weaponTypeSvg(t)}${WEAPON_TYPE_NAMES[t] ?? t}</span>`).join('')}</div>
-      <div class="ud-iconrow"><span class="ud-rowlabel">S.Skl</span>${skills.map((sk: any) => `<span class="ud-chip clickable" data-skill="${sk.id}">◆${sk.name}</span>`).join('') || '<span class="ud-chip">—</span>'}</div>
-      <div class="ud-desc" id="ud-desc">點擊特技/武器查看說明</div>
-      <div class="ud-promo-row">${promoSlots}</div>
-    </section>
-    <section class="ud-box ud-q-br">
-      <h4>武器欄（4）</h4><div class="ud-slots">${weaponSlots}</div>
-      <h4>道具／飾品欄（4）</h4><div class="ud-slots">${itemSlots}</div>
-      <div class="ud-desc" id="ud-item-desc">Wlv ${u.wlv ?? 1}　W.P. ${u.winPoints ?? 0}　☆=專屬</div>
-    </section>
+    </aside>
+    <main class="ud-tactical">
+      <div class="ud-capsule-row">
+        ${capsules.map(([k, v]) => `<div class="ud-capsule"><span>${k}</span><b>${v}</b></div>`).join('')}
+        <button class="ud-help" id="ud-formula-btn" title="公式說明">[? 公式]</button>
+      </div>
+      <div class="ud-mid">
+        <section class="ud-panel ud-stats-panel">
+          <div class="ud-basegrid">${baseRows.map(([k, v, max]) => `<div class="ud-stat"><span>${k}</span><b>${v}</b><i class="ud-stat-bar"><em style="width:${Math.max(0, Math.min(100, v / max * 100))}%"></em></i></div>`).join('')}</div>
+          <div class="ud-terrain">${terr.name}　迴避+${terr.avoidBonus}　防+${terr.defBonus}${selected?.uid === u.uid && mode === 'move' ? `　剩餘 ${remainingMov} 格` : ''}</div>
+        </section>
+        <section class="ud-panel ud-equip-panel">
+          <h4>武器欄（4）</h4><div class="ud-slots">${weaponSlots}</div>
+          <h4>道具／飾品欄（4）</h4><div class="ud-slots">${itemSlots}</div>
+          <div class="ud-desc ud-item-desc-row"><span id="ud-item-desc">Wlv ${u.wlv ?? 1}　W.P. ${u.winPoints ?? 0}　☆=專屬${canDetailEquip ? '　點擊武器可裝備' : '　唯讀'}</span><button id="ud-equip-btn" class="ud-equip-btn" style="display:none">[裝備]</button></div>
+        </section>
+      </div>
+      <div class="ud-bottom">
+        <div class="ud-badge-row">
+          <span class="ud-badge-group"><span class="ud-rowlabel">Job</span>${traits.length ? traits.map((t) => `<button class="ud-chip" data-desc="${TRAIT_NAMES[t] ?? t}">${TRAIT_NAMES[t] ?? t}</button>`).join('') : '<button class="ud-chip" data-desc="步兵">步兵</button>'}</span>
+          <span class="ud-badge-group"><span class="ud-rowlabel">Wpn</span>${(u.weaponTypes ?? []).map((t) => `<button class="ud-chip" data-desc="${WEAPON_TYPE_NAMES[t] ?? t}武器種">${weaponTypeSvg(t)}${WEAPON_TYPE_NAMES[t] ?? t}</button>`).join('')}</span>
+          <span class="ud-badge-group"><span class="ud-rowlabel">S.Skl</span>${skills.map((sk: any) => `<button class="ud-chip clickable" data-skill="${sk.id}">◆${sk.name}</button>`).join('') || '<span class="ud-chip">—</span>'}</span>
+          <span class="ud-desc" id="ud-desc">點擊徽章/武器查看說明</span>
+        </div>
+        <div class="ud-promo-row">${promoSlots}</div>
+      </div>
+    </main>
   </div>
   <div class="ud-formula-pop" id="ud-formula-pop" style="display:none">
     <b>戰鬥公式（敵我同一公式）</b><br>
@@ -314,25 +326,54 @@ function showUnitDetail(u: Unit) {
       sfx.cursor();
     };
   });
-  el.querySelectorAll('[data-item]').forEach((node) => {
+  el.querySelectorAll('[data-desc]').forEach((node) => {
     (node as HTMLElement).onclick = () => {
-      const it = u.inventory[Number((node as HTMLElement).dataset.item)];
-      const wd = data.weapons.get(it.itemId)!;
-      const chk = canEquip(data, u, it.itemId);
-      const b = document.getElementById('ud-item-desc');
-      if (b) b.textContent = `${wd.exclusiveCharId ? '☆' : ''}${wd.name}（${WEAPON_TYPE_NAMES[wd.type] ?? wd.type}）：威力${wd.might} 命中${wd.hit} 必殺${wd.crit} 重量${wd.weight} 射程${wd.range[0]}~${wd.range[1]} 耐久${it.uses}/${wd.uses} 需Wlv ${wd.reqWlv ?? 1}${chk.ok ? '' : `（${chk.reason}）`}${wd.effectiveAgainst ? ` 特效:${wd.effectiveAgainst.map((t) => TRAIT_NAMES[t] ?? t).join('/')}` : ''}`;
+      const a = document.getElementById('ud-desc');
+      if (a) a.textContent = (node as HTMLElement).dataset.desc ?? '';
       sfx.cursor();
     };
   });
-  void charDef;
+  let pendingEquipIndex: number | null = null;
+  const equipBtn = document.getElementById('ud-equip-btn') as HTMLButtonElement;
+  const doEquip = (index: number) => {
+    if (!equipFromDetail(data, u, index, { phase: state.phase, mode })) { sfx.cancel(); return; }
+    sfx.confirm();
+    showUnitCard(u); // 左下速查/武器條同步，不必關詳細頁
+    showUnitDetail(u); // 詳細頁膠囊 Atc/Rng/命中/必殺/攻速即時刷新
+    const now = equippedWeapon(data, u);
+    const desc = document.getElementById('ud-item-desc');
+    if (desc && now) desc.textContent = `已裝備 ${now.exclusiveCharId ? '☆' : ''}${now.name}`;
+  };
+  equipBtn.onclick = (e) => { e.stopPropagation(); if (pendingEquipIndex !== null) doEquip(pendingEquipIndex); };
+  el.querySelectorAll('[data-item]').forEach((node) => {
+    const showDesc = () => {
+      const idx = Number((node as HTMLElement).dataset.item);
+      const it = u.inventory[idx];
+      const wd = data.weapons.get(it.itemId)!;
+      const chk = canEquip(data, u, it.itemId);
+      const isWeapon = (node as HTMLElement).dataset.kind === 'weapon';
+      const isEquipped = it === equippedItem(data, u);
+      const b = document.getElementById('ud-item-desc');
+      if (b) b.textContent = `${wd.exclusiveCharId ? '☆' : ''}${wd.name}（${WEAPON_TYPE_NAMES[wd.type] ?? wd.type}）：威力${wd.might} 命中${wd.hit} 必殺${wd.crit} 重量${wd.weight} 射程${wd.range[0]}~${wd.range[1]} 耐久${it.uses}/${wd.uses} 需Wlv ${wd.reqWlv ?? 1}${chk.ok ? '' : `（${chk.reason}）`}${wd.effectiveAgainst ? ` 特效:${wd.effectiveAgainst.map((t) => TRAIT_NAMES[t] ?? t).join('/')}` : ''}${isWeapon && !canDetailEquip && !isEquipped ? '（唯讀）' : ''}`;
+      el.querySelectorAll('.ud-slot.selected').forEach((x) => x.classList.remove('selected'));
+      (node as HTMLElement).classList.add('selected');
+      pendingEquipIndex = isWeapon && canDetailEquip && chk.ok && !isEquipped ? idx : null;
+      equipBtn.style.display = pendingEquipIndex !== null ? 'inline-flex' : 'none';
+      sfx.cursor();
+    };
+    (node as HTMLElement).onclick = showDesc;
+    (node as HTMLElement).ondblclick = () => {
+      const idx = Number((node as HTMLElement).dataset.item);
+      if ((node as HTMLElement).dataset.kind === 'weapon') doEquip(idx);
+    };
+  });
 }
 
 function showCommands(u: Unit) {
   showUnitCard(u); // 指令選單與左上資訊卡同步（查看敵軍後點回自己不殘留）
   const box = $('commands');
-  const w = equippedWeapon(data, u);
-  const isStaff = w?.type === 'staff';
-  const targets = targetsInRange(data, state.units, u);
+  // #22-v2 雙模式：獨立掃描武器欄4格，攻擊/治療可同時顯示，互不抑制
+  const avail = actionAvailability(data, state.units, u);
   const hasItem = u.inventory.some((i) => { const d = data.weapons.get(i.itemId); return d?.type === 'item' && (d.healAmount ?? 0) > 0 && i.uses > 0; });
   box.innerHTML = '';
   const mk = (ico: string, label: string, fn: () => void, disabled = false) => {
@@ -342,8 +383,9 @@ function showCommands(u: Unit) {
     b.onclick = () => { unlockAudio(); fn(); };
     box.appendChild(b);
   };
-  if (isStaff) mk('✚', '治療', () => startTarget('heal'), targets.length === 0);
-  else mk('⚔', '攻擊', () => startTarget('attack'), targets.length === 0);
+  if (avail.attackWeapons.length) mk('⚔', '攻擊', () => startTarget('attack'), !avail.canAttack);
+  if (avail.healWeapons.length) mk('✚', '治療', () => startTarget('heal'), !avail.canHeal);
+  if (!avail.attackWeapons.length && !avail.healWeapons.length) mk('⚔', '攻擊', () => startTarget('attack'), true);
   if (hasItem) mk('🧪', '傷藥', useItem, u.hp >= u.maxHp);
   mk('⌛', '待機', () => finishUnit());
   mk('✕', '取消', cancelToMove);
@@ -367,18 +409,10 @@ function enterMoveSelect() {
   mode = 'move';
   moveTiles = movementRange(data, data.chapter, state.units, selected, remainingMov);
   const moveSet = new Set(moveTiles.keys());
-  const atkSet = new Set<string>();
-  const w = equippedWeapon(data, selected);
-  if (w && w.type !== 'staff') {
-    for (const t of moveTiles.values()) {
-      for (let dx = -w.range[1]; dx <= w.range[1]; dx++) for (let dy = -w.range[1]; dy <= w.range[1]; dy++) {
-        const d = Math.abs(dx) + Math.abs(dy);
-        if (d >= w.range[0] && d <= w.range[1]) atkSet.add(`${t.x + dx},${t.y + dy}`);
-      }
-    }
-    for (const k of moveSet) atkSet.delete(k);
-  }
-  mapScene.setHighlights(moveSet, atkSet);
+  // #22-v2 移動預覽：紅=全部合法攻擊武器射程聯集、綠=全部合法法杖射程聯集（各自最大射程）
+  const preview = actionPreviewTiles(data, selected, moveTiles.values(), data.chapter.map.width, data.chapter.map.height);
+  for (const k of moveSet) { preview.attack.delete(k); preview.heal.delete(k); }
+  mapScene.setHighlights(moveSet, preview.attack, preview.heal);
   refreshHud();
 }
 
@@ -419,10 +453,43 @@ function startTarget(action: 'attack' | 'heal') {
   if (!selected) return;
   pendingAction = action;
   mode = 'target';
-  hideCommands();
-  const targets = targetsInRange(data, state.units, selected);
-  mapScene.setHighlights(new Set(), new Set(targets.map((t) => `${t.x},${t.y}`)));
-  toast(action === 'heal' ? '選擇治療對象' : '選擇攻擊目標', 1500);
+  const avail = actionAvailability(data, state.units, selected);
+  if (action === 'heal') {
+    const staves = avail.healWeapons;
+    // 預選：目前主手法杖（若合法）→ 第一把能治到人的 → 第一把
+    const chosen = staves.find((o) => o.index === pendingHealWeaponIndex)
+      ?? staves.find((o) => o.equipped)
+      ?? staves.find((o) => targetsForWeapon(data, state.units, selected!, o.weapon).length > 0)
+      ?? staves[0];
+    pendingHealWeaponIndex = chosen?.index ?? null;
+    const targets = chosen ? targetsForWeapon(data, state.units, selected, chosen.weapon) : [];
+    mapScene.setHighlights(new Set(), new Set(), new Set(targets.map((t) => `${t.x},${t.y}`)));
+    // 法杖切換列：多杖並列，點選即重算綠格；確認目標才自動裝備選中杖
+    const box = $('commands');
+    box.innerHTML = '';
+    const label = document.createElement('span');
+    label.className = 'cmd-switch-label'; label.textContent = '治療杖';
+    box.appendChild(label);
+    for (const o of staves) {
+      const b = document.createElement('button');
+      b.className = `cmd-btn cmd-staff-btn ${o.index === pendingHealWeaponIndex ? 'selected' : ''}`;
+      b.dataset.healWeapon = String(o.index);
+      b.innerHTML = `<span class="ico">✚</span>${o.weapon.name} ${o.weapon.range[0]}~${o.weapon.range[1]}　${o.item.uses}/${o.weapon.uses}`;
+      b.onclick = () => { unlockAudio(); pendingHealWeaponIndex = o.index; sfx.cursor(); startTarget('heal'); };
+      box.appendChild(b);
+    }
+    const cancel = document.createElement('button');
+    cancel.className = 'cmd-btn'; cancel.innerHTML = '<span class="ico">✕</span>取消';
+    cancel.onclick = () => { unlockAudio(); sfx.cancel(); pendingHealWeaponIndex = null; showCommands(selected!); };
+    box.appendChild(cancel);
+    box.style.display = 'flex';
+    toast(`選擇治療對象（${chosen?.weapon.name ?? '法杖'}）`, 1500);
+  } else {
+    pendingHealWeaponIndex = null;
+    hideCommands();
+    mapScene.setHighlights(new Set(), new Set(avail.attackTargets.map((t) => `${t.x},${t.y}`)));
+    toast('選擇攻擊目標', 1500);
+  }
   refreshHud();
 }
 
@@ -449,7 +516,7 @@ function showForecast(target: Unit) {
     return `
     <div class="fc-panel ${cls}">
       <img src="${portraitUrl(u)}" alt="">
-      <div class="fc-band">Lv.${u.level}　${u.name}</div>
+      <div class="fc-band">Lv.${u.level}　${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
       <div class="fc-stats">
         <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : (hpAfterOverride ?? u.hp)}</div>
         <div class="fc-dmg">${side ? `${side.damage}${side.strikes > 1 ? ` ×${side.strikes}` : ''}` : '—'}</div>
@@ -1090,6 +1157,10 @@ async function enemyPhase() {
   state.turn++;
   startPlayerTurn(state);
   const reinf = applyReinforcements(state, campaign.party);
+  if (applyPendingLiseGrant(data, state.units, pendingDebugGrant22Lise)) {
+    pendingDebugGrant22Lise = false; // 莉瑟登場即補落雷+Wlv8
+    toast('莉瑟登場：#22測試裝備補發落雷（Wlv 8）', 2600);
+  }
   mode = 'idle';
   refreshHud();
   const hadDialogue = reinf.units.length > 0;
@@ -1283,14 +1354,34 @@ function onTileClick(x: number, y: number) {
     return;
   }
   if (mode === 'target' && selected) {
-    const targets = targetsInRange(data, state.units, selected);
-    const t = targets.find((u) => u.x === x && u.y === y);
-    if (t) {
-      if (pendingAction === 'heal') void doHeal(selected, t);
-      else showForecast(t);
+    const avail = actionAvailability(data, state.units, selected);
+    if (pendingAction === 'heal') {
+      const staff = avail.healWeapons.find((o) => o.index === pendingHealWeaponIndex) ?? avail.healWeapons[0];
+      const targets = staff ? targetsForWeapon(data, state.units, selected, staff.weapon) : [];
+      const t = targets.find((u) => u.x === x && u.y === y);
+      if (t && staff) {
+        equipWeaponAt(selected, staff.index); // 確認目標自動裝備選中杖（回復1格祈禱/遠癒>=2光柱依距離）
+        pendingHealWeaponIndex = null;
+        hideCommands();
+        showUnitCard(selected);
+        void doHeal(selected, t);
+      } else {
+        sfx.cancel(); pendingHealWeaponIndex = null; showCommands(selected);
+      }
     } else {
-      sfx.cancel();
-      showCommands(selected);
+      const t = avail.attackTargets.find((u) => u.x === x && u.y === y);
+      if (t) {
+        // 主手是杖/射程不到時，先自動切到能打中目標的合法攻擊武器，預測不拿杖計算
+        const dist = manhattan(selected, t);
+        const cur = equippedWeapon(data, selected);
+        if (!cur || cur.type === 'staff' || dist < cur.range[0] || dist > cur.range[1]) {
+          const opt = avail.attackWeapons.find((o) => dist >= o.weapon.range[0] && dist <= o.weapon.range[1]);
+          if (opt) { equipWeaponAt(selected, opt.index); showUnitCard(selected); }
+        }
+        showForecast(t); // 預測內仍可切換全部可用攻擊武器
+      } else {
+        sfx.cancel(); showCommands(selected);
+      }
     }
   }
 }
@@ -1800,25 +1891,12 @@ async function init() {
     // #22一鍵驗收包：配給全套新裝備（依武器種分配、補足Wlv至8）、敵兵加魔物/飛行測試標籤
     const give = (charId: string, ids: string[]) => {
       const u = (state.units.find((x) => x.charId === charId && x.faction === 'player')
-        ?? campaign.party.find((m) => m.charId === charId)) as Unit | undefined; // 莉瑟增援前先入戰役背包
-      if (!u) return;
-      u.wlv = Math.max(u.wlv ?? 1, 8);
-      for (const id of ids) {
-        if (u.inventory.some((i) => i.itemId === id)) continue;
-        if (!addToBag(data, u, makeItem(data, id))) {
-          // 欄滿：把新裝備放最前並擠掉最後一件同欄（DEBUG專用，確保驗收包齊全）
-          const { weapons, items } = ensureBag(data, u);
-          const bag = data.weapons.get(id)?.type === 'item' ? items : weapons;
-          bag[bag.length - 1] = makeItem(data, id);
-          // 裝備欄首：武器移到第0格
-          if (bag === weapons) { const it = bag.pop()!; bag.unshift(it); }
-          syncInventory(u);
-        }
+        ?? campaign.party.find((m) => m.charId === charId)) as Unit | undefined;
+      if (!u) {
+        if (charId === 'lise') pendingDebugGrant22Lise = true; // 未登場先記旗標，增援入場自動補
+        return;
       }
-      // 確保新武器裝備中（武器欄第0格）
-      const { weapons } = ensureBag(data, u);
-      const firstNew = weapons.find((i) => ids.includes(i.itemId) && data.weapons.get(i.itemId)?.type !== 'staff');
-      if (firstNew) { u.weapons = [firstNew, ...weapons.filter((i) => i !== firstNew)]; syncInventory(u); }
+      grantDebugEquipment(data, u, ids);
     };
     give('kai', ['starsteel_katana', 'first_sun_tachi', 'guardian_charm']);
     give('barton', ['silver_lance']);
@@ -1827,11 +1905,11 @@ async function init() {
     give('sister_mio', ['flash_light', 'holy_radiance', 'physic_staff']);
     // 蕾娜預設裝備閃光驗光魔法；遠癒在武器欄可切換（治療目標距>=2觸發ranged）
     const foes = state.units.filter((x) => x.faction === 'enemy' && x.alive && !x.isBoss);
-    if (foes[0]) foes[0].traits = [...new Set([...(foes[0].traits ?? []), 'undead' as const, 'demon' as const])];
-    if (foes[1]) foes[1].traits = [...new Set([...(foes[1].traits ?? []), 'flying' as const])];
+    if (foes[0]) { foes[0].traits = [...new Set([...(foes[0].traits ?? []), 'undead' as const, 'demon' as const])]; foes[0].debugTags = [...new Set([...(foes[0].debugTags ?? []), 'undead', 'demon'])]; }
+    if (foes[1]) { foes[1].traits = [...new Set([...(foes[1].traits ?? []), 'flying' as const])]; foes[1].debugTags = [...new Set([...(foes[1].debugTags ?? []), 'flying'])]; }
     for (const u of state.units) if (u.faction === 'player') u.wlv = Math.max(u.wlv ?? 1, 8);
     sfx.confirm(); refreshHud();
-    if (selected) showUnitCard(selected);
+    if (inspectedUnit) showUnitCard(inspectedUnit); else if (selected) showUnitCard(selected);
     toast('#22測試裝備已發放：蒼真星鋼/☆初陽、巴頓銀槍、楓長弓(2~3)、莉瑟落雷、蕾娜閃光/聖輝/遠癒；敵兵已標undead/demon與flying', 4200);
   };
   $('dbg-onehp').onclick = () => {

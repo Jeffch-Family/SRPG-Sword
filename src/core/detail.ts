@@ -47,6 +47,20 @@ export const TRAIT_NAMES: Record<string, string> = {
 };
 export const PROMOTION_STAGES = ['異界學生', '初級', '中級', '高級', '菁英'] as const;
 export const PROMOTION_LEVELS = [1, 5, 12, 22, 32] as const;
+/** #22-v2 轉職亮燈以實際等級為準（Lv.3必亮第1階Lv.1，不吃舊promotionStage誤值）。 */
+export function promotionStageForLevel(level: number): number {
+  let stage = 0;
+  PROMOTION_LEVELS.forEach((lv, i) => { if (level >= lv) stage = i; });
+  return stage;
+}
+/** #22-v2 DEBUG標記徽章（只認debugTags，不誤標天生飛行/魔物）。 */
+export function debugTraitBadges(unit: Unit): string[] {
+  const tags = unit.debugTags ?? [];
+  const out: string[] = [];
+  if (tags.includes('undead') || tags.includes('demon')) out.push('[魔物]');
+  if (tags.includes('flying')) out.push('[飛行]');
+  return out;
+}
 
 /** 技能發動公式中文說明（含目前實際發動率，已含 ×1.5 調整）。 */
 export function skillFormulaText(skill: SkillDef, unit: Unit): string {

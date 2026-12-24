@@ -105,8 +105,19 @@ export const chantTextFor = (element: MagicElement, charId?: string): string =>
 /** #22光魔法演出規格：金白聖陣/十字光印/稜鏡閃爆/3審判光矛/白金光柱/光晶/聖鐘。 */
 export const LIGHT_FX = {
   spears: 3, prismFlash: true, crossSeal: true, pillarColor: 0xfff6d8,
-  crystalShards: 16, bell: true, dawnDimColor: 0x1a2440,
+  crystalShards: 24, bell: true, dawnDimColor: 0x1a2440,
+  // #22-v2：距>=2刪水平實心白球，稜鏡閃爆直切守方→3審判光矛→1.7x審判柱
+  noHorizontalBall: true, pillarWidthMult: 1.7, spearTail: true, lockSeal: true,
 } as const;
+/** #22-v2 物理投擲武器判定：手斧旋轉斧／飛投槍疾槍，距2必有實體投射物。 */
+export type ThrownWeaponKind = 'axe' | 'lance';
+export function resolveThrownWeapon(weaponId?: string, weaponType?: string): ThrownWeaponKind | null {
+  if (weaponId === 'hand_axe') return 'axe';
+  if (weaponId === 'javelin') return 'lance';
+  void weaponType;
+  return null;
+}
+export const THROWN_FX = { windTrail: true, whoosh: true, hitSparks: true, missOvershootPx: 280 } as const;
 
 // ===== #18 弓手分級 =====
 export type ArcherTier = 'standard' | 'pierce' | 'rapid';

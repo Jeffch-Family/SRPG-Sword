@@ -43,6 +43,7 @@ export class MapScene {
   private lastHp?: Map<string,number>;
   private lastMove = new Set<string>();
   private lastAttack = new Set<string>();
+  private lastHeal = new Set<string>();
   private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
     this.unitLayer.sortableChildren = true; // Y-sorting：下方列自然遮上方列腳部
@@ -55,7 +56,7 @@ export class MapScene {
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
     this.drawTerrain();
     if (this.lastUnits.length) this.syncUnits(this.lastUnits,this.lastSelected,this.lastHp);
-    this.setHighlights(this.lastMove,this.lastAttack);
+    this.setHighlights(this.lastMove,this.lastAttack,this.lastHeal);
     if (this.cursorPos) this.setCursor(this.cursorPos.x,this.cursorPos.y);
   }
   setChapter() {
@@ -371,12 +372,21 @@ export class MapScene {
   }
 
   /** 聖火式範圍：移動=連片青藍光面＋發光外框＋淡十字紋；攻擊=淡粉紅面（重疊處呈紫粉）。 */
-  setHighlights(move: Set<string>, attack: Set<string>) {
-    this.lastMove = new Set(move); this.lastAttack = new Set(attack);
+  setHighlights(move: Set<string>, attack: Set<string>, heal: Set<string> = new Set()) {
+    this.lastMove = new Set(move); this.lastAttack = new Set(attack); this.lastHeal = new Set(heal);
     for (const c of this.highlightLayer.removeChildren()) c.destroy();
     const g = new Graphics();
     const parse = (set: Set<string>) => [...set].map((k) => k.split(',').map(Number) as [number, number]);
-    const atk = parse(attack), mov = parse(move);
+    const atk = parse(attack), mov = parse(move), healTiles = parse(heal);
+    // #22-v2 治療面（翠綠，先畫；與攻擊重疊時紅面半透明疊加、綠框仍可辨）
+    for (const [x, y] of healTiles) {
+      const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+      g.rect(px, py, TILE, TILE).fill({color: 0x2ee66b, alpha: .36});
+      g.rect(px, py, TILE, TILE * .42).fill({color: 0xd8ffe2, alpha: .12});
+      const cx = px + TILE / 2, cy = py + TILE / 2;
+      g.moveTo(cx - 11, cy).lineTo(cx + 11, cy).moveTo(cx, cy - 11).lineTo(cx, cy + 11)
+        .stroke({width: 3, color: 0xeaffef, alpha: .38, cap: 'round'});
+    }
     // 攻擊面（先畫，移動面疊上後重疊格自然混色）
     for (const [x, y] of atk)
       g.rect(MAP_X + x * TILE, MAP_Y + y * TILE, TILE, TILE).fill({color: 0xff5a7a, alpha: .34});
@@ -405,6 +415,7 @@ export class MapScene {
         for (const [x1, y1, x2, y2] of edges)
           g.moveTo(x1, y1).lineTo(x2, y2).stroke({width: wdt, color: col, alpha: al, cap: 'round'});
     };
+    boundary(heal, 0x2ee66b, 0x7dff9e);
     boundary(attack, 0xff5a7a, 0xff8fa8);
     boundary(move, 0x22c8ff, 0x7deaff);
     this.highlightLayer.addChild(g);
@@ -412,7 +423,7 @@ export class MapScene {
   }
 
   clearHighlights() {
-    this.lastMove.clear(); this.lastAttack.clear();
+    this.lastMove.clear(); this.lastAttack.clear(); this.lastHeal.clear();
     for (const c of this.highlightLayer.removeChildren()) c.destroy();
     this.redrawPathPreview();
   }
