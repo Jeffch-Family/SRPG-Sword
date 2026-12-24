@@ -191,17 +191,17 @@ describe('#13 真比例/推鏡/壓暗/殘血/橫幅', () => {
     expect(MAGIC_DIM.fadeOutMs).toBe(250);
     const b = read('src/render/battleScene.ts');
     expect(b).toContain('magicDimOn');
-    expect(b).toContain('magicChargeFx');
+    expect(b).toContain('mageChargeFx'); // #18 classFx詠唱儀式
     expect(b).toContain('behindFx.addChild(line)'); // 衝鋒線身後
     expect(read('src/render/warAtmosphere.ts')).toContain('0.85, 72'); // 焦煙.85s
   });
-  it('連擊3軌座標距離足夠、延遲150ms', () => {
-    expect(COMBO_TRACKS).toEqual([{ dx: -42, dy: -10 }, { dx: 0, dy: -48 }, { dx: 46, dy: -22 }]);
+  it('連擊3軌座標距離足夠、延遲160ms（#18大間距）', () => {
+    expect(COMBO_TRACKS).toEqual([{ dx: -54, dy: -8 }, { dx: 0, dy: -52 }, { dx: 56, dy: -18 }]);
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
       const d = Math.hypot(COMBO_TRACKS[i].dx - COMBO_TRACKS[j].dx, COMBO_TRACKS[i].dy - COMBO_TRACKS[j].dy);
-      expect(d).toBeGreaterThanOrEqual(42);
+      expect(d).toBeGreaterThanOrEqual(48);
     }
-    expect(COMBO_SEGMENT_DELAY_MS).toBe(150);
+    expect(COMBO_SEGMENT_DELAY_MS).toBe(160);
   });
   it('Turn3對話後與Turn4我方橫幅穩定、450ms防誤觸', () => {
     expect(phaseBannerSkipAllowed(1000, 1200)).toBe(false);

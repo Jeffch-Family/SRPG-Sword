@@ -291,6 +291,25 @@ export const sfx = {
     else { playSe('phaseHorn', 0.7); }
   },
   critBoom: () => { duckHold(0.32); playSe('critBoom', 1); },
+  // #18 補師：豎琴上行琶音（ding階梯音高）＋神聖風鈴共鳴，無戰場鼓底噪
+  harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.5, 1 + i * 0.14); },
+  windChime: () => { playSe('heal', 0.62); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.36, 1.5 + (i % 2) * 0.22); },
+  // #18 法師：法陣低沉魔力嗡鳴＋屬性命中（平衡不刺耳）
+  magicHum: () => playSe('chant', 0.7, 0.82),
+  elementHit: (element: string) => {
+    duck(0.62, 400);
+    if (element === 'fire') { playSe('fire', 0.95); playSe('magicBurst', 0.85); }
+    else if (element === 'thunder') { playSe('magic', 0.95, 1.45); playSe('clash', 0.55, 1.5); }
+    else if (element === 'dark') { playSe('magicBurst', 0.9, 0.72); playSe('magic', 0.7, 0.66); }
+    else { playSe('whoosh', 0.95, 1.3); playSe('magic', 0.7, 1.18); }
+  },
+  // #18 劍士/弓手層次音
+  swordGlint: () => playSe('ding', 0.42, 1.85),
+  heavySlash: () => { duck(0.66, 400); playSe('sword', 1, 0.78); playSeDelayed('whoosh', 30, 0.6, 0.9); },
+  bowString: () => playSe('bowDraw', 0.5, 1.12),
+  arrowRelease: (pierce = false) => { playSe('bow', pierce ? 1 : 0.92); playSeDelayed('whoosh', 55, pierce ? 0.5 : 0.32, 1.55); },
+  arrowPierce: (pierce = false) => { duck(pierce ? 0.68 : 0.6, 400); playSe('arrowHit', pierce ? 1 : 0.9, pierce ? 0.85 : 1); if (pierce) playSeDelayed('whoosh', 40, 0.45, 1.2); },
+
   weapon: (type?: string, magic = false) => {
     if (magic || type === 'fire') playSe('fire', 0.95);
     else if (type === 'lance') playSe('lance', 0.95);

@@ -6,10 +6,113 @@ export function splitDamage(total: number, parts = 3): number[] {
   out[parts - 1] += total - out.reduce((a, b) => a + b, 0);
   return out;
 }
-/** #13 連擊3段固定大間距分軌（段間延遲150ms），三數字零重疊。 */
+/** #18 連擊3段固定大間距扇形分軌（段間160ms），三數字零重疊。 */
 export const COMBO_TRACKS = [
-  { dx: -42, dy: -10 },
-  { dx: 0, dy: -48 },
-  { dx: 46, dy: -22 },
+  { dx: -54, dy: -8 },
+  { dx: 0, dy: -52 },
+  { dx: 56, dy: -18 },
 ] as const;
-export const COMBO_SEGMENT_DELAY_MS = 150;
+export const COMBO_SEGMENT_DELAY_MS = 160;
+/** #18 裂空連斬編排：第1/2斬短頓、第3斬騰空58~72px＋hitstop95＋推鏡1.12。 */
+export const COMBO_FX = {
+  auraMs: 160, hitstopMs: [40, 45, 95], leapPx: 65, hangMs: 90, zoom: 1.12,
+  angles: [-0.75, 0.75, 0], // 逆斜 / 順斜交錯X / 垂直裂空
+} as const;
+
+// ===== #18 補師分級 =====
+export type HealTier = 'standard' | 'ranged' | 'blessing';
+export function resolveHealTier(opts: {
+  distance?: number; weaponId?: string; weaponName?: string; skillName?: string;
+}): HealTier {
+  const name = `${opts.weaponName ?? ''} ${opts.skillName ?? ''}`;
+  if (/聖光祝禱|聖光奇蹟|blessing/i.test(name) || opts.weaponId === 'blessing_staff') return 'blessing';
+  if ((opts.distance ?? 1) >= 2 || /遠癒/.test(name) || opts.weaponId === 'physic_staff') return 'ranged';
+  return 'standard';
+}
+/** 補師全程高舉法杖祈禱（windup幀），嚴禁前弓步平指攻擊幀。 */
+export const HEAL_POSE_FRAME = 'windup' as const;
+export const HEAL_FORBIDDEN_FRAMES = ['strike', 'strike_low', 'run1', 'run2'] as const;
+export const HEAL_FX = {
+  dimAlpha: 0.21, dimColor: 0x2a1c08, dimFadeOutMs: 300, // 暖金柔暗幕18~24%
+  flareMs: 450, pillarMs: 950, zoom: 1.05, whiteEdgeMs: 350,
+  feathers: 28, spiralBands: 2, totalMs: 2400,
+} as const;
+
+// ===== #18 法師元素/階級 =====
+export type MagicElement = 'fire' | 'thunder' | 'dark' | 'wind';
+export type MagicTier = 'basic' | 'advanced' | 'skill';
+export interface MagicVisual {
+  element: MagicElement; tier: MagicTier;
+  color: number; coreColor: number; dimColor: number; dimAlpha: number;
+  zoom: number; flashColor: number; radius: number;
+}
+const ELEMENT_STYLE: Record<MagicElement, { color: number; coreColor: number; dimColor: number; flashColor: number }> = {
+  fire: { color: 0xff6a1f, coreColor: 0xffe9a8, dimColor: 0x401106, flashColor: 0xff8a3c },
+  thunder: { color: 0xb78cff, coreColor: 0xffffff, dimColor: 0x1c1440, flashColor: 0xd8c8ff },
+  dark: { color: 0x8a5cff, coreColor: 0xd8c8ff, dimColor: 0x120e33, flashColor: 0x6a4cff },
+  wind: { color: 0x4fe8c0, coreColor: 0xeafff8, dimColor: 0x0a2e2a, flashColor: 0x9fffe0 },
+};
+export function resolveMagicVisual(opts: {
+  weaponType?: string; weaponId?: string; weaponName?: string; skillName?: string; enemy?: boolean;
+}): MagicVisual {
+  const name = `${opts.weaponName ?? ''} ${opts.skillName ?? ''} ${opts.weaponId ?? ''}`;
+  let element: MagicElement = 'fire';
+  if (opts.weaponType === 'thunder' || /雷|thunder|bolt/i.test(name)) element = 'thunder';
+  else if (opts.weaponType === 'dark' || opts.weaponType === 'shadow' || /暗|虛空|dark|void|shadow/i.test(name)) element = 'dark';
+  else if (opts.weaponType === 'wind' || /風|wind|gale/i.test(name)) element = 'wind';
+  else if (opts.weaponType === 'fire' || /炎|火|fire|flame/i.test(name)) element = 'fire';
+  else if (opts.enemy) element = 'dark'; // 帝國魔導暗法（無屬性武器時）
+  let tier: MagicTier = 'basic';
+  if (opts.skillName) tier = 'skill'; // 炎紋爆裂等必殺
+  else if (/落雷|烈炎|炎獄|暴風|疾風|暗黑|虛空|elthunder|elfire|bolganone|thoron|fenrir|excalibur/i.test(name)) tier = 'advanced';
+  const st = ELEMENT_STYLE[element];
+  return {
+    element, tier, ...st,
+    dimAlpha: tier === 'basic' ? 0.39 : tier === 'advanced' ? 0.50 : 0.53, // 普.36~.42 / 高階必殺.48~.56
+    zoom: tier === 'basic' ? 1.08 : tier === 'advanced' ? 1.10 : 1.13,
+    radius: tier === 'basic' ? 18 : tier === 'advanced' ? 21 : 24,
+  };
+}
+export const MAGIC_FX = {
+  dimFadeOutMs: 280, chargeParticles: 17, airStreams: 3,
+  scorchSealMs: 120, darkCollapseMs: 160, smokeMs: 900, totalMs: 2350,
+} as const;
+
+// ===== #18 弓手分級 =====
+export type ArcherTier = 'standard' | 'pierce' | 'rapid';
+export function resolveArcherTier(opts: { skillName?: string; crit?: boolean; rapid?: boolean }): ArcherTier {
+  if (opts.rapid || /連射|rapid/i.test(opts.skillName ?? '')) return 'rapid';
+  if (opts.skillName || opts.crit) return 'pierce';
+  return 'standard';
+}
+export const ARCHER_FX = {
+  drawHoldMs: 140, reticleMs: 180,
+  hitstopMs: { standard: 75, pierce: 90, rapid: 65 },
+  zoom: { standard: 1.06, pierce: 1.11, rapid: 1.08 },
+  feathers: 4, totalMs: 2300,
+} as const;
+/** 3格陡降貫穿35~42°；2格低弧平射。 */
+export function archerArc(distance: number) {
+  return distance >= 3
+    ? { launchAngleDeg: 35, enterAngleDeg: 38, extraFlightMs: 140, steep: true }
+    : { launchAngleDeg: 8, enterAngleDeg: 8, extraFlightMs: 0, steep: false };
+}
+
+// ===== #18 劍士 / 騎士 / 飄字安全區 =====
+export const SWORD_FX = {
+  glintMs: 85, ghostAlphas: [0.24, 0.12], sparks: 10, dodgeGhostMs: 160,
+} as const;
+/** 破陣衝鋒過曝壓降40%：尾流/殘影光層alpha乘0.6，光流留馬尾後方。 */
+export const KNIGHT_FX = {
+  wakeAlpha: 0.32 * 0.6, ghostAlpha: 0.5 * 0.6, overexposureCut: 0.40,
+} as const;
+/** 騎兵一切收招（含非擊殺）四蹄著地idle，嚴禁recovery人立幀。 */
+export const mountedRecoveryFrame = () => 'idle' as const;
+/** #battle-hud下緣估計（20:9：top2.5cqh＋菱形頭像8cqw≈146邏輯px）。 */
+export const BATTLE_HUD_BOTTOM_Y = 146;
+export const STATUS_FLOAT_GAP_PX = 24;
+/** CRITICAL/狀態浮字Y clamp：上飄結束時字頂仍在HUD下緣24px以下。 */
+export function clampStatusFloatY(y: number, size = 52, risePx = 36): number {
+  return Math.max(y, BATTLE_HUD_BOTTOM_Y + STATUS_FLOAT_GAP_PX + size / 2 + risePx);
+}
+export const STATUS_FLOAT_RISE_PX = 36;

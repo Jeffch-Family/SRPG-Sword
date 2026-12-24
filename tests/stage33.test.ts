@@ -48,7 +48,7 @@ describe('總監#04 P0/P1 精準修復', () => {
   it('4 弓箭必殺不呼叫斬弧/魔法彈規格', () => {
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain("fx: 'pierce'");
-    expect(bs).toContain('pierceFx');
+    expect(bs).toContain('sonicCone'); // #18音爆錐取代pierceFx
     // skillArcher 段落內不得出現 slashArc
     const archer = bs.slice(bs.indexOf('private async skillArcher'), bs.indexOf('private async skillSword'));
     expect(archer).not.toContain('slashArc');
@@ -59,7 +59,7 @@ describe('總監#04 P0/P1 精準修復', () => {
       expect(st.flightMs).toBeGreaterThanOrEqual(220); expect(st.flightMs).toBeLessThanOrEqual(280);
       expect(st.closeMs).toBeGreaterThanOrEqual(160); expect(st.closeMs).toBeLessThanOrEqual(220);
     }
-    expect(bs).toContain('magicBurstFx');
+    expect(bs).toContain('elementBurst'); // #18元素爆裂取代magicBurstFx
   });
   it('1/2 forecast彈性高度+Cut-in眼線調大', () => {
     const html = read('index.html');

@@ -845,7 +845,7 @@ async function doHeal(healer: Unit, target: Unit) {
   playBgm(resolveBattleBgm({ heal: true, attackerFaction: 'player' })); // #16 治療柔和短樂段，不播危機曲
   syncDebugBgm();
   $('stage').classList.add('in-battle');
-  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: manhattan(healer, target), forceSingle: true }); // 治療單背景雙人同框
+  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: manhattan(healer, target), forceSingle: true, calmEntrance: true }); // #18 治療單背景雙人同框莊重淡入，禁快跑衝場
   mapScene.root.visible = false;
   // 治療 HUD：左右血條 + 底部牧師 EXP 條
   const hud = $('battle-hud');
@@ -866,7 +866,7 @@ async function doHeal(healer: Unit, target: Unit) {
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
     rollHudHp(target.uid, hpBefore, target.hp, target.maxHp, 'heal'); // 420ms連續回升滾動
     hpOverride?.set(target.uid, target.hp); refreshHud();
-  }, critHeal);
+  }, critHeal, { distance: manhattan(healer, target), weaponId: healWeapon?.id, weaponName: healWeapon?.name, skillName: healEv.skillName });
   await playExpBar($('heal-exp'), healer, healResult.expGained, ups, expBefore); // 與一般戰鬥共用 EXP 元件
   hud.style.display = 'none';
   hpOverride = null;

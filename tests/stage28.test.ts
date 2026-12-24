@@ -95,7 +95,7 @@ describe('遠程甩鏡4情境', () => {
     const main = readFileSync('src/main.ts', 'utf8');
     expect(main).toContain('playMapHeal');
     const bs = readFileSync('src/render/battleScene.ts', 'utf8');
-    expect(bs).toContain('CRITICAL HEAL'); expect(bs).toContain("floatText(W / 2, 232"); // +回復量下行放大
+    expect(bs).toContain('CRITICAL HEAL'); expect(bs).toContain('HEAL_POSE_FRAME'); // #18祈禱姿態+狀態字clamp
   });
 });
 describe('清佔位/主角標籤', () => {
