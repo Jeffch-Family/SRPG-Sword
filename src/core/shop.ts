@@ -1,6 +1,6 @@
 import type { GameData, ItemInstance } from './types';
 import type { Campaign, PartyMember } from './campaign';
-import { makeItem, sellPrice, MAX_CONVOY, MAX_INVENTORY } from './inventory';
+import { makeItem, sellPrice, MAX_CONVOY, addToBag, bagFullFor, syncInventory } from './inventory';
 
 export type ShopResult = { ok: true } | { ok: false; reason: string };
 
@@ -17,11 +17,11 @@ export function buyItem(
   const def = data.weapons.get(itemId);
   if (!def?.price) return { ok: false, reason: '無定價' };
   if (campaign.gold < def.price) return { ok: false, reason: '金錢不足' };
-  const toMember = recipient && recipient.inventory.length < MAX_INVENTORY;
+  const toMember = recipient && !bagFullFor(data, recipient, itemId);
   if (!toMember && campaign.convoy.length >= MAX_CONVOY) return { ok: false, reason: '倉庫已滿' };
   campaign.gold -= def.price;
   const item = makeItem(data, itemId);
-  if (toMember) recipient.inventory.push(item);
+  if (toMember) addToBag(data, recipient, item);
   else campaign.convoy.push(item);
   return { ok: true };
 }
@@ -34,6 +34,11 @@ export function sellItem(
   const holder: ItemInstance[] = from.kind === 'convoy' ? campaign.convoy : from.member.inventory;
   if (from.index < 0 || from.index >= holder.length) return -1;
   const [item] = holder.splice(from.index, 1);
+  if (from.kind === 'member') { // 同步4+4欄位
+    from.member.weapons = (from.member.weapons ?? []).filter((i) => i !== item);
+    from.member.items = (from.member.items ?? []).filter((i) => i !== item);
+    syncInventory(from.member);
+  }
   const price = sellPrice(data, item);
   campaign.gold += price;
   return price;

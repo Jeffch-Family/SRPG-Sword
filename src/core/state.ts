@@ -1,7 +1,7 @@
 import type { ChapterDef, DeployDef, Faction, GameData, Pos, Stats, Unit } from './types';
 import type { PartyMember } from './campaign';
 import type { SuspendData } from './save';
-import { makeItem } from './inventory';
+import { makeItem, splitInventory, syncInventory } from './inventory';
 import { Rng } from './rng';
 import { moveCostOf, terrainAt } from './grid';
 
@@ -21,9 +21,13 @@ export function makeUnit(
   const def = data.characters.get(deploy.characterId);
   if (!def) throw new Error(`makeUnit: unknown character ${deploy.characterId}`);
   const cls = data.classes.get(def.classId);
-  const inventory = member
-    ? member.inventory.map((i) => ({ ...i }))
+  const rawInv = member
+    ? [...(member.weapons ?? []), ...(member.items ?? [])].length
+      ? [...(member.weapons ?? []), ...(member.items ?? [])].map((i) => ({ ...i }))
+      : member.inventory.map((i) => ({ ...i }))
     : (deploy.inventory ?? def.inventory).map((id) => makeItem(data, id));
+  const bag = splitInventory(data, rawInv);
+  const inventory = [...bag.weapons, ...bag.items];
   const stats: Stats = member ? { cha: def.baseStats.cha ?? 0, con: def.baseStats.con ?? 5, ...(member.stats as Partial<Stats>) } as Stats : {
     hp: def.baseStats.hp, str: def.baseStats.str, mag: def.baseStats.mag,
     skl: def.baseStats.skl, spd: def.baseStats.spd, lck: def.baseStats.lck,
@@ -49,7 +53,13 @@ export function makeUnit(
     stats, maxHp, hp: maxHp,
     mov: def.baseStats.mov ?? cls?.baseMov ?? 5,
     x: deploy.x, y: deploy.y,
-    inventory, goldDrop: deploy.gold ?? 0,
+    weapons: bag.weapons, items: bag.items, inventory,
+    wlv: member?.wlv ?? def.wlv ?? 3, wlvGrowth: def.wlvGrowth ?? 35,
+    winPoints: member?.winPoints ?? 0,
+    traits: [...(def.traits ?? cls?.traits ?? [])],
+    weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
+    promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, fullName: def.fullName,
+    goldDrop: deploy.gold ?? 0,
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
     acted: false, alive: true,
@@ -173,7 +183,15 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       stats: { cha: def.baseStats.cha ?? 0, con: def.baseStats.con ?? 5, ...(su.stats as Partial<Stats>) } as Stats, maxHp: su.maxHp, hp: su.hp,
       mov: def.baseStats.mov ?? cls?.baseMov ?? 5,
       x: su.x, y: su.y,
-      inventory: su.inventory.map((i) => ({ ...i })), goldDrop: su.goldDrop,
+      ...(() => { const b = splitInventory(data, [...(su.weapons ?? []), ...(su.items ?? [])].length
+        ? [...(su.weapons ?? []), ...(su.items ?? [])].map((i) => ({ ...i }))
+        : su.inventory.map((i) => ({ ...i })));
+        return { weapons: b.weapons, items: b.items, inventory: [...b.weapons, ...b.items] }; })(),
+      wlv: su.wlv ?? def.wlv ?? 3, wlvGrowth: def.wlvGrowth ?? 35, winPoints: su.winPoints ?? 0,
+      traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])],
+      weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
+      promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, fullName: def.fullName,
+      goldDrop: su.goldDrop,
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || su.isBoss, ai: su.ai,
       acted: su.acted, alive: su.alive,

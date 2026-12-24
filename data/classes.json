@@ -26,7 +26,8 @@
       "spd": 15,
       "cha": 15,
       "con": 5
-    }
+    },
+    "traits": []
   },
   {
     "id": "cavalier",
@@ -66,7 +67,10 @@
       "spd": 5,
       "cha": 5,
       "con": 10
-    }
+    },
+    "traits": [
+      "mounted"
+    ]
   },
   {
     "id": "archer",
@@ -95,7 +99,8 @@
       "lck": 10,
       "cha": 5,
       "con": 0
-    }
+    },
+    "traits": []
   },
   {
     "id": "cleric",
@@ -103,7 +108,8 @@
     "movType": "foot",
     "baseMov": 5,
     "usableWeapons": [
-      "staff"
+      "staff",
+      "light"
     ],
     "statCaps": {
       "hp": 50,
@@ -124,7 +130,8 @@
       "lck": 15,
       "cha": 15,
       "con": 0
-    }
+    },
+    "traits": []
   },
   {
     "id": "mage",
@@ -134,7 +141,9 @@
     "usableWeapons": [
       "fire",
       "thunder",
-      "wind"
+      "wind",
+      "dark",
+      "light"
     ],
     "statCaps": {
       "hp": 50,
@@ -155,7 +164,8 @@
       "res": 15,
       "cha": 5,
       "con": 0
-    }
+    },
+    "traits": []
   },
   {
     "id": "soldier",
@@ -184,7 +194,8 @@
       "skl": 5,
       "cha": 0,
       "con": 5
-    }
+    },
+    "traits": []
   },
   {
     "id": "fighter",
@@ -213,7 +224,8 @@
       "lck": 5,
       "cha": 0,
       "con": 10
-    }
+    },
+    "traits": []
   },
   {
     "id": "knight",
@@ -242,6 +254,9 @@
       "res": 5,
       "cha": 5,
       "con": 15
-    }
+    },
+    "traits": [
+      "armored"
+    ]
   }
 ]

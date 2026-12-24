@@ -1,6 +1,7 @@
 import charactersJson from '../../data/characters.json';
 import classesJson from '../../data/classes.json';
 import weaponsJson from '../../data/weapons.json';
+import itemsJson from '../../data/items.json';
 import skillsJson from '../../data/skills.json';
 import terrainJson from '../../data/terrain.json';
 import shopsJson from '../../data/shops.json';
@@ -34,7 +35,9 @@ const DIALOGUE_JSON = [dlgOpening, dlgReinforce, dlgBoss, dlgEnding, dlg2Opening
 export function loadGameData(chapterId = 'chapter01'): GameData {
   const characters = toMap(charactersJson as unknown as CharacterDef[], 'characters');
   const classes = toMap(classesJson as unknown as ClassDef[], 'classes');
+  const items = toMap(itemsJson as unknown as WeaponDef[], 'items');
   const weapons = toMap(weaponsJson as unknown as WeaponDef[], 'weapons');
+  for (const [id, def] of items) { if (weapons.has(id)) throw new Error(`duplicate weapon/item id ${id}`); weapons.set(id, def); } // 合併查找表，items另存分欄判定
   const skills = toMap(skillsJson as unknown as SkillDef[], 'skills');
   const terrains = toMap(terrainJson as unknown as TerrainDef[], 'terrains');
   const chapters = toMap([chapter01Json, chapter02Json] as unknown as ChapterDef[], 'chapters');
@@ -90,7 +93,7 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
       if (ev.dialogueId && !dialogues.has(ev.dialogueId)) throw new Error(`chapter ${ch.id}: unknown event dialogue ${ev.dialogueId}`);
     }
   }
-  return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues };
+  return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues, items };
 }
 
 /** 切換目前章節（同一份 data，MapScene 需重繪）。 */

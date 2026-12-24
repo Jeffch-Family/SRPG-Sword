@@ -1,0 +1,38 @@
+[
+  {
+    "id": "vulnerary",
+    "name": "傷藥",
+    "type": "item",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 0,
+    "range": [
+      0,
+      0
+    ],
+    "uses": 3,
+    "reqWlv": 1,
+    "magic": false,
+    "healAmount": 10,
+    "price": 300
+  },
+  {
+    "id": "guardian_charm",
+    "name": "護身符",
+    "type": "item",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 0,
+    "range": [
+      0,
+      0
+    ],
+    "uses": 1,
+    "reqWlv": 1,
+    "magic": false,
+    "price": 2000,
+    "passive": "guardian_charm"
+  }
+]

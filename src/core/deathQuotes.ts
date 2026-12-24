@@ -24,7 +24,7 @@ export const DEATH_QUOTE_FLOW = [
 export const DEATH_DUCK_RATIO = 0.4; // 敵方具名陣亡：BGM壓至35~45%（不播哀傷曲）
 export const DEATH_DISSOLVE_MS = 480; // 敵方消散
 /** #20 我方陣亡專屬哀傷配樂（敵人不用）：戰BGM180ms淡靜留白→冷灰壓暗→bgm_ally_death→銀白微粒消散650ms。
- *  隊友回地圖600ms淡出恢復地圖曲；凱陣亡哀傷曲持續伴隨敗北畫面至重開/標題。 */
+ *  隊友回地圖600ms淡出恢復地圖曲；蒼真陣亡哀傷曲持續伴隨敗北畫面至重開/標題。 */
 export const ALLY_DEATH_BGM = {
   mode: 'ally_death', file: 'bgm_ally_death.mp3',
   fadeOutBattleMs: 180, dimAlpha: 0.24, dissolveMs: 650, returnMapFadeMs: 600,

@@ -1,7 +1,7 @@
 [
   {
     "id": "kai",
-    "name": "凱",
+    "name": "蒼真",
     "title": "異鄉之劍",
     "classId": "lord",
     "faction": "player",
@@ -39,13 +39,29 @@
     ],
     "inventory": [
       "iron_sword",
-      "vulnerary"
+      "vulnerary",
+      "guardian_charm"
     ],
     "portrait": "assets/portraits/kai.png",
     "mapSprite": "assets/sprites/kai.png",
     "battleSprite": "assets/battle/kai/",
     "colorTheme": "#3fa9f5",
-    "isLord": true
+    "isLord": true,
+    "fullName": "神城 蒼真",
+    "wlv": 5,
+    "wlvGrowth": 55,
+    "weaponTypes": [
+      "sword"
+    ],
+    "traits": [],
+    "promotionStage": 0,
+    "promotionLine": [
+      "異界學生",
+      "反抗劍士",
+      "異鄉劍長",
+      "解放將軍",
+      "創國劍王"
+    ]
   },
   {
     "id": "barton",
@@ -89,17 +105,28 @@
     ],
     "inventory": [
       "iron_lance",
+      "javelin",
       "iron_sword"
     ],
     "portrait": "assets/portraits/barton.png",
     "mapSprite": "assets/sprites/barton.png",
     "battleSprite": "assets/battle/barton/",
-    "colorTheme": "#f5b83f"
+    "colorTheme": "#f5b83f",
+    "wlv": 7,
+    "wlvGrowth": 40,
+    "weaponTypes": [
+      "lance",
+      "sword"
+    ],
+    "traits": [
+      "mounted"
+    ],
+    "promotionStage": 1
   },
   {
     "id": "nia",
-    "name": "妮雅",
-    "title": "森之射手",
+    "name": "楓",
+    "title": "弓道部射手",
     "classId": "archer",
     "faction": "player",
     "level": 3,
@@ -140,7 +167,15 @@
     "portrait": "assets/portraits/nia.png",
     "mapSprite": "assets/sprites/nia.png",
     "battleSprite": "assets/battle/nia/",
-    "colorTheme": "#5fd68a"
+    "colorTheme": "#5fd68a",
+    "fullName": "早乙女 楓",
+    "wlv": 5,
+    "wlvGrowth": 50,
+    "weaponTypes": [
+      "bow"
+    ],
+    "traits": [],
+    "promotionStage": 0
   },
   {
     "id": "sister_mio",
@@ -188,7 +223,15 @@
     "portrait": "assets/portraits/sister_mio.png",
     "mapSprite": "assets/sprites/sister_mio.png",
     "battleSprite": "assets/battle/sister_mio/",
-    "colorTheme": "#f7e08a"
+    "colorTheme": "#f7e08a",
+    "wlv": 5,
+    "wlvGrowth": 45,
+    "weaponTypes": [
+      "staff",
+      "light"
+    ],
+    "traits": [],
+    "promotionStage": 0
   },
   {
     "id": "lise",
@@ -235,7 +278,16 @@
     "portrait": "assets/portraits/lise.png",
     "mapSprite": "assets/sprites/lise.png",
     "battleSprite": "assets/battle/lise/",
-    "colorTheme": "#f56a6a"
+    "colorTheme": "#f56a6a",
+    "wlv": 6,
+    "wlvGrowth": 50,
+    "weaponTypes": [
+      "fire",
+      "thunder",
+      "wind"
+    ],
+    "traits": [],
+    "promotionStage": 0
   },
   {
     "id": "soldier",
@@ -279,7 +331,14 @@
     "portrait": "assets/portraits/soldier.png",
     "mapSprite": "assets/sprites/soldier.png",
     "battleSprite": "assets/battle/soldier/",
-    "colorTheme": "#c0392b"
+    "colorTheme": "#c0392b",
+    "wlv": 3,
+    "wlvGrowth": 30,
+    "weaponTypes": [
+      "lance"
+    ],
+    "traits": [],
+    "promotionStage": 0
   },
   {
     "id": "brigand",
@@ -323,7 +382,14 @@
     "portrait": "assets/portraits/brigand.png",
     "mapSprite": "assets/sprites/brigand.png",
     "battleSprite": "assets/battle/brigand/",
-    "colorTheme": "#c0392b"
+    "colorTheme": "#c0392b",
+    "wlv": 3,
+    "wlvGrowth": 30,
+    "weaponTypes": [
+      "axe"
+    ],
+    "traits": [],
+    "promotionStage": 0
   },
   {
     "id": "enemy_archer",
@@ -367,7 +433,14 @@
     "portrait": "assets/portraits/enemy_archer.png",
     "mapSprite": "assets/sprites/enemy_archer.png",
     "battleSprite": "assets/battle/enemy_archer/",
-    "colorTheme": "#c0392b"
+    "colorTheme": "#c0392b",
+    "wlv": 3,
+    "wlvGrowth": 30,
+    "weaponTypes": [
+      "bow"
+    ],
+    "traits": [],
+    "promotionStage": 0
   },
   {
     "id": "enemy_mage",
@@ -411,7 +484,15 @@
     "portrait": "assets/portraits/enemy_mage.png",
     "mapSprite": "assets/sprites/enemy_mage.png",
     "battleSprite": "assets/battle/enemy_mage/",
-    "colorTheme": "#c0392b"
+    "colorTheme": "#c0392b",
+    "wlv": 4,
+    "wlvGrowth": 35,
+    "weaponTypes": [
+      "fire",
+      "dark"
+    ],
+    "traits": [],
+    "promotionStage": 0
   },
   {
     "id": "boss_garem",
@@ -458,6 +539,15 @@
     "portrait": "assets/portraits/boss_garem.png",
     "mapSprite": "assets/sprites/boss_garem.png",
     "battleSprite": "assets/battle/boss_garem/",
-    "colorTheme": "#8e44ad"
+    "colorTheme": "#8e44ad",
+    "wlv": 8,
+    "wlvGrowth": 35,
+    "weaponTypes": [
+      "lance"
+    ],
+    "traits": [
+      "armored"
+    ],
+    "promotionStage": 1
   }
 ]

@@ -21,17 +21,41 @@ export function derivedStats(data: GameData, unit: Unit): DerivedStats {
     crit: baseCritRate(w, unit),
     critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
     physDef: unit.stats.def + terr.defBonus, magDef: unit.stats.res,
-    range: w ? `${w.range[0]}-${w.range[1]}` : '—',
+    range: w ? (w.range[0] === w.range[1] ? `${w.range[0]}` : `${w.range[0]}~${w.range[1]}`) : '—',
   };
 }
 
 export const WEAPON_TYPE_NAMES: Record<string, string> = {
   sword: '劍', lance: '槍', axe: '斧', bow: '弓', fire: '炎魔法', thunder: '雷魔法',
-  wind: '風魔法', staff: '杖', item: '道具',
+  wind: '風魔法', dark: '暗魔法', light: '光魔法', staff: '杖', item: '道具', monster: '魔物兵器',
 };
 export const WEAPON_TYPE_ICONS: Record<string, string> = {
-  sword: '🗡', lance: '🔱', axe: '🪓', bow: '🏹', fire: '🔥', thunder: '⚡', wind: '🌪', staff: '✚', item: '🧪',
+  sword: '🗡', lance: '🔱', axe: '🪓', bow: '🏹', fire: '🔥', thunder: '⚡', wind: '🌪',
+  dark: '🌑', light: '✨', staff: '✚', item: '🧪', monster: '👁',
 };
+/** #22武器類型精細內嵌SVG圖示（離屏/SVG內嵌，禁僅public破圖）。 */
+export function weaponTypeSvg(type: string): string {
+  const paths: Record<string, string> = {
+    sword: 'M4 20 L16 4 M13 3 L17 3 L17 7 M6 14 L10 18',
+    lance: 'M12 2 L15 9 L12 12 L9 9 Z M12 12 L12 22',
+    axe: 'M6 4 C14 2 18 7 16 13 C12 10 8 10 6 12 Z M8 10 L6 21',
+    bow: 'M7 3 C16 8 16 16 7 21 M7 3 L7 21 M7 12 L19 12 M16 9 L19 12 L16 15',
+    fire: 'M12 3 C15 8 18 10 16 16 C14 20 9 20 7 16 C6 12 9 9 10 6 C11 8 12 9 13 9 C12 7 12 5 12 3 Z',
+    thunder: 'M13 2 L6 13 L11 13 L9 22 L18 10 L13 10 Z',
+    wind: 'M4 9 C10 5 16 7 15 11 C14 14 10 13 10 11 M3 15 C9 12 17 13 18 17',
+    dark: 'M15 4 A8 8 0 1 0 20 15 A6.5 6.5 0 0 1 15 4 Z',
+    light: 'M12 2 L14 9 L21 12 L14 15 L12 22 L10 15 L3 12 L10 9 Z',
+    staff: 'M12 3 L12 21 M7 8 L17 8 M9 5 C9 2 15 2 15 5',
+    item: 'M9 3 L15 3 L15 8 L18 12 L18 21 L6 21 L6 12 L9 8 Z',
+    monster: 'M3 12 C7 5 17 5 21 12 C17 19 7 19 3 12 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9 Z',
+  };
+  return `<svg class="wpn-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[type] ?? paths.sword}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+export const TRAIT_NAMES: Record<string, string> = {
+  mounted: '騎兵', flying: '飛行', armored: '重甲', undead: '死靈', demon: '魔族', beast: '魔獸', dragon: '龍',
+};
+export const PROMOTION_STAGES = ['學生', '初級', '中級', '高級', '菁英'] as const;
+export const PROMOTION_LEVELS = [1, 5, 12, 22, 32] as const;
 
 /** 技能發動公式中文說明（含目前實際發動率，已含 ×1.5 調整）。 */
 export function skillFormulaText(skill: SkillDef, unit: Unit): string {

@@ -1,5 +1,5 @@
 import type { GameData, ItemInstance, Stats, Unit } from './types';
-import { makeItem, MAX_CONVOY } from './inventory';
+import { makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
 
 /** 跨章節保存的我方成員狀態（整備畫面編輯的對象）。 */
 export interface PartyMember {
@@ -8,7 +8,8 @@ export interface PartyMember {
   exp: number;
   stats: Stats;
   maxHp: number;
-  inventory: ItemInstance[];
+  weapons: ItemInstance[]; items: ItemInstance[]; inventory: ItemInstance[];
+  wlv: number; winPoints: number;
 }
 
 export interface Campaign {
@@ -36,7 +37,9 @@ export function memberFromDef(data: GameData, charId: string): PartyMember {
     charId, level: def.level, exp: 0,
     stats: { hp:def.baseStats.hp,str:def.baseStats.str,mag:def.baseStats.mag,skl:def.baseStats.skl,spd:def.baseStats.spd,lck:def.baseStats.lck,def:def.baseStats.def,res:def.baseStats.res,cha:def.baseStats.cha??0,con:def.baseStats.con??5 },
     maxHp: def.baseStats.hp,
-    inventory: def.inventory.map((id) => makeItem(data, id)),
+    ...(() => { const b = splitInventory(data, def.inventory.map((id) => makeItem(data, id)));
+      return { weapons: b.weapons, items: b.items, inventory: [...b.weapons, ...b.items] }; })(),
+    wlv: def.wlv ?? 3, winPoints: 0,
   };
 }
 
@@ -62,13 +65,16 @@ export function syncPartyFromBattle(campaign: Campaign, units: Unit[]): void {
     if (u.faction !== 'player') continue;
     let m = campaign.party.find((p) => p.charId === u.charId);
     if (!m) {
-      m = { charId: u.charId, level: u.level, exp: u.exp, stats: { ...u.stats }, maxHp: u.maxHp, inventory: [] };
+      m = { charId: u.charId, level: u.level, exp: u.exp, stats: { ...u.stats }, maxHp: u.maxHp, weapons: [], items: [], inventory: [], wlv: u.wlv ?? 3, winPoints: u.winPoints ?? 0 };
       campaign.party.push(m);
       if (!campaign.recruited.includes(u.charId)) campaign.recruited.push(u.charId);
     }
     m.level = u.level; m.exp = u.exp;
     m.stats = { ...u.stats }; m.maxHp = u.maxHp;
+    m.weapons = (u.weapons ?? []).map((i) => ({ ...i }));
+    m.items = (u.items ?? []).map((i) => ({ ...i }));
     m.inventory = u.inventory.map((i) => ({ ...i }));
+    m.wlv = u.wlv ?? m.wlv ?? 3; m.winPoints = u.winPoints ?? m.winPoints ?? 0;
   }
 }
 

@@ -1,7 +1,7 @@
 import type { StatKey, Unit } from './types';
 import type { Rng } from './rng';
 
-export interface LevelUpResult { level: number; gains: Partial<Record<StatKey, number>>; statsAfter?: Record<StatKey, number> }
+export interface LevelUpResult { level: number; gains: Partial<Record<StatKey, number>>; statsAfter?: Record<StatKey, number>; wlvGain?: number; wlvAfter?: number }
 export const LEVEL_CAP = 20;
 const STAT_KEYS: StatKey[] = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res', 'cha', 'con'];
 
@@ -23,7 +23,10 @@ function rollLevelUp(unit: Unit, rng: Rng): LevelUpResult {
       else unit.stats[k] += gain;
     }
   }
-  return { level: unit.level, gains, statsAfter: { ...unit.stats, hp: unit.maxHp } };
+  // #22 Wlv獨立成長檢定（wlvGrowth%，多段判定同rollGrowthGain）
+  const wlvGain = rollGrowthGain(unit.wlvGrowth ?? 0, rng);
+  if (wlvGain > 0) unit.wlv = (unit.wlv ?? 1) + wlvGain;
+  return { level: unit.level, gains, statsAfter: { ...unit.stats, hp: unit.maxHp }, wlvGain, wlvAfter: unit.wlv };
 }
 
 /** 加經驗，exp>=100 升級（可連升），上限 20（滿級 exp 歸零不再累積）。 */

@@ -1,0 +1,85 @@
+# 美術聖經（Art Style Guide）
+
+> 供 #23 生成新立繪、轉職外觀與據點大廳 UI 嚴格遵守。故事設定見 `docs/STORY_BIBLE.md`。
+
+## 1. 核心畫風鎖定
+
+- **沉重寫實的日系暗黑奇幻油畫厚塗風**（Painterly Dark Fantasy Oil Painting）：豐富筆觸、深邃陰影、低飽和金屬與戰損質感。
+- **明確禁止**亮色高飽和賽璐璐平塗動漫風：No flat cel-shading, no overly bright glossy anime colors。
+- 角色與背景光影一致：單一主光源、邊緣輪廓光克制、暗部保留筆觸層次；金屬用低飽和鋼灰與舊金，布料用沉色（深藍、酒紅、墨綠、灰褐）。
+- 禁止程式手繪人形／小兵混入厚塗風（既有鐵律）；無法生成同水準素材時停下回報，不以程式圖形冒充。
+
+## 2. 四類造型規則
+
+### 2.1 異鄉學生（日本穿越者）
+- 日本水手服／深色西裝校服為底，外搭**不對稱單側異界金屬肩甲、雕紋護腕、戰損繃帶與皮帶佩兵**。
+- 隨 5 階轉職逐步增加鎧甲與披風比例；高階仍保留校服領結作異鄉人印記。
+- 武器與校服形成反差：武士刀、薙刀、弓道弓等日系兵器可與異界甲冑混搭，但材質需做舊。
+
+### 2.2 據點女老師（佐倉 栞）
+- 唯一維持柔和現代日常便服：粉暖外套、白內搭、小吊墜、溫柔關懷神情。
+- 與戰場鎧甲形成心靈避風港反差；不穿甲、不持武器、不上戰場。
+
+### 2.3 異界原住民
+- 正統中世紀奇幻歐式板甲、教會修道袍與古魔導長袍。
+- 絕不混入現代服飾（無校服、無現代外套、無現代配件）。
+
+### 2.4 魔王軍魔物
+- 腐朽骨質、黑曜鱗甲、幽紫魔焰與詭異光眼的寫實暗黑厚塗怪物。
+- 四系辨識：死靈（骨／破布／幽火）、魔獸巨人（粗糙獸皮與肌肉）、飛翼魔龍（膜翼／鱗／角）、異形邪眼（浮游眼球／觸手／黏液光澤）。
+
+## 3. 可複用英文生圖提示詞
+
+### Master Prompt（風格前綴，角色描述接在其後）
+```
+Painterly dark fantasy oil painting, heavy visible brushstrokes, deep chiaroscuro shadows,
+muted desaturated steel and aged gold, battle-worn textures, somber medieval atmosphere,
+detailed Japanese dark-fantasy character illustration, dramatic rim light, cinematic composition,
+rich impasto paint texture, no text, no watermark
+```
+
+### 學生角色追加
+```
+Japanese high-school uniform under asymmetric single-shoulder medieval metal pauldron,
+engraved vambrace, worn bandages, leather belt with sheathed weapon, school ribbon kept as a keepsake
+```
+
+### 佐倉栞追加
+```
+gentle female high-school teacher in soft modern casual clothes, warm pink cardigan, white inner top,
+small pendant necklace, caring expression, warm indoor light, no armor, no weapon
+```
+
+### 原住民追加
+```
+authentic medieval European plate armor / church robes / ancient mage robes, heraldic cloth, aged leather and steel
+```
+
+### 魔物追加
+```
+decayed bone, obsidian scales, violet demonic flames, eerie glowing eyes, realistic dark-fantasy monster painting
+```
+
+### Negative Prompt
+```
+flat cel-shading, bright glossy anime colors, chibi, cute mascot style, vector illustration,
+clean lineart coloring book, plastic 3D render, oversaturated neon, modern streetwear (except the teacher),
+text, watermark, logo, deformed hands, extra fingers, duplicate character
+```
+
+## 4. 據點大廳 UI 方向（未來實作）
+
+- 木質歐式營帳背景（厚塗、暖燭光、木樑與帆布紋理）＋左側深色金屬邊框選單：**編成／管理／轉職／會話**。
+- 佐倉栞立繪常駐右側（現代便服，與營帳形成避風港反差）；選單圖示一律離屏 Canvas／SVG／`src/assets/` 內嵌，嚴禁僅存 `public/` 導致線上破圖。
+- 字體與面板延續現行深靛藍玻璃＋金線語言，但底圖改暖木色，避免與戰場冷藍混淆。
+
+## 5. 詳細頁 5 階轉職歷程條
+
+- 位置：角色詳細頁左下象限底部，5 格：`學生 ▶ 初級 ▶ 中級 ▶ 高級 ▶ 菁英`，當前階段金色點亮、已過階段銀藍、未解鎖暗灰鎖定。
+- 解鎖等級標註：Lv.5／12／22／32；等級不歸零。
+- 蒼真／澪特殊線顯示專屬職業名（見故事聖經 §4），一般角色顯示共通路線名。
+
+## 6. 圖示與紋理部署鐵律
+
+- 線上 GitHub Pages 透過 `src/assets/` 內嵌資源載入；新增武器／職業／特技圖示與魔法特效紋理一律使用離屏 Canvas／SVG 或 `src/assets/` 內嵌。
+- 嚴禁僅存於 `public/`（snapshot 推送不含 public 二進位，線上會破圖）。

@@ -332,6 +332,7 @@ export const sfx = {
     if (element === 'fire') playSe('magicFire', 0.95);
     else if (element === 'thunder') playSe('magicThunder', 0.95);
     else if (element === 'dark') playSe('magicDark', 0.92);
+    else if (element === 'light') { playSe('ding', 0.85, 1.9); playSeDelayed('ding', 70, 0.6, 1.45); playSeDelayed('heal', 40, 0.5, 1.25); } // #22聖鐘震爆（真實SE分層，非合成）
     else playSe('magicWind', 0.9);
   },
   // #18 劍士/弓手層次音

@@ -782,8 +782,12 @@ export class BattleScene {
     doubleSeal(this.fx, target.root.x, target.groundY, rx, 0xffd76a, 0xfff6d8, HEAL_FX.pillarMs + 240);
     godRay(this.fx, target.root.x, target.groundY, target.mounted ? 300 : 196, 0xffdf8a, HEAL_FX.pillarMs + 160);
     spiralFeathers(this.fx, target.root.x, target.groundY, rx, 0xffd76a, HEAL_FX.feathers, HEAL_FX.pillarMs);
-    if (healTier === 'ranged') { // 遠癒預留：暖金光爆切鏡感（光爆環）
-      starFlare(this.fx, target.root.x, target.groundY - 170, 0xffd76a, 1.25, 520);
+    if (healTier === 'ranged') { // #22遠癒之杖距>=2：暖金光爆切鏡＋遠距天降聖光柱（加寬GodRay+全屏暖閃）
+      starFlare(this.fx, target.root.x, target.groundY - 170, 0xffd76a, 1.45, 620);
+      godRay(this.fx, target.root.x, target.groundY, 340, 0xffe9a8, HEAL_FX.pillarMs + 220);
+      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffdf8a, alpha: 1 });
+      void tween(420, (t) => { this.flash.alpha = 0.55 * Math.sin(Math.min(1, t * 1.2) * Math.PI); })
+        .then(() => { this.flash.alpha = 0; });
     }
     void this.zoomTo(HEAL_FX.zoom, 520, target.root.x, this.chestY(target) - 16); // 柔和聚焦1.05零震動
     // 目標暖白光邊~350ms（剪影add脈動）
@@ -824,7 +828,13 @@ export class BattleScene {
     const guarded = !!ev.guardSkillName;
     // #20 盾標籤/傷害同速上飄、gap56、盒永不交集（舊版數字追上標籤疊字）
     const labelLayout = guarded ? skillLabelLayout(this.floatBaseY(target, opts?.floatDy ?? 0)) : null;
-    if (guarded) { sfx.guard(); this.guardDome(target, actor.facing); this.floatText(target.root.x + (opts?.floatDx ?? 0), labelLayout!.labelY, `🛡 ${ev.guardSkillName}`, 34, 0x9fe0ff, false, { risePx: labelLayout!.risePx }); }
+    if (guarded) { sfx.guard(); this.guardDome(target, actor.facing);
+      // #22護身符：金光標籤「護身符發動！」＋護盾碎裂金光（跳過遺言/哀傷/退場由結算保證hp=1）
+      if (ev.charmTriggered) { starFlare(this.fx, target.root.x, this.chestY(target), 0xffd76a, 1.3, 560);
+        expandRing(this.fx, target.root.x, this.chestY(target), 0xffd76a, 92, 92, 520, 0.95);
+        this.sparksDir(target.root.x, this.chestY(target), actor.facing, 0xffd76a, 22); }
+      this.floatText(target.root.x + (opts?.floatDx ?? 0), labelLayout!.labelY, ev.charmTriggered ? '「護身符發動！」' : `🛡 ${ev.guardSkillName}`, ev.charmTriggered ? 40 : 34, ev.charmTriggered ? 0xffd76a : 0x9fe0ff, false, { risePx: labelLayout!.risePx }); }
+    if (ev.effective) this.floatText(target.root.x, (labelLayout?.labelY ?? this.floatBaseY(target)) - 52, '特效', 38, 0xffd76a, true); // #22受擊特效徽章
     else sfx.clash();
     sfx.impact(big, guarded ? 0.45 : 1); // impact 已含 hit 音，不再疊同音避免糊/破音
     if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(W / 2, 170, 'CRITICAL', 52, 0xffd23c, true); } // #18 clamp至HUD下緣24px以下

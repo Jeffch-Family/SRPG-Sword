@@ -20,10 +20,10 @@ describe('階段2.1 戰前切換武器', () => {
     const barton = byUid('barton'); const soldier = byUid('soldier_1');
     barton.x = 5; barton.y = 5; soldier.x = 6; soldier.y = 5;
     const opts = forecastWeaponOptions(data, barton, 1);
-    expect(opts.map((o) => o.weapon.id)).toEqual(['iron_lance', 'iron_sword']);
+    expect(opts.map((o) => o.weapon.id)).toEqual(['iron_lance', 'javelin', 'iron_sword']); // #22巴頓第2格飛投槍
     expect(opts[0].equipped).toBe(true);
     const before = forecast(data, chapter, barton, soldier);
-    expect(equipWeaponAt(barton, opts[1].index)).toBe(true);
+    expect(equipWeaponAt(barton, opts[2].index)).toBe(true);
     expect(equippedWeapon(data, barton)?.id).toBe('iron_sword');
     expect(barton.inventory[0].itemId).toBe('iron_sword');
     const after = forecast(data, chapter, barton, soldier);
@@ -41,7 +41,7 @@ describe('階段2.1 戰前切換武器', () => {
     expect(dist1.map((o) => o.weapon.id)).not.toContain('vulnerary');
     const dist2 = forecastWeaponOptions(data, kai, 2);
     expect(dist2.find((o) => o.weapon.id === 'iron_sword')?.inRange).toBe(false);
-    expect(dist2.map((o) => o.weapon.id)).not.toContain('javelin'); // 領主不可用槍，排除
+    expect(dist2.find((o) => o.weapon.id === 'javelin')).toMatchObject({ locked: true, lockReason: '武器種不符', inRange: false }); // #22鎖定灰顯不排除
     const mio = byUid('sister_mio');
     expect(forecastWeaponOptions(data, mio, 1)).toEqual([]);
   });

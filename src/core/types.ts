@@ -2,6 +2,9 @@ export type StatKey = 'hp' | 'str' | 'mag' | 'skl' | 'spd' | 'lck' | 'def' | 're
 export type Stats = Record<StatKey, number>;
 export type MovType = 'foot' | 'mounted' | 'flying' | 'armored';
 export type Faction = 'player' | 'enemy';
+export type Trait = 'mounted' | 'flying' | 'armored' | 'undead' | 'demon' | 'beast' | 'dragon';
+export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon','beast','dragon'];
+export type MagicElementId = 'fire' | 'thunder' | 'wind' | 'dark' | 'light';
 export interface Pos { x: number; y: number }
 
 export interface CharacterDef {
@@ -10,14 +13,16 @@ export interface CharacterDef {
   baseStats: Stats & { mov?: number };
   growthRates: Record<string, number>;
   weaponRanks?: Record<string, string>;
-  skillIds: string[]; inventory: string[];
+  skillIds: string[]; inventory: string[]; fullName?: string;
+  wlv?: number; wlvGrowth?: number; weaponTypes?: string[]; traits?: Trait[];
+  promotionStage?: number; promotionLine?: string[];
   portrait: string; mapSprite?: string; battleSprite?: string;
   colorTheme: string; isLord?: boolean; isNamed?: boolean;
   [key: string]: unknown;
 }
 export interface ClassDef {
   id: string; name: string; movType: MovType; baseMov: number;
-  usableWeapons: string[]; statCaps?: Record<string, number>;
+  usableWeapons: string[]; traits?: Trait[]; statCaps?: Record<string, number>;
   growthBonuses?: Partial<Record<StatKey, number>>;
   promotion?: { to: string; levelReq: number; bonuses: Record<string, number> };
   [key: string]: unknown;
@@ -27,6 +32,8 @@ export interface WeaponDef {
   might: number; hit: number; crit: number; weight: number;
   range: [number, number]; uses: number; rankReq?: string; price?: number;
   effectiveAgainst?: string[]; magic?: boolean; healAmount?: number;
+  reqWlv?: number; exclusiveCharId?: string; element?: MagicElementId;
+  damageType?: 'physical' | 'magic'; passive?: string;
   [key: string]: unknown;
 }
 export interface SkillDef {
@@ -68,7 +75,11 @@ export interface Unit {
   faction: Faction; level: number; exp: number;
   stats: Stats; maxHp: number; hp: number; mov: number;
   x: number; y: number;
+  /** #22 4+4分欄：weapons=武器/魔法書/法杖(<=4)，items=道具/飾品(<=4)；inventory=兩欄同步合併檢視(舊存檔/舊測試相容)。 */
+  weapons: ItemInstance[]; items: ItemInstance[];
   inventory: ItemInstance[];
+  wlv: number; wlvGrowth: number; winPoints: number;
+  traits: Trait[]; weaponTypes: string[]; promotionStage: number; promotionLine?: string[]; fullName?: string;
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   acted: boolean; alive: boolean; goldDrop: number;
@@ -93,4 +104,5 @@ export interface GameData {
   chapters: Map<string, ChapterDef>;
   shops: Map<string, ShopDef>;
   dialogues: Map<string, DialogueDef>;
+  items: Map<string, WeaponDef>;
 }

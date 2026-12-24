@@ -1,5 +1,6 @@
 import type { ChapterDef, GameData, Unit, WeaponDef } from './types';
-import { equippedItem, equippedWeapon, manhattan, terrainAt } from './grid';
+import { equippedItem, equippedWeapon, manhattan, terrainAt, unitTraits } from './grid';
+import { ensureBag, syncInventory } from './inventory';
 import { rollSkill, unitSkills, activationRate } from './skills';
 import type { Rng } from './rng';
 
@@ -22,13 +23,39 @@ export function attackSpeed(unit: Unit, weapon: WeaponDef | null): number {
   return unit.stats.spd - Math.max(0, weapon.weight - (unit.stats.con ?? 5));
 }
 
-/** 劍>斧>槍>劍。回傳攻擊方修正。 */
+/** 物理三剋 劍>斧>槍>劍。monster天然兵器不參與物理三剋。 */
 export function triangleBonus(atkType: string, defType: string): { hit: number; dmg: number } {
+  if (atkType === 'monster' || defType === 'monster') return { hit: 0, dmg: 0 };
   const beats: Record<string, string> = { sword: 'axe', axe: 'lance', lance: 'sword' };
   if (beats[atkType] === defType) return { hit: 15, dmg: 1 };
   if (beats[defType] === atkType) return { hit: -15, dmg: -1 };
   return { hit: 0, dmg: 0 };
 }
+/** 武器元素（#22五元素）：element欄位優先，否則type；monster吐息/射線標dark。 */
+export function weaponElement(w: WeaponDef | null | undefined): string | null {
+  if (!w) return null;
+  if (w.element) return w.element;
+  return ['fire','thunder','wind','dark','light'].includes(w.type) ? w.type : null;
+}
+const isReason = (e: string | null) => e === 'fire' || e === 'thunder' || e === 'wind';
+/** 魔法三剋：光>暗>理(火/雷/風)>光。優勢命中+15傷害+2，劣勢-15/-2。 */
+export function magicTriangleBonus(atk: WeaponDef | null | undefined, def: WeaponDef | null | undefined):
+  { hit: number; dmg: number } {
+  const a = weaponElement(atk), d = weaponElement(def);
+  if (!a || !d) return { hit: 0, dmg: 0 };
+  const beats = (a === 'light' && d === 'dark') || (a === 'dark' && isReason(d)) || (isReason(a) && d === 'light');
+  const loses = (d === 'light' && a === 'dark') || (d === 'dark' && isReason(a)) || (isReason(d) && a === 'light');
+  if (beats) return { hit: 15, dmg: 2 };
+  if (loses) return { hit: -15, dmg: -2 };
+  return { hit: 0, dmg: 0 };
+}
+/** 特效判定：effectiveAgainst ∩ 目標traits（光→undead/demon、弓→flying預設寫在武器資料）。 */
+export function isEffectiveAgainst(data: GameData, weapon: WeaponDef, target: Unit): boolean {
+  if (!weapon.effectiveAgainst?.length) return false;
+  const traits = unitTraits(data, target);
+  return weapon.effectiveAgainst.some((t) => traits.includes(t));
+}
+export const EFFECTIVE_MIGHT_MULT = 2; // #22 基礎威力x2（可與三剋疊加）
 
 export interface ForecastMods {
   triangleHit: number; triangleDmg: number;
@@ -42,14 +69,16 @@ function calcSide(
   data: GameData, chapter: ChapterDef, atk: Unit, def: Unit,
   atkWeapon: WeaponDef, defWeapon: WeaponDef | null,
 ): SideCalc {
-  const tri = defWeapon ? triangleBonus(atkWeapon.type, defWeapon.type) : { hit: 0, dmg: 0 };
-  const defClass = data.classes.get(def.classId);
-  const effective = !!atkWeapon.effectiveAgainst?.includes(defClass?.movType ?? '');
-  const might = effective ? atkWeapon.might * 3 : atkWeapon.might;
+  const physTri = defWeapon ? triangleBonus(atkWeapon.type, defWeapon.type) : { hit: 0, dmg: 0 };
+  const magTri = magicTriangleBonus(atkWeapon, defWeapon);
+  const tri = { hit: physTri.hit + magTri.hit, dmg: physTri.dmg + magTri.dmg };
+  const effective = isEffectiveAgainst(data, atkWeapon, def);
+  const might = effective ? atkWeapon.might * EFFECTIVE_MIGHT_MULT : atkWeapon.might;
   const terrain = terrainAt(data, chapter, def.x, def.y); // 計算正確：受擊方地形
   const ownTerrain = terrainAt(data, chapter, atk.x, atk.y);
-  const atkStat = atkWeapon.magic ? atk.stats.mag : atk.stats.str;
-  const defStat = atkWeapon.magic ? def.stats.res : def.stats.def;
+  const isMagicDmg = atkWeapon.damageType ? atkWeapon.damageType === 'magic' : !!atkWeapon.magic;
+  const atkStat = isMagicDmg ? atk.stats.mag : atk.stats.str;
+  const defStat = isMagicDmg ? def.stats.res : def.stats.def;
   const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrain.defBonus);
   const hit = clamp100(
     baseHitRate(atkWeapon, atk) + tri.hit
@@ -127,6 +156,8 @@ export interface StrikeEvent {
   attackerWeaponId?: string; attackerWeaponType?: string;
   healed?: number;
   guardSkillId?: string; guardSkillName?: string;
+  /** #22護身符發動：致命傷留1HP、消耗飾品、跳過遺言/哀傷/退場。 */
+  charmTriggered?: boolean; effective?: boolean;
 }
 export interface CombatResult {
   events: StrikeEvent[]; expGained: number;
@@ -200,6 +231,7 @@ export function resolveCombat(
     let damage = 0;
     let guardSkillId: string | undefined;
     let guardSkillName: string | undefined;
+    let charmTriggered = false;
     let healed: number | undefined;
 
     if (hit) {
@@ -223,8 +255,22 @@ export function resolveCombat(
         }
         // negate_counter (vantage)：順序本已是反擊先於追擊，不需處理
       }
+      // #22護身符（道具欄被動）：致命傷自動留1HP、碎裂消耗1個，跳過陣亡流程
+      if (damage >= target.hp && target.hp > 0) {
+        const { items } = ensureBag(data, target);
+        const ci = items.findIndex((i) => i.itemId === 'guardian_charm' && i.uses > 0);
+        if (ci >= 0) {
+          items.splice(ci, 1); syncInventory(target);
+          damage = Math.max(0, target.hp - 1);
+          charmTriggered = true;
+          guardSkillName = '護身符發動！';
+        }
+      }
       target.hp = Math.max(0, target.hp - damage);
-      if (target.hp <= 0) target.alive = false;
+      if (target.hp <= 0) {
+        target.alive = false;
+        actor.winPoints = (actor.winPoints ?? 0) + 1; // #22 W.P.擊破+1
+      }
       if (actor === attacker) attackerHitAny = true;
       if (skill?.type === 'heal_on_hit' && damage > 0) {
         healed = Math.min(Math.floor(damage * skill.value), actor.maxHp - actor.hp);
@@ -237,7 +283,7 @@ export function resolveCombat(
       skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
       targetHpBefore, targetHpAfter: target.hp, actorHpAfter: actor.hp,
       attackerWeaponId: weapon.id, attackerWeaponType: weapon.type,
-      healed, guardSkillId, guardSkillName,
+      healed, guardSkillId, guardSkillName, charmTriggered, effective: calc.mods.effective,
     });
     if (skill?.type === 'extra_strike' && !isExtra && target.alive && actor.alive) {
       const extra = Math.max(1, Math.floor(skill.value) || 1);

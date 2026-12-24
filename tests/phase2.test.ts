@@ -70,21 +70,23 @@ describe('inventory / convoy', () => {
     // 單向給予
     expect(tradeItem(barton, 0, kai, -1)).toBe(true);
     expect(kai.inventory.some((i) => i.itemId === kaiFirst)).toBe(true);
-    // 同人調整順序＝裝備
-    const last = kai.inventory.length - 1;
-    const lastId = kai.inventory[last].itemId;
-    expect(tradeItem(kai, last, kai, 0)).toBe(true);
-    expect(kai.inventory[0].itemId).toBe(lastId);
+    // 同人調整順序＝裝備（#22武器欄第0格）
+    const wIdx = kai.inventory.findIndex((i) => i.itemId === 'iron_sword');
+    expect(tradeItem(kai, wIdx, kai, 0)).toBe(true);
+    expect(kai.inventory[0].itemId).toBe('iron_sword');
+    expect(kai.weapons[0].itemId).toBe('iron_sword');
     // 倉庫存取
     const before = kai.inventory.length;
     expect(depositToConvoy(kai, 0, c.convoy)).toBe(true);
     expect(kai.inventory.length).toBe(before - 1);
     expect(withdrawFromConvoy(kai, c.convoy, c.convoy.length - 1)).toBe(true);
     expect(kai.inventory.length).toBe(before);
-    // 滿欄不可再取
-    while (kai.inventory.length < 5) kai.inventory.push(makeItem(data, 'vulnerary'));
-    expect(withdrawFromConvoy(kai, c.convoy, 0)).toBe(false);
-    expect(tradeItem(barton, 0, kai, -1)).toBe(false);
+    // #22道具欄滿(4)不可再取道具，但武器欄未滿仍可收武器（分欄不互搶）
+    while (kai.items.length < 4) { const it = makeItem(data, 'vulnerary'); kai.items.push(it); kai.inventory.push(it); }
+    expect(withdrawFromConvoy(kai, c.convoy, 0)).toBe(false); // convoy[0]=傷藥，道具欄滿
+    expect(tradeItem(barton, 0, kai, -1)).toBe(true); // 武器進武器欄
+    while (kai.weapons.length < 4) { const it = makeItem(data, 'iron_sword'); kai.weapons.push(it); kai.inventory.push(it); }
+    expect(tradeItem(barton, 0, kai, -1)).toBe(false); // 武器欄也滿
   });
   it('canUse respects class weapons, items for everyone', () => {
     const data = loadGameData();

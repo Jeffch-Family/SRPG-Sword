@@ -49,7 +49,7 @@ describe('stage2.5 橋通行 + 完整素質', () => {
       expect(u.stats.con).toBeGreaterThan(0);
       const d = derivedStats(data, u);
       expect(d.critAvoid).toBe(u.stats.lck + Math.floor(u.stats.cha / 2));
-      expect(d.range).toMatch(/\d-\d/);
+      expect(d.range).toMatch(/^\d(~[1-9])?$/); // #22射程格式 1 / 1~2 / 2~3 / 1~5
     }
     const w = data.weapons.get('iron_axe')!;
     const before = attackSpeed(kai, w);

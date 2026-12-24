@@ -734,7 +734,8 @@
         <button id="dbg-bgm-battle-enemy">♪ 試聽：敵方危機戰</button>
         <button id="dbg-bgm-battle-player">♪ 試聽：我方戰</button>
         <button id="dbg-bgm-ally-death">♪ 試聽：我方陣亡曲</button>
-        <button id="dbg-death-quote">測試遺言（凱／葛雷姆）</button>
+        <button id="dbg-death-quote">測試遺言（蒼真／葛雷姆）</button>
+        <button id="dbg-grant22">發放#22測試裝備</button>
       </div>
     </div>
   </div>
@@ -833,4 +834,63 @@
   #debug{left:max(165px,15.5cqw);bottom:8px}
   #debug-body{max-height:55vh;overflow-y:auto;width:228px;box-sizing:border-box}
   #stage.has-quick-card #debug-body{max-height:55vh}
+  /* ===== 總監#22 四象限詳細頁/試算卡/特效徽章/微瑕 ===== */
+  #unit-detail{padding:1.2cqh 1cqw;box-sizing:border-box;overflow:hidden}
+  .ud-quad{display:grid;grid-template-columns:1fr 1.15fr;grid-template-rows:auto 1fr;gap:.8cqw .8cqh;
+    width:100%;height:100%;min-height:0;box-sizing:border-box}
+  .ud-quad .ud-box{overflow:hidden;min-height:0;box-sizing:border-box}
+  .ud-q-tr{display:flex;gap:1cqw;align-items:stretch;position:relative}
+  .ud-q-tr .ud-portrait2{width:min(13cqw,23cqh);height:100%;max-height:30cqh;object-fit:cover;object-position:top;flex:none}
+  .ud-derived{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-width:0}
+  .ud-derived div{display:flex;justify-content:space-between;align-items:center;gap:.6cqw;white-space:nowrap;
+    background:linear-gradient(100deg,rgba(53,196,255,.16),transparent);padding:.35cqh .7cqw;
+    font-size:clamp(11px,2.1dvh,17px)}
+  .ud-derived b{font-weight:900;display:inline-flex;align-items:center;gap:.3cqw}
+  .wpn-svg{width:1.15em;height:1.15em;vertical-align:-.18em;color:#8df3ff;flex:none}
+  .ud-title{color:#ffe27a;font-weight:800;letter-spacing:.18em;font-size:clamp(10px,1.9dvh,15px)}
+  .ud-basegrid{display:grid;grid-template-columns:repeat(5,1fr);gap:.4cqh .6cqw}
+  .ud-basegrid div{display:flex;justify-content:space-between;gap:.4cqw;white-space:nowrap;
+    background:linear-gradient(100deg,rgba(53,196,255,.14),transparent);padding:.35cqh .55cqw;
+    font-size:clamp(10px,2dvh,16px)}
+  .ud-basegrid b{font-weight:900}
+  .ud-iconrow{display:flex;align-items:center;gap:.45cqw;flex-wrap:wrap;margin-top:.55cqh;
+    font-size:clamp(10px,1.9dvh,15px)}
+  .ud-rowlabel{color:#8df3ff;font-weight:900;letter-spacing:.12em;min-width:3.2em}
+  .ud-chip{display:inline-flex;align-items:center;gap:.25cqw;background:rgba(20,64,110,.75);
+    border:1px solid rgba(120,220,255,.55);padding:.15cqh .55cqw;border-radius:999px;white-space:nowrap}
+  .ud-chip.clickable{cursor:pointer;pointer-events:auto}
+  .ud-promo-row{display:flex;align-items:stretch;gap:.35cqw;margin-top:.7cqh}
+  .ud-promo{flex:1;text-align:center;padding:.45cqh .2cqw;border:1px solid rgba(120,220,255,.4);
+    background:rgba(10,24,48,.7);color:#7d9bb8;font-size:clamp(9px,1.8dvh,14px);line-height:1.25}
+  .ud-promo b{display:block;white-space:nowrap;overflow:hidden}
+  .ud-promo.done{color:#cfe2f6;border-color:rgba(160,200,240,.7)}
+  .ud-promo.cur{color:#1a1405;background:linear-gradient(180deg,#ffe9a8,#e8a90c);border-color:#fff2c8;
+    box-shadow:0 0 14px rgba(255,210,90,.75);font-weight:900}
+  .ud-promo-arrow{align-self:center;color:#8df3ff;font-size:.8em}
+  .ud-q-br h4{margin:.2cqh 0 .45cqh}
+  .ud-slots{display:grid;grid-template-columns:1fr 1fr;gap:.45cqh .6cqw;margin-bottom:.6cqh}
+  .ud-slot{display:flex;align-items:center;gap:.5cqw;padding:.5cqh .6cqw;min-height:4.2cqh;box-sizing:border-box;
+    background:linear-gradient(100deg,rgba(53,196,255,.16),rgba(53,196,255,.03));
+    font-size:clamp(10px,1.95dvh,15px);cursor:pointer;pointer-events:auto}
+  .ud-slot.empty{opacity:.45;cursor:default}
+  .ud-slot.equipped{outline:2px solid #e8a90c;background:linear-gradient(100deg,rgba(255,210,90,.5),rgba(255,210,90,.12))}
+  .ud-slot.locked{filter:grayscale(.85);opacity:.62}
+  .ud-slot-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ud-slot .ud-meta{margin-left:auto;white-space:nowrap}
+  .ud-lock{color:#ffb0b8;font-size:.85em;margin-left:.35cqw}
+  /* 切武器紅綠試算卡 */
+  .fc-weapon-btn .fc-compare{display:flex;gap:.5cqw;flex-wrap:wrap;justify-content:center;margin-top:.25cqh;
+    font-size:.82em;font-weight:700}
+  .fc-cmp{white-space:nowrap}
+  .cmp-up{color:#1d9e4b}.cmp-down{color:#d92b3a}
+  .fc-weapon-btn.locked{filter:grayscale(.9);opacity:.6}
+  .fc-effective-badge{display:inline-block;margin-top:.55cqh;padding:.3cqh 1cqw;font-weight:900;letter-spacing:.3em;
+    color:#1a1405;background:linear-gradient(180deg,#fff2c8,#e8a90c);border:2px solid #fff6d8;border-radius:999px;
+    box-shadow:0 0 16px rgba(255,210,90,.9);animation:fc-eff-blink .55s ease-in-out infinite alternate}
+  @keyframes fc-eff-blink{from{filter:brightness(1)}to{filter:brightness(1.45)}}
+  /* #22微瑕2：咒文捲軸下移11px與HUD細線留間距 */
+  #chant-banner{top:calc(15.5cqh + 11px)}
+  /* #22微瑕3：左側5人隊伍欄避左下地形條（上移+壓縮列高+底緣留白） */
+  #party-list{top:41.5cqh;gap:.55cqh;max-height:47cqh}
+  .party-row{height:8cqh;min-height:34px}
 </style>

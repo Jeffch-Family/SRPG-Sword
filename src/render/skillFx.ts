@@ -39,7 +39,7 @@ export const HEAL_FX = {
 } as const;
 
 // ===== #18 法師元素/階級 =====
-export type MagicElement = 'fire' | 'thunder' | 'dark' | 'wind';
+export type MagicElement = 'fire' | 'thunder' | 'dark' | 'wind' | 'light'; // #22第5元素光
 export type MagicTier = 'basic' | 'advanced' | 'skill';
 export interface MagicVisual {
   element: MagicElement; tier: MagicTier;
@@ -51,20 +51,23 @@ const ELEMENT_STYLE: Record<MagicElement, { color: number; coreColor: number; di
   thunder: { color: 0xb78cff, coreColor: 0xffffff, dimColor: 0x1c1440, flashColor: 0xd8c8ff },
   dark: { color: 0x8a5cff, coreColor: 0xd8c8ff, dimColor: 0x120e33, flashColor: 0x6a4cff },
   wind: { color: 0x4fe8c0, coreColor: 0xeafff8, dimColor: 0x0a2e2a, flashColor: 0x9fffe0 },
+  // #22光：白金銳利審判光（與補師溫柔暖金治癒明確區隔），晨曦金藍暗角
+  light: { color: 0xffe9a8, coreColor: 0xffffff, dimColor: 0x1a2440, flashColor: 0xfff6d8 },
 };
 export function resolveMagicVisual(opts: {
   weaponType?: string; weaponId?: string; weaponName?: string; skillName?: string; enemy?: boolean;
 }): MagicVisual {
   const name = `${opts.weaponName ?? ''} ${opts.skillName ?? ''} ${opts.weaponId ?? ''}`;
   let element: MagicElement = 'fire';
-  if (opts.weaponType === 'thunder' || /雷|thunder|bolt/i.test(name)) element = 'thunder';
+  if (opts.weaponType === 'light' || /閃光|聖輝|光魔法|light|holy|flash/i.test(name)) element = 'light';
+  else if (opts.weaponType === 'thunder' || /雷|thunder|bolt/i.test(name)) element = 'thunder';
   else if (opts.weaponType === 'dark' || opts.weaponType === 'shadow' || /暗|虛空|dark|void|shadow/i.test(name)) element = 'dark';
   else if (opts.weaponType === 'wind' || /風|wind|gale/i.test(name)) element = 'wind';
   else if (opts.weaponType === 'fire' || /炎|火|fire|flame/i.test(name)) element = 'fire';
   else if (opts.enemy) element = 'dark'; // 帝國魔導暗法（無屬性武器時）
   let tier: MagicTier = 'basic';
   if (opts.skillName) tier = 'skill'; // 炎紋爆裂等必殺
-  else if (/落雷|烈炎|炎獄|暴風|疾風|暗黑|虛空|elthunder|elfire|bolganone|thoron|fenrir|excalibur/i.test(name)) tier = 'advanced';
+  else if (/落雷|烈炎|炎獄|暴風|疾風|暗黑|虛空|聖輝|elthunder|elfire|bolganone|thoron|fenrir|excalibur/i.test(name)) tier = 'advanced';
   const st = ELEMENT_STYLE[element];
   return {
     element, tier, ...st,
@@ -91,12 +94,19 @@ export const CHANT_STYLE: Record<MagicElement, { ribbon: string; glow: string; t
   thunder: { ribbon: 'rgba(16, 10, 38, 0.72)', glow: 'rgba(170,130,255,.55)', textFrom: '#ffffff', textTo: '#c8a8ff', seal: '#d8c8ff' },
   dark:    { ribbon: 'rgba(10, 6, 30, 0.76)', glow: 'rgba(120,80,255,.55)',  textFrom: '#f0e8ff', textTo: '#9a7bff', seal: '#b79aff' },
   wind:    { ribbon: 'rgba(4, 28, 26, 0.72)',  glow: 'rgba(80,255,210,.5)',   textFrom: '#ffffff', textTo: '#5ff2c8', seal: '#9fffe0' },
+  light:   { ribbon: 'rgba(24, 22, 8, 0.72)',  glow: 'rgba(255,233,168,.65)', textFrom: '#ffffff', textTo: '#ffe9a8', seal: '#fff6d8' },
 };
 export const chantTextFor = (element: MagicElement, charId?: string): string =>
   charId === 'lise' && element === 'fire' ? '「炎紋啊，爆裂吧！」'
   : element === 'thunder' ? '「雷霆啊，轟鳴吧！」'
   : element === 'dark' ? '「虛空啊，吞噬吧！」'
-  : element === 'wind' ? '「風啊，撕裂吧！」' : '「火焰啊，聚集吧！」';
+  : element === 'wind' ? '「風啊，撕裂吧！」'
+  : element === 'light' ? '「聖光啊，審判吧！」' : '「火焰啊，聚集吧！」';
+/** #22光魔法演出規格：金白聖陣/十字光印/稜鏡閃爆/3審判光矛/白金光柱/光晶/聖鐘。 */
+export const LIGHT_FX = {
+  spears: 3, prismFlash: true, crossSeal: true, pillarColor: 0xfff6d8,
+  crystalShards: 16, bell: true, dawnDimColor: 0x1a2440,
+} as const;
 
 // ===== #18 弓手分級 =====
 export type ArcherTier = 'standard' | 'pierce' | 'rapid';

@@ -2,15 +2,15 @@ import { Application, Sprite } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
-import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan } from './core/grid';
+import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits } from './core/grid';
 import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
-import { canUse, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
+import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
 import { forecast, resolveCombat, healAmount, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon } from './core/advanced';
-import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES } from './core/detail';
+import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, PROMOTION_STAGES, PROMOTION_LEVELS } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -201,12 +201,12 @@ function showUnitCard(u: Unit | null) {
 }
 
 
-/** 第二層詳情疊層：半透明地圖中央留空、◀▶切換、特技/物品/戰技/熟練度。 */
-let detailTab: 'items' | 'arts' = 'items';
+/** #22《尤特納》四象限一頁詳細頁（16:9/20:9無捲動）：左上名/HP/職/LV EXP MV、右上立繪+6行衍生、
+ *  左下基礎屬性+Job/Wpn/S.Skl圖示列+5階轉職槽、右下武器4格+道具4格。 */
 function showUnitDetail(u: Unit) {
-  $('levelup').style.display = 'none'; // 詳情開啟時底層升級窗不透出
+  $('levelup').style.display = 'none';
   const el = $('unit-detail');
-  $('stage').classList.add('in-detail'); // 隱藏 DEBUG/指令鈕
+  $('stage').classList.add('in-detail');
   const cls = data.classes.get(u.classId);
   const d = derivedStats(data, u);
   const eq = equippedItem(data, u);
@@ -214,81 +214,82 @@ function showUnitDetail(u: Unit) {
   const charDef = data.characters.get(u.charId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
   const burden = w ? Math.max(0, w.weight - u.stats.con) : 0;
-  const total = u.maxHp + u.stats.str + u.stats.mag + u.stats.skl + u.stats.spd + u.stats.lck + u.stats.def + u.stats.res + u.stats.cha + u.stats.con;
-  const mark = (down: boolean, up: boolean) => down ? '<span class="ud-down">▼</span>' : up ? '<span class="ud-up">▲</span>' : '';
-  const grid = (rows: [string, string][]) => `<div class="ud-grid">${rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>`;
+  const { weapons: bagW, items: bagI } = ensureBag(data, u);
   const skills = u.skillIds.map((id) => data.skills.get(id)).filter(Boolean);
-  const skillSlots = Array.from({ length: 6 }, (_, i) => {
-    const sk = skills[i] as any;
-    if (sk) return `<div class="ud-skill-slot" data-skill="${sk.id}"><span class="slot-box">◆</span><b>${sk.name}</b></div>`;
-    if (i === skills.length && u.classId === 'cavalier')
-      return `<div class="ud-skill-slot" data-skill="__removing"><span class="slot-box">🐎</span><b>再移動${selected?.uid === u.uid && mode === 'removing' ? `（剩餘 ${remainingMov} 格）` : ''}</b></div>`;
-    return `<div class="ud-skill-slot empty"><span class="slot-box"></span><span>—</span></div>`;
-  }).join('');
-  const items = u.inventory.map((it, idx) => {
-    const wd = data.weapons.get(it.itemId);
-    if (!wd) return '';
-    const equipped = it === eq && wd.type !== 'item';
-    return `<div class="ud-item ${equipped ? 'equipped' : ''}" data-item="${idx}"><span class="ud-ico">${WEAPON_TYPE_ICONS[wd.type] ?? '◆'}</span>
-      <b>${wd.name}</b>${equipped ? '<span class="ud-eqtag">E 裝備中</span>' : ''}
-      <span class="ud-meta" style="margin-left:auto">耐久 ${it.uses}/${wd.uses}</span></div>`;
-  }).join('') || '<div class="ud-item">無持有物品</div>';
-  const arts = skills.filter((sk: any) => sk.trigger === 'on_attack').map((sk: any) =>
-    `<div class="ud-item" data-skill="${sk.id}"><span class="ud-ico">◆</span><b>${sk.name}</b>
-     <span class="ud-meta">${sk.description ?? ''}</span>
-     <span class="ud-meta" style="margin-left:auto">消耗耐久 2</span></div>`).join('')
-    || '<div class="ud-item">無必殺戰技</div>';
-  const rankTypes = ['sword', 'lance', 'axe', 'bow', 'fire', 'thunder', 'wind', 'staff'];
-  const ranks = rankTypes.map((t) => {
-    const r = charDef?.weaponRanks?.[t] ?? 'E';
-    return `<span class="ud-rank">${WEAPON_TYPE_ICONS[t]}<span class="badge">${r}</span></span>`;
-  }).join('');
+  const traits = unitTraits(data, u);
+  const slotHtml = (it: typeof bagW[number] | undefined, kind: 'weapon' | 'item') => {
+    if (!it) return `<div class="ud-slot empty"><span class="ud-ico">◇</span><span class="ud-slot-name">—</span></div>`;
+    const wd = data.weapons.get(it.itemId)!;
+    const chk = kind === 'weapon' ? canEquip(data, u, it.itemId) : { ok: true as const };
+    const equipped = it === eq && kind === 'weapon';
+    const idx = u.inventory.indexOf(it);
+    return `<div class="ud-slot ${equipped ? 'equipped' : ''} ${chk.ok ? '' : 'locked'}" data-item="${idx}">
+      <span class="ud-ico">${weaponTypeSvg(wd.type)}</span>
+      <span class="ud-slot-name">${wd.exclusiveCharId ? '☆' : ''}${wd.name}${equipped ? '<span class="ud-eqtag">E</span>' : ''}${chk.ok ? '' : `<span class="ud-lock">${chk.reason}</span>`}</span>
+      <span class="ud-meta">${it.uses}/${wd.uses}</span></div>`;
+  };
+  const weaponSlots = Array.from({ length: 4 }, (_, i) => slotHtml(bagW[i], 'weapon')).join('');
+  const itemSlots = Array.from({ length: 4 }, (_, i) => slotHtml(bagI[i], 'item')).join('');
+  const stage = Math.min(4, Math.max(0, u.promotionStage ?? 0));
+  const promoNames = u.promotionLine ?? PROMOTION_STAGES;
+  const promoSlots = PROMOTION_STAGES.map((s, i) =>
+    `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><b>${promoNames[i] ?? s}</b><small>${i === 0 ? 'Lv.1' : `Lv.${PROMOTION_LEVELS[i]}`}</small></div>`).join('<span class="ud-promo-arrow">▶</span>');
+  const derivedRows: Array<[string, string]> = [
+    ['攻擊 Atc', `${w?.magic || w?.damageType === 'magic' ? d.magAtk : d.physAtk} ${w ? weaponTypeSvg(w.type) : ''}`],
+    ['射程 Rng', d.range],
+    ['命中/迴避', w?.type === 'staff' ? `回復+${healAmount(data, u)} / ${d.avoid}` : `${d.hit} / ${d.avoid}`],
+    ['必殺/必避', w?.type === 'staff' ? `— / ${d.critAvoid}` : `${d.crit} / ${d.critAvoid}`],
+    ['物防(魔防)', `${d.physDef} (${d.magDef})`],
+    ['攻速 Spd', `${d.atkSpeed}${burden > 0 ? `<span class="ud-down">▼-${burden}</span>` : ''}`],
+  ];
+  const baseRows: Array<[string, number]> = [
+    ['MHP', u.maxHp], ['Str', u.stats.str], ['Mag', u.stats.mag], ['Skl', u.stats.skl],
+    ['Agi', u.stats.spd], ['Luk', u.stats.lck], ['Def', u.stats.def], ['Res', u.stats.res],
+    ['Wlv', u.wlv ?? 1], ['W.P.', u.winPoints ?? 0],
+  ];
   el.innerHTML = `
-    <div class="ud-col ud-left">
-      <div class="ud-box"><div class="ud-head2">
+  <div class="ud-quad">
+    <section class="ud-box ud-q-tl">
+      <div class="ud-head2">
         <button class="ud-nav" id="ud-prev">◀</button>
-        <div style="flex:1;min-width:0"><div class="ud-name">${u.name}</div>
-        <div class="ud-sub">${cls?.name ?? ''}　LV ${u.level}　移動 ${u.mov}　體格 ${u.stats.con}　${u.faction === 'player' ? '異鄉人' : '帝國軍'}</div>
-        <div class="uc-hpbig">HP ${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div></div>
-        <img class="ud-portrait2" src="${portraitUrl(u)}" alt="">
+        <div style="flex:1;min-width:0">
+          <div class="ud-title">${u.title ?? ''}</div>
+          <div class="ud-name">${u.fullName ?? u.name}</div>
+          <div class="ud-sub">${cls?.name ?? ''}　${u.faction === 'player' ? '曉之王國' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
+          <div class="uc-hpbig">HP ${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div>
+          <div class="ud-sub">LV ${u.level}　EXP ${u.exp}%　MV ${u.mov}${selected?.uid === u.uid && mode === 'move' ? `　剩餘 ${remainingMov} 格` : ''}</div>
+        </div>
         <button class="ud-nav" id="ud-next">▶</button>
-      </div></div>
-      <div class="ud-box"><h4>戰鬥能力 <button class="ud-help" id="ud-formula-btn" title="公式說明">?</button></h4>${grid([
-        ['物攻', `${d.physAtk}`], ['耐物', `${d.physDef}${terr.defBonus > 0 ? `<small>（含地形+${terr.defBonus}）</small>` : ''}${mark(false, terr.defBonus > 0)}`],
-        ['魔攻', `${d.magAtk}`], ['耐魔', `${d.magDef}`],
-        ['攻速', `${d.atkSpeed}${mark(burden > 0, false)}`], ['迴避', `${d.avoid}${mark(false, terr.avoidBonus > 0)}`],
-        w?.type === 'staff' ? ['回復', `+${healAmount(data, u)}`] : ['命中', `${d.hit}`], ['必殺迴避', `${d.critAvoid}`],
-        ['必殺', w?.type === 'staff' ? '—' : `${d.crit}`], ['射程', w ? `${w.range[0]}-${w.range[1]}` : '—']])}
-        ${burden > 0 ? `<div class="ud-desc">▼ 負重：武器重量使攻速 -${burden}</div>` : ''}
-        ${terr.avoidBonus || terr.defBonus ? `<div class="ud-desc">▲ 地形增益：${terr.name} 迴避+${terr.avoidBonus} 防禦+${terr.defBonus}</div>` : ''}
       </div>
-      <div class="ud-box ud-basic"><h4>基本能力　綜合能力 ${total}</h4>${grid([
-        ['力量', `${u.stats.str}`], ['防禦', `${u.stats.def}`], ['魔力', `${u.stats.mag}`], ['魔防', `${u.stats.res}`],
-        ['速度', `${u.stats.spd}`], ['幸運', `${u.stats.lck}`], ['技巧', `${u.stats.skl}`], ['魅力', `${u.stats.cha}`]])}
-      </div>
-    </div>
-    <div class="ud-col ud-mid"><div class="ud-box" style="flex:1"><h4>特技</h4>${skillSlots}
-      <div class="ud-desc" id="ud-desc">點擊特技查看說明</div></div></div>
-    <div class="ud-col ud-right">
-      <div class="ud-box" style="flex:1"><div class="ud-tabs">
-        <button id="ud-tab-items" class="${detailTab === 'items' ? 'on' : ''}">持有物品</button>
-        <button id="ud-tab-arts" class="${detailTab === 'arts' ? 'on' : ''}">必殺戰技</button></div>
-        ${detailTab === 'items' ? items : arts}
-        <div class="ud-desc" id="ud-item-desc">${detailTab === 'items' ? '點擊武器查看數值' : '點擊戰技查看說明'}</div>
-      </div>
-      <div class="ud-box"><h4>技能 LV（熟練度）</h4><div class="ud-rankrow">${ranks}</div></div>
-    </div>
-    <div class="ud-formula-pop" id="ud-formula-pop" style="display:none">
-      <b>戰鬥公式（敵我同一公式）</b><br>
-      物攻=力量+武器威力（相剋傷害±1、特效×3）／魔攻=魔力+武器威力<br>
-      攻速=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
-      ${w?.type === 'staff' ? `回復量=杖回復+魔力/2+魅力/4（${u.name}：回復 +${healAmount(data, u)}）` : `命中=武器命中+技巧×2+幸運/2+魅力+相剋命中（${u.name}：${w ? `${w.hit}+${u.stats.skl * 2}+${Math.floor(u.stats.lck / 2)}+${u.stats.cha}=${d.hit}` : '—'}，再扣對方迴避）`}<br>
-      迴避=速度×2+幸運+魅力/2+地形迴避<br>
-      必殺=武器必殺+技巧/2+魅力/2（${u.name}：${w ? `${w.crit}+${Math.floor(u.stats.skl / 2)}+${Math.floor(u.stats.cha / 2)}=${d.crit}` : '—'}，再扣對方必避）；必殺傷害×3<br>
-      必殺迴避=幸運+魅力/2；耐物=防禦+地形防禦；耐魔=魔防<br>
-      綜合能力=HP+力量+魔力+技巧+速度+幸運+防禦+魔防+魅力+體格=${total}
-      <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
-    <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
+    </section>
+    <section class="ud-box ud-q-tr">
+      <img class="ud-portrait2" src="${portraitUrl(u)}" alt="">
+      <div class="ud-derived">${derivedRows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      <button class="ud-help" id="ud-formula-btn" title="公式說明">?</button>
+    </section>
+    <section class="ud-box ud-q-bl">
+      <div class="ud-basegrid">${baseRows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('')}</div>
+      <div class="ud-iconrow"><span class="ud-rowlabel">Job</span>${traits.length ? traits.map((t) => `<span class="ud-chip" title="${TRAIT_NAMES[t] ?? t}">${TRAIT_NAMES[t] ?? t}</span>`).join('') : '<span class="ud-chip">步兵</span>'}
+        <span class="ud-meta">${terr.name} 迴避+${terr.avoidBonus} 防+${terr.defBonus}</span></div>
+      <div class="ud-iconrow"><span class="ud-rowlabel">Wpn</span>${(u.weaponTypes ?? []).map((t) => `<span class="ud-chip" title="${WEAPON_TYPE_NAMES[t] ?? t}">${weaponTypeSvg(t)}${WEAPON_TYPE_NAMES[t] ?? t}</span>`).join('')}</div>
+      <div class="ud-iconrow"><span class="ud-rowlabel">S.Skl</span>${skills.map((sk: any) => `<span class="ud-chip clickable" data-skill="${sk.id}">◆${sk.name}</span>`).join('') || '<span class="ud-chip">—</span>'}</div>
+      <div class="ud-desc" id="ud-desc">點擊特技/武器查看說明</div>
+      <div class="ud-promo-row">${promoSlots}</div>
+    </section>
+    <section class="ud-box ud-q-br">
+      <h4>武器欄（4）</h4><div class="ud-slots">${weaponSlots}</div>
+      <h4>道具／飾品欄（4）</h4><div class="ud-slots">${itemSlots}</div>
+      <div class="ud-desc" id="ud-item-desc">Wlv ${u.wlv ?? 1}　W.P. ${u.winPoints ?? 0}　☆=專屬</div>
+    </section>
+  </div>
+  <div class="ud-formula-pop" id="ud-formula-pop" style="display:none">
+    <b>戰鬥公式（敵我同一公式）</b><br>
+    攻擊=力量/魔力+武器威力（物理三剋 劍&gt;斧&gt;槍 命中±15/傷害±1；魔法三剋 光&gt;暗&gt;理&gt;光 命中±15/傷害±2；特效威力×2）<br>
+    攻速 Spd=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
+    命中=武器命中+技巧×2+幸運/2+魅力+相剋，再扣對方迴避；必殺傷害×3<br>
+    Wlv 達武器 reqWlv 且武器種相符、☆專屬本人才能裝備；W.P.=擊破數
+    <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
+  <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
   el.style.display = 'flex';
   const close = () => { el.style.display = 'none'; el.innerHTML = ''; $('stage').classList.remove('in-detail'); };
   el.onclick = (e) => { if (e.target === el) close(); };
@@ -304,16 +305,11 @@ function showUnitDetail(u: Unit) {
   };
   document.getElementById('ud-prev')!.onclick = () => step(-1);
   document.getElementById('ud-next')!.onclick = () => step(1);
-  document.getElementById('ud-tab-items')!.onclick = () => { detailTab = 'items'; sfx.cursor(); showUnitDetail(u); };
-  document.getElementById('ud-tab-arts')!.onclick = () => { detailTab = 'arts'; sfx.cursor(); showUnitDetail(u); };
   el.querySelectorAll('[data-skill]').forEach((node) => {
     (node as HTMLElement).onclick = () => {
-      const id = (node as HTMLElement).dataset.skill!;
-      const text = id === '__removing'
-        ? `再移動：騎兵職業特技，行動後可再移動剩餘格數${selected?.uid === u.uid && mode === 'removing' ? `（目前剩餘 ${remainingMov} 格）` : `（移動力 ${u.mov}，依已走格數扣減）`}。`
-        : (() => { const sk = data.skills.get(id)!; return `${sk.name}：${skillFormulaText(sk, u)}；${sk.description ?? ''}`; })();
-      const a = document.getElementById('ud-desc'); if (a) a.textContent = text;
-      const b = document.getElementById('ud-item-desc'); if (b && detailTab === 'arts') b.textContent = text;
+      const sk = data.skills.get((node as HTMLElement).dataset.skill!)!;
+      const a = document.getElementById('ud-desc');
+      if (a) a.textContent = `${sk.name}：${skillFormulaText(sk, u)}；${sk.description ?? ''}`;
       sfx.cursor();
     };
   });
@@ -321,11 +317,13 @@ function showUnitDetail(u: Unit) {
     (node as HTMLElement).onclick = () => {
       const it = u.inventory[Number((node as HTMLElement).dataset.item)];
       const wd = data.weapons.get(it.itemId)!;
+      const chk = canEquip(data, u, it.itemId);
       const b = document.getElementById('ud-item-desc');
-      if (b) b.textContent = `${wd.name}（${WEAPON_TYPE_NAMES[wd.type] ?? wd.type}）：威力${wd.might} 命中${wd.hit} 必殺${wd.crit} 重量${wd.weight} 射程${wd.range[0]}-${wd.range[1]} 耐久${it.uses}/${wd.uses}${wd.rankReq ? ` 需熟練${wd.rankReq}` : ''}${wd.effectiveAgainst ? ` 特效:${wd.effectiveAgainst.join('/')}` : ''}`;
+      if (b) b.textContent = `${wd.exclusiveCharId ? '☆' : ''}${wd.name}（${WEAPON_TYPE_NAMES[wd.type] ?? wd.type}）：威力${wd.might} 命中${wd.hit} 必殺${wd.crit} 重量${wd.weight} 射程${wd.range[0]}~${wd.range[1]} 耐久${it.uses}/${wd.uses} 需Wlv ${wd.reqWlv ?? 1}${chk.ok ? '' : `（${chk.reason}）`}${wd.effectiveAgainst ? ` 特效:${wd.effectiveAgainst.map((t) => TRAIT_NAMES[t] ?? t).join('/')}` : ''}`;
       sfx.cursor();
     };
   });
+  void charDef;
 }
 
 function showCommands(u: Unit) {
@@ -334,7 +332,7 @@ function showCommands(u: Unit) {
   const w = equippedWeapon(data, u);
   const isStaff = w?.type === 'staff';
   const targets = targetsInRange(data, state.units, u);
-  const hasItem = u.inventory.some((i) => data.weapons.get(i.itemId)?.type === 'item' && i.uses > 0);
+  const hasItem = u.inventory.some((i) => { const d = data.weapons.get(i.itemId); return d?.type === 'item' && (d.healAmount ?? 0) > 0 && i.uses > 0; });
   box.innerHTML = '';
   const mk = (ico: string, label: string, fn: () => void, disabled = false) => {
     const b = document.createElement('button');
@@ -443,7 +441,8 @@ function showForecast(target: Unit) {
     const terGood = ownTerr.avoidBonus > 0 || ownTerr.defBonus > 0;
     const terrainDiv = `<div class="fc-mod ${terGood ? 'fc-mod-good' : 'fc-mod-none'}">地形 ${ownTerr.name} 迴避${sgn(ownTerr.avoidBonus)} 防${sgn(ownTerr.defBonus)}</div>`;
     const mods = m ? `
-        <div class="fc-mod ${triCls}">相剋 ${m.triangleHit === 0 ? '無' : `命中${sgn(m.triangleHit)} 傷害${sgn(m.triangleDmg)}`}${m.effective ? '　特效×3' : ''}</div>
+        <div class="fc-mod ${triCls}">相剋 ${m.triangleHit === 0 ? '無' : `命中${sgn(m.triangleHit)} 傷害${sgn(m.triangleDmg)}`}</div>
+        ${m.effective ? '<div class="fc-effective-badge">特效</div>' : ''}
         ${terrainDiv}`
       : `<div class="fc-mod fc-mod-none">不能反擊</div>${terrainDiv}`;
     return `
@@ -453,15 +452,20 @@ function showForecast(target: Unit) {
       <div class="fc-stats">
         <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : (hpAfterOverride ?? u.hp)}</div>
         <div class="fc-dmg">${side ? `${side.damage}${side.strikes > 1 ? ` ×${side.strikes}` : ''}` : '—'}</div>
-        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}</div>
+        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}　Spd ${cls === 'left' ? fc.attackerAS : fc.defenderAS}</div>
         <div class="fc-weapon-name">${uw ? `⚔ ${uw.name}　射程 ${uw.range[0]}-${uw.range[1]}` : '無裝備武器'}</div>${mods}
       </div>
     </div>`;
   };
   const el = $('forecast');
   const dist = manhattan(selected, target);
-  const options = forecastWeaponOptions(data, selected, dist);
-  const chips = options.map((o) => `<button class="fc-weapon-btn ${o.equipped ? 'equipped' : ''}" data-fc-weapon="${o.index}" ${o.inRange ? '' : 'disabled'} title="威力${o.weapon.might} 命中${o.weapon.hit} 必殺${o.weapon.crit} 射程${o.weapon.range[0]}-${o.weapon.range[1]}">${o.equipped ? '◆ ' : ''}${o.weapon.name} ${o.item.uses}/${o.weapon.uses}${o.inRange ? '' : '（射程外）'}</button>`).join('');
+  const options = forecastWeaponOptions(data, selected, dist, target);
+  const chips = options.map((o) => {
+    const cmp = (o.compare ?? []).map((r) =>
+      `<span class="fc-cmp">${r.label} ${r.next}${r.arrow ? `<b class="${r.arrow === '▲' ? 'cmp-up' : 'cmp-down'}">${r.arrow}${Math.abs(r.diff)}</b>` : ''}</span>`).join('');
+    const why = o.locked ? `（${o.lockReason}）` : o.inRange ? '' : '（射程外）';
+    return `<button class="fc-weapon-btn ${o.equipped ? 'equipped' : ''} ${o.locked ? 'locked' : ''}" data-fc-weapon="${o.index}" ${o.inRange ? '' : 'disabled'} title="威力${o.weapon.might} 命中${o.weapon.hit} 必殺${o.weapon.crit} 射程${o.weapon.range[0]}~${o.weapon.range[1]} 需Wlv ${o.weapon.reqWlv ?? 1}">${o.equipped ? '◆ ' : ''}${o.weapon.exclusiveCharId ? '☆' : ''}${o.weapon.name} ${o.item.uses}/${o.weapon.uses}${why}<span class="fc-compare">${cmp}</span></button>`;
+  }).join('');
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right', fc.defenderHpAfter)}
     <div id="fc-weapon"><span class="fc-wlabel">武器切換</span>${chips || `⚔ ${w?.name ?? '攻擊'}`}</div>
     <div id="fc-actions">
@@ -585,6 +589,9 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
           <span class="lu-val">${after[k] - gain}</span>
           <span class="lu-gain">${gain ? `+${gain}` : ''}</span></div>`;
       }).join('')}</div>
+      <div class="lu-stat ${r.wlvGain ? 'lit' : ''}" data-stat="wlv"><span class="lu-dia"></span>
+        <span class="lu-label">Wlv 武器等級</span><span class="lu-val">${(r.wlvAfter ?? unit.wlv ?? 1) - (r.wlvGain ?? 0)}${r.wlvGain ? ` ▶ ${r.wlvAfter}` : ''}</span>
+        <span class="lu-gain">${r.wlvGain ? `+${r.wlvGain}` : ''}</span></div>
       <div style="margin-top:10px;color:#8df3ff">點擊繼續</div></div>`;
     el.style.display = 'flex'; // 全屏遮罩容器 flex 置中面板（#06）
     sfx.levelup();
@@ -604,7 +611,7 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
       (row.querySelector('.lu-val') as HTMLElement).textContent = String(after[k]);
       sfx.ding(dingIdx++);
     }
-    if (!Object.values(r.gains).some((v) => (v ?? 0) > 0)) {
+    if (!Object.values(r.gains).some((v) => (v ?? 0) > 0) && !r.wlvGain) {
       el.querySelector('.lu-grid')!.insertAdjacentHTML('afterend', '<div class="gain">能力沒有提升…</div>');
     }
     animDone = true;
@@ -779,7 +786,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
     if (ups.length && rec) await showLevelUps(rec.unit, ups); // EXP→升級後才金幣
     collectGold(attacker, defender);
     refreshHud();
-    // #20 隊友陣亡回地圖哀傷曲600ms淡出恢復地圖曲；凱陣亡保留至敗北畫面
+    // #20 隊友陣亡回地圖哀傷曲600ms淡出恢復地圖曲；蒼真陣亡保留至敗北畫面
     if (isAllyDeathBgm() && state.units.find((u) => u.isLord)?.alive)
       playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player'), ALLY_DEATH_BGM.returnMapFadeMs);
     if (await checkEnd()) return;
@@ -830,8 +837,9 @@ async function doBattle(attacker: Unit, defender: Unit) {
     });
   }
   battleScene.onDeathQuote = null;
-  $('battle-hud').style.display = 'block'; // 遺言/消散完成，恢復HUD接EXP
-  await wait(300);
+  // #22陣亡消散後HUD不閃回HP0：有人陣亡時保持隱藏，EXP條改掛地圖EXP宿主；無人陣亡才恢復HUD接EXP
+  const anyDeath = result.defenderDied || result.attackerDied;
+  if (!anyDeath) { $('battle-hud').style.display = 'block'; await wait(300); }
   // 結算 EXP 條（一般攻擊/反擊擊殺/反擊命中皆給我方參戰者）
   const rec = expRecipient(attacker, defender, result);
   const expUnit = rec?.unit ?? null;
@@ -839,10 +847,14 @@ async function doBattle(attacker: Unit, defender: Unit) {
   if (rec && rec.amount > 0) {
     const expBefore = rec.unit.exp;
     levelUps = gainExp(rec.unit, rec.amount, state.rng);
-    const host = document.createElement('div');
-    host.id = 'battle-exp';
-    $('battle-hud').appendChild(host);
-    await playExpBar(host, rec.unit, rec.amount, levelUps, expBefore);
+    if (anyDeath) {
+      await playExpBar($('map-exp'), rec.unit, rec.amount, levelUps, expBefore);
+    } else {
+      const host = document.createElement('div');
+      host.id = 'battle-exp';
+      $('battle-hud').appendChild(host);
+      await playExpBar(host, rec.unit, rec.amount, levelUps, expBefore);
+    }
   }
   if (levelUps.length && expUnit) await showLevelUps(expUnit, levelUps); // 戰鬥畫面內先升級
   hpOverride = null;
@@ -850,7 +862,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   $('stage').classList.remove('in-battle');
   battleScene.hide(); warAmbience.stop(); // 離場淡出，不洩漏回地圖
   mapScene.root.visible = true;
-  // #20 哀傷曲中：隊友陣亡600ms淡出恢復地圖曲；凱陣亡保留伴隨敗北畫面（checkEnd不切）
+  // #20 哀傷曲中：隊友陣亡600ms淡出恢復地圖曲；蒼真陣亡保留伴隨敗北畫面（checkEnd不切）
   if (!(isAllyDeathBgm() && !state.units.find((u) => u.isLord)?.alive))
     playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player'),
       isAllyDeathBgm() ? ALLY_DEATH_BGM.returnMapFadeMs : undefined); // #16 離戰續播地圖曲
@@ -938,7 +950,7 @@ async function doHeal(healer: Unit, target: Unit) {
 
 function useItem() {
   if (!selected) return;
-  const itemInst = selected.inventory.find((i) => data.weapons.get(i.itemId)?.type === 'item' && i.uses > 0);
+  const itemInst = selected.inventory.find((i) => { const d = data.weapons.get(i.itemId); return d?.type === 'item' && (d.healAmount ?? 0) > 0 && i.uses > 0; }); // 護身符被動不可手動使用
   if (!itemInst) return;
   const item = data.weapons.get(itemInst.itemId)!;
   itemInst.uses--;
@@ -995,7 +1007,7 @@ async function checkEnd(): Promise<boolean> {
   $('stage').classList.add('in-result'); // 結算清場：隱藏地圖 HUD（CSS），全屏遮罩聚焦（#06）
   clearSuspend(storage);
   if (r === 'defeat') {
-    if (!isAllyDeathBgm()) playBgm('off'); // #20 凱陣亡哀傷曲持續伴隨敗北畫面至重開/標題
+    if (!isAllyDeathBgm()) playBgm('off'); // #20 蒼真陣亡哀傷曲持續伴隨敗北畫面至重開/標題
     sfx.death();
     const el = $('result');
     el.innerHTML = `<div class="result-panel"><h2>敗北…</h2><div class="gain">主角倒下了。調整走位再試一次吧。</div>
@@ -1406,7 +1418,7 @@ function prepItemsHtml(): string {
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
       <img src="${IMAGES[m.charId] ?? ''}" alt="">
-      <div><b>${def.name}</b><div class="sub">${data.classes.get(def.classId)?.name} Lv.${m.level}　道具 ${m.inventory.length}/${MAX_INVENTORY}</div></div></div>`;
+      <div><b>${def.name}</b><div class="sub">${data.classes.get(def.classId)?.name} Lv.${m.level}　武器 ${m.weapons?.length ?? 0}/4 道具 ${m.items?.length ?? 0}/4</div></div></div>`;
   }).join('');
   const inv = sel.inventory.map((item, i) => {
     const def = data.weapons.get(item.itemId)!;
@@ -1422,7 +1434,7 @@ function prepItemsHtml(): string {
       <div class="right"><button class="prep-btn" data-withdraw="${i}">給${memberName(sel.charId)}</button></div></div>`).join('')
     || '<div class="sub">（倉庫是空的）</div>';
   return `<div class="prep-col"><h4>成員（點道具再點其他成員＝交換／給予）</h4>${members}</div>
-    <div class="prep-col"><h4>${memberName(sel.charId)} 的道具（第一件為裝備）</h4>${inv}
+    <div class="prep-col"><h4>${memberName(sel.charId)} 的背包（武器欄4＋道具欄4，第一把武器為裝備）</h4>${inv}
       <h4 style="margin-top:16px">輸送隊倉庫（${campaign.convoy.length}）</h4>${convoy}</div>`;
 }
 
@@ -1774,7 +1786,7 @@ async function init() {
   }
   syncDebugBgm();
   let dbgQuoteIdx = 0;
-  $('dbg-death-quote').onclick = async () => { // #19 DEBUG預覽遺言（我方凱↔Boss葛雷姆輪流）
+  $('dbg-death-quote').onclick = async () => { // #19 DEBUG預覽遺言（我方蒼真↔Boss葛雷姆輪流）
     unlockAudio();
     const ids = ['kai', 'boss_garem'];
     const u = state.units.find((x) => x.charId === ids[dbgQuoteIdx++ % 2])
@@ -1782,6 +1794,45 @@ async function init() {
     if (u) await playDeathQuote(u, { force: true });
   };
   $('phase-banner').onclick = () => { if (phaseBannerSkipAllowed(phaseBannerShownAt, performance.now())) hidePhaseBanner(); }; // 寬限後點擊略過
+  $('dbg-grant22').onclick = () => {
+    unlockAudio();
+    // #22一鍵驗收包：配給全套新裝備（依武器種分配、補足Wlv至8）、敵兵加魔物/飛行測試標籤
+    const give = (charId: string, ids: string[]) => {
+      const u = (state.units.find((x) => x.charId === charId && x.faction === 'player')
+        ?? campaign.party.find((m) => m.charId === charId)) as Unit | undefined; // 莉瑟增援前先入戰役背包
+      if (!u) return;
+      u.wlv = Math.max(u.wlv ?? 1, 8);
+      for (const id of ids) {
+        if (u.inventory.some((i) => i.itemId === id)) continue;
+        if (!addToBag(data, u, makeItem(data, id))) {
+          // 欄滿：把新裝備放最前並擠掉最後一件同欄（DEBUG專用，確保驗收包齊全）
+          const { weapons, items } = ensureBag(data, u);
+          const bag = data.weapons.get(id)?.type === 'item' ? items : weapons;
+          bag[bag.length - 1] = makeItem(data, id);
+          // 裝備欄首：武器移到第0格
+          if (bag === weapons) { const it = bag.pop()!; bag.unshift(it); }
+          syncInventory(u);
+        }
+      }
+      // 確保新武器裝備中（武器欄第0格）
+      const { weapons } = ensureBag(data, u);
+      const firstNew = weapons.find((i) => ids.includes(i.itemId) && data.weapons.get(i.itemId)?.type !== 'staff');
+      if (firstNew) { u.weapons = [firstNew, ...weapons.filter((i) => i !== firstNew)]; syncInventory(u); }
+    };
+    give('kai', ['starsteel_katana', 'first_sun_tachi', 'guardian_charm']);
+    give('barton', ['silver_lance']);
+    give('nia', ['long_bow']);
+    give('lise', ['thunder_bolt']);
+    give('sister_mio', ['flash_light', 'holy_radiance', 'physic_staff']);
+    // 蕾娜預設裝備閃光驗光魔法；遠癒在武器欄可切換（治療目標距>=2觸發ranged）
+    const foes = state.units.filter((x) => x.faction === 'enemy' && x.alive && !x.isBoss);
+    if (foes[0]) foes[0].traits = [...new Set([...(foes[0].traits ?? []), 'undead' as const, 'demon' as const])];
+    if (foes[1]) foes[1].traits = [...new Set([...(foes[1].traits ?? []), 'flying' as const])];
+    for (const u of state.units) if (u.faction === 'player') u.wlv = Math.max(u.wlv ?? 1, 8);
+    sfx.confirm(); refreshHud();
+    if (selected) showUnitCard(selected);
+    toast('#22測試裝備已發放：蒼真星鋼/☆初陽、巴頓銀槍、楓長弓(2~3)、莉瑟落雷、蕾娜閃光/聖輝/遠癒；敵兵已標undead/demon與flying', 4200);
+  };
   $('dbg-heal').onclick = () => {
     for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;
     sfx.heal(); refreshHud();

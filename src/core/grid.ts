@@ -1,4 +1,5 @@
 import type { ChapterDef, GameData, ItemInstance, Pos, TerrainDef, Unit, WeaponDef } from './types';
+import { canEquip, ensureBag } from './inventory';
 
 export const keyOf = (x: number, y: number): string => `${x},${y}`;
 export const manhattan = (a: Pos, b: Pos): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -20,11 +21,21 @@ export function moveCostOf(data: GameData, chapter: ChapterDef, unit: Unit, x: n
 
 /** inventory 第一個 type!=='item' 且耐久>0 的武器（staff 也算）。 */
 export function equippedItem(data: GameData, unit: Unit): ItemInstance | null {
-  for (const item of unit.inventory) {
+  const { weapons } = ensureBag(data, unit);
+  for (const item of weapons) {
     const w = data.weapons.get(item.itemId);
-    if (w && w.type !== 'item' && item.uses > 0) return item;
+    if (w && w.type !== 'item' && item.uses > 0 && canEquip(data, unit, item.itemId).ok) return item;
   }
   return null;
+}
+/** 單位traits（#22）：unit.traits＋職業movType推導(mounted/flying/armored)去重。 */
+export function unitTraits(data: GameData, unit: Unit): string[] {
+  const cls = data.classes.get(unit.classId);
+  const set = new Set<string>([...(unit.traits ?? []), ...(cls?.traits ?? [])]);
+  if (cls?.movType === 'mounted') set.add('mounted');
+  if (cls?.movType === 'flying') set.add('flying');
+  if (cls?.movType === 'armored') set.add('armored');
+  return [...set];
 }
 export function equippedWeapon(data: GameData, unit: Unit): WeaponDef | null {
   const item = equippedItem(data, unit);

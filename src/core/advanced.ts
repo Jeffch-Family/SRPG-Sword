@@ -1,23 +1,50 @@
 import type { GameData, ItemInstance, Unit, WeaponDef } from './types';
 import { equippedItem } from './grid';
-import { canUse } from './inventory';
+import { canEquip, ensureBag, syncInventory } from './inventory';
+import { attackSpeed, baseCritRate, baseHitRate, isEffectiveAgainst } from './combat';
 
 export interface ForecastWeaponOption {
   index: number; item: ItemInstance; weapon: WeaponDef;
   equipped: boolean; inRange: boolean;
+  locked?: boolean; lockReason?: string;
+  compare?: WeaponCompareRow[];
+}
+export interface WeaponCompareRow { label: string; cur: string; next: string; diff: number; arrow: '▲' | '▼' | '' }
+/** #22切武器即時試算：攻擊/射程/命中/必殺/攻速差值，上升綠▲下降紅▼（含重武器扣Spd）。 */
+export function compareWeapons(data: GameData, unit: Unit, cur: WeaponDef | null, next: WeaponDef, target?: Unit): WeaponCompareRow[] {
+  const atk = (w: WeaponDef | null) => !w ? 0 : (w.magic || w.damageType === 'magic' ? unit.stats.mag : unit.stats.str) + w.might;
+  const rows: Array<[string, number, number, string?, string?]> = [
+    ['攻擊', atk(cur), atk(next)],
+    ['射程', cur?.range[1] ?? 0, next.range[1], cur ? `${cur.range[0]}~${cur.range[1]}` : '—', `${next.range[0]}~${next.range[1]}`],
+    ['命中', baseHitRate(cur, unit), baseHitRate(next, unit)],
+    ['必殺', baseCritRate(cur, unit), baseCritRate(next, unit)],
+    ['攻速', attackSpeed(unit, cur), attackSpeed(unit, next)],
+  ];
+  const out = rows.map(([label, c, n, cs, ns]) => ({
+    label, cur: cs ?? String(c), next: ns ?? String(n), diff: n - c,
+    arrow: (n > c ? '▲' : n < c ? '▼' : '') as '▲' | '▼' | '',
+  }));
+  if (target && isEffectiveAgainst(data, next, target))
+    out.push({ label: '特效', cur: '—', next: '特效×2', diff: 1, arrow: '▲' });
+  return out;
 }
 
 /** 戰前預測可切換武器：背包內職業可用、耐久>0、非道具/治療杖；射程外標記不可選。 */
-export function forecastWeaponOptions(data: GameData, unit: Unit, dist: number): ForecastWeaponOption[] {
+export function forecastWeaponOptions(data: GameData, unit: Unit, dist: number, target?: Unit): ForecastWeaponOption[] {
   const eq = equippedItem(data, unit);
+  const cur = eq ? data.weapons.get(eq.itemId) ?? null : null;
+  const { weapons } = ensureBag(data, unit);
   const out: ForecastWeaponOption[] = [];
-  unit.inventory.forEach((item, index) => {
+  weapons.forEach((item) => {
     const weapon = data.weapons.get(item.itemId);
     if (!weapon || weapon.type === 'item' || weapon.type === 'staff') return;
-    if (item.uses <= 0 || !canUse(data, unit.classId, item.itemId)) return;
+    if (item.uses <= 0) return;
+    const chk = canEquip(data, unit, item.itemId);
     out.push({
-      index, item, weapon, equipped: item === eq,
-      inRange: dist >= weapon.range[0] && dist <= weapon.range[1],
+      index: unit.inventory.indexOf(item), item, weapon, equipped: item === eq,
+      inRange: dist >= weapon.range[0] && dist <= weapon.range[1] && chk.ok,
+      locked: !chk.ok, lockReason: chk.reason,
+      compare: compareWeapons(data, unit, cur, weapon, target),
     });
   });
   return out;
@@ -28,6 +55,10 @@ export function equipWeaponAt(unit: Unit, index: number): boolean {
   if (index < 0 || index >= unit.inventory.length) return false;
   const [it] = unit.inventory.splice(index, 1);
   unit.inventory.unshift(it);
+  if (unit.weapons?.includes(it)) { // 同步武器欄第0格=裝備
+    unit.weapons = [it, ...unit.weapons.filter((i) => i !== it)];
+    syncInventory(unit);
+  }
   return true;
 }
 
