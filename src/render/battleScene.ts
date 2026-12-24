@@ -188,7 +188,7 @@ export class BattleScene {
       // 模式B單側獨自開場：鏡頭鎖騎兵側，敵人在對側畫面外（alpha=1但不在視野）
       const a = this.fighters.get(attacker.uid)!;
       for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.alpha = 1; }
-      const open = modeBOpening(W, a.side); // #17 騎士x67%、敵完全左畫面外>=160px
+      const open = modeBOpening(W, a.side); // #17 騎士x65%、敵完全左畫面外>=230px
       this.camX = open.camX; this.camZoom = open.zoom; this.applyCamera();
       await wait(220);
       return;
@@ -585,7 +585,7 @@ export class BattleScene {
         actor.root.y = actor.groundY;
         void this.zoomTo(CAMERA_ZOOM.big, 180, (actor.root.x + target.root.x) / 2, this.chestY(target) - 30);
       } else if (modeBStrike) {
-        // #17 模式B：730ms高速貫穿+鏡頭75%跟隨（騎士畫面x67%→約50%），5拍漸快馬蹄
+        // #17 模式B：730ms高速貫穿+鏡頭78%跟隨（騎士畫面x65%→約50%），5拍漸快馬蹄
         const mid = (dashX + target.homeX) / 2;
         await this.runTo(actor, dashX, MODE_B_CHARGE_MS, 5, modeBChargeCamTo(this.camX, actor.root.x, dashX));
         void this.zoomTo(CAMERA_ZOOM.big, 200, mid, this.chestY(target) - 30);
@@ -1215,7 +1215,7 @@ export class BattleScene {
     if (quick) await wait(QUICK_THRUST.pressMs); // #16 貼身必殺壓肩收力，不小奔跑
     const chargeMs = modeB ? MODE_B_CHARGE_MS : quick ? 110 : 300;
     const quickDestX = quick ? fromX + actor.facing * QUICK_THRUST.lungePx : destX;
-    const camFrom = this.camX, camTo = modeBChargeCamTo(this.camX, fromX, quickDestX); // #17 鏡頭75%跟隨
+    const camFrom = this.camX, camTo = modeBChargeCamTo(this.camX, fromX, quickDestX); // #17 鏡頭78%跟隨
     await tween(chargeMs, (t) => {
       const k = modeB ? modeBChargeEase(t) : easeIn(t); // #16 前穩後加速
       actor.root.x = fromX + (quickDestX - fromX) * k;

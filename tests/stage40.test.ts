@@ -47,7 +47,7 @@ describe('#17 騎士衝鋒修正', () => {
       const camTo = modeBChargeCamTo(o.camX, actorFrom, dashX);
       const actorScreen = modeBScreenX(dashX, camTo, o.zoom, W) / W;
       const targetScreen = modeBScreenX(targetX, camTo, o.zoom, W) / W;
-      expect(actorScreen).toBeLessThan(0.60); // 自67%真實前進（非跑步機）
+      expect(actorScreen).toBeLessThan(0.60); // 自65%真實前進（非跑步機）
       expect(actorScreen).toBeGreaterThan(0.42);
       expect(targetScreen).toBeGreaterThan(0.15); // 敵進入畫面接觸位
       expect(targetScreen).toBeLessThan(0.40);
