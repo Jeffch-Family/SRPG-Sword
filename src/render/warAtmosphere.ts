@@ -117,7 +117,7 @@ export class WarAtmosphere {
   private arrows: { s: Sprite; t: number; dur: number; x0: number; x1: number; y0: number; arc: number; baseAlpha: number }[] = [];
   private arrowOpeningDone = false;
   private vignette: Sprite;
-  private vignetteTarget = 0.22 / 0.36;
+  private vignetteTarget = 0.132 / 0.36; // #22-v8 預設暗角減40%（.22→.132）
   private arrowTimer = 0.25; // 開場0.6s內保證第一批流矢
   private cfg: WarTerrainConfig = warTerrainConfig('plain');
   private time = 0;
@@ -142,7 +142,7 @@ export class WarAtmosphere {
     this.front.visible = on;
     if (!on) { this.clearArrows(); }
   }
-  /** 暗角強度：一般 .22，必殺/Boss .36。 */
+  /** 暗角強度：一般 .132，必殺/Boss .216（#22-v8 減40%輕柔模式）。 */
   setVignette(strength: number) { this.vignetteTarget = Math.max(0, Math.min(0.36, strength)) / 0.36; }
 
   setTerrain(terrainId: string, boss = false) {

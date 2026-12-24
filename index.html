@@ -1551,3 +1551,19 @@ button{font-family:inherit}
 #cutin .ci-band img.ci-img-kai{--ci-pos-y:30%;left:50%!important;top:0!important;width:min(88cqh,60cqw)!important;height:100%!important;translate:-50% 0;object-fit:cover!important;object-position:50% var(--ci-pos-y)!important;transform-origin:50% 50%!important;animation:none!important}
 #cutin .ci-band img.ci-img-barton{--ci-pos-y:38%;left:50%!important;top:0!important;width:min(92cqh,62cqw)!important;height:100%!important;translate:-50% 0;object-fit:cover!important;object-position:50% var(--ci-pos-y)!important;transform-origin:50% 50%!important;animation:none!important}
 </style>
+<style>
+/* ===== 總監#22-v8 封存前收官：全螢幕視口/速查底排/Toast清場 ===== */
+/* 動態視口：JS 以 visualViewport 設定 --app-w/h，100dvh 僅作初始後備，底欄永遠貼可見區底 */
+#app{width:var(--app-w,100dvw)!important;height:var(--app-h,100dvh)!important}
+#stage{width:var(--app-w,100dvw)!important;height:var(--app-h,100dvh)!important}
+#commands{bottom:max(6px,var(--safe-b))!important;right:max(8px,var(--safe-r))!important}
+/* 速查卡底排裁切根治：取消死高/clip-path，height auto＋padding-bottom 8px，六格完整不切半 */
+#unit-card{height:auto!important;max-height:none!important;overflow:visible!important;clip-path:none!important;
+  padding:9px 11px 8px!important;box-sizing:border-box!important}
+#unit-card .uc-core{margin-bottom:2px!important}
+#unit-card .uc-core div{padding:4px 2px!important;box-sizing:border-box!important}
+#unit-card .uc-core b{line-height:1.25!important}
+#unit-card .uc-core span{line-height:1.25!important}
+/* 預測/VN對話：戰場 Toast 一律隱藏 */
+#stage.in-forecast #toast,#stage.in-dialogue #toast{display:none!important;visibility:hidden!important}
+</style>

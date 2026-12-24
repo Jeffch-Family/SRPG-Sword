@@ -3,7 +3,7 @@ import type { GameData, Unit, WeaponDef } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
-import { mapViewportFit, clampMapPan } from '../core/viewport';
+import { mapViewportFit, clampMapPan, screenToTileCoords } from '../core/viewport';
 import { SPRITES } from '../assets/sprites';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { PORTRAITS_CUT } from '../assets/portraitsCut';
@@ -52,6 +52,7 @@ export class MapScene {
   private lastMove = new Set<string>();
   private lastAttack = new Set<string>();
   private lastHeal = new Set<string>();
+  private lastHealMarkers = new Set<string>(); // #22-v8 可治療傷友翠綠框+十字（選補師時）
   private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
     this.unitLayer.sortableChildren = true; // Y-sorting：下方列自然遮上方列腳部
@@ -66,9 +67,9 @@ export class MapScene {
     this.applyViewportFit(cssW, cssH);
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
     this.drawTerrain();
+    this.pruneOrphanUnitSprites(); // #22-v8 全螢幕/resize 重繪先清孤兒單位疊層（紅菱徽章殘留根治）
     if (this.lastUnits.length) this.syncUnits(this.lastUnits,this.lastSelected,this.lastHp);
-    this.setHighlights(this.lastMove,this.lastAttack,this.lastHeal);
-    if (this.cursorPos) this.setCursor(this.cursorPos.x,this.cursorPos.y);
+    this.redrawOverlays();
   }
   /** #22-v6 安全區外背景：HUD 欄下仍是戰場延伸，不留黑邊。 */
   private drawBackdrop() {
@@ -124,9 +125,26 @@ export class MapScene {
     if (dx || dy) this.panBy(dx, dy);
   }
   screenToTile(px: number, py: number) {
-    const wx = (px - this.fitX) / this.fitScale;
-    const wy = (py - this.fitY) / this.fitScale;
-    return { gx: Math.floor((wx - MAP_X) / TILE), gy: Math.floor((wy - MAP_Y) / TILE) };
+    return screenToTileCoords(px, py, this.fitX, this.fitY, this.fitScale, MAP_X, MAP_Y, TILE);
+  }
+  /** #22-v8 單一來源清理：highlightLayer/path/cursor 全清後依 last* 集合即時重繪，嚴禁孤兒疊層。 */
+  redrawOverlays() {
+    const move = this.lastMove, attack = this.lastAttack, heal = this.lastHeal, markers = this.lastHealMarkers;
+    for (const c of this.highlightLayer.removeChildren()) c.destroy();
+    this.pathG.clear(); this.cursorG.clear();
+    this.setHighlights(move, attack, heal, markers);
+    if (this.cursorPos) this.drawCursor();
+    this.redrawPathPreview();
+  }
+  /** #22-v8 清除不在存活名單內的單位 sprite（全螢幕切換後歪在空地的紅菱徽章即此類孤兒）。 */
+  pruneOrphanUnitSprites() {
+    const alive = new Set(this.lastUnits.filter((u) => u.alive).map((u) => u.uid));
+    for (const [uid, c] of this.unitSprites) {
+      if (!alive.has(uid)) { c.destroy({ children: true }); this.unitSprites.delete(uid); }
+    }
+    // 單位層只准 unitSprites 內的容器，其餘一律移除銷毀
+    const keep = new Set(this.unitSprites.values());
+    for (const c of [...this.unitLayer.children]) if (!keep.has(c as Container)) c.destroy({ children: true });
   }
   setChapter() {
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
@@ -539,8 +557,8 @@ export class MapScene {
   }
 
   /** 聖火式範圍：移動=連片青藍光面＋發光外框＋淡十字紋；攻擊=淡粉紅面（重疊處呈紫粉）。 */
-  setHighlights(move: Set<string>, attack: Set<string>, heal: Set<string> = new Set()) {
-    this.lastMove = new Set(move); this.lastAttack = new Set(attack); this.lastHeal = new Set(heal);
+  setHighlights(move: Set<string>, attack: Set<string>, heal: Set<string> = new Set(), healMarkers: Set<string> = new Set()) {
+    this.lastMove = new Set(move); this.lastAttack = new Set(attack); this.lastHeal = new Set(heal); this.lastHealMarkers = new Set(healMarkers);
     for (const c of this.highlightLayer.removeChildren()) c.destroy();
     const g = new Graphics();
     const parse = (set: Set<string>) => [...set].map((k) => k.split(',').map(Number) as [number, number]);
@@ -591,6 +609,16 @@ export class MapScene {
       }
     };
     innerGlow(healTiles, 0x2ee66b, .9);
+    // #22-v8 可一鍵治療傷友：醒目翠綠外框＋治療十字光效（壓在範圍面之上、單位之下）
+    for (const [x, y] of parse(healMarkers)) {
+      const px = MAP_X + x * TILE, py = MAP_Y + y * TILE, cx = px + TILE / 2, cy = py + TILE / 2;
+      g.roundRect(px + 2, py + 2, TILE - 4, TILE - 4, 8).stroke({ width: 4.5, color: 0x2ee66b, alpha: .98 });
+      g.roundRect(px + 5, py + 5, TILE - 10, TILE - 10, 6).stroke({ width: 1.6, color: 0xeaffef, alpha: .9 });
+      g.moveTo(cx - 9, cy - 20).lineTo(cx + 9, cy - 20).moveTo(cx, cy - 29).lineTo(cx, cy - 11)
+        .stroke({ width: 5, color: 0x2ee66b, alpha: .95, cap: 'round' });
+      g.moveTo(cx - 9, cy - 20).lineTo(cx + 9, cy - 20).moveTo(cx, cy - 29).lineTo(cx, cy - 11)
+        .stroke({ width: 2, color: 0xffffff, alpha: .95, cap: 'round' });
+    }
     innerGlow(atk, 0xff5a7a, .9);
     innerGlow(mov, 0x7deaff, .82);
     boundary(heal, 0x2ee66b, 0x7dff9e);
@@ -601,7 +629,7 @@ export class MapScene {
   }
 
   clearHighlights() {
-    this.lastMove.clear(); this.lastAttack.clear(); this.lastHeal.clear();
+    this.lastMove.clear(); this.lastAttack.clear(); this.lastHeal.clear(); this.lastHealMarkers.clear();
     for (const c of this.highlightLayer.removeChildren()) c.destroy();
     this.redrawPathPreview();
   }

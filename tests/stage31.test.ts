@@ -55,7 +55,7 @@ describe('總監#02 資料契約', () => {
   it('UI: 金錢全域/速查無金錢/指令同步/EXP標籤/版本僅標題/z-index', () => {
     const main = read('src/main.ts'), html = read('index.html');
     expect(main).not.toContain('💰 ${campaign.gold} G</span>');
-    expect(main).toContain('function showCommands(u: Unit) {\n  showUnitCard(u);');
+    expect(main).toContain('function showCommands(u: Unit) {\n  mapScene.clearHighlights(); // #22-v8 回行動選單必清目標高亮，嚴禁紅格殘留\n  showUnitCard(u);');
     expect(main).toContain('EXP ${v}/100');
     expect(main).toContain('const showVb = !battleOverlayHidden && versionBadgeVisible(mode)'); // #22-v6 浮水印僅title且右下殘字真隱藏
     expect(html).toContain('#levelup{z-index:35');

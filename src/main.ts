@@ -15,7 +15,7 @@ import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
-import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay } from './core/viewport';
+import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay, regretEnemyDecision, emptyTileDecision, detailOpenAllowed, toastAllowedIn } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { cutInSkillName } from './render/skillFx';
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
@@ -72,6 +72,7 @@ const statNames: Record<string, string> = { hp: 'HP', str: '力量', mag: '魔�
 let toastTimer = 0;
 let pendingToast: { msg: string; ms: number } | null = null;
 function toast(msg: string, ms = 2200, kind: 'normal' | 'gold' = 'normal') {
+  if (!toastAllowedIn(mode)) { clearToast(); return; } // #22-v8 VN對話/預測期間隱藏戰場Toast（金幣不蓋立繪、目標提示不殘留）
   const banner = document.getElementById('phase-banner');
   if (banner && banner.style.display === 'flex') { pendingToast = { msg, ms }; return; } // #12 橫幅期間延後 Toast
   const t = $('toast'); t.textContent = msg; t.className = `overlay toast-top${kind === 'gold' ? ' toast-gold' : ''}`;
@@ -456,6 +457,7 @@ function showUnitDetail(u: Unit) {
 }
 
 function showCommands(u: Unit) {
+  mapScene.clearHighlights(); // #22-v8 回行動選單必清目標高亮，嚴禁紅格殘留
   showUnitCard(u); // 指令選單與左上資訊卡同步（查看敵軍後點回自己不殘留）
   const box = $('commands');
   // #22-v2 雙模式：獨立掃描武器欄4格，攻擊/治療可同時顯示，互不抑制
@@ -501,7 +503,16 @@ function enterMoveSelect() {
   // #22-v2 移動預覽：紅=全部合法攻擊武器射程聯集、綠=全部合法法杖射程聯集（各自最大射程）
   const preview = actionPreviewTiles(data, selected, moveTiles.values(), data.chapter.map.width, data.chapter.map.height);
   for (const k of moveSet) { preview.attack.delete(k); preview.heal.delete(k); }
-  mapScene.setHighlights(moveSet, preview.attack, preview.heal);
+  // #22-v8 補師選取提示：一鍵可達的受傷友軍格翠綠框+十字
+  const healMarkers = new Set<string>();
+  if (legalWeaponOptions(data, selected, 'heal').length > 0) {
+    for (const ally of state.units) {
+      if (ally.alive && ally.faction === selected.faction && ally.uid !== selected.uid && ally.hp < ally.maxHp
+        && findBestApproachTile(data, data.chapter, state.units, selected, ally, 'heal'))
+        healMarkers.add(`${ally.x},${ally.y}`);
+    }
+  }
+  mapScene.setHighlights(moveSet, preview.attack, preview.heal, healMarkers);
   refreshHud();
 }
 
@@ -525,6 +536,16 @@ function deselect() {
   refreshHud();
 }
 
+/** #22-v8 後悔切檢視：取消我方選取，立即顯示敵人速查卡＋紅區威脅範圍，不跳錯誤鎖死。 */
+function inspectEnemy(u: Unit) {
+  smartApproach = null; selected = null; origin = null; pendingTarget = null;
+  hideCommands();
+  mode = 'idle';
+  mapScene.setHighlights(new Set(), threatRange(data, data.chapter, state.units, u));
+  showUnitCard(u);
+  sfx.cursor();
+  refreshHud();
+}
 async function moveSelectedTo(tile: { x: number; y: number; cost: number; path: Pos[] }) {
   if (!selected) return;
   mode = 'battle'; // 鎖輸入（借用）
@@ -576,8 +597,15 @@ function startTarget(action: 'attack' | 'heal') {
     toast(`選擇治療對象（${chosen?.weapon.name ?? '法杖'}）`, 1500);
   } else {
     pendingHealWeaponIndex = null;
-    hideCommands();
     mapScene.setHighlights(new Set(), new Set(avail.attackTargets.map((t) => `${t.x},${t.y}`)));
+    // #22-v8 攻擊目標選取必有 × 取消：穩定退回行動選單並清高亮（舊版hideCommands無取消鈕）
+    const box = $('commands');
+    box.innerHTML = '';
+    const cancel = document.createElement('button');
+    cancel.className = 'cmd-btn cmd-cancel'; cancel.innerHTML = '<span class="ico">✕</span>取消';
+    cancel.onclick = () => { unlockAudio(); sfx.cancel(); mapScene.clearHighlights(); showCommands(selected!); };
+    box.appendChild(cancel);
+    box.style.display = 'flex';
     toast('選擇攻擊目標', 1500);
   }
   refreshHud();
@@ -683,6 +711,7 @@ function showForecast(target: Unit) {
   pendingTarget = target;
   mode = 'forecast';
   partyDrawerOpen = false; // #22-v7 預測卡隱藏抽屜/速查/小地圖/底HUD（CSS in-forecast）
+  clearToast(); // #22-v8 預測卡開啟隱藏「選擇攻擊目標」提示條
   mapScene.clearHighlights();
   const fc = forecast(data, data.chapter, selected, target);
   const w = equippedWeapon(data, selected);
@@ -1417,6 +1446,7 @@ function playDialogue(lines: DialogueLine[], kind: 'story' | 'field' = 'field'):
   if (!lines.length) return Promise.resolve(); // #22-v7 空台詞不進狀態機，防卡死
   return new Promise((resolve) => {
     mode = 'dialogue';
+    clearToast(); // #22-v8 VN對話隱藏戰場Toast（獲得金幣不蓋立繪）
     $('stage').classList.add('in-dialogue');
     const vb = document.getElementById('version-badge');
     if (vb) { vb.style.display = 'none'; vb.style.visibility = 'hidden'; } // 對話一律隱藏浮水印
@@ -1541,20 +1571,29 @@ function onTileClick(x: number, y: number) {
   const clicked = unitAt(x, y);
   if (mode === 'idle') {
     if (clicked?.faction === 'player' && !clicked.acted) selectUnit(clicked);
-    else if (clicked) { showUnitCard(clicked); sfx.cursor(); }
-    else showUnitCard(null);
+    else if (clicked && clicked.faction !== 'player') inspectEnemy(clicked); // 速查卡＋紅區威脅
+    else if (clicked) { mapScene.clearHighlights(); showUnitCard(clicked); sfx.cursor(); }
+    else { mapScene.clearHighlights(); showUnitCard(null); }
     return;
   }
   if (mode === 'move' && selected) {
     if (clicked?.uid === selected.uid) { showCommands(selected); return; }
     if (clicked) { // #22-v5 一鍵：敵=智慧攻擊、傷友=智慧治療、滿血友=切選
       const decision = smartClickDecision(selected, clicked, legalWeaponOptions(data, selected, 'heal').length > 0);
-      if (decision === 'attack' || decision === 'heal') { void smartApproachTo(clicked, decision); return; }
+      if (decision === 'attack') {
+        // #22-v8 後悔：無攻擊武器或敵在可達範圍外→取消選取切檢視敵人，不跳錯誤鎖死
+        const hasWeapon = legalWeaponOptions(data, selected, 'attack').length > 0;
+        const hasApproach = hasWeapon && !!findBestApproachTile(data, data.chapter, state.units, selected, clicked, 'attack');
+        if (regretEnemyDecision(hasWeapon, hasApproach) === 'inspect-enemy') { inspectEnemy(clicked); return; }
+        void smartApproachTo(clicked, 'attack'); return;
+      }
+      if (decision === 'heal') { void smartApproachTo(clicked, 'heal'); return; }
       if (decision === 'switch') { selectUnit(clicked); return; }
       showUnitCard(clicked); return;
     }
     const tile = moveTiles.get(`${x},${y}`);
-    if (tile) { void moveSelectedTo(tile); return; }
+    if (emptyTileDecision(!!tile) === 'move' && tile) { void moveSelectedTo(tile); return; }
+    deselect(); // #22-v8 移動範圍外空地：立即取消選取回自由待機
     return;
   }
   if (mode === 'removing' && selected) {
@@ -2026,6 +2065,22 @@ function bindPrepBody() {
 }
 
 
+/** #22-v8 全螢幕/resize 後依當前狀態單一來源重繪疊層與底欄（根治底欄消失/紅菱孤兒/目標卡死）。 */
+function refreshInteractionOverlays() {
+  if (!mapScene || !state) return;
+  if (mode === 'command' && selected) { showCommands(selected); return; } // 底欄重建貼底可見＋清高亮
+  if (mode === 'target' && selected) { startTarget(pendingAction); return; } // 目標格/取消鈕即時重繪
+  if (mode === 'move' && selected) { enterMoveSelect(); return; }
+  if (mode === 'removing') { mapScene.setHighlights(new Set(moveTiles.keys()), new Set()); return; }
+  if (mode === 'forecast') { clearToast(); mapScene.clearHighlights(); return; }
+  if (mode === 'idle') {
+    if (inspectedUnit && inspectedUnit.faction !== 'player' && inspectedUnit.alive)
+      mapScene.setHighlights(new Set(), threatRange(data, data.chapter, state.units, inspectedUnit));
+    else mapScene.clearHighlights();
+    refreshHud(); return;
+  }
+  mapScene.redrawOverlays();
+}
 async function init() {
   const vb = document.createElement('div');
   vb.id = 'version-badge';
@@ -2038,7 +2093,11 @@ async function init() {
   $('pixi').appendChild(app.canvas);
   const applyViewport = () => {
     const stage = $('stage');
-    const cw = stage.clientWidth || window.innerWidth, ch = stage.clientHeight || window.innerHeight;
+    // #22-v8 手機動態視口：以 visualViewport 實際可見尺寸定 stage（100dvh 在全螢幕切換瞬間會大於可見區，底欄被推到摺線下消失）
+    const vv = window.visualViewport;
+    const cw = Math.round(vv?.width || window.innerWidth), ch = Math.round(vv?.height || window.innerHeight);
+    document.documentElement.style.setProperty('--app-w', `${cw}px`);
+    document.documentElement.style.setProperty('--app-h', `${ch}px`);
     const lw = logicalWidthForViewport(cw, ch);
     if (lw !== W) setLogicalWidth(lw);
     app.renderer.resize(W, H);
@@ -2047,15 +2106,22 @@ async function init() {
     app.canvas.style.width = `${Math.round(W * scale)}px`;
     app.canvas.style.height = `${Math.round(H * scale)}px`;
     if (titleBg) { titleBg.width = W * 1.04; titleBg.height = H * 1.04; titleBg.position.set(-W * .02, -H * .02); }
-    mapScene?.relayout(cw, ch); // #22-v6 安全內距 fit
+    mapScene?.relayout(cw, ch); // #22-v6 安全內距 fit；relayout 內含孤兒清理＋疊層單一來源重繪
     battleScene?.relayout();
+    refreshInteractionOverlays(); // #22-v8 依 command/target/idle 狀態重繪目標疊層與底欄
   };
   let resizeTimer = 0;
   const scheduleViewport = () => { window.clearTimeout(resizeTimer); resizeTimer = window.setTimeout(applyViewport, 60); };
   window.addEventListener('resize', scheduleViewport);
   window.addEventListener('orientationchange', scheduleViewport);
   window.visualViewport?.addEventListener('resize', scheduleViewport);
-  document.addEventListener('fullscreenchange', scheduleViewport);
+  window.visualViewport?.addEventListener('scroll', scheduleViewport);
+  // #22-v8 全螢幕切換立即重算＋轉場後補算（120/350ms），不等 60ms debounce 累積事件
+  document.addEventListener('fullscreenchange', () => {
+    applyViewport();
+    window.setTimeout(applyViewport, 120);
+    window.setTimeout(applyViewport, 350);
+  });
   if ('ResizeObserver' in window) new ResizeObserver(scheduleViewport).observe($('stage'));
   const toggleFullscreen = async () => {
     unlockAudio();
@@ -2111,7 +2177,7 @@ async function init() {
     const u = (gx >= 0 && gy >= 0 && gx < data.chapter.map.width && gy < data.chapter.map.height) ? unitAt(gx, gy) : undefined;
     if (u) {
       window.clearTimeout(longPressTimer);
-      longPressTimer = window.setTimeout(() => { longPressed = true; sfx.cursor(); showUnitDetail(u); }, 520);
+      longPressTimer = window.setTimeout(() => { if (!detailOpenAllowed(mode)) return; longPressed = true; sfx.cursor(); showUnitDetail(u); }, 520); // #22-v8 command/target 禁誤開詳細
     }
   });
   const cancelLongPress = () => window.clearTimeout(longPressTimer);
@@ -2135,7 +2201,7 @@ async function init() {
   });
   app.canvas.addEventListener('pointercancel', () => { cancelLongPress(); dragStart = null; dragged = false; });
   app.canvas.addEventListener('dblclick', (e) => {
-    if (['title', 'prep', 'dialogue', 'battle', 'enemy', 'forecast', 'over'].includes(mode)) return;
+    if (!detailOpenAllowed(mode)) return; // #22-v8 command/target 禁誤開詳細頁干擾流程
     const { gx, gy } = tileFromEvent(e as PointerEvent);
     const u = unitAt(gx, gy);
     if (u) { unlockAudio(); sfx.cursor(); showUnitDetail(u); }

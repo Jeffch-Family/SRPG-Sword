@@ -304,3 +304,41 @@ export function terrainInfoText(t: { name: string; defBonus: number; avoidBonus:
 export function healDisplay(full: number, effective: number) {
   return { hudAmount: full, floatAmount: Math.min(full, effective), capped: effective < full };
 }
+
+/** #22-v8 後悔點敵：有合法攻擊武器且找得到落腳格才一鍵攻擊，否則取消選取改檢視敵人（不跳錯誤鎖死）。 */
+export type RegretEnemyDecision = 'smart-attack' | 'inspect-enemy';
+export function regretEnemyDecision(hasAttackWeapon: boolean, hasApproachTile: boolean): RegretEnemyDecision {
+  return hasAttackWeapon && hasApproachTile ? 'smart-attack' : 'inspect-enemy';
+}
+/** #22-v8 選中後點空地：移動範圍內=移動，範圍外=立即取消選取回自由待機。 */
+export const emptyTileDecision = (inMoveRange: boolean): 'move' | 'deselect' => inMoveRange ? 'move' : 'deselect';
+/** #22-v8 地圖點擊開詳細頁鎖定：行動選單(command)/目標選取(target)期間禁止，避免干擾流程卡死。 */
+export function detailOpenAllowed(mode: string): boolean {
+  return mode === 'idle' || mode === 'move';
+}
+/** #22-v8 Toast 顯示閘門：VN 對話與戰前預測期間一律隱藏（金幣浮標不蓋立繪、選擇攻擊目標不殘留預測卡頂）。 */
+export function toastAllowedIn(mode: string): boolean {
+  return mode !== 'dialogue' && mode !== 'forecast';
+}
+/** #22-v8 螢幕邏輯座標→地圖格（與 MapScene.screenToTile 同源，resize 後以新 fit 反解零偏移）。 */
+export function screenToTileCoords(px: number, py: number, fitX: number, fitY: number, scale: number,
+  mapX: number, mapY: number, tile = 60): { gx: number; gy: number } {
+  return { gx: Math.floor(((px - fitX) / scale - mapX) / tile), gy: Math.floor(((py - fitY) / scale - mapY) / tile) };
+}
+/**
+ * #22-v8 戰鬥背景輕度傍晚暮色（木橋提亮、森林補改，雙端同色溫）：
+ * tint 乘色 + dusk 紫覆層 alpha；brightness=tint 平均亮度（0~1），閾值 >=0.65 不壓黑。
+ * 舊值：木橋 tint 0xa898c0(亮度.67)+覆層.20 過暗；森林誤用平原 tint 0xdcc8d4(.82)+覆層.20 仍大晴天。
+ * 新值：木橋 0xd8c4dc(.82)+.10、森林 0xbfa8c8(.73)+.14、平原/要塞 0xdcc8d4(.82)+.12。
+ * 覆層只加在 bgLayer（背景之上、角色之下），精靈/特效不被壓暗。
+ */
+export function battleBgGrade(terrainId: string): { tint: number; duskAlpha: number; brightness: number } {
+  const tint = terrainId === 'bridge' || terrainId === 'river' ? 0xd8c4dc
+    : terrainId === 'forest' ? 0xbfa8c8 : 0xdcc8d4;
+  const duskAlpha = terrainId === 'bridge' || terrainId === 'river' ? 0.10
+    : terrainId === 'forest' ? 0.14 : 0.12;
+  const brightness = (((tint >> 16) & 255) + ((tint >> 8) & 255) + (tint & 255)) / (3 * 255);
+  return { tint, duskAlpha, brightness };
+}
+/** #22-v8 戰場氛圍暗角預設減弱 40%（輕柔模式）：一般 .22→.132、Boss/必殺 .36→.216、法術 .42(封頂.36)→.252。 */
+export const VIGNETTE_STRENGTH = { normal: 0.132, boss: 0.216, skill: 0.216, magic: 0.252 } as const;

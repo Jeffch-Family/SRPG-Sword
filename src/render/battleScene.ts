@@ -17,7 +17,7 @@ import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation,
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBHomeX, modeBOpening, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, rangedArcParams, standoffPx, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBHomeX, modeBOpening, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, rangedArcParams, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -124,7 +124,7 @@ export class BattleScene {
     this.resetCamera();
     this.atmosphere.setEnabled(warFxEnabled());
     this.bossBattle = attacker.isBoss || defender.isBoss;
-    this.atmosphere.setVignette(this.bossBattle ? 0.36 : 0.22);
+    this.atmosphere.setVignette(this.bossBattle ? VIGNETTE_STRENGTH.boss : VIGNETTE_STRENGTH.normal); // #22-v8 暗角減40%
     this.root.alpha = 1; this.applyCamera();
     this.fighters.clear();
     this.bgLayer = new Container(); this.fx = new Container();
@@ -148,7 +148,7 @@ export class BattleScene {
       const bg = new Sprite(await this.tex(this.bgUrlFor(tid)));
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
       // #22-v7 第一章全背景統一暗黑黃昏暮紫色溫：白晝木橋壓暗去藍、平原暮色微統一，禁白晝切黑夜
-      bg.tint = tid === 'bridge' || tid === 'river' ? 0xa898c0 : 0xdcc8d4;
+      bg.tint = battleBgGrade(tid).tint; // #22-v8 木橋提亮/森林補暮色，精靈特效不在bgLayer不被壓暗
       // dualBg嚴格1.0W全屏；模式B寬幅跑道2.0W等比鋪寬（groundY錨定）；單背景1.05
       if (this.dualBg) { bg.width = W * DUAL_BG_WIDTH_RATIO; bg.height = H; }
       else if (this.cameraMode === 'B') {
@@ -167,7 +167,7 @@ export class BattleScene {
     } else this.bgLayer.addChild(await mkBg(terrainId));
     this.bgLayer.x = 0;
     // #22-v7 暮紫色溫覆層（背景之上、角色之下）：雙端分鏡同色溫
-    const dusk = new Graphics().rect(-W * .6, -H * .6, W * 2.2, H * 2.2).fill({ color: 0x34184e, alpha: .20 });
+    const dusk = new Graphics().rect(-W * .6, -H * .6, W * 2.2, H * 2.2).fill({ color: 0x34184e, alpha: battleBgGrade(this.dualBg ? this.attackerTerrainId : terrainId).duskAlpha }); // #22-v8 輕度暮色覆層.10~.14（舊.20）
     dusk.label = 'dusk-grade';
     this.bgLayer.addChild(dusk);
     this.root.addChild(this.bgLayer);
@@ -555,7 +555,7 @@ export class BattleScene {
     const isRanged = isRangedPresentation(this.battleDist, weapon ?? null);
     const magicClose = isMagic && this.battleDist <= 1; // 貼臉魔法仍走法術分支，禁近戰斬弧
     const big = ev.crit || !!ev.skillName;
-    this.atmosphere.setVignette(big || this.bossBattle ? 0.36 : 0.22);
+    this.atmosphere.setVignette(big || this.bossBattle ? VIGNETTE_STRENGTH.skill : VIGNETTE_STRENGTH.normal);
     const chestY = GROUND - 150;
 
     const visual = isMagic ? resolveMagicVisual({ weaponType: weapon?.type, weaponId: weapon?.id,
@@ -780,7 +780,7 @@ export class BattleScene {
     if (this.cameraMode === 'B') { this.camZoom = 1; this.shakeX = 0; this.shakeY = 0; this.applyCamera(); } // B原地領EXP，鏡頭留接觸中點
     else this.resetCamera(); // 結算鏡頭歸零
     this.flash.alpha = 0;
-    this.atmosphere.setVignette(this.bossBattle ? 0.36 : 0.22);
+    this.atmosphere.setVignette(this.bossBattle ? VIGNETTE_STRENGTH.boss : VIGNETTE_STRENGTH.normal); // #22-v8 暗角減40%
     restoreBgm(400);
     this.busy = false;
     await wait(140);
@@ -1089,7 +1089,7 @@ export class BattleScene {
     }
     if (kind === 'mage' && visual) { // #18 壓暗＋暗角＋腳下法陣；#20 咒文捲軸＋背後Rune Halo
       this.magicDimOn(false, visual);
-      this.atmosphere.setVignette(0.42);
+      this.atmosphere.setVignette(VIGNETTE_STRENGTH.magic);
       mageChargeFx(this.fx, actor.root.x, actor.groundY, actor.root.x + actor.facing * 62, actor.groundY - 205, visual, 520);
       runeHalo(this.behindFx, actor.root.x, actor.groundY - 165, visual, CHANT_FX.totalMs, CHANT_FX.haloDiameter);
       sfx.magicCast(); // #20 魔王魂炎02火焰凝聚呼嘯單發（刪卡通彈跳音）
