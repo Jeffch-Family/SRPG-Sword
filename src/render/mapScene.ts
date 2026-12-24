@@ -141,6 +141,136 @@ export class MapScene {
     ext.rect(0, H - 26, W, 26).fill({ color: 0x0a2414, alpha: .26 });
   }
 
+  /** #22-v4 離屏 Canvas 厚塗覆層：不依賴 public，疊在底圖上補草斑/土徑/河岸/AO/暗角/兩翼與村屋營帳。 */
+  private makePainterlyOverlay(): Sprite | null {
+    if (typeof document === 'undefined') return null;
+    const ch = this.data.chapter;
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, W); canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    const mapW = ch.map.width * TILE, mapH = ch.map.height * TILE;
+    const terrId = (x: number, y: number) => (x < 0 || y < 0 || x >= ch.map.width || y >= ch.map.height) ? 'plain' : terrainAt(this.data, ch, x, y).id;
+    const ellipse = (x: number, y: number, rx: number, ry: number, color: string) => {
+      ctx.beginPath(); ctx.ellipse(x, y, rx, ry, hash(x, y) * .7 - .35, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+    };
+    // 草地明暗筆觸與邊界層（全畫面，低透明度不遮地形判讀）
+    for (let i = 0; i < 420; i++) {
+      const x = hash(i, 71) * W, y = hash(73, i) * H;
+      ellipse(x, y, 24 + hash(i, 79) * 92, 9 + hash(i, 83) * 34,
+        i % 4 === 0 ? 'rgba(214,190,110,.10)' : i % 3 === 0 ? 'rgba(18,52,30,.18)' : 'rgba(116,166,82,.13)');
+    }
+    for (let i = 0; i < 760; i++) {
+      const x = hash(i, 89) * W, y = hash(97, i) * H;
+      ctx.strokeStyle = i % 5 ? 'rgba(150,205,105,.34)' : 'rgba(238,220,150,.42)';
+      ctx.lineWidth = 1.4; ctx.beginPath();
+      ctx.moveTo(x, y); ctx.lineTo(x - 3 + hash(i, 101) * 6, y - 6 - hash(i, 103) * 8);
+      ctx.moveTo(x + 3, y); ctx.lineTo(x + 5, y - 8); ctx.stroke();
+      if (i % 9 === 0) { ctx.fillStyle = 'rgba(150,154,160,.72)'; ctx.beginPath(); ctx.ellipse(x + 8, y + 2, 3 + hash(i, 107) * 5, 2 + hash(i, 109) * 3, .4, 0, Math.PI * 2); ctx.fill(); }
+    }
+    // 土徑：村莊→橋頭→城門，寬暗邊＋暖土芯＋碎石
+    const find = (id: string) => { for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) if (terrId(x, y) === id) return { x, y }; return null; };
+    const pts = [find('village'), find('bridge'), find('gate')].filter(Boolean).map((p) => ({ x: MAP_X + p!.x * TILE + TILE / 2, y: MAP_Y + p!.y * TILE + TILE / 2 }));
+    if (pts.length >= 2) {
+      for (const [width, color] of [[42, 'rgba(74,56,34,.34)'], [30, 'rgba(154,122,78,.46)'], [17, 'rgba(198,166,112,.42)']] as const) {
+        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
+        ctx.moveTo(pts[0].x, pts[0].y);
+        for (let i = 1; i < pts.length; i++) {
+          const mx = (pts[i - 1].x + pts[i].x) / 2, my = (pts[i - 1].y + pts[i].y) / 2 + (i % 2 ? 24 : -24);
+          ctx.quadraticCurveTo(mx, my, pts[i].x, pts[i].y);
+        }
+        ctx.stroke();
+      }
+    }
+    // 河岸暗邊、城牆腳 AO、村莊/要塞接地影
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
+      const t = terrId(x, y), px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+      if (t === 'river' || t === 'bridge') {
+        ctx.fillStyle = 'rgba(6,28,48,.42)';
+        if (!['river', 'bridge'].includes(terrId(x - 1, y))) ctx.fillRect(px, py, 7, TILE);
+        if (!['river', 'bridge'].includes(terrId(x + 1, y))) ctx.fillRect(px + TILE - 7, py, 7, TILE);
+        if (!['river', 'bridge'].includes(terrId(x, y - 1))) ctx.fillRect(px, py, TILE, 7);
+        if (!['river', 'bridge'].includes(terrId(x, y + 1))) ctx.fillRect(px, py + TILE - 7, TILE, 7);
+      }
+      if (['wall', 'fort', 'gate'].includes(t)) {
+        const ao = ctx.createLinearGradient(0, py + TILE - 24, 0, py + TILE + 14);
+        ao.addColorStop(0, 'rgba(0,0,0,0)'); ao.addColorStop(.55, 'rgba(0,0,0,.42)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ao; ctx.fillRect(px - 4, py + TILE - 24, TILE + 8, 38);
+      }
+    }
+    const drawHouse = (hx: number, hy: number, s = 1) => {
+      ellipse(hx + 36 * s, hy + 54 * s, 46 * s, 10 * s, 'rgba(0,0,0,.38)');
+      ctx.fillStyle = '#e6d7b8'; ctx.fillRect(hx + 8 * s, hy + 22 * s, 56 * s, 32 * s);
+      ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = 4 * s;
+      ctx.strokeRect(hx + 8 * s, hy + 22 * s, 56 * s, 32 * s);
+      ctx.beginPath(); ctx.moveTo(hx + 22 * s, hy + 22 * s); ctx.lineTo(hx + 22 * s, hy + 54 * s);
+      ctx.moveTo(hx + 50 * s, hy + 22 * s); ctx.lineTo(hx + 50 * s, hy + 54 * s);
+      ctx.moveTo(hx + 8 * s, hy + 38 * s); ctx.lineTo(hx + 64 * s, hy + 38 * s); ctx.stroke();
+      ctx.fillStyle = '#8f4436'; ctx.beginPath(); ctx.moveTo(hx, hy + 24 * s); ctx.lineTo(hx + 36 * s, hy - 12 * s); ctx.lineTo(hx + 72 * s, hy + 24 * s); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(70,28,22,.65)'; ctx.lineWidth = 2 * s;
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(hx + (8 + i * 14) * s, hy + (20 - Math.abs(i - 2) * 5) * s); ctx.lineTo(hx + (16 + i * 12) * s, hy + 24 * s); ctx.stroke(); }
+      ctx.fillStyle = '#7d828e'; ctx.fillRect(hx + 52 * s, hy - 8 * s, 10 * s, 24 * s);
+      ctx.fillStyle = 'rgba(240,244,248,.55)'; ellipse(hx + 58 * s, hy - 14 * s, 8 * s, 5 * s, 'rgba(240,244,248,.42)');
+      ctx.fillStyle = '#5a3d22'; ctx.fillRect(hx + 30 * s, hy + 36 * s, 13 * s, 18 * s);
+      ctx.fillStyle = '#ffe9a8'; ctx.shadowColor = '#ffcf6a'; ctx.shadowBlur = 12 * s;
+      ctx.fillRect(hx + 14 * s, hy + 29 * s, 11 * s, 11 * s); ctx.fillRect(hx + 48 * s, hy + 29 * s, 11 * s, 11 * s);
+      ctx.shadowBlur = 0;
+    };
+    const drawTent = (hx: number, hy: number, s = 1) => {
+      ellipse(hx + 38 * s, hy + 54 * s, 48 * s, 10 * s, 'rgba(0,0,0,.4)');
+      ctx.fillStyle = '#cfc4a8'; ctx.beginPath(); ctx.moveTo(hx, hy + 52 * s); ctx.lineTo(hx + 38 * s, hy - 8 * s); ctx.lineTo(hx + 76 * s, hy + 52 * s); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#a99b7d'; ctx.beginPath(); ctx.moveTo(hx + 38 * s, hy - 8 * s); ctx.lineTo(hx + 76 * s, hy + 52 * s); ctx.lineTo(hx + 38 * s, hy + 52 * s); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(92,74,48,.72)'; ctx.lineWidth = 2 * s;
+      for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(hx + 38 * s, hy - 6 * s); ctx.lineTo(hx + (38 + i * 16) * s, hy + 52 * s); ctx.stroke(); }
+      ctx.fillStyle = '#33455e'; ctx.beginPath(); ctx.moveTo(hx + 27 * s, hy + 52 * s); ctx.lineTo(hx + 38 * s, hy + 24 * s); ctx.lineTo(hx + 49 * s, hy + 52 * s); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = 3 * s;
+      ctx.beginPath(); ctx.moveTo(hx + 4 * s, hy + 48 * s); ctx.lineTo(hx - 12 * s, hy + 60 * s);
+      ctx.moveTo(hx + 72 * s, hy + 48 * s); ctx.lineTo(hx + 88 * s, hy + 60 * s); ctx.stroke();
+      ctx.fillStyle = '#5a4230'; ctx.fillRect(hx - 15 * s, hy + 56 * s, 5 * s, 10 * s); ctx.fillRect(hx + 86 * s, hy + 56 * s, 5 * s, 10 * s);
+      const fire = ctx.createRadialGradient(hx + 38 * s, hy + 58 * s, 1, hx + 38 * s, hy + 58 * s, 26 * s);
+      fire.addColorStop(0, 'rgba(255,226,150,.95)'); fire.addColorStop(.35, 'rgba(255,138,54,.62)'); fire.addColorStop(1, 'rgba(255,90,30,0)');
+      ctx.fillStyle = fire; ctx.beginPath(); ctx.arc(hx + 38 * s, hy + 58 * s, 26 * s, 0, Math.PI * 2); ctx.fill();
+    };
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++)
+      if (terrId(x, y) === 'village') drawHouse(MAP_X + x * TILE - 6, MAP_Y + y * TILE - 4, .92);
+    // 左右翼：錯落樹林、岩石、木柵、村屋與營帳，消除塑膠綠空邊
+    const tree = (tx: number, ty: number, s: number) => {
+      ellipse(tx + 7 * s, ty + 20 * s, 28 * s, 8 * s, 'rgba(0,0,0,.36)');
+      ctx.fillStyle = '#5a4230'; ctx.fillRect(tx - 3 * s, ty + 5 * s, 6 * s, 16 * s);
+      for (const [dy, r, col] of [[-28, 25, '#173f2a'], [-40, 18, '#235c39'], [-50, 12, '#2f7347']] as const) {
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(tx, ty + dy * s); ctx.lineTo(tx - r * s, ty + 16 * s); ctx.lineTo(tx + r * s, ty + 16 * s); ctx.closePath(); ctx.fill();
+      }
+      ellipse(tx - 15 * s, ty + 10 * s, 14 * s, 10 * s, 'rgba(44,107,60,.88)');
+      ellipse(tx + 15 * s, ty + 12 * s, 13 * s, 9 * s, 'rgba(53,120,74,.86)');
+    };
+    const fence = (x: number, y: number, dir: 1 | -1) => {
+      ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(x + dir * i * 24, y + (i % 2) * 4); ctx.lineTo(x + dir * i * 24, y - 24); ctx.stroke(); }
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - dir * 6, y - 18); ctx.lineTo(x + dir * 102, y - 14);
+      ctx.moveTo(x - dir * 6, y - 7); ctx.lineTo(x + dir * 102, y - 3); ctx.stroke();
+    };
+    if (MAP_X > 70) {
+      for (let i = 0; i < 34; i++) tree(18 + hash(i, 113) * Math.max(30, MAP_X - 36), 34 + hash(127, i) * (H - 68), .72 + hash(i, 131) * .72);
+      fence(18, 292, 1); fence(24, 646, 1);
+      if (MAP_X > 190) { drawHouse(24, 112, 1); drawHouse(Math.max(8, MAP_X - 152), 548, .94); }
+    }
+    const rightX = MAP_X + mapW;
+    if (W - rightX > 70) {
+      for (let i = 0; i < 34; i++) tree(rightX + 20 + hash(i, 137) * Math.max(30, W - rightX - 40), 34 + hash(139, i) * (H - 68), .72 + hash(i, 149) * .72);
+      fence(W - 24, 292, -1); fence(W - 30, 646, -1);
+      if (W - rightX > 190) { drawTent(W - 124, 122, 1); drawTent(rightX + 42, 540, .94); }
+    }
+    // 地圖邊框與全屏暗角
+    ctx.strokeStyle = 'rgba(212,175,55,.58)'; ctx.lineWidth = 3; ctx.strokeRect(MAP_X - 2, MAP_Y - 2, mapW + 4, mapH + 4);
+    ctx.strokeStyle = 'rgba(8,18,12,.72)'; ctx.lineWidth = 10; ctx.strokeRect(MAP_X + 4, MAP_Y + 4, mapW - 8, mapH - 8);
+    const vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .34, W / 2, H / 2, Math.max(W, H) * .72);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(3,10,8,.46)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    const spr = new Sprite(Texture.from(canvas));
+    spr.width = W; spr.height = H; spr.label = 'painterly-overlay';
+    return spr;
+  }
+
   private drawChapter01Bg() {
     const ch = this.data.chapter;
     const token = ++this.terrainToken;
@@ -161,10 +291,11 @@ export class MapScene {
       grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
         .stroke({width: 1, color: 0xffffff, alpha: .07});
     grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
-      .stroke({width: 3, color: 0x35c4ff, alpha: .55});
+      .stroke({width: 3, color: 0xd4af37, alpha: .62});
     grid.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE)
       .stroke({width: 10, color: 0x000000, alpha: .14});
-    this.terrainLayer.addChild(ext, grid);
+    const overlay = this.makePainterlyOverlay();
+    this.terrainLayer.addChild(ext, ...(overlay ? [overlay] : []), grid);
     // 雙排橋視覺同步：依地形資料疊木橋面（上下兩排皆可通行），欄杆只畫外緣
     const deck = new Graphics();
     const isBridge = (x:number,y:number)=> x>=0&&y>=0&&x<ch.map.width&&y<ch.map.height&&terrainAt(this.data,ch,x,y).id==='bridge';
@@ -198,7 +329,7 @@ export class MapScene {
       const spr = new Sprite(tex);
       spr.x = MAP_X; spr.y = MAP_Y;
       spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
-      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(grid));
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1); // 底圖在厚塗覆層之下
       return spr;
     };
     // 先顯示內嵌圖（線上保證可見），外部替換圖載入成功後再換上（外部優先）
@@ -367,8 +498,9 @@ export class MapScene {
     // 平常網格：幾乎透明，僅選取範圍亮青/紅
     for(let x=0;x<=ch.map.width;x++)g.moveTo(MAP_X+x*TILE,MAP_Y).lineTo(MAP_X+x*TILE,MAP_Y+ch.map.height*TILE).stroke({width:1,color:0xffffff,alpha:.035});
     for(let y=0;y<=ch.map.height;y++)g.moveTo(MAP_X,MAP_Y+y*TILE).lineTo(MAP_X+ch.map.width*TILE,MAP_Y+y*TILE).stroke({width:1,color:0xffffff,alpha:.035});
-    g.rect(MAP_X-3,MAP_Y-3,ch.map.width*TILE+6,ch.map.height*TILE+6).stroke({width:3,color:0x35c4ff,alpha:.8});
-    this.terrainLayer.addChild(g,obj);
+    g.rect(MAP_X-3,MAP_Y-3,ch.map.width*TILE+6,ch.map.height*TILE+6).stroke({width:3,color:0xd4af37,alpha:.72});
+    const overlay = this.makePainterlyOverlay();
+    this.terrainLayer.addChild(g, obj, ...(overlay ? [overlay] : []));
   }
 
   /** 聖火式範圍：移動=連片青藍光面＋發光外框＋淡十字紋；攻擊=淡粉紅面（重疊處呈紫粉）。 */
@@ -415,6 +547,17 @@ export class MapScene {
         for (const [x1, y1, x2, y2] of edges)
           g.moveTo(x1, y1).lineTo(x2, y2).stroke({width: wdt, color: col, alpha: al, cap: 'round'});
     };
+    // 細內暈：每格內縮描邊，移動淡藍、攻擊紅、治療綠在厚塗地圖上仍清楚
+    const innerGlow = (tiles: [number, number][], color: number, alpha: number) => {
+      for (const [x, y] of tiles) {
+        const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+        g.roundRect(px + 4, py + 4, TILE - 8, TILE - 8, 7).stroke({ width: 5, color, alpha: alpha * .28 });
+        g.roundRect(px + 6, py + 6, TILE - 12, TILE - 12, 6).stroke({ width: 1.8, color: 0xffffff, alpha: alpha * .72 });
+      }
+    };
+    innerGlow(healTiles, 0x2ee66b, .9);
+    innerGlow(atk, 0xff5a7a, .9);
+    innerGlow(mov, 0x7deaff, .82);
     boundary(heal, 0x2ee66b, 0x7dff9e);
     boundary(attack, 0xff5a7a, 0xff8fa8);
     boundary(move, 0x22c8ff, 0x7deaff);
@@ -565,8 +708,10 @@ export class MapScene {
       const ring = c.getChildByLabel('ring') as Graphics;
       ring.clear();
       if (u.uid === selectedUid) {
-        ring.poly([0, 8, 27, 21, 0, 34, -27, 21]).stroke({ width: 3, color: 0xffe27a })
-          .poly([0, 13, 19, 21, 0, 29, -19, 21]).stroke({ width: 1.6, color: 0x8df3ff, alpha: .9 });
+        ring.ellipse(0, 22, 29, 10).stroke({ width: 7, color: 0xd4af37, alpha: .34 })
+          .ellipse(0, 22, 27, 9).stroke({ width: 3.2, color: 0xffe27a, alpha: .98 })
+          .ellipse(0, 22, 20, 6.5).stroke({ width: 1.6, color: 0xfff6d8, alpha: .92 })
+          .poly([0, 8, 27, 21, 0, 34, -27, 21]).stroke({ width: 2.2, color: 0xffe27a, alpha: .9 });
       } else if (u.isBoss) {
         ring.poly([0, 6, 30, 21, 0, 36, -30, 21]).stroke({ width: 2.5, color: 0xc06aff, alpha: .95 })
           .ellipse(0, 21, 25, 8).fill({ color: 0x8e44ad, alpha: .28 });
@@ -665,7 +810,7 @@ export class MapScene {
   /** 武器小圖示（深底圓角方框＋原創線條圖示，依目前裝備武器類型）。 */
   private drawWeaponIcon(g: Graphics, u: Unit) {
     g.clear();
-    const item = u.inventory[0];
+    const item = u.weapons?.[u.equippedWeaponIndex ?? 0] ?? u.inventory[0];
     const def = item ? this.data.weapons.get(item.itemId) : undefined;
     const type = def?.type ?? 'item';
     const col = u.faction === 'player' ? 0x2ee6ff : 0xff5a7a;
@@ -844,7 +989,10 @@ export class MapScene {
           .stroke({width:2.2,color:0x9fe0ff,alpha:.38*(1-off/52)});
       }
       const sx=px+10+((this.time*22+hash(t.y,t.x)*40)%40);
-      wg.circle(sx,py+16+hash(t.x*3,t.y)*30,1.7).fill({color:0xe8faff,alpha:.75});
+      const sy=py+16+hash(t.x*3,t.y)*30;
+      wg.circle(sx,sy,1.9).fill({color:0xe8faff,alpha:.82});
+      wg.moveTo(sx-6,sy).lineTo(sx+6,sy).moveTo(sx,sy-4).lineTo(sx,sy+4)
+        .stroke({width:1.3,color:0xbfeaff,alpha:.5*(0.55+0.45*Math.sin(this.time*5+hash(t.x,t.y)*6))});
     }
     this.highlightLayer.alpha = .93 + Math.sin(this.time * 4.2) * .07;
     this.pathG.alpha = .9 + Math.sin(this.time * 6) * .1;

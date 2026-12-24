@@ -40,8 +40,8 @@ describe('#22-v2 補師攻擊/治療雙模式', () => {
     expect(avail.attackWeapons.map((o) => o.weapon.id)).toEqual(['flash_light']);
     expect(avail.healWeapons.map((o) => o.weapon.id)).toEqual(['heal_staff', 'physic_staff']);
     const main = read('src/main.ts');
-    expect(main).toContain("if (avail.attackWeapons.length) mk('⚔', '攻擊'");
-    expect(main).toContain("if (avail.healWeapons.length) mk('✚', '治療'");
+    expect(main).toContain("if (avail.attackWeapons.length) mk(cmdSvg("); expect(main).toContain("'攻擊', () => startTarget('attack')");
+    expect(main).toContain("if (avail.healWeapons.length) mk(cmdSvg("); expect(main).toContain("'治療', () => startTarget('heal')");
   });
 
   it('治療杖切換回復(1)/遠癒(1~5)重算目標，確認自動裝備且距>=2走ranged', () => {
@@ -138,7 +138,7 @@ describe('#22-v2 詳細頁點擊換裝與轉職亮燈', () => {
     expect(promotionStageForLevel(5)).toBe(1);
     expect(promotionStageForLevel(12)).toBe(2);
     expect(promotionStageForLevel(32)).toBe(4);
-    expect(read('src/main.ts')).toContain('promotionStageForLevel(u.level)');
+    expect(read('src/main.ts')).toContain('promotionStageForUnit(u)');
   });
 
   it('暗黑燙金詳細頁規格接線（雙金線/角飾/膠囊/屬性條/紋章軌）', () => {

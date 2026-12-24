@@ -27,7 +27,8 @@ describe('階段2.1 戰前切換武器', () => {
     const before = forecast(data, chapter, barton, soldier);
     expect(equipWeaponAt(barton, opts[2].index)).toBe(true);
     expect(equippedWeapon(data, barton)?.id).toBe('iron_sword');
-    expect(barton.inventory[0].itemId).toBe('iron_sword');
+    expect(barton.inventory.map((i) => i.itemId)).toEqual(['iron_lance', 'javelin', 'iron_sword']); // #22-v4 切換不重排槽位
+expect(barton.equippedWeaponIndex).toBe(2);
     const after = forecast(data, chapter, barton, soldier);
     // 劍 vs 槍相剋不利，槍 vs 槍無相剋：命中/傷害/相剋明細應改變
     expect(after.attacker.mods?.triangleHit).toBe(-15);

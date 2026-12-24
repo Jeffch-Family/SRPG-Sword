@@ -7,12 +7,13 @@
       "iron_axe",
       "iron_bow",
       "javelin",
-      "hand_axe"
+      "hand_axe",
+      "heal_staff",
+      "fire_tome"
     ],
     "itemShop": [
       "vulnerary",
-      "heal_staff",
-      "fire_tome"
+      "guardian_charm"
     ]
   },
   {
@@ -23,13 +24,14 @@
       "iron_sword",
       "iron_lance",
       "iron_bow",
-      "javelin"
-    ],
-    "itemShop": [
-      "vulnerary",
+      "javelin",
       "heal_staff",
       "fire_tome",
       "thunder_tome"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "guardian_charm"
     ]
   }
 ]

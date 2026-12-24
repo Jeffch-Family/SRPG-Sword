@@ -9,6 +9,7 @@ export interface PartyMember {
   stats: Stats;
   maxHp: number;
   weapons: ItemInstance[]; items: ItemInstance[]; inventory: ItemInstance[];
+  equippedWeaponIndex?: number;
   wlv: number; winPoints: number;
 }
 
@@ -74,6 +75,7 @@ export function syncPartyFromBattle(campaign: Campaign, units: Unit[]): void {
     m.weapons = (u.weapons ?? []).map((i) => ({ ...i }));
     m.items = (u.items ?? []).map((i) => ({ ...i }));
     m.inventory = u.inventory.map((i) => ({ ...i }));
+    m.equippedWeaponIndex = u.equippedWeaponIndex;
     m.wlv = u.wlv ?? m.wlv ?? 3; m.winPoints = u.winPoints ?? m.winPoints ?? 0;
   }
 }

@@ -3,20 +3,20 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { battleSides, facingForSide, groundYsForTerrain, groundYForSide, footOffsetYFor, standoffPx } from '../src/core/viewport';
 const read=(p:string)=>readFileSync(p,'utf8');
-describe('暫定改名 異世界傳說（仮）/異鄉人',()=>{
+describe('正式改名 異界流放戰記/異鄉義軍',()=>{
  it('title/標題/manifest/README/MediaSession',()=>{
   const html=read('index.html'), man=JSON.parse(read('public/manifest.json')), main=read('src/main.ts');
-  expect(html).toContain('<title>異世界傳說（仮） — 第一章（暫定）</title>');
-  expect(html).toContain('<h1>異世界傳說（仮）</h1>'); expect(html).toContain('第一章（暫定）');
-  expect(man.name).toBe('異世界傳說（仮）'); expect(man.short_name).toBe('異世界傳說（仮）');
-  expect(read('README.md')).toContain('# 異世界傳說（仮）');
-  expect(main).toContain("title: '異世界傳說（仮）'");
+  expect(html).toContain('<title>異界流放戰記 — 第一章　邊境要塞突圍</title>');
+  expect(html).toContain('<h1>異界流放戰記</h1>'); expect(html).toContain('第一章　邊境要塞突圍'); expect(html).not.toContain('（仮）'); expect(html).not.toContain('（暫定）');
+  expect(man.name).toBe('異界流放戰記'); expect(man.short_name).toBe('異界流放戰記');
+  expect(read('README.md')).toContain('# 異界流放戰記');
+  expect(main).toContain('title: GAME_TITLE'); expect(main).toContain('artist: CHAPTER01_TITLE');
  });
- it('軍團顯示異鄉人，敵方/新招式名/存檔key保留，data/src無舊團名',()=>{
+ it('軍團顯示異鄉義軍，敵方/新招式名/存檔key保留，data/src無舊團名',()=>{
   const main=read('src/main.ts'), skills=read('data/skills.json'), save=read('src/core/save.ts');
-  expect(main).not.toContain('蒼晶軍'); expect(main).toContain("'異鄉人'"); expect(main).toContain('帝國軍');
+  expect(main).not.toContain('蒼晶軍'); expect(main).toContain('異鄉義軍'); expect(main).not.toContain("'異鄉人'"); expect(main).toContain('帝國軍');
   expect(skills).toContain('裂空連斬'); expect(skills).toContain('破陣衝鋒');
-  const chars=read('data/characters.json'); expect(chars).toContain('異鄉之劍'); expect(chars).toContain('異鄉騎士團長');
+  const chars=read('data/characters.json'); expect(chars).toContain('異鄉之劍'); expect(chars).toContain('誓約老騎士'); expect(chars).not.toContain('異鄉騎士團長');
   // 負向斷言字串本身除外：data/ 與 src/ 全域不得殘留舊團名
   for(const p of ['data/characters.json','data/skills.json','data/dialogues/chapter01.json','data/dialogues/ch01_boss.json','data/dialogues/ch01_ending.json','data/dialogues/ch02_boss.json','src/main.ts','src/render/battleScene.ts','src/core/combat.ts']) expect(read(p),p).not.toContain('蒼晶');
   expect(save).toContain('srpg-sword:save:'); // key前綴不動舊存檔有效

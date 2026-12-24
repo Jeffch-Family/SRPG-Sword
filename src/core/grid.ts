@@ -19,14 +19,20 @@ export function moveCostOf(data: GameData, chapter: ChapterDef, unit: Unit, x: n
   return terrainAt(data, chapter, x, y).moveCost[movType] ?? 99;
 }
 
-/** inventory 第一個 type!=='item' 且耐久>0 的武器（staff 也算）。 */
+/** #22-v4 裝備索引優先；索引失效時退回第一把合法武器並同步索引，槽位順序永不因裝備改變。 */
 export function equippedItem(data: GameData, unit: Unit): ItemInstance | null {
   const { weapons } = ensureBag(data, unit);
-  for (const item of weapons) {
+  const legal = (item: ItemInstance | undefined): item is ItemInstance => {
+    if (!item) return false;
     const w = data.weapons.get(item.itemId);
-    if (w && w.type !== 'item' && item.uses > 0 && canEquip(data, unit, item.itemId).ok) return item;
-  }
-  return null;
+    return !!w && w.type !== 'item' && item.uses > 0 && canEquip(data, unit, item.itemId).ok;
+  };
+  const chosen = weapons[unit.equippedWeaponIndex ?? -1];
+  if (legal(chosen)) return chosen;
+  const fallbackIndex = weapons.findIndex(legal);
+  if (fallbackIndex < 0) { unit.equippedWeaponIndex = undefined; return null; }
+  unit.equippedWeaponIndex = fallbackIndex;
+  return weapons[fallbackIndex];
 }
 /** 單位traits（#22）：unit.traits＋職業movType推導(mounted/flying/armored)去重。 */
 export function unitTraits(data: GameData, unit: Unit): string[] {

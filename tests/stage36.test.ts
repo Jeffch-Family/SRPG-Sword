@@ -61,7 +61,7 @@ describe('#11 戰場氛圍', () => {
     expect(phaseBannerAllowed('enemy', 'enemy')).toBe(true);
     expect(phaseBannerAllowed('idle', 'enemy')).toBe(false);
     const html = read('index.html');
-    expect(html).toContain('異鄉人進軍');
+    expect(html).toContain('異鄉義軍進軍'); expect(html).not.toContain('異鄉人進軍');
     expect(html).toContain('z-index:24');
     const main = read('src/main.ts');
     expect(main).toContain('帝國軍進擊');

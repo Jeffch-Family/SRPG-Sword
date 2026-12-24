@@ -40,7 +40,7 @@ describe('#06 命中 SSOT（詳細頁=速查卡=combat 實算）', () => {
     const main = read('src/main.ts');
     // 速查卡與詳細頁都讀 derivedStats（同源），詳細頁 staff 列改回復 +N
     // #22四象限：命中/迴避同列，staff改回復+N（同源derivedStats）
-    expect(main).toContain("w?.type === 'staff' ? `回復+${healAmount(data, u)} / ${d.avoid}` : `${d.hit} / ${d.avoid}`");
+    expect(main).toContain("[w?.type === 'staff' ? '治療量 / 迴避' : '命中 / 迴避', w?.type === 'staff' ? `${healAmount(data, u)} / ${d.avoid}`");
     expect(main.match(/derivedStats\(data, u\)/g)?.length).toBeGreaterThanOrEqual(2);
     expect(read('src/core/detail.ts')).toContain('combatStatsForWeapon(unit, w, terr)');
     expect(read('src/core/combat.ts')).toContain('atkStats.hit + tri.hit - defStats.avoid');
@@ -70,7 +70,7 @@ describe('#06 結算金錢同步與 UI 清場/遮罩', () => {
       expect(html).toContain(`#stage.in-result ${id}`);
     }
     expect(html).toContain('.lu-panel,.result-panel{');
-    expect(main).toContain('<div class="result-panel">');
+    expect(main).toContain('result-panel result-victory'); expect(main).toContain('result-panel result-defeat');
     // levelup/result 真全屏遮罩
     expect(html).toContain('#levelup,#result{position:fixed;inset:0');
     expect(html).toContain('background:rgba(2,6,18,.78)');

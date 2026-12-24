@@ -52,7 +52,7 @@ describe('#22-v3 詳細頁/速查/MV/職稱', () => {
     expect(unitClassAndTitle(lise)).toContain('見習法師');
     expect(unitClassAndTitle(lise)).toContain('稱號「炎紋魔導士」');
     const main = read('src/main.ts');
-    expect(main.match(/unitClassAndTitle\(u/g)?.length).toBeGreaterThanOrEqual(4);
+    expect(main.match(/classLabelForUnit\(u/g)?.length).toBeGreaterThanOrEqual(4); expect(main).toContain('prepClassLabel');
   });
 });
 
@@ -86,7 +86,7 @@ describe('#22-v3 道具說明與治療限制', () => {
     avail = actionAvailability(data, state.units, rena);
     expect(avail.canHeal).toBe(true);
     expect(avail.healTargets.map((u) => u.uid)).toEqual([nia.uid]);
-    expect(read('src/main.ts')).toContain("mk('✚', '治療', () => startTarget('heal'), !avail.canHeal)");
+    expect(read('src/main.ts')).toContain("'治療', () => startTarget('heal'), !avail.canHeal, 'cmd-heal'");
   });
 });
 

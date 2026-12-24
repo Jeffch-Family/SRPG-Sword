@@ -78,6 +78,8 @@ export interface Unit {
   /** #22 4+4分欄：weapons=武器/魔法書/法杖(<=4)，items=道具/飾品(<=4)；inventory=兩欄同步合併檢視(舊存檔/舊測試相容)。 */
   weapons: ItemInstance[]; items: ItemInstance[];
   inventory: ItemInstance[];
+  /** #22-v4 目前裝備在 weapons 欄的索引；切換只移金框，不重排槽位。 */
+  equippedWeaponIndex?: number;
   wlv: number; wlvGrowth: number; winPoints: number;
   traits: Trait[]; weaponTypes: string[]; promotionStage: number; promotionLine?: string[]; promotionRoute?: string; fullName?: string;
   /** #22-v2 DEBUG人為標記（與天生traits分開，速查/預測顯示[魔物]/[飛行]）。 */

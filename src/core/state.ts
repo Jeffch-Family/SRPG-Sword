@@ -59,6 +59,7 @@ export function makeUnit(
     mov: def.baseStats.mov ?? cls?.baseMov ?? 5,
     x: deploy.x, y: deploy.y,
     weapons: bag.weapons, items: bag.items, inventory,
+    equippedWeaponIndex: member?.equippedWeaponIndex ?? 0,
     wlv, wlvGrowth: def.wlvGrowth ?? 35,
     winPoints: member?.winPoints ?? 0,
     traits: [...(def.traits ?? cls?.traits ?? [])],
@@ -194,6 +195,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
         ? [...(su.weapons ?? []), ...(su.items ?? [])].map((i) => ({ ...i }))
         : su.inventory.map((i) => ({ ...i })));
         return { weapons: b.weapons, items: b.items, inventory: [...b.weapons, ...b.items] }; })(),
+      equippedWeaponIndex: su.equippedWeaponIndex ?? 0,
       wlv: su.wlv ?? def.wlv ?? 3, wlvGrowth: def.wlvGrowth ?? 35, winPoints: su.winPoints ?? 0,
       traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])],
       weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],

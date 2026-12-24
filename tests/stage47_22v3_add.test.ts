@@ -77,7 +77,7 @@ describe('#22-v3追加 全職業5階轉職表', () => {
     const expected: Record<string, readonly string[]> = {
       kai: PROMOTION_ROUTES.souma,
       nia: PROMOTION_ROUTES.bow,
-      barton: PROMOTION_ROUTES.cavalry_native,
+      barton: PROMOTION_ROUTES.barton,
       sister_mio: PROMOTION_ROUTES.healer_native,
       lise: PROMOTION_ROUTES.magic_native,
     };

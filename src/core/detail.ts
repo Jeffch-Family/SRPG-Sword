@@ -1,7 +1,11 @@
-import type { ClassDef, GameData, SkillDef, Unit, WeaponDef } from './types';
-import { equippedWeapon, terrainAt } from './grid';
+import type { ClassDef, GameData, ItemInstance, SkillDef, Unit, WeaponDef } from './types';
+import { equippedItem, equippedWeapon, terrainAt } from './grid';
 import { combatStatsForWeapon, type CombatResult } from './combat';
+import { canEquip, ensureBag } from './inventory';
 import { activationRate } from './skills';
+
+export const GAME_TITLE = '異界流放戰記';
+export const CHAPTER01_TITLE = '第一章　邊境要塞突圍';
 
 export interface DerivedStats {
   physAtk: number; magAtk: number; atkSpeed: number;
@@ -19,6 +23,10 @@ export function derivedStats(data: GameData, unit: Unit): DerivedStats {
 export const WEAPON_TYPE_NAMES: Record<string, string> = {
   sword: '劍', lance: '槍', axe: '斧', bow: '弓', fire: '炎魔法', thunder: '雷魔法',
   wind: '風魔法', dark: '暗魔法', light: '光魔法', staff: '杖', item: '道具', monster: '魔物兵器',
+};
+export const WEAPON_TYPE_SHORT_NAMES: Record<string, string> = {
+  sword: '劍', lance: '槍', axe: '斧', bow: '弓', fire: '炎', thunder: '雷',
+  wind: '風', dark: '暗', light: '光', staff: '杖', item: '道具', monster: '魔物',
 };
 export const WEAPON_TYPE_ICONS: Record<string, string> = {
   sword: '🗡', lance: '🔱', axe: '🪓', bow: '🏹', fire: '🔥', thunder: '⚡', wind: '🌪',
@@ -108,6 +116,7 @@ export const PROMOTION_ROUTES = {
   sword_native: ['見習劍士', '劍士', '決鬥士', '劍豪', '劍聖'],
   cavalry_student: ['異界學生', '輕騎兵', '騎士', '聖騎士', '皇家統領'],
   cavalry_native: ['見習騎士', '輕騎兵', '騎士', '聖騎士', '皇家統領'],
+  barton: ['見習騎士', '輕騎兵', '退役騎士', '聖騎士', '皇家統領'],
   heavy: ['異界學生', '戰士', '鐵衛士', '鐵壁將軍', '鋼鐵霸鎧'],
   heavy_native: ['見習戰士', '戰士', '鐵衛士', '鐵壁將軍', '鋼鐵霸鎧'],
   scout: ['異界學生', '盜賊', '密探', '暗影客', '暗影遊俠'],
@@ -128,6 +137,7 @@ function inferredPromotionRoute(unit: DetailUnitLike, classDef?: Pick<ClassDef, 
   const traits = new Set([...(unit.traits ?? []), ...(classDef?.traits ?? [])]);
   const weapons = unit.weaponTypes ?? [];
   const first = unit.promotionLine?.[0];
+  if (unit.charId === 'barton') return 'barton';
   if (unit.charId === 'kai') return 'souma';
   if (unit.charId === 'mio' || unit.name === '澪' || unit.fullName?.includes('月見里')) return 'mio';
   if (unit.charId === 'nia' || unit.classId === 'archer' || weapons.includes('bow')) return unit.faction === 'enemy' || first === '見習弓手' ? 'bow_native' : 'bow';
@@ -144,6 +154,7 @@ function inferredPromotionRoute(unit: DetailUnitLike, classDef?: Pick<ClassDef, 
 }
 /** 解析實際顯示的 5 階表：專屬路線優先；舊存檔/舊資料含佔位字時自動換成完整路線。 */
 export function resolvePromotionLine(unit: DetailUnitLike, classDef?: Pick<ClassDef, 'movType' | 'traits'>): string[] {
+  if (unit.charId === 'barton') return [...PROMOTION_ROUTES.barton];
   const route = unit.promotionRoute as PromotionRouteId | undefined;
   if (route && route in PROMOTION_ROUTES) return [...PROMOTION_ROUTES[route]];
   if (isCompletePromotionLine(unit.promotionLine)) return [...unit.promotionLine];
@@ -157,6 +168,18 @@ export function promotionStageForLevel(level: number): number {
   let stage = 0;
   PROMOTION_LEVELS.forEach((lv, i) => { if (level >= lv) stage = i; });
   return stage;
+}
+/** #22-v4 巴頓已歷見習/輕騎，Lv.4 當前固定第3階退役騎士；後續仍依 Lv.22/32 晉階。 */
+export function promotionStageForUnit(unit: Pick<Unit, 'charId' | 'level'>): number {
+  return unit.charId === 'barton' ? Math.max(2, promotionStageForLevel(unit.level)) : promotionStageForLevel(unit.level);
+}
+/** #22-v4 第一章建國前陣營：學生為異鄉義軍，原住民依身分顯示同盟職稱。 */
+export function factionLabelForUnit(unit: Pick<Unit, 'charId' | 'faction'>): string {
+  if (unit.faction === 'enemy') return '帝國軍';
+  if (unit.charId === 'barton') return '同盟騎士';
+  if (unit.charId === 'sister_mio') return '同盟修女';
+  if (unit.charId === 'lise') return '同盟法師';
+  return '異鄉義軍';
 }
 /** #22-v2 DEBUG標記徽章（只認debugTags，不誤標天生飛行/魔物）。 */
 export function debugTraitBadges(unit: Unit): string[] {
@@ -214,7 +237,7 @@ export function currentClassLabel(
   fallback = '',
   classDef?: Pick<ClassDef, 'movType' | 'traits'>,
 ): string {
-  const stage = promotionStageForLevel(unit.level);
+  const stage = promotionStageForUnit({ charId: unit.charId ?? '', level: unit.level });
   const line = resolvePromotionLine({
     charId: unit.charId ?? '', classId: unit.classId ?? '', weaponTypes: unit.weaponTypes ?? [],
     traits: unit.traits ?? [], promotionLine: unit.promotionLine, promotionRoute: unit.promotionRoute,
@@ -238,4 +261,78 @@ export function describeInventoryItem(def: WeaponDef, uses: number): string {
   if ((def.healAmount ?? 0) > 0)
     return `${def.name}（消耗品）：回復 HP ${def.healAmount}｜耐久 ${uses}/${def.uses}`;
   return `${def.name}（道具）：持有型道具｜耐久 ${uses}/${def.uses}`;
+}
+
+export interface DetailBaseStat { key: string; label: string; value: number; max: number; colorClass: string }
+/** #22-v4 詳細頁中左 2×5 十屬性唯一模型，順序固定且每項自帶彩條上限。 */
+export function detailBaseStats(unit: Unit): DetailBaseStat[] {
+  const rows: Array<[string, string, number, number]> = [
+    ['mhp', 'MHP', unit.maxHp, 45], ['str', 'Str', unit.stats.str, 25],
+    ['mag', 'Mag', unit.stats.mag, 25], ['skl', 'Skl', unit.stats.skl, 25],
+    ['agi', 'Agi', unit.stats.spd, 25], ['luk', 'Luk', unit.stats.lck, 25],
+    ['def', 'Def', unit.stats.def, 25], ['res', 'Res', unit.stats.res, 25],
+    ['wlv', 'Wlv', unit.wlv ?? 1, 25], ['wp', 'W.P.', unit.winPoints ?? 0, 25],
+  ];
+  return rows.map(([key, label, value, max]) => ({ key, label, value, max, colorClass: `ud-stat-${key}` }));
+}
+
+export interface DetailEquipmentSlot {
+  kind: 'weapon' | 'item'; slotIndex: number; inventoryIndex: number;
+  item: ItemInstance | null; def: WeaponDef | null;
+  name: string; meta: string; equipped: boolean; exclusive: boolean; locked: boolean; lockReason?: string;
+}
+/** #22-v4 詳細頁中右 4+4 單欄槽位模型；空槽也保留，名稱/E/☆/射程/耐久不靠 CSS 猜測。 */
+export function detailEquipmentSlots(data: GameData, unit: Unit): { weapons: DetailEquipmentSlot[]; items: DetailEquipmentSlot[] } {
+  const bag = ensureBag(data, unit);
+  const eq = equippedItem(data, unit);
+  const make = (kind: 'weapon' | 'item', list: ItemInstance[]): DetailEquipmentSlot[] =>
+    Array.from({ length: 4 }, (_, slotIndex) => {
+      const item = list[slotIndex] ?? null;
+      const def = item ? data.weapons.get(item.itemId) ?? null : null;
+      const chk = item && kind === 'weapon' ? canEquip(data, unit, item.itemId) : { ok: true as const };
+      return {
+        kind, slotIndex, inventoryIndex: item ? unit.inventory.indexOf(item) : -1,
+        item, def, name: def?.name ?? '—',
+        meta: item && def ? `${kind === 'weapon' ? `${def.range[0]}~${def.range[1]}　` : ''}${item.uses}/${def.uses}` : '',
+        equipped: !!item && item === eq && kind === 'weapon',
+        exclusive: !!def?.exclusiveCharId, locked: !chk.ok, lockReason: chk.ok ? undefined : chk.reason,
+      };
+    });
+  return { weapons: make('weapon', bag.weapons), items: make('item', bag.items) };
+}
+
+export interface WeaponTypeCapsule { type: string; label: string; className: 'ud-weapon-capsule' }
+/** #22-v4 多武器種逐一獨立膠囊，禁止以斜線裸字串擠壓特技標籤。 */
+export function weaponTypeCapsules(unit: Pick<Unit, 'weaponTypes'>): WeaponTypeCapsule[] {
+  return [...new Set(unit.weaponTypes ?? [])].map((type) => ({
+    type, label: WEAPON_TYPE_SHORT_NAMES[type] ?? WEAPON_TYPE_NAMES[type] ?? type, className: 'ud-weapon-capsule',
+  }));
+}
+
+/** 法杖治療量公式文字與 combat.healAmount 同源：基礎值＋魔力/2＋魅力/4。 */
+export function staffHealFormulaText(def: WeaponDef): string {
+  return `治療量（回復 魔力/2+魅力/4+${def.healAmount ?? 0}）`;
+}
+/** 武器/魔導/法杖說明：法杖只顯示治療量，永不套威力/命中/必殺。 */
+export function describeWeaponDef(def: WeaponDef, uses = def.uses): string {
+  if (def.type === 'staff')
+    return `${def.name}（杖）：${staffHealFormulaText(def)}／射程 ${def.range[0]}-${def.range[1]}／耐久 ${uses}/${def.uses}／重 ${def.weight}／需Wlv ${def.reqWlv ?? 1}`;
+  if (def.type === 'item') return describeInventoryItem(def, uses);
+  return `${def.name}（${WEAPON_TYPE_NAMES[def.type] ?? def.type}）：威力${def.might} 命中${def.hit} 必殺${def.crit} 重 ${def.weight} 射程${def.range[0]}-${def.range[1]} 耐久${uses}/${def.uses} 需Wlv ${def.reqWlv ?? 1}`;
+}
+export type InventoryCategoryLabel = '消耗品' | '被動飾品' | '可裝備' | '不可裝備';
+/** 倉庫分類標籤：消耗品/被動飾品不寫可裝備；武器類依 weaponTypes＋Wlv＋專屬判定。 */
+export function inventoryCategoryLabel(data: GameData, unit: Pick<Unit, 'charId' | 'classId' | 'wlv' | 'weaponTypes'>, itemId: string): InventoryCategoryLabel {
+  const def = data.weapons.get(itemId) ?? data.items?.get(itemId);
+  if (!def) return '不可裝備';
+  if (def.type === 'item') return def.passive ? '被動飾品' : '消耗品';
+  return canEquip(data, unit, itemId).ok ? '可裝備' : '不可裝備';
+}
+export type ShopCategory = 'weapon' | 'item';
+/** 商店分類唯一判定：武器/魔導書/法杖歸武器類，消耗品/飾品歸道具類。 */
+export function shopCategoryForDef(def: WeaponDef): ShopCategory {
+  return def.type === 'item' ? 'item' : 'weapon';
+}
+export function shopCategoryLabel(category: ShopCategory): string {
+  return category === 'weapon' ? '武器・魔導・法杖' : '消耗品・飾品';
 }

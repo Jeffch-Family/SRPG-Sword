@@ -193,7 +193,7 @@ describe('#22 護身符/遠癒/長弓/新武器', () => {
   });
   it('UI接線：四象限/試算/特效徽章/DEBUG發放/微瑕', () => {
     const main = read('src/main.ts'); const html = read('index.html');
-    for (const s of ['ud-quad', 'ud-promo-row', '武器欄（4）', '道具／飾品欄（4）', 'fc-effective-badge', 'fc-compare', '發放#22測試裝備', 'anyDeath'])
+    for (const s of ['ud-quad', 'ud-promo-row', '武器欄（${equipModel.weapons.filter((s) => s.item).length}/4）', '道具／飾品欄（${equipModel.items.filter((s) => s.item).length}/4）', 'fc-effective-badge', 'fc-compare', '發放#22測試裝備', 'anyDeath'])
       expect(main + html).toContain(s);
     expect(html).toContain('top:calc(15.5cqh + 11px)'); // 咒文下移11px
     expect(html).toContain('#party-list{top:41.5cqh'); // 隊伍欄避地形條

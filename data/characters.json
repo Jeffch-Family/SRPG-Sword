@@ -67,7 +67,7 @@
   {
     "id": "barton",
     "name": "巴頓",
-    "title": "異鄉騎士團長",
+    "title": "誓約老騎士",
     "classId": "cavalier",
     "faction": "player",
     "level": 4,
@@ -125,11 +125,11 @@
     "promotionLine": [
       "見習騎士",
       "輕騎兵",
-      "騎士",
+      "退役騎士",
       "聖騎士",
       "皇家統領"
     ],
-    "promotionRoute": "cavalry_native"
+    "promotionRoute": "barton"
   },
   {
     "id": "nia",

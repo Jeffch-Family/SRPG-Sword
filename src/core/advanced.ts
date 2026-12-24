@@ -58,15 +58,13 @@ export function forecastWeaponOptions(data: GameData, unit: Unit, dist: number, 
   return out;
 }
 
-/** 裝備指定索引武器（移到背包最前，equippedItem 即取它）；裝備狀態隨單位/存檔同步。 */
+/** #22-v4 裝備指定合併索引武器：只更新 equippedWeaponIndex，武器欄與合併清單順序完全不變。 */
 export function equipWeaponAt(unit: Unit, index: number): boolean {
   if (index < 0 || index >= unit.inventory.length) return false;
-  const [it] = unit.inventory.splice(index, 1);
-  unit.inventory.unshift(it);
-  if (unit.weapons?.includes(it)) { // 同步武器欄第0格=裝備
-    unit.weapons = [it, ...unit.weapons.filter((i) => i !== it)];
-    syncInventory(unit);
-  }
+  const item = unit.inventory[index];
+  const weaponIndex = unit.weapons?.indexOf(item) ?? -1;
+  if (weaponIndex < 0) return false;
+  unit.equippedWeaponIndex = weaponIndex;
   return true;
 }
 
@@ -100,8 +98,8 @@ export function grantDebugEquipment(data: GameData, unit: Unit, ids: string[]): 
     }
   }
   const { weapons } = ensureBag(data, unit);
-  const firstNew = weapons.find((i) => ids.includes(i.itemId) && data.weapons.get(i.itemId)?.type !== 'staff');
-  if (firstNew) { unit.weapons = [firstNew, ...weapons.filter((i) => i !== firstNew)]; syncInventory(unit); }
+  const firstNewIndex = weapons.findIndex((i) => ids.includes(i.itemId) && data.weapons.get(i.itemId)?.type !== 'staff');
+  if (firstNewIndex >= 0) unit.equippedWeaponIndex = firstNewIndex; // 只移裝備金框，不重排槽位
 }
 /** 莉瑟未登場先按發放：旗標在增援入場後補落雷+Wlv8；已補或未設旗標回傳false。 */
 export function applyPendingLiseGrant(data: GameData, units: Unit[], pending: boolean): boolean {
