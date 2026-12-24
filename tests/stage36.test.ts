@@ -219,13 +219,13 @@ describe('#13 真比例/推鏡/壓暗/殘血/橫幅', () => {
 });
 
 describe('#14 去旗/俯刺/升級刷新/穿幫精修', () => {
-  it('騎兵對步兵strike_low、對騎乘水平strike，角度22~28', () => {
+  it('騎兵對步兵strike_low、對騎乘水平strike，角度12~18夾槍', () => {
     expect(mountedStrikeFrame(true, false, true)).toBe('strike_low');
     expect(mountedStrikeFrame(true, true, true)).toBe('strike');
     expect(mountedStrikeFrame(false, false, true)).toBe('strike');
     expect(mountedStrikeFrame(true, false, false)).toBe('strike'); // 無幀fallback不切idle
-    expect(STRIKE_LOW_ANGLE_DEG).toBeGreaterThanOrEqual(22);
-    expect(STRIKE_LOW_ANGLE_DEG).toBeLessThanOrEqual(28);
+    expect(STRIKE_LOW_ANGLE_DEG).toBeGreaterThanOrEqual(12);
+    expect(STRIKE_LOW_ANGLE_DEG).toBeLessThanOrEqual(18);
     const b = read('src/render/battleScene.ts');
     expect(b).toContain('mountedStrikeFrame(actor.mounted, target.mounted');
     expect(b).not.toContain('sprite.rotation');
@@ -252,7 +252,7 @@ describe('#14 去旗/俯刺/升級刷新/穿幫精修', () => {
     expect(meleeStopDistance({ weaponType: 'lance' })).toBeGreaterThanOrEqual(156);
     expect(meleeStopDistance({ actorMounted: true, targetMounted: true })).toBeGreaterThan(meleeStopDistance({ actorMounted: true }));
     const b = read('src/render/battleScene.ts');
-    expect(b).toContain("target.mounted ? 'hurt' : 'windup'"); // 受擊禁人立
+    expect(b).toContain("target.mounted ? 'idle' : 'windup'"); // 受擊禁人立
     expect(read('index.html')).toContain('#stage.has-quick-card #debug-body{max-height:24cqh}');
   });
 });

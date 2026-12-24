@@ -115,7 +115,18 @@ export function battleHeadVisualHeight(charId: string, mounted: boolean, isBoss 
 export function mountedStrikeFrame(actorMounted: boolean, targetMounted: boolean, hasStrikeLow: boolean): 'strike' | 'strike_low' {
   return actorMounted && !targetMounted && hasStrikeLow ? 'strike_low' : 'strike';
 }
-export const STRIKE_LOW_ANGLE_DEG = 25; // strike_low幀槍身斜下25°（22~28°規範內）
+export const STRIKE_LOW_ANGLE_DEG = 18; // #16 strike_low夾槍腰肋斜下18°（12~18°規範，槍桿粗細同idle）
+export const STRIKE_LOCK_MS = 135; // #16 命中火花+hitstop期間鎖定貫穿幀120~150ms，傷害數字/受擊後才收槍
+/** #16 貼身迅捷突刺：騎兵與目標<260px（或模式B已收攏近中距）不助跑，壓肩120ms+前衝30~45px直接猛刺。 */
+export const QUICK_THRUST = { maxDistPx: 260, pressMs: 120, lungePx: 38 } as const;
+export function quickThrust(mounted: boolean, distPx: number, modeBClose = false): boolean {
+  return mounted && (distPx < QUICK_THRUST.maxDistPx || modeBClose);
+}
+/** #16 擊殺後原地煞停不倒車；未擊殺才後跳回位。 */
+export function shouldRetreatAfterStrike(targetHpAfter: number): boolean { return targetHpAfter > 0; }
+/** #16 同場同招第2次必殺Cut-in縮半長，避免貼身補刀節奏被打斷。 */
+export function cutInDurationScale(sameSkillCount: number): number { return sameSkillCount >= 2 ? 0.5 : 1; }
+export const SKILL_WAKE_ALPHA = 0.32; // #16 必殺金光尾流alpha0.25~0.40置身後，不糊馬身
 /** #14 傷害飄字安全Y：初始中心不得高於252（HUD底約130+上升63+半字高），騎兵高大也不撞SKILL/HIT列。 */
 export const DAMAGE_FLOAT_MIN_Y = 252;
 export function damageFloatY(groundY: number, height: number, dy = 0): number {
@@ -127,7 +138,9 @@ export function damageFloatY(groundY: number, height: number, dy = 0): number {
 export type BattleCameraMode = 'A' | 'B' | 'C';
 export const MODE_B_BG_RATIO = 1.7; // 寬幅跑道背景1.65~1.75W
 export const MODE_B_WORLD_GAP = 820; // 世界站距760~860px（含木橋不壓縮）
-export const MODE_B_CHARGE_MS = 520; // 480~560ms easeInQuad全速奔馳
+export const MODE_B_CHARGE_MS = 950; // #16 850~1050ms長跑道奔馳（對齊尤特納黑騎士節奏）
+/** #16 衝鋒曲線：前段平穩提速、中後段全力加速貫穿（導數遞增）。 */
+export function modeBChargeEase(t: number): number { const x = Math.max(0, Math.min(1, t)); return 0.35 * x + 0.65 * Math.pow(x, 2.2); }
 export const MODE_B_COUNTER_GAP = 350; // 反擊/追擊近中交戰距320~380px，不倒車
 export const MODE_B_HITSTOP_MS = 72; // 65~80ms
 export function battleCameraMode(opts: {

@@ -90,7 +90,7 @@ export class WarAmbience {
     osc.start(t); osc.stop(t + 0.45);
   }
   /** 騎兵衝鋒嚴格節流：僅衝刺位移內 3 拍溫潤低沉馬蹄（0/110/220ms），無噪音連打。 */
-  hoofbeats(terrainId = 'plain', beats: number = WAR_AMBIENCE_CONFIG.hoofBeats) { // #15-v2 模式B衝鋒4~5拍漸強
+  hoofbeats(terrainId = 'plain', beats: number = WAR_AMBIENCE_CONFIG.hoofBeats, spanMs = 330) { // #16 5~6拍由慢漸快漸強，均勻展開配合950ms衝刺、撞擊收止
     if (!this.canPlay()) return;
     if (!this.playing) {
       const ctx = this.ensureCtx(); if (!ctx || !this.master) return;
@@ -99,7 +99,8 @@ export class WarAmbience {
     const bridge = terrainId === 'bridge' || terrainId === 'river';
     for (let i = 0; i < beats; i++) {
       const vol = 0.3 + i * 0.09; // 漸強
-      window.setTimeout(() => { if (!isMuted()) this.drum(vol, bridge ? 96 : 68); }, i * 110);
+      const at = beats <= 1 ? 0 : spanMs * Math.pow(i / beats, 1.25); // 間隔漸密=由慢漸快，末拍在撞擊前收止
+      window.setTimeout(() => { if (!isMuted()) this.drum(vol, bridge ? 96 : 68); }, at);
     }
   }
   /** 回合橫幅：我方短亮銅管號角感、敵方低沉重鼓。 */

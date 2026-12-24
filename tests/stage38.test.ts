@@ -32,8 +32,8 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     }
     expect(MODE_B_BG_RATIO).toBeGreaterThanOrEqual(1.65);
     expect(MODE_B_BG_RATIO).toBeLessThanOrEqual(1.75);
-    expect(MODE_B_CHARGE_MS).toBeGreaterThanOrEqual(480);
-    expect(MODE_B_CHARGE_MS).toBeLessThanOrEqual(560);
+    expect(MODE_B_CHARGE_MS).toBeGreaterThanOrEqual(850);
+    expect(MODE_B_CHARGE_MS).toBeLessThanOrEqual(1050);
     expect(MODE_B_COUNTER_GAP).toBeGreaterThanOrEqual(320);
     expect(MODE_B_COUNTER_GAP).toBeLessThanOrEqual(380);
     expect(MODE_B_HITSTOP_MS).toBeGreaterThanOrEqual(65);
@@ -41,7 +41,7 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('cameraStartOnAttacker'.slice(0, 0) + '模式B單側獨自開場');
     expect(bs).toContain('modeBHomeX(W, side)'); // 含木橋不壓縮短跑道
-    expect(bs).toContain('MODE_B_CHARGE_MS, 5, mid'); // 520ms+5拍馬蹄+跟拍
+    expect(bs).toContain('MODE_B_CHARGE_MS, 6, mid'); // #16 950ms+6拍馬蹄+跟拍
     expect(bs).toContain('settleModeBClose'); // 反擊留近中距不倒車
     expect(bs).toContain('strike_low'); // #14俯刺保留
   });
