@@ -251,52 +251,82 @@ export class MapScene {
         ctx.stroke();
       }
     }
-    // 河岸暗邊、城牆腳 AO、村莊/要塞接地影
+    // #22-v10 單一條完整貫通厚塗河道：先以草地覆蓋底圖舊灰藍河彎，再以連續緞帶
+    // （泥草岸→沙岸→深藍綠水體→亮面水波）一筆貫通上緣至底緣，禁逐格亮藍積木/黑框/接縫。
+    const riverRows: { cx: number; cy: number; minX: number; maxX: number }[] = [];
+    for (let y = 0; y < ch.map.height; y++) {
+      const xs: number[] = [];
+      for (let x = 0; x < ch.map.width; x++) if (['river', 'bridge'].includes(terrId(x, y))) xs.push(x);
+      if (xs.length) riverRows.push({
+        cx: MAP_X + (Math.min(...xs) + Math.max(...xs) + 1) * TILE / 2,
+        cy: MAP_Y + y * TILE + TILE / 2,
+        minX: MAP_X + Math.min(...xs) * TILE, maxX: MAP_X + (Math.max(...xs) + 1) * TILE,
+      });
+    }
+    if (riverRows.length >= 2) {
+      const minX = Math.min(...riverRows.map((r) => r.minX)), maxX = Math.max(...riverRows.map((r) => r.maxX));
+      // 草地覆蓋帶：徹底抹除底圖殘留舊灰河彎（單位腳下灰尾巴根源）
+      const cover = ctx.createLinearGradient(minX - 10, 0, maxX + 10, 0);
+      cover.addColorStop(0, 'rgba(53,107,59,0)'); cover.addColorStop(.12, '#356b3b');
+      cover.addColorStop(.88, '#356b3b'); cover.addColorStop(1, 'rgba(53,107,59,0)');
+      ctx.fillStyle = cover; ctx.fillRect(minX - 10, -4, maxX - minX + 20, H + 8);
+      for (let i = 0; i < 260; i++)
+        ellipse(minX - 6 + hash(i, 401) * (maxX - minX + 12), hash(409, i) * H,
+          12 + hash(i, 419) * 30, 5 + hash(i, 421) * 12,
+          i % 3 ? 'rgba(71,133,76,.35)' : 'rgba(39,79,46,.4)');
+      const centerX = (minX + maxX) / 2;
+      const path = (wobble: number) => {
+        ctx.beginPath();
+        ctx.moveTo(centerX + Math.sin(-1.2) * wobble, -36); // 上游貫通地圖上緣
+        riverRows.forEach((r, i) => {
+          const x = r.cx + Math.sin(i * 1.35) * wobble;
+          if (i === 0) ctx.lineTo(x, r.cy);
+          else {
+            const prev = riverRows[i - 1];
+            ctx.quadraticCurveTo(prev.cx + Math.sin((i - 1) * 1.35) * wobble, prev.cy + TILE / 2, x, r.cy);
+          }
+        });
+        ctx.lineTo(centerX + Math.sin(riverRows.length * 1.35) * wobble, H + 36); // 下游銜接地圖底緣
+      };
+      const ribbon = (width: number, style: string | CanvasGradient) => {
+        path(5); ctx.strokeStyle = style; ctx.lineWidth = width;
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
+      };
+      ribbon(116, 'rgba(62,96,52,.96)');   // 外泥草岸（收束於河道格寬 120 內）
+      ribbon(104, 'rgba(122,110,72,.92)'); // 泥沙岸
+      const waterGrad = ctx.createLinearGradient(minX, 0, maxX, 0);
+      waterGrad.addColorStop(0, '#14506e'); waterGrad.addColorStop(.32, '#1d6f8e');
+      waterGrad.addColorStop(.58, '#2a8aa8'); waterGrad.addColorStop(1, '#123f5c');
+      ribbon(92, waterGrad);                // 深藍綠水體（去高飽和青藍）
+      ribbon(58, 'rgba(64,150,175,.5)');   // 亮面
+      ribbon(26, 'rgba(165,220,230,.34)'); // 中央流光
+      // 岸邊 scallop＋蘆葦＋碎石：打散直邊，右岸不越入可通行草地格
+      for (let i = 0; i < 72; i++) {
+        const side = i % 2 ? 1 : -1;
+        const ex = centerX + side * (52 + hash(i, 431) * 7), ey = hash(433, i) * H;
+        ellipse(ex, ey, 7 + hash(i, 439) * 6, 9 + hash(i, 443) * 7,
+          i % 3 ? 'rgba(62,110,58,.94)' : 'rgba(96,138,70,.9)');
+        if (i % 3 === 0) {
+          ctx.strokeStyle = 'rgba(110,175,100,.95)'; ctx.lineWidth = 1.8; ctx.beginPath();
+          ctx.moveTo(ex, ey + 5); ctx.lineTo(ex - 2, ey - 9);
+          ctx.moveTo(ex + 3, ey + 5); ctx.lineTo(ex + 5, ey - 10); ctx.stroke();
+        }
+        if (i % 4 === 0) ellipse(ex - side * 5, ey + 8, 3 + hash(i, 449) * 3, 2.4, 'rgba(141,146,156,.92)');
+      }
+      // 上游源頭岩塊＋深影灌木自然遮收（河已貫通上緣，僅作岸景）
+      for (let i = 0; i < 8; i++)
+        ellipse(minX + 8 + i * 15, 4 + hash(i, 457) * 9, 9 + hash(i, 461) * 6, 6,
+          i % 2 ? 'rgba(38,84,48,.96)' : 'rgba(112,118,126,.95)');
+      // 水面靜態波光（動態水波在 update 以中心線繪製）
+      for (let i = 0; i < 46; i++) {
+        const wx = centerX + (hash(i, 463) - .5) * 62, wy = hash(467, i) * H;
+        ctx.strokeStyle = 'rgba(190,235,245,.4)'; ctx.lineWidth = 1.7; ctx.beginPath();
+        ctx.moveTo(wx - 11, wy); ctx.quadraticCurveTo(wx, wy - 4, wx + 12, wy); ctx.stroke();
+      }
+    }
+    // 城牆腳 AO
     for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
       const t = terrId(x, y), px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
-      if (t === 'river' || t === 'bridge') {
-        // #22-v9 重繪覆蓋底圖河段/橋面硬黑矩形邊（敵方行動鏡頭平移露出下游段黑框之根源）：
-        // 水體漸層滿格覆蓋黑邊，岸側以泥沙漸層＋不規則草岸 scallop 羽化，禁深黑直邊/strokeRect。
-        const wg = ctx.createLinearGradient(px, py, px + TILE, py + TILE);
-        if (t === 'river') { wg.addColorStop(0, '#2a7fc4'); wg.addColorStop(.55, '#1d6cae'); wg.addColorStop(1, '#17598f'); }
-        else { wg.addColorStop(0, '#8a6a42'); wg.addColorStop(1, '#75552f'); }
-        ctx.fillStyle = wg; ctx.fillRect(px - 1, py - 1, TILE + 2, TILE + 2);
-        if (t === 'river') {
-          ellipse(px + 18 + hash(x, y) * 24, py + 16 + hash(y, x) * 26, 17, 8, 'rgba(127,208,255,.34)');
-          ellipse(px + 30, py + 42, 20, 7, 'rgba(10,58,96,.30)');
-        }
-        const land = (dx: number, dy: number) => !['river', 'bridge'].includes(terrId(x + dx, y + dy));
-        const feather = (dx: number, dy: number) => {
-          if (!land(dx, dy)) return;
-          // 岸內漸層：草岸色在格緣最濃、向水心淡出；下游右岸加寬收束水寬於河格內
-          const wide = dx === 1 ? 17 : 12;
-          const gx0 = dx === -1 ? px : dx === 1 ? px + TILE : px;
-          const gy0 = dy === -1 ? py : dy === 1 ? py + TILE : py;
-          const g = ctx.createLinearGradient(gx0, gy0, gx0 - dx * wide, gy0 - dy * wide);
-          g.addColorStop(0, 'rgba(74,116,62,.96)'); g.addColorStop(.45, 'rgba(122,110,72,.72)'); g.addColorStop(1, 'rgba(122,110,72,0)');
-          ctx.fillStyle = g;
-          if (dx !== 0) ctx.fillRect(dx === -1 ? px : px + TILE - wide, py, wide, TILE);
-          else ctx.fillRect(px, dy === -1 ? py : py + TILE - wide, TILE, wide);
-          // 不規則草岸 scallop 打破直線切邊＋蘆葦/碎石
-          for (let i = 0; i < 5; i++) {
-            const along = 6 + i * 12 + hash(x * 7 + i, y * 3 + dx + dy) * 6;
-            const ex = dx !== 0 ? (dx === -1 ? px + 2 : px + TILE - 2) : px + along;
-            const ey = dy !== 0 ? (dy === -1 ? py + 2 : py + TILE - 2) : py + along;
-            ellipse(ex, ey, dx !== 0 ? 6 + hash(i, x) * 4 : 9, dy !== 0 ? 6 + hash(i, y) * 4 : 9,
-              i % 2 ? 'rgba(62,110,58,.92)' : 'rgba(96,138,70,.88)');
-            if (i % 2 === 0) {
-              ctx.strokeStyle = 'rgba(96,168,92,.95)'; ctx.lineWidth = 1.8; ctx.beginPath();
-              ctx.moveTo(ex, ey + 4); ctx.lineTo(ex - 2, ey - 8); ctx.moveTo(ex + 3, ey + 4); ctx.lineTo(ex + 5, ey - 9); ctx.stroke();
-            }
-          }
-        };
-        feather(-1, 0); feather(1, 0); feather(0, -1); feather(0, 1);
-        // 上游源頭：岩塊＋深影灌木遮收，不留草地中央平直切線
-        if (t === 'river' && land(0, -1)) {
-          for (let i = 0; i < 6; i++)
-            ellipse(px + 6 + i * 10, py + 3 + hash(i, x) * 5, 8 + hash(x, i) * 5, 6, i % 2 ? 'rgba(38,84,48,.96)' : 'rgba(112,118,126,.95)');
-        }
-      }
       if (['wall', 'fort', 'gate'].includes(t)) {
         const ao = ctx.createLinearGradient(0, py + TILE - 24, 0, py + TILE + 14);
         ao.addColorStop(0, 'rgba(0,0,0,0)'); ao.addColorStop(.55, 'rgba(0,0,0,.42)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
@@ -384,29 +414,41 @@ export class MapScene {
       .stroke({width: 10, color: 0x000000, alpha: .14});
     const overlay = this.makePainterlyOverlay();
     this.terrainLayer.addChild(ext, ...(overlay ? [overlay] : []), grid);
-    // 雙排橋視覺同步：依地形資料疊木橋面（上下兩排皆可通行），欄杆只畫外緣
+    // #22-v10 木橋一體橋面：以橋格 bounding box 一次繪製，木板橫貫全寬，
+    // 無 2x2 四格十字中縫、無黑框；左右橋頭泥土漸層銜接，欄杆只畫上下外緣。
     const deck = new Graphics();
-    const isBridge = (x:number,y:number)=> x>=0&&y>=0&&x<ch.map.width&&y<ch.map.height&&terrainAt(this.data,ch,x,y).id==='bridge';
-    for (let y=0;y<ch.map.height;y++) for (let x=0;x<ch.map.width;x++) if (isBridge(x,y)) {
-      // #22-v9 木橋自然融合：無滿格底矩形/死黑邊梁，木板間隙透水、深棕木紋、橋頭泥土銜接、低飽和樁欄
-      const px=MAP_X+x*TILE, py=MAP_Y+y*TILE;
-      deck.ellipse(px+TILE/2,py+TILE-5,TILE*.46,7).fill({color:0x06283f,alpha:.34}); // 橋下柔影
-      if(!isBridge(x-1,y)) deck.ellipse(px+2,py+TILE/2,13,20).fill({color:0x9a7a4e,alpha:.82}); // 左橋頭泥路
-      if(!isBridge(x+1,y)) deck.ellipse(px+TILE-2,py+TILE/2,13,20).fill({color:0x9a7a4e,alpha:.82}); // 右橋頭泥路
-      for(let i=0;i<4;i++){
-        const by=py+5+i*14;
-        deck.roundRect(px+5,by,TILE-10,10,3).fill(i%2?0xa87f4e:0xb98d55);
-        deck.roundRect(px+7,by+1.5,TILE-14,2.4,1.2).fill({color:0xd0aa72,alpha:.75});
-        deck.moveTo(px+9,by+6.5).lineTo(px+TILE-10,by+5.5+hash(x+i,y)*2).stroke({width:1.1,color:0x6b4f30,alpha:.42}); // 木紋
+    const bridgeTiles: { x: number; y: number }[] = [];
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++)
+      if (terrainAt(this.data, ch, x, y).id === 'bridge') bridgeTiles.push({ x, y });
+    if (bridgeTiles.length) {
+      const bx = MAP_X + Math.min(...bridgeTiles.map((t) => t.x)) * TILE;
+      const by = MAP_Y + Math.min(...bridgeTiles.map((t) => t.y)) * TILE;
+      const bw = (Math.max(...bridgeTiles.map((t) => t.x)) - Math.min(...bridgeTiles.map((t) => t.x)) + 1) * TILE;
+      const bh = (Math.max(...bridgeTiles.map((t) => t.y)) - Math.min(...bridgeTiles.map((t) => t.y)) + 1) * TILE;
+      deck.ellipse(bx + bw / 2, by + bh - 4, bw * .48, 10).fill({ color: 0x06283f, alpha: .34 }); // 橋下柔影
+      deck.ellipse(bx - 4, by + bh / 2, 20, bh * .42).fill({ color: 0x9a7a4e, alpha: .85 }); // 左橋頭泥路漸層
+      deck.ellipse(bx + bw + 4, by + bh / 2, 20, bh * .42).fill({ color: 0x9a7a4e, alpha: .85 }); // 右橋頭
+      deck.ellipse(bx - 14, by + bh / 2, 14, bh * .3).fill({ color: 0xbfa071, alpha: .55 });
+      deck.ellipse(bx + bw + 14, by + bh / 2, 14, bh * .3).fill({ color: 0xbfa071, alpha: .55 });
+      // 深棕木板：每列橫貫全寬，列間柔和陰影縫（透水），木紋連續不斷格
+      const rows = Math.max(4, Math.round(bh / 15));
+      for (let i = 0; i < rows; i++) {
+        const py = by + 6 + i * ((bh - 12) / rows), ph = (bh - 12) / rows - 3;
+        deck.roundRect(bx + 4, py, bw - 8, ph, 3).fill(i % 2 ? 0x8a6540 : 0x9a7448);
+        deck.roundRect(bx + 6, py + 1.2, bw - 12, 2.2, 1.1).fill({ color: 0xc49a63, alpha: .7 });
+        deck.moveTo(bx + 10, py + ph * .62)
+          .quadraticCurveTo(bx + bw / 2, py + ph * .45 + hash(i, 3) * 3, bx + bw - 10, py + ph * .6)
+          .stroke({ width: 1.1, color: 0x5f452a, alpha: .45 });
+        // 板端釘點（錯位，不在格界形成十字縫）
+        deck.circle(bx + 14 + (i % 3) * 7, py + ph / 2, 1.8).fill({ color: 0x4a3826, alpha: .8 });
+        deck.circle(bx + bw - 14 - ((i + 1) % 3) * 7, py + ph / 2, 1.8).fill({ color: 0x4a3826, alpha: .8 });
       }
-      deck.roundRect(px+3,py+3,4,TILE-6,2).fill({color:0x6b4f30,alpha:.78});
-      deck.roundRect(px+TILE-7,py+3,4,TILE-6,2).fill({color:0x6b4f30,alpha:.78});
-      const rail=(ry:number)=>{
-        deck.moveTo(px+6,ry).lineTo(px+TILE-6,ry).stroke({width:2.6,color:0x7a6248,alpha:.82,cap:'round'});
-        for(let i=0;i<3;i++) deck.circle(px+11+i*19,ry,3).fill(0x6b543a);
-      };
-      if(!isBridge(x,y-1)) rail(py+4);
-      if(!isBridge(x,y+1)) rail(py+TILE-4);
+      // 上下低飽和樁欄（全寬一線）
+      for (const ry of [by + 5, by + bh - 5]) {
+        deck.moveTo(bx + 6, ry).lineTo(bx + bw - 6, ry).stroke({ width: 3, color: 0x7a6248, alpha: .9, cap: 'round' });
+        for (let i = 0; i < 5; i++)
+          deck.circle(bx + 12 + i * ((bw - 24) / 4), ry, 3.4).fill(0x6b543a);
+      }
     }
     this.terrainLayer.addChild(deck);
     // 城門格：門洞＋石板地面疊在底圖上，單位站在石板上不懸空貼牆
@@ -1086,20 +1128,21 @@ export class MapScene {
 
   update(dt: number) {
     this.time += dt;
-    // 河流水波微動
+    // 河流水波微動（#22-v10 沿河道中心線，禁逐格方塊水波）
     const wg=this.waterG; wg.clear();
-    for(const t of this.waterTiles){
-      const px=MAP_X+t.x*TILE, py=MAP_Y+t.y*TILE;
+    const rowsY=new Map<number,number[]>();
+    for(const t of this.waterTiles){const a=rowsY.get(t.y)??[];a.push(t.x);rowsY.set(t.y,a);}
+    for(const [y,xs] of rowsY){
+      const cx=MAP_X+(Math.min(...xs)+Math.max(...xs)+1)*TILE/2, py=MAP_Y+y*TILE;
       for(let i=0;i<2;i++){
-        const off=((this.time*14+i*26+hash(t.x,t.y)*20)%44);
-        wg.moveTo(px+8,py+14+off).quadraticCurveTo(px+30,py+8+off,px+52,py+15+off)
-          .stroke({width:2.2,color:0x9fe0ff,alpha:.38*(1-off/52)});
+        const off=((this.time*16+i*30+hash(y,i)*18)%52);
+        wg.moveTo(cx-26,py+6+off).quadraticCurveTo(cx,py+off,cx+27,py+7+off)
+          .stroke({width:2.2,color:0xbfe6ee,alpha:.34*(1-off/58)});
       }
-      const sx=px+10+((this.time*22+hash(t.y,t.x)*40)%40);
-      const sy=py+16+hash(t.x*3,t.y)*30;
-      wg.circle(sx,sy,1.9).fill({color:0xe8faff,alpha:.82});
+      const sx=cx-24+((this.time*24+hash(y,7)*36)%48), sy=py+14+hash(y,11)*32;
+      wg.circle(sx,sy,1.9).fill({color:0xe8faff,alpha:.8});
       wg.moveTo(sx-6,sy).lineTo(sx+6,sy).moveTo(sx,sy-4).lineTo(sx,sy+4)
-        .stroke({width:1.3,color:0xbfeaff,alpha:.5*(0.55+0.45*Math.sin(this.time*5+hash(t.x,t.y)*6))});
+        .stroke({width:1.3,color:0xbfeaff,alpha:.45*(0.55+0.45*Math.sin(this.time*5+y))});
     }
     this.highlightLayer.alpha = .93 + Math.sin(this.time * 4.2) * .07;
     this.pathG.alpha = .9 + Math.sin(this.time * 6) * .1;
@@ -1121,13 +1164,18 @@ export class MapScene {
 
 export function tween(ms: number, fn: (t: number) => void): Promise<void> {
   return new Promise((resolve) => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; fn(1); resolve(); } };
     const start = performance.now();
     const step = (now: number) => {
+      if (done) return;
       const t = Math.min(1, (now - start) / ms);
       fn(t);
-      if (t < 1) requestAnimationFrame(step); else resolve();
+      if (t < 1) requestAnimationFrame(step); else finish();
     };
     requestAnimationFrame(step);
+    // #22-v10 rAF 停滯保底（全螢幕切換/背景分頁）：逾時必 resolve，禁移動動畫鎖死狀態機
+    setTimeout(finish, ms + 350);
   });
 }
 

@@ -389,10 +389,12 @@ export function mageChargeFx(fx: Container, x: number, groundY: number,
       s.y = groundY - 110 - t * 26;
     }).then(() => s.destroy());
   }
-  if (visual.element !== 'fire') { // #22-v5 非火系徹底遮除杖尖橘火，改元素電弧/氣旋/暗芒/聖芒
-    const veil = softSprite(softDiscTex(), visual.element === 'light' ? 0xfff6d8 : 0x1a1030, staffX, staffY, 72, 72, 0.82);
-    veil.blendMode = 'normal'; fx.addChild(veil); parts.push(veil);
-    const glow = softSprite(softDiscTex(), staffFx.color, staffX, staffY, 92, 92, 0.55);
+  if (visual.element !== 'fire') { // #22-v10 非火系以不透明高飽和元素光球完整覆蓋精靈原圖橘火
+    const veil = new Graphics().circle(0, 0, 34).fill({ color: staffFx.color, alpha: 0.97 })
+      .circle(0, 0, 22).fill({ color: staffFx.coreColor, alpha: 0.98 });
+    veil.position.set(staffX, staffY); veil.blendMode = 'normal'; veil.label = 'staff-element-veil';
+    fx.addChild(veil); parts.push(veil as unknown as Sprite);
+    const glow = softSprite(softDiscTex(), staffFx.color, staffX, staffY, 118, 118, 0.72);
     fx.addChild(glow); parts.push(glow);
     for (let i = 0; i < 6; i++) { // 紫白電弧（雷）/元素折線弧光（風暗光同構異色）
       const arc = new Graphics();
@@ -408,7 +410,7 @@ export function mageChargeFx(fx: Container, x: number, groundY: number,
       arc.blendMode = 'add'; fx.addChild(arc); parts.push(arc as unknown as Sprite);
       void tween(ms, (t) => { arc.alpha = .95 * Math.sin(Math.min(1, t * 1.25) * Math.PI); }).then(() => arc.destroy());
     }
-    void tween(ms, (t) => { const k = Math.sin(Math.min(1, t * 1.2) * Math.PI); veil.alpha = .82 * k; glow.alpha = .55 * k; });
+    void tween(ms, (t) => { const k = Math.min(1, t * 3); veil.alpha = .97 * k; veil.scale.set(.72 + .38 * k); glow.alpha = .72 * Math.sin(Math.min(1, t * 1.2) * Math.PI); }); // 遮罩全程不透明，禁淡出露橘火
   }
   const emblem = softSprite(shardTex(), staffFx.coreColor, staffX, staffY, 74, 74, 0);
   emblem.rotation = Math.PI / 4; fx.addChild(emblem); parts.push(emblem);

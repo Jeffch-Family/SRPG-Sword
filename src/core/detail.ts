@@ -341,3 +341,16 @@ export function shopCategoryForDef(def: WeaponDef): ShopCategory {
 export function shopCategoryLabel(category: ShopCategory): string {
   return category === 'weapon' ? '武器・魔導・法杖' : '消耗品・飾品';
 }
+
+/** #22-v10 稱號唯一來源：characters 定義優先；陣營名永遠不得混進稱號框。 */
+const FACTION_LABELS = new Set(['異鄉義軍', '同盟騎士', '同盟修女', '同盟法師', '帝國軍']);
+export function epithetForUnit(data: GameData, unit: Pick<Unit, 'charId' | 'title'>): string {
+  const defTitle = data.characters.get(unit.charId)?.title?.trim();
+  if (defTitle && !FACTION_LABELS.has(defTitle)) return defTitle;
+  const own = unit.title?.trim();
+  return own && !FACTION_LABELS.has(own) ? own : '';
+}
+/** #22-v10 速查卡地形名與左下地形條一致：草地一律顯示平地。 */
+export function quickCardTerrainName(name: string): string {
+  return name === '草地' ? '平地' : name;
+}

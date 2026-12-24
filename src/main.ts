@@ -2,15 +2,15 @@ import { Application, Sprite } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
-import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach } from './core/grid';
+import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
 import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
-import { forecast, resolveCombat, healAmount, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
+import { forecast, resolveCombat, healAmount, healAmountForWeapon, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
-import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem } from './core/detail';
+import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -264,7 +264,7 @@ function showUnitCard(u: Unit | null) {
       <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
       <div class="uc-class">${classLabelForUnit(u, cls?.name ?? '', cls)}</div>
       <div class="uc-lvmv">${quickCardLevelLine(u.level, unitMov(u))}</div>
-      <div class="uc-titlefaction">${u.title ? `<span class="uc-title">稱號「${u.title}」</span>` : ''}<span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
+      <div class="uc-titlefaction">${epithetForUnit(data, u) ? `<span class="uc-title">稱號「${epithetForUnit(data, u)}」</span>` : ''}<span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
       <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
     </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
@@ -274,7 +274,7 @@ function showUnitCard(u: Unit | null) {
       <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
       <div><span>射程</span><b>${d.range}</b></div>
     </div>
-    <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${terr.name} 迴避+${terr.avoidBonus}</div>`;
+    <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${quickCardTerrainName(terr.name)} 防禦+${terr.defBonus} 迴避+${terr.avoidBonus}</div>`;
   card.style.display = battleOverlayHidden ? 'none' : 'block';
   const db = document.getElementById('uc-detail-btn');
   if (db) db.onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.cursor(); showUnitDetail(u); };
@@ -734,7 +734,7 @@ function showForecast(target: Unit) {
       <div class="fc-stats">
         <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : (hpAfterOverride ?? u.hp)}</div>
         <div class="fc-dmg">${side ? `${side.damage}${side.strikes > 1 ? ` ×${side.strikes}` : ''}` : '—'}</div>
-        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}　Spd ${cls === 'left' ? fc.attackerAS : fc.defenderAS}</div>
+        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}　Spd ${cls === 'left' ? getEffectiveSpeed(u, uw) : getEffectiveSpeed(u, uw)}</div>
         <div class="fc-weapon-name">${uw ? `⚔ ${uw.name}　射程 ${uw.range[0]}-${uw.range[1]}` : '無裝備武器'}</div>${mods}
       </div>
     </div>`;
@@ -1181,6 +1181,9 @@ async function doHeal(healer: Unit, target: Unit) {
   hideCommands();
   mapScene.clearHighlights();
   const hpBefore = target.hp;
+  const healStaff = equippedWeapon(data, healer); // #22-v10 結算前鎖定實際施放法杖，HUD 不重讀裝備欄
+  const healDistance = manhattan(healer, target);
+  const fullHealPower = healAmountForWeapon(healer, healStaff);
   const forceSkill = ($('dbg-skill') as HTMLInputElement).checked;
   const healResult = resolveCombat(data, data.chapter, healer, target, state.rng, { forceSkill });
   const healEv = healResult.events[0];
@@ -1210,7 +1213,7 @@ async function doHeal(healer: Unit, target: Unit) {
   playBgm(resolveBattleBgm({ heal: true, attackerFaction: 'player' })); // #16 治療柔和短樂段，不播危機曲
   syncDebugBgm();
   enterBattlePresentation(); // #22-v6 治療演出同樣強隱地圖覆蓋層
-  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: manhattan(healer, target), forceSingle: true, calmEntrance: true }); // #18 治療單背景雙人同框莊重淡入，禁快跑衝場
+  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: healDistance, forceSingle: true, calmEntrance: true }); // #18 治療單背景雙人同框莊重淡入，禁快跑衝場
   mapScene.root.visible = false;
   // 治療 HUD：左右血條 + 底部牧師 EXP 條
   const hud = $('battle-hud');
@@ -1221,9 +1224,9 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
       <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${hp / u.maxHp * 100}%"></b><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;
-  const healWeapon = equippedWeapon(data, healer);
-  // #22-v7 HUD顯示完整治療力（回復杖10+魔9/2=4+魅10/4=2 → 16），跳字=有效量 min(16,缺血)
-  const healHud = healDisplay(Math.max(amount, healAmount(data, healer)), amount);
+  const healWeapon = healStaff;
+  // #22-v10 HUD 與確認/實補同杖同公式：遠癒之杖完整治療力，跳字=有效量 min(完整,缺血)
+  const healHud = healDisplay(Math.max(amount, fullHealPower), amount);
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
     + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${healHud.hudAmount}` : `${healWeapon?.name ?? '回復杖'}　回復 ${healHud.hudAmount}`)
     + `<div id="heal-exp" style="visibility:hidden"></div>`;
@@ -1233,7 +1236,7 @@ async function doHeal(healer: Unit, target: Unit) {
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
     rollHudHp(target.uid, hpBefore, target.hp, target.maxHp, 'heal'); // 420ms連續回升滾動
     hpOverride?.set(target.uid, target.hp); refreshHud();
-  }, critHeal, { distance: manhattan(healer, target), weaponId: healWeapon?.id, weaponName: healWeapon?.name, skillName: healEv.skillName });
+  }, critHeal, { distance: healDistance, weaponId: healWeapon?.id, weaponName: healWeapon?.name, skillName: healEv.skillName }); // 距>=2 → ranged 暖金轉場+天降聖光柱
   await playExpBar($('heal-exp'), healer, healResult.expGained, ups, expBefore); // 與一般戰鬥共用 EXP 元件
   hud.style.display = 'none';
   hpOverride = null;
@@ -1290,8 +1293,10 @@ async function afterAction(unit: Unit) {
 function finishUnit(unit?: Unit) {
   const u = unit ?? selected;
   if (u) u.acted = true;
+  moveTiles = new Map(); remainingMov = 0; // #22-v10 清藍格來源，防 resize 重繪殘留
+  mapScene.clearHighlights();
   hideCommands();
-  deselect();
+  deselect(); // mode='idle' + refreshHud（待行數即時扣減、acted 變灰）
   sfx.confirm();
   if (state.units.filter((x) => x.faction === 'player' && x.alive).every((x) => x.acted)) {
     void enemyPhase();
@@ -1606,13 +1611,21 @@ function onTileClick(x: number, y: number) {
     const tile = moveTiles.get(`${x},${y}`);
     if (tile && !clicked) {
       const unit = selected;
-      mode = 'battle';
-      mapScene.clearHighlights(); hideCommands();
+      mode = 'battle'; // 鎖輸入（借用）
+      mapScene.clearHighlights(); hideCommands(); clearToast();
       sfx.move();
       void (async () => {
-        await mapScene.animateMove(unit, tile.path);
-        unit.x = tile.x; unit.y = tile.y;
-        finishUnit(unit);
+        try {
+          await mapScene.animateMove(unit, tile.path);
+        } catch (err) {
+          console.error('[canto]', err); // #22-v10 動畫異常不得鎖死回合
+        } finally {
+          // 根因修復：舊版 finishUnit 只在 await 成功後執行，動畫 promise 異常/停滯即
+          // 停在無按鈕、未 acted、待行不減的死狀態。finally 必落格+acted+idle。
+          completeCantoMove(unit, tile);
+          mapScene.syncUnits(state.units, unit.uid);
+          finishUnit(unit);
+        }
       })();
     }
     return;

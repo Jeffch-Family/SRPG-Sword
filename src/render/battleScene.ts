@@ -67,7 +67,7 @@ export class BattleScene {
   private bgRatio = 1.05;
   private modeBUsed = false;
   private modeBClose = false; // B首擊後近中交戰距，反擊/追擊不倒車
-  private bgSprites: Partial<Record<'attacker' | 'defender', Sprite>> = {};
+  private bgSprites: Partial<Record<'attacker' | 'defender', Container>> = {}; // #22-v10 每端背景容器自帶暮霞漸層
   /** #19 遺言掛點（main注入）：致命傷停瀕死→藏HUD/duck/遺言框，點完才回來消散。 */
   onDeathQuote: ((unit: Unit) => Promise<void>) | null = null;
   constructor(private data: GameData) { this.root.visible = false; }
@@ -145,18 +145,32 @@ export class BattleScene {
     this.bgRatio = this.dualBg ? DUAL_BG_WIDTH_RATIO : this.cameraMode === 'B' ? MODE_B_BG_RATIO : 1.05;
     this.bgSide = 'attacker';
     const mkBg = async (tid: string) => {
+      const wrap = new Container(); wrap.label = `bg-${tid}`;
       const bg = new Sprite(await this.tex(this.bgUrlFor(tid)));
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
-      // #22-v7 第一章全背景統一暗黑黃昏暮紫色溫：白晝木橋壓暗去藍、平原暮色微統一，禁白晝切黑夜
-      bg.tint = battleBgGrade(tid).tint; // #22-v8 木橋提亮/森林補暮色，精靈特效不在bgLayer不被壓暗
-      // dualBg嚴格1.0W全屏；模式B寬幅跑道2.0W等比鋪寬（groundY錨定）；單背景1.05
+      const grade = battleBgGrade(tid);
+      bg.tint = grade.tint; // #22-v10 暖紫暮霞乘色壓正午天藍（僅背景 sprite）
       if (this.dualBg) { bg.width = W * DUAL_BG_WIDTH_RATIO; bg.height = H; }
       else if (this.cameraMode === 'B') {
         const gy = (groundYForSide(terrainId, 'left') + groundYForSide(terrainId, 'right')) / 2;
         bg.anchor.set(0.5, gy / H); bg.position.set(W / 2, gy);
         bg.width = W * MODE_B_BG_RATIO; bg.height = H * MODE_B_BG_RATIO;
       } else { bg.width = W * 1.05; bg.height = H * 1.05; }
-      return bg;
+      wrap.addChild(bg);
+      // 天空暮霞漸層覆層：頂 skyAlpha → 底 duskAlpha，隨該端背景一起切換（dualBg 不串色），
+      // 只在 bgLayer 內、角色/特效之下，絕不壓暗精靈。
+      const dusk = new Graphics(); dusk.label = 'dusk-grade';
+      const bands = 28;
+      for (let i = 0; i < bands; i++) {
+        const t = i / (bands - 1);
+        const alpha = grade.skyAlpha + (grade.duskAlpha - grade.skyAlpha) * t;
+        dusk.rect(-W * .6, -H * .6 + (H * 2.2 * i) / bands, W * 2.2, H * 2.2 / bands + 1)
+          .fill({ color: grade.skyColor, alpha });
+      }
+      // 地平暖金霞光帶
+      dusk.rect(-W * .6, H * .34, W * 2.2, H * .2).fill({ color: 0xd98a4e, alpha: grade.skyAlpha * .38 });
+      wrap.addChild(dusk);
+      return wrap;
     };
     this.bgSprites = {};
     if (this.dualBg) {
@@ -166,10 +180,6 @@ export class BattleScene {
       this.setBgSide('attacker'); // 初始只攻方背景visible，守方visible=false
     } else this.bgLayer.addChild(await mkBg(terrainId));
     this.bgLayer.x = 0;
-    // #22-v7 暮紫色溫覆層（背景之上、角色之下）：雙端分鏡同色溫
-    const dusk = new Graphics().rect(-W * .6, -H * .6, W * 2.2, H * 2.2).fill({ color: 0x34184e, alpha: battleBgGrade(this.dualBg ? this.attackerTerrainId : terrainId).duskAlpha }); // #22-v8 輕度暮色覆層.10~.14（舊.20）
-    dusk.label = 'dusk-grade';
-    this.bgLayer.addChild(dusk);
     this.root.addChild(this.bgLayer);
     this.atmosphere.setTerrain(this.dualBg ? this.attackerTerrainId : terrainId, this.bossBattle);
     this.root.addChild(this.atmosphere.back); // bgLayer → atmosphereBack → magicDim → shade → mid/behindFx → fighters
@@ -1048,10 +1058,17 @@ export class BattleScene {
     let orb: Graphics | null = null;
     if (kind === 'archer' || kind === 'mage') {
       const staffFx = kind === 'mage' && visual ? STAFF_ELEMENT_FX[visual.element] : null;
-      orb = new Graphics().poly([26, 0, 0, -9, -30, 0, 0, 9]).fill({ color: staffFx?.color ?? color, alpha: .95 })
-        .poly([14, 0, 0, -4, -16, 0, 0, 4]).fill({ color: staffFx?.coreColor ?? 0xffffff, alpha: .95 }); // #22-v3杖尖元素色（雷紫白/光金白/暗幽紫/風青綠）
+      // #22-v10 非火系不透明元素光球（雷=亮紫白電球）完整覆蓋杖尖原圖橘火，禁 additive 透出
+      orb = staffFx && visual!.element !== 'fire'
+        ? new Graphics().circle(0, 0, 30).fill({ color: staffFx.color, alpha: .97 })
+            .circle(0, 0, 19).fill({ color: staffFx.coreColor, alpha: .98 })
+            .poly([34, 0, 0, -7, -34, 0, 0, 7]).fill({ color: staffFx.color, alpha: .9 })
+        : new Graphics().poly([26, 0, 0, -9, -30, 0, 0, 9]).fill({ color: staffFx?.color ?? color, alpha: .95 })
+            .poly([14, 0, 0, -4, -16, 0, 0, 4]).fill({ color: staffFx?.coreColor ?? 0xffffff, alpha: .95 });
+      orb.label = 'staff-element-orb';
       orb.position.set(cx + actor.facing * 56, GROUND - 168);
-      orb.blendMode = 'add'; orb.scale.set(.2); this.fx.addChild(orb);
+      orb.blendMode = staffFx && visual!.element !== 'fire' ? 'normal' : 'add';
+      orb.scale.set(.2); this.fx.addChild(orb);
       void tween(350, (t) => orb!.scale.set(.2 + easeOut(t) * 1.05));
     }
     if (kind === 'knight') { // #14 巴頓蓄力：錨點騎手/槍尖（groundY-300），金白光暈+微粒匯聚，刪馬胸小圓環

@@ -326,19 +326,21 @@ export function screenToTileCoords(px: number, py: number, fitX: number, fitY: n
   return { gx: Math.floor(((px - fitX) / scale - mapX) / tile), gy: Math.floor(((py - fitY) / scale - mapY) / tile) };
 }
 /**
- * #22-v8 戰鬥背景輕度傍晚暮色（木橋提亮、森林補改，雙端同色溫）：
- * tint 乘色 + dusk 紫覆層 alpha；brightness=tint 平均亮度（0~1），閾值 >=0.65 不壓黑。
- * 舊值：木橋 tint 0xa898c0(亮度.67)+覆層.20 過暗；森林誤用平原 tint 0xdcc8d4(.82)+覆層.20 仍大晴天。
- * 新值：木橋 0xd8c4dc(.82)+.10、森林 0xbfa8c8(.73)+.14、平原/要塞 0xdcc8d4(.82)+.12。
- * 覆層只加在 bgLayer（背景之上、角色之下），精靈/特效不被壓暗。
+ * #22-v10 戰鬥背景暖紫暮霞（真正作用在每張背景 sprite 上，dualBg 兩端各自帶漸層）：
+ * 舊版木橋 tint 0xd8c4dc 乘色幾乎不改天藍、覆層 alpha .10 太淡，實機仍正午藍天。
+ * 新版：暖橙紫 tint 壓藍 + 天空漸層覆層（頂 skyAlpha → 底 duskAlpha），
+ * 木橋 .44→.10、森林 .36→.12、平原/要塞 .20→.08；只在 bgLayer，角色/特效不壓暗、不抹黑。
  */
-export function battleBgGrade(terrainId: string): { tint: number; duskAlpha: number; brightness: number } {
-  const tint = terrainId === 'bridge' || terrainId === 'river' ? 0xd8c4dc
-    : terrainId === 'forest' ? 0xbfa8c8 : 0xdcc8d4;
-  const duskAlpha = terrainId === 'bridge' || terrainId === 'river' ? 0.10
-    : terrainId === 'forest' ? 0.14 : 0.12;
+export interface BattleBgGrade { tint: number; duskAlpha: number; skyAlpha: number; skyColor: number; brightness: number }
+export function battleBgGrade(terrainId: string): BattleBgGrade {
+  const bridge = terrainId === 'bridge' || terrainId === 'river';
+  const forest = terrainId === 'forest';
+  const tint = bridge ? 0xf2c49b : forest ? 0xd9b8a6 : 0xe8c8b8;
+  const skyAlpha = bridge ? 0.44 : forest ? 0.36 : 0.20;
+  const duskAlpha = bridge ? 0.10 : forest ? 0.12 : 0.08;
+  const skyColor = bridge ? 0x7a3a6e : forest ? 0x5e3468 : 0x6e3a5e;
   const brightness = (((tint >> 16) & 255) + ((tint >> 8) & 255) + (tint & 255)) / (3 * 255);
-  return { tint, duskAlpha, brightness };
+  return { tint, duskAlpha, skyAlpha, skyColor, brightness };
 }
 /** #22-v8 戰場氛圍暗角預設減弱 40%（輕柔模式）：一般 .22→.132、Boss/必殺 .36→.216、法術 .42(封頂.36)→.252。 */
 export const VIGNETTE_STRENGTH = { normal: 0.132, boss: 0.216, skill: 0.216, magic: 0.252 } as const;

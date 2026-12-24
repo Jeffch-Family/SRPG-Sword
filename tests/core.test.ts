@@ -77,14 +77,14 @@ describe('grid movement', () => {
     const barton = byUid('barton'); // mov 7 cavalier
     place(barton, 0, 11);
     const full = movementRange(data, chapter, state.units, barton);
-    const dest = full.get(keyOf(4, 11))!;
+    const dest = full.get(keyOf(3, 11))!; // #22-v10 河道貫通，左岸內再移動
     const spent = pathCost(data, chapter, barton, dest.path);
-    expect(spent).toBe(4);
+    expect(spent).toBe(3);
     const remaining = barton.mov - spent;
-    place(barton, 4, 11);
+    place(barton, 3, 11);
     const reMove = movementRange(data, chapter, state.units, barton, remaining);
-    expect(reMove.has(keyOf(7, 11))).toBe(true); // 3 more tiles
-    expect(reMove.has(keyOf(8, 11))).toBe(false); // not 4
+    expect(reMove.has(keyOf(0, 11))).toBe(true); // 3 more tiles back
+    expect(reMove.has(keyOf(4, 11))).toBe(false); // river impassable
   });
 });
 

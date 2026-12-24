@@ -212,6 +212,11 @@ export function targetsInRange(data: GameData, units: Unit[], unit: Unit, from?:
 export function canCanto(data: GameData, unit: Unit): boolean {
   return data.classes.get(unit.classId)?.movType === 'mounted';
 }
+/** #22-v10 再移動完成唯一狀態轉換：落新格即 acted，呼叫端在 finally 執行，動畫異常也不卡死。 */
+export function completeCantoMove(unit: Unit, tile: Pos): { acted: true; mode: 'idle' } {
+  unit.x = tile.x; unit.y = tile.y; unit.acted = true;
+  return { acted: true, mode: 'idle' };
+}
 
 /** #22-v5 一鍵智慧移位：選中 A 後點敵/傷友，自動找落腳格＋暫切武器（傳統流程不變）。 */
 export interface SmartApproach {

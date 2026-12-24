@@ -5,18 +5,18 @@
     "width": 16,
     "height": 12,
     "terrain": [
-      "ppppppppppwwwwww",
-      "ppffppppppwtttgw",
-      "pffpppppppwtttpw",
-      "ppppffppppwwwwpw",
+      "pppprrppppwwwwww",
+      "ppffrrppppwtttgw",
+      "pffprrppppwtttpw",
+      "pppprrppppwwwwpw",
       "pppprrpppppppppp",
       "ppffrrppffpppppp",
       "ppffbbppffppffpp",
       "ppppbbppppppffpp",
-      "ppppprrppppppppp",
-      "pvppprrppffppppp",
-      "ppppprrppppppppp",
-      "pppppppppppppppp"
+      "pppprrpppppppppp",
+      "pvpprrpppffppppp",
+      "pppprrpppppppppp",
+      "pppprrpppppppppp"
     ],
     "legend": {
       "p": "plain",

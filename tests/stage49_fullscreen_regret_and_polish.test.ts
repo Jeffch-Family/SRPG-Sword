@@ -123,8 +123,8 @@ describe('#22-v8 速查底排/Toast/背景色溫', () => {
 
   it('森林與木橋皆輕度暮色、亮度不低於閾值；暗角減40%', () => {
     const bridge = battleBgGrade('bridge'), forest = battleBgGrade('forest'), plain = battleBgGrade('plain');
-    expect(bridge.tint).toBe(0xd8c4dc); // 舊 0xa898c0 提亮
-    expect(forest.tint).toBe(0xbfa8c8); // 森林補改，不再誤用平原大晴天 tint
+    expect(bridge.tint).toBe(0xf2c49b); // #22-v10 暖紫暮霞壓正午天藍
+    expect(forest.tint).toBe(0xd9b8a6); // #22-v10 森林同暮色
     expect(bridge.duskAlpha).toBeLessThan(0.20);
     expect(forest.duskAlpha).toBeLessThan(0.20);
     expect(bridge.brightness).toBeGreaterThanOrEqual(0.65);
@@ -133,10 +133,10 @@ describe('#22-v8 速查底排/Toast/背景色溫', () => {
     expect(VIGNETTE_STRENGTH.normal).toBeCloseTo(0.22 * 0.6, 5);
     expect(VIGNETTE_STRENGTH.boss).toBeCloseTo(0.36 * 0.6, 5);
     const battle = read('src/render/battleScene.ts');
-    expect(battle).toContain('bg.tint = battleBgGrade(tid).tint');
+    expect(battle).toContain('bg.tint = grade.tint');
     expect(battle).not.toContain('0xa898c0');
     expect(battle).toContain('VIGNETTE_STRENGTH.normal');
     // 覆層只在 bgLayer（角色之下），精靈/特效不被壓暗
-    expect(battle).toContain("dusk.label = 'dusk-grade';\n    this.bgLayer.addChild(dusk);");
+    expect(battle).toContain("dusk.label = 'dusk-grade';"); expect(battle).toContain('wrap.addChild(dusk);');
   });
 });

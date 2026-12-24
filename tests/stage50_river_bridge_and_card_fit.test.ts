@@ -46,9 +46,9 @@ describe('#22-v9 地形條/界外泥路/橋河黑框', () => {
     const map = read('src/render/mapScene.ts');
     expect(map).not.toContain("ctx.fillStyle = 'rgba(6,28,48,.42)'"); // 舊暗岸矩形框
     expect(map).not.toContain('deck.rect(px,py,TILE,TILE).fill(0x8a6a42)'); // 舊滿格橋面底矩形
-    expect(map).toContain('重繪覆蓋底圖河段/橋面硬黑矩形邊');
-    expect(map).toContain('下游右岸加寬收束水寬於河格內');
-    expect(map).toContain('上游源頭：岩塊＋深影灌木遮收');
+    expect(map).toContain('單一條完整貫通厚塗河道'); // #22-v10 取代逐格重繪
+    expect(map).toContain('右岸不越入可通行草地格');
+    expect(map).toContain('上游源頭岩塊＋深影灌木自然遮收');
     expect(map).toContain('移除右側界外懸空斷頭泥路');
     expect(map).not.toContain('ext.poly([R - 30, ry - 34');
   });

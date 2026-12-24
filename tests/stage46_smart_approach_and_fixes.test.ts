@@ -43,12 +43,12 @@ describe('#22-v5 一鍵智慧移位', () => {
   it('劍射程1走到距離1、弓射程2走到距離2', () => {
     const { data, state, by, foe } = setup();
     const kai = by('kai'); const enemy = foe();
-    kai.x = 2; kai.y = 11; enemy.x = 6; enemy.y = 11;
+    kai.x = 2; kai.y = 6; enemy.x = 6; enemy.y = 6; // #22-v10 河道貫通，經木橋接近
     giveWeapons(data, enemy, ['iron_lance']);
     const sword = findBestApproachTile(data, data.chapter, state.units, kai, enemy, 'attack')!;
     expect(sword.distance).toBe(1);
     expect(sword.tile.x).toBe(5);
-    const nia = by('nia'); nia.x = 2; nia.y = 11;
+    const nia = by('nia'); nia.x = 2; nia.y = 6;
     const bow = findBestApproachTile(data, data.chapter, state.units, nia, enemy, 'attack')!;
     expect(bow.distance).toBe(2);
     expect(bow.tile.x).toBe(4);

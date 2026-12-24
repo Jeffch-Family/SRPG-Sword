@@ -24,10 +24,12 @@ export function baseCritRate(weapon: WeaponDef | null, unit: Unit): number {
   return weapon.crit + Math.floor(unit.stats.skl / 2) + Math.floor((unit.stats.cha ?? 0) / 2);
 }
 
-export function attackSpeed(unit: Unit, weapon: WeaponDef | null): number {
+/** #22-v10 攻速唯一純函式：速查卡/預測頂卡/切武器比較條/combat 全呼叫此函式，禁各算一份。 */
+export function getEffectiveSpeed(unit: Unit, weapon: WeaponDef | null): number {
   if (!weapon) return unit.stats.spd;
   return unit.stats.spd - Math.max(0, weapon.weight - (unit.stats.con ?? 5));
 }
+export const attackSpeed = getEffectiveSpeed;
 
 export interface CombatStats {
   physAtk: number; magAtk: number; attack: number; hit: number; avoid: number;
@@ -49,7 +51,7 @@ export function combatStatsForWeapon(
     avoid: unit.stats.spd * 2 + unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2) + (terrain?.avoidBonus ?? 0),
     crit: baseCritRate(weapon, unit),
     critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
-    atkSpeed: attackSpeed(unit, weapon),
+    atkSpeed: getEffectiveSpeed(unit, weapon),
     physDef: unit.stats.def + (terrain?.defBonus ?? 0), magDef: unit.stats.res,
     range: weapon ? (weapon.range[0] === weapon.range[1] ? `${weapon.range[0]}` : `${weapon.range[0]}~${weapon.range[1]}`) : '—',
   };
@@ -116,7 +118,7 @@ function calcSide(
   const defStats = combatStatsForWeapon(def, defWeapon, terrain);
   const hit = clamp100(atkStats.hit + tri.hit - defStats.avoid);
   const crit = clamp100(atkStats.crit - defStats.critAvoid);
-  return { damage, hit, crit, as: attackSpeed(atk, atkWeapon), mods: {
+  return { damage, hit, crit, as: getEffectiveSpeed(atk, atkWeapon), mods: {
     triangleHit: tri.hit, triangleDmg: tri.dmg,
     targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
     targetTerrainDef: terrain.defBonus,
@@ -144,8 +146,8 @@ export function forecast(
 ): Forecast {
   const atkW = equippedWeapon(data, attacker);
   const defW = equippedWeapon(data, defender);
-  const attackerAS = attackSpeed(attacker, atkW);
-  const defenderAS = attackSpeed(defender, defW);
+  const attackerAS = getEffectiveSpeed(attacker, atkW);
+  const defenderAS = getEffectiveSpeed(defender, defW);
   const dist = manhattan(attacker, defender);
 
   // ForecastSide.hpAfter 語意：該方「自身」在全命中估算下的剩餘 HP
@@ -195,10 +197,15 @@ export interface CombatResult {
   defenderDied: boolean; attackerDied: boolean;
 }
 
-export function healAmount(data: GameData, unit: Unit): number {
-  const w = equippedWeapon(data, unit);
-  const base = w?.type === 'staff' ? (w.healAmount ?? 0) : 0;
+/** #22-v10 治療力唯一公式（依實際施放法杖）：杖基礎 + floor(魔力/2) + floor(魅力/4)。
+ * 確認窗/實補/HUD 必須傳同一把杖；舊版 HUD 在結算後重讀 equippedWeapon，
+ * 裝備欄位若已切回回復杖便印 16，與遠癒之杖實補 17/18 打架。 */
+export function healAmountForWeapon(unit: Unit, weapon: WeaponDef | null): number {
+  const base = weapon?.type === 'staff' ? (weapon.healAmount ?? 0) : 0;
   return base + Math.floor(unit.stats.mag / 2) + Math.floor((unit.stats.cha ?? 0) / 4);
+}
+export function healAmount(data: GameData, unit: Unit): number {
+  return healAmountForWeapon(unit, equippedWeapon(data, unit));
 }
 
 /**
@@ -325,8 +332,8 @@ export function resolveCombat(
   const dist = manhattan(attacker, defender);
   const canCounter = !!defW && defW.type !== 'staff'
     && dist >= defW.range[0] && dist <= defW.range[1];
-  const atkAS = attackSpeed(attacker, atkW);
-  const defAS = attackSpeed(defender, defW);
+  const atkAS = getEffectiveSpeed(attacker, atkW);
+  const defAS = getEffectiveSpeed(defender, defW);
 
   doStrike(attacker, defender, false);                       // 攻擊
   if (canCounter) doStrike(defender, attacker, false);       // 反擊
