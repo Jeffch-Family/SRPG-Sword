@@ -196,7 +196,7 @@
   {
     "id": "sister_mio",
     "name": "蕾娜",
-    "title": "巡禮修女",
+    "title": "聖光祈禱者",
     "classId": "cleric",
     "faction": "player",
     "level": 3,
@@ -371,10 +371,10 @@
     ],
     "traits": [],
     "promotionStage": 0,
-    "promotionRoute": "heavy_native",
+    "promotionRoute": "spear_native",
     "promotionLine": [
-      "見習戰士",
-      "戰士",
+      "帝國槍兵",
+      "帝國重槍兵",
       "鐵衛士",
       "鐵壁將軍",
       "鋼鐵霸鎧"

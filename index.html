@@ -1373,3 +1373,69 @@ button{font-family:inherit}
 .prep-save-card{min-height:150px!important}
 @media (max-aspect-ratio:16/9){.prep-save-card{min-height:132px!important;padding:14px!important}}
 </style>
+<style>
+/* ===== 總監#22-v5 排版清場：速查安全區/隊伍Flex/DEBUG/準備壓縮/橫幅原地淡入出 ===== */
+:root{--party-w:min(17cqw,31cqh);--minimap-w:min(15cqw,27cqh)}
+#dialogue{z-index:40!important}
+/* 隊伍列表：真 Flex，HP 完整不沉底，五人與地形卡留白 */
+#party-list{left:max(10px,var(--safe-l))!important;top:62px!important;width:var(--party-w)!important;gap:4px!important;z-index:7!important;display:flex!important;flex-direction:column!important}
+#stage.has-quick-card #party-list{display:flex!important}
+.party-row{display:flex!important;align-items:stretch!important;height:44px!important;min-height:44px!important;overflow:hidden!important;box-sizing:border-box!important}
+.party-row img{position:static!important;flex:0 0 42px!important;width:42px!important;height:100%!important;object-fit:cover!important;object-position:top center!important;clip-path:none!important}
+.party-main{flex:1 1 auto!important;min-width:0!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:1px!important;padding:3px 9px 4px 7px!important;box-sizing:border-box!important}
+.party-row .pname{position:static!important;font-size:15px!important;line-height:1.15!important;white-space:nowrap!important;overflow:visible!important}
+.party-row .php{position:static!important;font-size:12.5px!important;line-height:1.2!important;white-space:nowrap!important;overflow:visible!important;color:#e8cf8a!important}
+.party-row .hpbar{position:static!important;width:100%!important;height:5px!important;min-height:5px!important;margin-top:2px!important;transform:none!important;overflow:hidden!important}
+/* 速查卡安全區：右停小地圖左、左停隊伍右，頂欄下 62px，行動鈕零遮 */
+#unit-card{width:min(23cqw,42cqh)!important;max-height:calc(100cqh - 126px)!important;overflow:hidden!important;box-sizing:border-box!important;z-index:9!important}
+#unit-card.uc-side-right{right:calc(var(--minimap-w) + 42px)!important;left:auto!important;top:62px!important}
+#unit-card.uc-side-left{left:calc(max(10px,var(--safe-l)) + var(--party-w) + 12px)!important;right:auto!important;top:62px!important}
+#unit-card .uc-portrait{flex:0 0 62px!important;width:62px!important;height:62px!important;object-fit:cover!important;object-position:top center!important}
+#unit-card .uc-name{font-size:20px!important;white-space:nowrap!important;overflow:visible!important}
+#unit-card .uc-class{font-size:13px!important;white-space:nowrap!important;overflow:visible!important}
+#unit-card .uc-title{font-size:12.5px!important;white-space:nowrap!important;overflow:visible!important}
+#unit-card .uc-faction{white-space:nowrap!important}
+/* 階段橫幅：原地淡入淡出，禁右滑殘影 */
+.pb-inner{transform:none!important;opacity:0!important}
+#phase-banner.show .pb-inner{animation:pb-fade .85s ease forwards!important}
+@keyframes pb-fade{0%{opacity:0}19%{opacity:1}78%{opacity:1}100%{opacity:0}}
+.pb-inner::after{display:none!important;animation:none!important}
+/* DEBUG：地圖在頂部工具列音效旁緊湊⚙；準備在 3000G 左側完整顯示零切 */
+#sys-bar #debug{position:relative!important;left:auto!important;right:auto!important;top:auto!important;bottom:auto!important;display:block!important;z-index:30!important}
+#sys-bar #debug-toggle{width:40px!important;height:38px!important;min-height:38px!important;padding:0!important;border-radius:999px!important;border:1px solid rgba(212,175,55,.62)!important;background:linear-gradient(180deg,rgba(54,50,42,.96),rgba(18,18,30,.96))!important;color:#ffe9a8!important;font-size:17px!important;cursor:pointer!important}
+#debug-body{position:absolute!important;right:0!important;top:46px!important;z-index:70!important}
+#stage.in-prep #debug{position:absolute!important;left:auto!important;right:calc(max(10px,var(--safe-r)) + 150px)!important;top:max(8px,var(--safe-t))!important;bottom:auto!important;z-index:70!important;display:block!important}
+#stage.in-prep #debug-toggle{width:auto!important;height:38px!important;padding:0 14px!important;overflow:visible!important;white-space:nowrap!important;border-radius:999px!important;border:1px solid rgba(212,175,55,.62)!important;background:rgba(18,18,30,.94)!important;color:#ffe9a8!important;font-size:14px!important;font-weight:900!important;cursor:pointer!important}
+#stage.in-prep #debug-body{top:46px!important}
+#stage.in-title #debug{position:absolute!important;left:max(10px,var(--safe-l))!important;right:auto!important;top:auto!important;bottom:max(10px,var(--safe-b))!important;z-index:70!important}
+#stage.in-title #debug-toggle{height:38px!important;padding:0 14px!important;white-space:nowrap!important;border-radius:999px!important;border:1px solid rgba(212,175,55,.62)!important;background:rgba(18,18,30,.92)!important;color:#ffe9a8!important;font-size:14px!important;font-weight:900!important;cursor:pointer!important}
+#stage.in-title #debug-body{left:0!important;right:auto!important;top:auto!important;bottom:46px!important}
+#prep-head{padding-right:18px!important}
+/* 準備畫面壓縮：4卡免捲、倉庫傷藥護身同屏、商店捲底留白 */
+.prep-col{padding:10px 12px 40px!important}
+.prep-col h4{margin:0 0 7px!important;font-size:15px!important}
+.prep-row{padding:5px 9px!important;margin-bottom:5px!important;gap:8px!important;box-sizing:border-box!important}
+.prep-row img{width:36px!important;height:36px!important;flex:none!important}
+.prep-member-card .sub,.prep-row .sub{font-size:12px!important;line-height:1.35!important}
+.prep-hpbar{margin-top:3px!important;height:5px!important}
+.prep-btn{min-height:30px!important;padding:4px 12px!important}
+.prep-bag-section{margin-bottom:10px!important}
+.prep-bag-section h5{margin:5px 0!important;font-size:14px!important}
+.prep-bag-row .sub,.prep-shop-row .sub{font-size:11.5px!important;line-height:1.32!important}
+.prep-item-icon{width:30px!important;height:30px!important}
+.prep-shop-note{margin:10px 0 26px!important}
+.prep-map-wrap{width:min(100%,58cqh)!important}
+/* 詳細頁底排：雙特技不換行、提示不擠出框 */
+.ud-badge-row{flex-wrap:nowrap!important;gap:8px!important;overflow:hidden!important}
+.ud-badge-group{flex:none!important;display:inline-flex!important;align-items:center!important;gap:5px!important;white-space:nowrap!important}
+.ud-badge-row .ud-chip{padding:3px 9px!important;font-size:12.5px!important;white-space:nowrap!important}
+.ud-badge-row .ud-desc{flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;font-size:12px!important}
+.ud-promo-row{flex-wrap:nowrap!important}
+.ud-promo b{white-space:nowrap!important}
+/* 莉瑟 Cut-in：比照楓縮放＋焦點下移，五官完整 */
+#cutin .ci-band img.ci-img-lise{--ci-pos-y:30%;left:50%!important;top:0!important;width:min(88cqh,60cqw)!important;height:100%!important;translate:-50% 0;object-fit:cover!important;object-position:50% var(--ci-pos-y)!important;transform-origin:50% 50%!important;animation:none!important;filter:saturate(1.18) contrast(1.06)!important}
+/* 預測基準標籤＋治療確認 */
+.fc-current-equip{color:#a99f86!important;font-size:.86em!important;font-weight:700!important;white-space:nowrap!important}
+.heal-confirm-line{font-size:clamp(16px,3dvh,22px)!important;font-weight:900!important;color:#fff8df!important;margin:4px 0 9px!important;white-space:nowrap!important}
+.heal-confirm-line small{color:#9fe8b8!important;font-size:.72em!important;margin-left:8px!important}
+</style>

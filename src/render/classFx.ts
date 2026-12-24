@@ -389,6 +389,27 @@ export function mageChargeFx(fx: Container, x: number, groundY: number,
       s.y = groundY - 110 - t * 26;
     }).then(() => s.destroy());
   }
+  if (visual.element !== 'fire') { // #22-v5 非火系徹底遮除杖尖橘火，改元素電弧/氣旋/暗芒/聖芒
+    const veil = softSprite(softDiscTex(), visual.element === 'light' ? 0xfff6d8 : 0x1a1030, staffX, staffY, 72, 72, 0.82);
+    veil.blendMode = 'normal'; fx.addChild(veil); parts.push(veil);
+    const glow = softSprite(softDiscTex(), staffFx.color, staffX, staffY, 92, 92, 0.55);
+    fx.addChild(glow); parts.push(glow);
+    for (let i = 0; i < 6; i++) { // 紫白電弧（雷）/元素折線弧光（風暗光同構異色）
+      const arc = new Graphics();
+      const a0 = (i / 6) * Math.PI * 2;
+      let px = staffX + Math.cos(a0) * 12, py = staffY + Math.sin(a0) * 12;
+      arc.moveTo(px, py);
+      for (let j = 1; j <= 4; j++) {
+        const r = 12 + j * 13, a = a0 + (j % 2 ? .38 : -.3);
+        px = staffX + Math.cos(a) * r; py = staffY + Math.sin(a) * r * .82;
+        arc.lineTo(px, py);
+      }
+      arc.stroke({ width: i % 2 ? 2.4 : 3.6, color: i % 2 ? staffFx.color : staffFx.coreColor, alpha: .95 });
+      arc.blendMode = 'add'; fx.addChild(arc); parts.push(arc as unknown as Sprite);
+      void tween(ms, (t) => { arc.alpha = .95 * Math.sin(Math.min(1, t * 1.25) * Math.PI); }).then(() => arc.destroy());
+    }
+    void tween(ms, (t) => { const k = Math.sin(Math.min(1, t * 1.2) * Math.PI); veil.alpha = .82 * k; glow.alpha = .55 * k; });
+  }
   const emblem = softSprite(shardTex(), staffFx.coreColor, staffX, staffY, 74, 74, 0);
   emblem.rotation = Math.PI / 4; fx.addChild(emblem); parts.push(emblem);
   void tween(ms, (t) => { // 蓄能峰值杖前立體旋轉小紋章

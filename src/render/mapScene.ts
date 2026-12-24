@@ -106,24 +106,7 @@ export class MapScene {
       if (Math.abs(ty - 350) < 52 || Math.abs(ty - 440) < 52) continue; // 道路留空
       tree(tx, ty, .75 + hash(i, 47) * .8);
     }
-    // 左村屋、右營帳旗幟（邊區有內容）
-    const house = (hx: number, hy: number) => {
-      ext.ellipse(hx + 34, hy + 52, 44, 10).fill({ color: 0x000000, alpha: .3 });
-      ext.rect(hx, hy + 18, 68, 34).fill(0xe8dcc2);
-      ext.poly([hx - 7, hy + 20, hx + 34, hy - 14, hx + 75, hy + 20]).fill(0x9a4a38);
-      ext.rect(hx + 27, hy + 32, 14, 20).fill(0x5a4230);
-      ext.rect(hx + 8, hy + 28, 11, 11).fill(0xffe9a8); ext.rect(hx + 49, hy + 28, 11, 11).fill(0xffe9a8);
-    };
-    if (L > 190) { house(26, 120); house(Math.max(10, L - 150), 556); }
-    const tent = (hx: number, hy: number) => {
-      ext.ellipse(hx + 36, hy + 50, 46, 10).fill({ color: 0x000000, alpha: .3 });
-      ext.poly([hx, hy + 50, hx + 36, hy - 8, hx + 72, hy + 50]).fill(0xcfd8e2);
-      ext.poly([hx + 36, hy - 8, hx + 72, hy + 50, hx + 36, hy + 50]).fill(0xaebccb);
-      ext.poly([hx + 25, hy + 50, hx + 36, hy + 22, hx + 47, hy + 50]).fill(0x33455e);
-      ext.rect(hx + 35, hy - 34, 3, 28).fill(0x5a4230);
-      ext.poly([hx + 38, hy - 34, hx + 62, hy - 27, hx + 38, hy - 20]).fill(0xc02b3a);
-    };
-    if (W - R > 190) { tent(W - 120, 130); tent(R + 44, 548); }
+    // #22-v5 村屋/營帳只畫在正式格內，延伸背景禁重複生成界外房屋帳篷
     // 野花/岩石點綴
     for (let i = 0; i < 170; i++) {
       const leftSide = i % 2 === 0;
@@ -216,24 +199,9 @@ export class MapScene {
       ctx.fillRect(hx + 14 * s, hy + 29 * s, 11 * s, 11 * s); ctx.fillRect(hx + 48 * s, hy + 29 * s, 11 * s, 11 * s);
       ctx.shadowBlur = 0;
     };
-    const drawTent = (hx: number, hy: number, s = 1) => {
-      ellipse(hx + 38 * s, hy + 54 * s, 48 * s, 10 * s, 'rgba(0,0,0,.4)');
-      ctx.fillStyle = '#cfc4a8'; ctx.beginPath(); ctx.moveTo(hx, hy + 52 * s); ctx.lineTo(hx + 38 * s, hy - 8 * s); ctx.lineTo(hx + 76 * s, hy + 52 * s); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#a99b7d'; ctx.beginPath(); ctx.moveTo(hx + 38 * s, hy - 8 * s); ctx.lineTo(hx + 76 * s, hy + 52 * s); ctx.lineTo(hx + 38 * s, hy + 52 * s); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = 'rgba(92,74,48,.72)'; ctx.lineWidth = 2 * s;
-      for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(hx + 38 * s, hy - 6 * s); ctx.lineTo(hx + (38 + i * 16) * s, hy + 52 * s); ctx.stroke(); }
-      ctx.fillStyle = '#33455e'; ctx.beginPath(); ctx.moveTo(hx + 27 * s, hy + 52 * s); ctx.lineTo(hx + 38 * s, hy + 24 * s); ctx.lineTo(hx + 49 * s, hy + 52 * s); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#6b4a2e'; ctx.lineWidth = 3 * s;
-      ctx.beginPath(); ctx.moveTo(hx + 4 * s, hy + 48 * s); ctx.lineTo(hx - 12 * s, hy + 60 * s);
-      ctx.moveTo(hx + 72 * s, hy + 48 * s); ctx.lineTo(hx + 88 * s, hy + 60 * s); ctx.stroke();
-      ctx.fillStyle = '#5a4230'; ctx.fillRect(hx - 15 * s, hy + 56 * s, 5 * s, 10 * s); ctx.fillRect(hx + 86 * s, hy + 56 * s, 5 * s, 10 * s);
-      const fire = ctx.createRadialGradient(hx + 38 * s, hy + 58 * s, 1, hx + 38 * s, hy + 58 * s, 26 * s);
-      fire.addColorStop(0, 'rgba(255,226,150,.95)'); fire.addColorStop(.35, 'rgba(255,138,54,.62)'); fire.addColorStop(1, 'rgba(255,90,30,0)');
-      ctx.fillStyle = fire; ctx.beginPath(); ctx.arc(hx + 38 * s, hy + 58 * s, 26 * s, 0, Math.PI * 2); ctx.fill();
-    };
     for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++)
       if (terrId(x, y) === 'village') drawHouse(MAP_X + x * TILE - 6, MAP_Y + y * TILE - 4, .92);
-    // 左右翼：錯落樹林、岩石、木柵、村屋與營帳，消除塑膠綠空邊
+    // 左右翼：錯落樹林、岩石、木柵（#22-v5 禁界外村屋/營帳重複），消除塑膠綠空邊
     const tree = (tx: number, ty: number, s: number) => {
       ellipse(tx + 7 * s, ty + 20 * s, 28 * s, 8 * s, 'rgba(0,0,0,.36)');
       ctx.fillStyle = '#5a4230'; ctx.fillRect(tx - 3 * s, ty + 5 * s, 6 * s, 16 * s);
@@ -252,13 +220,11 @@ export class MapScene {
     if (MAP_X > 70) {
       for (let i = 0; i < 34; i++) tree(18 + hash(i, 113) * Math.max(30, MAP_X - 36), 34 + hash(127, i) * (H - 68), .72 + hash(i, 131) * .72);
       fence(18, 292, 1); fence(24, 646, 1);
-      if (MAP_X > 190) { drawHouse(24, 112, 1); drawHouse(Math.max(8, MAP_X - 152), 548, .94); }
     }
     const rightX = MAP_X + mapW;
     if (W - rightX > 70) {
       for (let i = 0; i < 34; i++) tree(rightX + 20 + hash(i, 137) * Math.max(30, W - rightX - 40), 34 + hash(139, i) * (H - 68), .72 + hash(i, 149) * .72);
       fence(W - 24, 292, -1); fence(W - 30, 646, -1);
-      if (W - rightX > 190) { drawTent(W - 124, 122, 1); drawTent(rightX + 42, 540, .94); }
     }
     // 地圖邊框與全屏暗角
     ctx.strokeStyle = 'rgba(212,175,55,.58)'; ctx.lineWidth = 3; ctx.strokeRect(MAP_X - 2, MAP_Y - 2, mapW + 4, mapH + 4);

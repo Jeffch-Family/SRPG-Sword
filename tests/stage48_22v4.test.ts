@@ -44,14 +44,14 @@ describe('#22-v4 詳細頁模型', () => {
     expect(main).toContain('detailEquipmentSlots(data, u)');
   });
 
-  it('巴頓槍/劍、蕾娜杖/光皆獨立膠囊，蕾娜治療量膠囊簡潔', () => {
+  it('巴頓槍/劍、蕾娜杖/光皆獨立膠囊，蕾娜治療膠囊簡潔', () => {
     const { by } = setup();
     expect(weaponTypeCapsules(by('barton')).map((c) => c.label)).toEqual(['槍', '劍']);
     expect(weaponTypeCapsules(by('sister_mio')).map((c) => c.label)).toEqual(['杖', '光']);
     for (const c of [...weaponTypeCapsules(by('barton')), ...weaponTypeCapsules(by('sister_mio'))])
       expect(c.className).toBe('ud-weapon-capsule');
     const main = read('src/main.ts'), html = read('index.html');
-    expect(main).toContain("'治療量 / 迴避'");
+    expect(main).toContain("'治療 / 迴避'"); // #22-v5
     expect(main).not.toContain('回復+${healAmount');
     expect(html).toContain('.ud-weapon-capsules{display:inline-flex;align-items:center;gap:6px}');
   });
@@ -91,7 +91,7 @@ describe('#22-v4 倉庫與商店', () => {
     expect(shop.itemShop).not.toContain('heal_staff');
     expect(shop.itemShop).not.toContain('fire_tome');
     const main = read('src/main.ts');
-    expect(main).toContain('重 ${def.weight}　Wlv ${def.reqWlv ?? 1}');
+    expect(main).not.toContain('重 ${def.weight}　Wlv ${def.reqWlv ?? 1}'); // #22-v5 描述已含重/Wlv，禁重複附加
   });
 });
 
@@ -154,7 +154,7 @@ describe('#22-v4 槽序、命名、陣營與職業同源', () => {
 
   it('地圖厚塗、HUD、首頁/對話/勝敗/準備與殘層接線', () => {
     const html = read('index.html'), main = read('src/main.ts'), map = read('src/render/mapScene.ts');
-    for (const s of ['makePainterlyOverlay', "document.createElement('canvas')", 'painterly-overlay', 'drawHouse', 'drawTent', 'innerGlow'])
+    for (const s of ['makePainterlyOverlay', "document.createElement('canvas')", 'painterly-overlay', 'drawHouse', 'innerGlow'])
       expect(map).toContain(s);
     for (const s of ['異界流放戰記', '開始新遊戲', '繼續征途', 'title-divider', 'v4-stardust', 'result-victory', 'result-defeat', 'prep-map-canvas', 'prep-save-card'])
       expect(html + main).toContain(s);

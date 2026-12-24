@@ -2,7 +2,7 @@ import { Application, Sprite } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
-import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon } from './core/grid';
+import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach } from './core/grid';
 import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
@@ -48,7 +48,9 @@ let pendingTarget: Unit | null = null;
 let forecastBaselineWeaponId: string | null = null; // #22-v3 Dock差值基準=進入預測時裝備（切換後不歸零）
 let pendingAction: 'attack' | 'heal' = 'attack';
 let pendingHealWeaponIndex: number | null = null; // #22-v2 治療切換列選中法杖（確認目標才自動裝備）
-let pendingDebugGrant22Lise = false; // #22-v2 莉瑟未登場先按發放，增援入場補落雷
+let pendingDebugGrant22Lise = false;
+interface SmartApproachState { kind: 'attack' | 'heal'; actorUid: string; targetUid: string; origin: Pos; equippedWeaponIndex?: number; chosenIndex: number }
+let smartApproach: SmartApproachState | null = null; // #22-v5 一鍵智慧移位返回還原用 // #22-v2 莉瑟未登場先按發放，增援入場補落雷
 let cursor: Pos = { x: 2, y: 9 };
 let campaign: Campaign = newCampaign(data);
 let deployment: { charId: string; x: number; y: number }[] = [];
@@ -74,7 +76,7 @@ function toast(msg: string, ms = 2200, kind: 'normal' | 'gold' = 'normal') {
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => { t.style.opacity = '0'; t.style.display = 'none'; }, ms);
 }
-/** #22-v4 進圖/橫幅退場後強制清殘層，避免半透明舊字留在小地圖下方。 */
+/** #22-v4 清殘層；#22-v5 根因：此處把 #dialogue 設 opacity:0，援軍對話只恢復 display 未恢復 opacity 而隱形。 */
 function clearMapResidualLayers() {
   for (const id of ['phase-banner', 'prep', 'title-screen', 'dialogue']) {
     const el = document.getElementById(id);
@@ -135,9 +137,9 @@ function refreshHud() {
   $('party-list').innerHTML = partySorted.map((u) => `
     <div class="party-row ${u.acted && u.alive ? 'acted' : ''} ${!u.alive ? 'dead' : ''}" ${!u.alive ? 'aria-disabled="true"' : ''}>
       <img src="${portraitUrl(u)}" alt="">
-      <div class="pname">${u.name}${!u.alive ? '<span class="dead-badge">陣亡</span>' : ''}</div>
+      <div class="party-main"><div class="pname">${u.name}${!u.alive ? '<span class="dead-badge">陣亡</span>' : ''}</div>
       <div class="php">Lv.${u.level}　HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</div>
-      <div class="hpbar"><i style="width:${Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div>
+      <div class="hpbar"><i style="width:${Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div></div>
     </div>`).join('');
   $('turn-banner').textContent = mode === 'enemy' ? '敵方階段' : `第 ${state.turn} 回合`;
   // 工具列固定顯示不閃爍：地圖各模式常駐，僅不可用時變暗停用（版面不跳動）
@@ -251,12 +253,14 @@ function showUnitDetail(u: Unit) {
   u.promotionLine = promoNames; // 舊資料佔位表即時換成完整路線，左欄與紋章軌同源
   const currentClassLabel = classLabelForUnit(u, cls?.name ?? '', cls);
   const factionLabel = factionLabelForUnit(u);
-  const promoSlots = PROMOTION_LEVELS.map((lv, i) =>
-    `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><span class="ud-promo-dia"></span><b>${promoNames[i]}</b><small>Lv.${lv}</small></div>`).join('');
+  const promoSlots = PROMOTION_LEVELS.map((lv, i) => {
+    const bartonCurrent = u.charId === 'barton' && i === stage; // #22-v5 巴頓現階不強制 Lv.12
+    return `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><span class="ud-promo-dia"></span><b>${promoNames[i]}${bartonCurrent ? '（現階）' : ''}</b><small>${bartonCurrent ? '' : `Lv.${lv}`}</small></div>`;
+  }).join('');
   const capsules: Array<[string, string]> = [
     ['攻擊 Atc', `${w?.magic || w?.damageType === 'magic' ? d.magAtk : d.physAtk} ${w ? weaponTypeSvg(w.type) : ''}`],
     ['射程 Rng', d.range],
-    [w?.type === 'staff' ? '治療量 / 迴避' : '命中 / 迴避', w?.type === 'staff' ? `${healAmount(data, u)} / ${d.avoid}` : `${d.hit} / ${d.avoid}`],
+    [w?.type === 'staff' ? '治療 / 迴避' : '命中 / 迴避', w?.type === 'staff' ? `+${healAmount(data, u)} / ${d.avoid}` : `${d.hit} / ${d.avoid}`],
     ['必殺 / 必避', w?.type === 'staff' ? `— / ${d.critAvoid}` : `${d.crit} / ${d.critAvoid}`],
     ['物防 (魔防)', `${d.physDef} (${d.magDef})`],
     ['攻速 Spd', `${d.atkSpeed}${burden > 0 ? `<span class="ud-down">▼-${burden}</span>` : ''}`],
@@ -287,7 +291,6 @@ function showUnitDetail(u: Unit) {
       <div class="ud-mid">
         <section class="ud-panel ud-stats-panel">
           <div class="ud-basegrid">${baseRows.map((s) => `<div class="ud-stat ${s.colorClass}"><span>${s.label}</span><b>${s.value}</b><i class="ud-stat-bar"><em style="width:${Math.max(0, Math.min(100, s.value / s.max * 100))}%"></em></i></div>`).join('')}</div>
-          <div class="ud-terrain">${terr.name}　迴避+${terr.avoidBonus}　防+${terr.defBonus}${selected?.uid === u.uid && mode === 'move' ? `　剩餘 ${remainingMov} 格` : ''}</div>
         </section>
         <section class="ud-panel ud-equip-panel">
           <section class="ud-equip-section"><h4>武器欄（${equipModel.weapons.filter((s) => s.item).length}/4）</h4><div class="ud-slots ud-slots-single">${weaponSlots}</div></section>
@@ -310,7 +313,7 @@ function showUnitDetail(u: Unit) {
     <b>戰鬥公式（敵我同一公式）</b><br>
     攻擊=力量/魔力+武器威力（物理三剋 劍&gt;斧&gt;槍 命中±15/傷害±1；魔法三剋 光&gt;暗&gt;理&gt;光 命中±15/傷害±2；特效威力×2）<br>
     攻速 Spd=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
-    命中=武器命中+技巧×2+幸運/2+魅力+相剋，再扣對方迴避；一般必殺傷害×${CRITICAL_DAMAGE_MULT}；炎紋爆裂/破陣衝鋒等傷害技能×2（與必殺可疊加）<br>
+    命中=武器命中+技巧×2+幸運/2+魅力+相剋，再扣對方迴避；一般必殺傷害×${CRITICAL_DAMAGE_MULT}；炎紋爆裂/破陣衝鋒等傷害技能×2 與必殺取較大者、不疊加（上限×3）<br>
     Wlv 達武器 reqWlv 且武器種相符、☆專屬本人才能裝備；W.P.=擊破數
     <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
   <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
@@ -414,6 +417,7 @@ function showCommands(u: Unit) {
 function hideCommands() { $('commands').style.display = 'none'; }
 
 function selectUnit(u: Unit) {
+  smartApproach = null;
   selected = u;
   origin = { x: u.x, y: u.y };
   remainingMov = u.mov;
@@ -445,6 +449,7 @@ function cancelToMove() {
 }
 
 function deselect() {
+  smartApproach = null;
   selected = null; origin = null; pendingTarget = null;
   mapScene.clearHighlights();
   hideCommands();
@@ -511,6 +516,95 @@ function startTarget(action: 'attack' | 'heal') {
   refreshHud();
 }
 
+
+/** #22-v5 一鍵智慧移位：點敵/傷友自動落腳＋暫切武器，進預測/治療確認；傳統流程完全保留。 */
+async function smartApproachTo(clicked: Unit, kind: 'attack' | 'heal') {
+  if (!selected) return;
+  const actor = selected;
+  const plan = findBestApproachTile(data, data.chapter, state.units, actor, clicked, kind);
+  if (!plan) {
+    showUnitCard(clicked); sfx.cancel();
+    toast(kind === 'attack' ? '移動範圍內無可攻擊落腳格' : '移動範圍內無可治療落腳格', 1800);
+    return;
+  }
+  smartApproach = { kind, actorUid: actor.uid, targetUid: clicked.uid,
+    origin: { x: actor.x, y: actor.y }, equippedWeaponIndex: actor.equippedWeaponIndex, chosenIndex: plan.index };
+  origin = { x: actor.x, y: actor.y };
+  equipWeaponAt(actor, plan.index); // 暫切（返回還原）
+  if (plan.tile.x !== actor.x || plan.tile.y !== actor.y) {
+    mode = 'battle'; // 鎖輸入（借用）
+    mapScene.clearHighlights(); hideCommands(); sfx.move();
+    const cost = pathCost(data, data.chapter, actor, plan.tile.path);
+    await mapScene.animateMove(actor, plan.tile.path);
+    actor.x = plan.tile.x; actor.y = plan.tile.y;
+    remainingMov = Math.max(0, actor.mov - cost);
+    mapScene.syncUnits(state.units, actor.uid);
+  } else remainingMov = actor.mov;
+  showUnitCard(actor);
+  if (kind === 'attack') showForecast(clicked);
+  else showHealConfirm(clicked);
+}
+/** 一鍵返回：退原格、還原裝備、保持選中移動狀態、不耗行動。 */
+function cancelSmartApproach(): boolean {
+  if (!smartApproach || !selected || selected.uid !== smartApproach.actorUid) return false;
+  restoreSmartApproach(selected, smartApproach.origin, smartApproach.equippedWeaponIndex);
+  origin = { ...smartApproach.origin };
+  smartApproach = null;
+  remainingMov = selected.mov;
+  const fc = $('forecast'); fc.style.display = 'none'; fc.innerHTML = '';
+  $('stage').classList.remove('in-forecast');
+  hideCommands(); sfx.cancel();
+  showUnitCard(selected);
+  enterMoveSelect();
+  mapScene.syncUnits(state.units, selected.uid);
+  return true;
+}
+/** #22-v5 治療確認：預計回復後 HP＋切杖列＋確認/返回（返回走一鍵還原）。 */
+function showHealConfirm(target: Unit) {
+  if (!selected) return;
+  const healer = selected;
+  mode = 'forecast';
+  mapScene.clearHighlights(); hideCommands();
+  const amount = Math.min(healAmount(data, healer), target.maxHp - target.hp);
+  const staves = legalWeaponOptions(data, healer, 'heal');
+  const dist = manhattan(healer, target);
+  const chips = staves.map((o) => {
+    const inRange = dist >= o.weapon.range[0] && dist <= o.weapon.range[1];
+    return `<button class="fc-weapon-btn ${o.equipped ? 'equipped' : ''}" data-heal-staff="${o.index}" ${inRange ? '' : 'disabled'}>
+      <span class="fc-wname">${weaponTypeSvg(o.weapon.type)}${o.weapon.name}</span>
+      <span class="fc-wmeta"><span class="fc-dur">${o.item.uses}/${o.weapon.uses}</span>${inRange ? '' : '<span class="fc-badge lock">射程外</span>'}</span></button>`;
+  }).join('');
+  const el = $('forecast');
+  el.innerHTML = `<div id="fc-dock" class="heal-confirm-dock">
+    <div class="fc-dock-main">
+      <div class="fc-dock-eyebrow">治療確認</div>
+      <div class="heal-confirm-line">${healer.name} → ${target.name}　HP ${target.hp} ▶ ${target.hp + amount}<small>（預計回復 +${amount}）</small></div>
+      <div class="fc-dock-weapons" style="--fc-count:${Math.max(1, staves.length)}">${chips}</div>
+    </div>
+    <div id="fc-actions">
+      <button class="fc-go-btn" id="heal-go">確認治療</button>
+      <button class="fc-back-btn" id="heal-back">返回</button>
+    </div></div>`;
+  el.style.display = 'block';
+  $('stage').classList.add('in-forecast');
+  el.querySelectorAll('[data-heal-staff]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      if (equipWeaponAt(healer, Number((b as HTMLElement).dataset.healStaff))) {
+        sfx.confirm(); showUnitCard(healer); showHealConfirm(target);
+      }
+    };
+  });
+  $('heal-go').onclick = () => {
+    smartApproach = null;
+    el.style.display = 'none'; el.innerHTML = '';
+    $('stage').classList.remove('in-forecast');
+    void doHeal(healer, target);
+  };
+  $('heal-back').onclick = () => { if (!cancelSmartApproach()) { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); showCommands(healer); } };
+  sfx.cursor();
+}
+
 function showForecast(target: Unit) {
   if (!selected) return;
   const wasForecast = mode === 'forecast' && pendingTarget?.uid === target.uid;
@@ -558,8 +652,9 @@ function showForecast(target: Unit) {
       <span class="fc-wname">${weaponTypeSvg(o.weapon.type)}${o.weapon.exclusiveCharId ? '<span class="fc-star">☆</span>' : ''}${o.weapon.name}</span>
       <span class="fc-wmeta"><span class="fc-dur">${o.item.uses}/${o.weapon.uses}</span>${badges}</span></button>`;
   }).join('');
-  const compareStrip = dock.showCompare ? `<div class="fc-compare-strip">${dock.compareRows.map((r) =>
-    `<span class="fc-cmp-item">${r.label} <b>${r.next.replace('~', '-')}</b>${r.arrow ? `<span class="fc-diff ${r.arrow === '▲' ? 'up' : 'down'}">${r.arrow}${Math.abs(r.diff)}</span>` : ''}</span>`).join('')}</div>` : '';
+  const isBaselineWeapon = !!w && !!baseline && w.id === baseline.id && compareRows.every((r) => r.diff === 0);
+  const compareStrip = (dock.showCompare || isBaselineWeapon) ? `<div class="fc-compare-strip">${dock.compareRows.map((r) =>
+    `<span class="fc-cmp-item">${r.label} <b>${r.next.replace('~', '-')}</b>${r.arrow ? `<span class="fc-diff ${r.arrow === '▲' ? 'up' : 'down'}">${r.arrow}${Math.abs(r.diff)}</span>` : ''}</span>`).join('')}${isBaselineWeapon ? '<span class="fc-current-equip">(目前裝備)</span>' : ''}</div>` : '';
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right', fc.defenderHpAfter)}
     <div id="fc-dock">
       <div class="fc-dock-main">
@@ -574,8 +669,8 @@ function showForecast(target: Unit) {
     </div>`;
   el.style.display = 'block';
   $('stage').classList.add('in-forecast');
-  $('fc-go').onclick = () => { forecastBaselineWeaponId = null; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); void doBattle(selected!, target); };
-  $('fc-back').onclick = () => { forecastBaselineWeaponId = null; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showUnitCard(selected!); showCommands(selected!); };
+  $('fc-go').onclick = () => { smartApproach = null; forecastBaselineWeaponId = null; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); void doBattle(selected!, target); };
+  $('fc-back').onclick = () => { forecastBaselineWeaponId = null; if (cancelSmartApproach()) return; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showUnitCard(selected!); showCommands(selected!); };
   // 戰前即時切換武器：只移裝備金框、槽位順序不變，重算預測面板
   el.querySelectorAll('[data-fc-weapon]').forEach((b) => {
     (b as HTMLElement).onclick = () => {
@@ -1239,6 +1334,7 @@ function playDialogue(lines: DialogueLine[], kind: 'story' | 'field' = 'field'):
     const vb = document.getElementById('version-badge');
     if (vb) vb.style.display = 'none'; // 對話一律隱藏浮水印（舊bug:改mode未refreshHud，徽章停在title顯示）
     dlg = { lines, idx: 0, log: [], auto: false, fast: false, typing: false, timer: null, done: resolve, left: null, right: null, kind };
+    const el = $('dialogue'); el.style.opacity = '1'; el.style.display = 'block'; el.style.zIndex = '40'; // #22-v5 恢復可見（立繪/暗金框/SKIP）
     renderDialogueLine();
   });
 }
@@ -1276,7 +1372,7 @@ function renderDialogueLine() {
     <div id="dlg-log"></div>
     <div id="dlg-box"><span class="dlg-corner tl"></span><span class="dlg-corner tr"></span><span class="dlg-corner bl"></span><span class="dlg-corner br"></span><div id="dlg-name">${speakerName(line)}</div>
     <div id="dlg-text"></div><div id="dlg-next">點擊繼續 ▼</div></div>`;
-  el.style.display = 'block';
+  el.style.opacity = '1'; el.style.display = 'block'; el.style.zIndex = '40';
   el.querySelectorAll('#dlg-tools button').forEach((b) => {
     (b as HTMLElement).onclick = (e) => { e.stopPropagation(); unlockAudio(); dlgTool((b as HTMLElement).dataset.tool!); };
   });
@@ -1347,7 +1443,7 @@ function endDialogue() {
   if (dlg.timer !== null) clearTimeout(dlg.timer);
   const done = dlg.done;
   dlg = null;
-  $('dialogue').style.display = 'none';
+  $('dialogue').style.opacity = '0'; $('dialogue').style.display = 'none';
   $('stage').classList.remove('in-dialogue');
   done();
 }
@@ -1364,10 +1460,14 @@ function onTileClick(x: number, y: number) {
   }
   if (mode === 'move' && selected) {
     if (clicked?.uid === selected.uid) { showCommands(selected); return; }
+    if (clicked) { // #22-v5 一鍵：敵=智慧攻擊、傷友=智慧治療、滿血友=切選
+      const decision = smartClickDecision(selected, clicked, legalWeaponOptions(data, selected, 'heal').length > 0);
+      if (decision === 'attack' || decision === 'heal') { void smartApproachTo(clicked, decision); return; }
+      if (decision === 'switch') { selectUnit(clicked); return; }
+      showUnitCard(clicked); return;
+    }
     const tile = moveTiles.get(`${x},${y}`);
-    if (tile && !clicked) { void moveSelectedTo(tile); return; }
-    if (clicked?.faction === 'player' && !clicked.acted && clicked.uid !== selected.uid) { selectUnit(clicked); return; }
-    if (clicked) showUnitCard(clicked);
+    if (tile) { void moveSelectedTo(tile); return; }
     return;
   }
   if (mode === 'removing' && selected) {
@@ -1447,6 +1547,7 @@ async function chapterFlow(skipOpening = false) {
 }
 
 function startBattle() {
+  placeDebug('sys');
   clearMapResidualLayers();
   $('stage').classList.remove('in-prep');
   setChapter(data, campaign.chapterId);
@@ -1488,7 +1589,15 @@ const itemLabel = (item: { itemId: string; uses: number }) => {
   return `${def.name}（${item.uses}/${def.uses}）`;
 };
 
+function placeDebug(where: 'sys' | 'stage') {
+  const d = $('debug');
+  if (where === 'sys') $('sys-bar').insertBefore(d, $('mute-btn')); // 地圖：頂部工具列音效旁緊湊 ⚙
+  else $('stage').appendChild(d); // 準備/標題：獨立完整 ⚙ DEBUG（準備時在 3000G 左側）
+  $('debug-toggle').textContent = where === 'sys' ? '⚙' : '⚙ DEBUG';
+  $('debug-body').style.display = 'none';
+}
 function showPrep() {
+  placeDebug('stage');
   mode = 'prep';
   playBgm('prep');
   mapScene.root.visible = true;
@@ -1592,7 +1701,7 @@ function prepShopHtml(): string {
     const def = data.weapons.get(itemId)!;
     const desc = def.type === 'item' ? describeInventoryItem(def, def.uses) : describeWeaponDef(def, def.uses);
     return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(def.type)}</span><div class="prep-item-main"><b>${def.exclusiveCharId ? '☆' : ''}${def.name}</b>
-      <div class="sub">${desc}${def.type !== 'item' ? `　重 ${def.weight}　Wlv ${def.reqWlv ?? 1}` : ''}</div></div>
+      <div class="sub">${desc}</div></div>
       <div class="right"><span class="prep-price">${def.price} G</span><br><button class="prep-btn" data-buy="${itemId}" ${campaign.gold < (def.price ?? 0) ? 'disabled' : ''}>購買</button></div></div>`;
   };
   const allShopIds = [...new Set([...(shop?.armory ?? []), ...(shop?.itemShop ?? [])])];

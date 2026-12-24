@@ -67,6 +67,6 @@ describe('昨晚6大項回歸證據',()=>{
   const main=read('src/main.ts'), sfx=read('src/audio/sfx.ts');
   expect(main).toContain("title-screen').addEventListener('pointerdown'");
   expect(sfx).toContain('retryBgm'); expect(main).toContain('ud-formula-btn');
-  expect(main).toContain('剩餘 ${remainingMov} 格');
+  expect(main).toContain('還可移動 ${remainingMov} 格'); // #22-v5 詳細頁刪地形剩餘字，再移動提示保留
  });
 });

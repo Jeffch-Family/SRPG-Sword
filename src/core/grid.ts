@@ -212,3 +212,88 @@ export function targetsInRange(data: GameData, units: Unit[], unit: Unit, from?:
 export function canCanto(data: GameData, unit: Unit): boolean {
   return data.classes.get(unit.classId)?.movType === 'mounted';
 }
+
+/** #22-v5 一鍵智慧移位：選中 A 後點敵/傷友，自動找落腳格＋暫切武器（傳統流程不變）。 */
+export interface SmartApproach {
+  kind: ActionKind; targetUid: string;
+  /** inventory 合併索引（equipWeaponAt 用）；weaponIndex 為武器欄索引。 */
+  index: number; weaponIndex: number; weapon: WeaponDef;
+  tile: MoveTile; distance: number; canCounter: boolean; terrainScore: number;
+}
+export type SmartClickDecision = 'attack' | 'heal' | 'switch' | 'inspect';
+/** 點選判定：敵=攻擊、傷友（有杖）=治療、滿血未行動友=切選、其餘查看。 */
+export function smartClickDecision(actor: Unit, clicked: Unit, hasHealStaff: boolean): SmartClickDecision {
+  if (clicked.uid === actor.uid) return 'inspect';
+  if (clicked.faction !== actor.faction) return 'attack';
+  if (clicked.hp < clicked.maxHp && hasHealStaff) return 'heal';
+  if (!clicked.acted && clicked.hp >= clicked.maxHp) return 'switch';
+  if (!clicked.acted && !hasHealStaff) return 'switch';
+  return 'inspect';
+}
+function approachTilesFor(
+  data: GameData, chapter: ChapterDef, units: Unit[], actor: Unit, target: Unit,
+  kind: ActionKind, opt: LegalWeaponOption, moveTiles: Map<string, MoveTile>,
+): SmartApproach[] {
+  const targetWeapon = equippedWeapon(data, target);
+  const out: SmartApproach[] = [];
+  for (const tile of moveTiles.values()) {
+    const distance = manhattan(tile, target);
+    if (distance < opt.weapon.range[0] || distance > opt.weapon.range[1]) continue;
+    const terr = terrainAt(data, chapter, tile.x, tile.y);
+    out.push({
+      kind, targetUid: target.uid, index: opt.index,
+      weaponIndex: actor.weapons?.indexOf(opt.item) ?? -1, weapon: opt.weapon,
+      tile, distance,
+      canCounter: kind === 'attack' && !!targetWeapon && targetWeapon.type !== 'staff'
+        && distance >= targetWeapon.range[0] && distance <= targetWeapon.range[1],
+      terrainScore: terr.avoidBonus + terr.defBonus,
+    });
+  }
+  void units;
+  return out;
+}
+/** 落腳評分：避反擊最高 → 地形（迴避+物防）→ 原地/最短移動 → 路徑短。 */
+export function compareApproach(a: SmartApproach, b: SmartApproach): number {
+  return Number(a.canCounter) - Number(b.canCounter)
+    || b.terrainScore - a.terrainScore
+    || a.tile.cost - b.tile.cost
+    || a.tile.path.length - b.tile.path.length
+    || a.distance - b.distance;
+}
+/**
+ * 找最佳落腳格。攻擊：先試目前裝備武器，夠不到才依武器欄順序掃第一把能打中的暫切；
+ * 治療：主手法杖優先，否則全杖依落腳評分選最合適（遠癒可原地時勝過回復杖走位）。
+ * 候選格必為可達、無人佔（原位含）、與目標距離在所選武器射程內。
+ */
+export function findBestApproachTile(
+  data: GameData, chapter: ChapterDef, units: Unit[], actor: Unit, target: Unit, kind: ActionKind,
+): SmartApproach | null {
+  if (!actor.alive || !target.alive || actor.uid === target.uid) return null;
+  if (kind === 'attack' && target.faction === actor.faction) return null;
+  if (kind === 'heal' && (target.faction !== actor.faction || target.hp >= target.maxHp)) return null;
+  const options = legalWeaponOptions(data, actor, kind);
+  if (!options.length) return null;
+  const moveTiles = movementRange(data, chapter, units, actor);
+  const equipped = options.find((o) => o.equipped);
+  if (kind === 'attack') {
+    const ordered = equipped ? [equipped, ...options.filter((o) => o !== equipped)] : options;
+    for (const opt of ordered) {
+      const cands = approachTilesFor(data, chapter, units, actor, target, kind, opt, moveTiles);
+      if (cands.length) return cands.sort(compareApproach)[0];
+    }
+    return null;
+  }
+  if (equipped) {
+    const cands = approachTilesFor(data, chapter, units, actor, target, kind, equipped, moveTiles);
+    if (cands.length) return cands.sort(compareApproach)[0];
+  }
+  const all = options.flatMap((opt) => approachTilesFor(data, chapter, units, actor, target, kind, opt, moveTiles));
+  if (!all.length) return null;
+  const slotOrder = new Map(options.map((o, i) => [o.index, i]));
+  return all.sort((a, b) => compareApproach(a, b) || (slotOrder.get(a.index)! - slotOrder.get(b.index)!))[0];
+}
+/** 一鍵返回：退回原格＋還原原裝備（不耗行動，呼叫端重進移動選取）。 */
+export function restoreSmartApproach(actor: Unit, origin: Pos, equippedWeaponIndex: number | undefined): void {
+  actor.x = origin.x; actor.y = origin.y;
+  actor.equippedWeaponIndex = equippedWeaponIndex;
+}

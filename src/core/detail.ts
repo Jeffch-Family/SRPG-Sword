@@ -119,6 +119,8 @@ export const PROMOTION_ROUTES = {
   barton: ['見習騎士', '輕騎兵', '退役騎士', '聖騎士', '皇家統領'],
   heavy: ['異界學生', '戰士', '鐵衛士', '鐵壁將軍', '鋼鐵霸鎧'],
   heavy_native: ['見習戰士', '戰士', '鐵衛士', '鐵壁將軍', '鋼鐵霸鎧'],
+  spear: ['異界學生', '槍兵', '重槍兵', '鐵衛士', '鋼鐵霸鎧'],
+  spear_native: ['帝國槍兵', '帝國重槍兵', '鐵衛士', '鐵壁將軍', '鋼鐵霸鎧'],
   scout: ['異界學生', '盜賊', '密探', '暗影客', '暗影遊俠'],
   scout_native: ['見習斥候', '盜賊', '密探', '暗影客', '暗影遊俠'],
   flying: ['異界學生', '馭風見習', '天馬騎士', '銀翼騎士', '龍騎士'],
@@ -149,7 +151,7 @@ function inferredPromotionRoute(unit: DetailUnitLike, classDef?: Pick<ClassDef, 
   if (['thief', 'scout', 'rogue'].includes(unit.classId)) return unit.faction === 'enemy' || first === '見習斥候' ? 'scout_native' : 'scout';
   if (unit.classId === 'mage' || weapons.some((w) => ['fire', 'thunder', 'wind', 'dark', 'light'].includes(w)))
     return first === '見習法師' || unit.charId === 'lise' || unit.faction === 'enemy' ? 'magic_native' : 'magic_student';
-  if (weapons.includes('lance')) return unit.faction === 'enemy' ? 'heavy_native' : 'heavy'; // 重甲斧槍系共用路線
+  if (weapons.includes('lance') && !weapons.includes('axe')) return unit.faction === 'enemy' || unit.charId === 'soldier' ? 'spear_native' : 'spear'; // #22-v5 槍兵獨立路線，禁顯示見習戰士
   return unit.faction === 'enemy' || first === '見習劍士' ? 'sword_native' : 'sword';
 }
 /** 解析實際顯示的 5 階表：專屬路線優先；舊存檔/舊資料含佔位字時自動換成完整路線。 */
@@ -237,6 +239,7 @@ export function currentClassLabel(
   fallback = '',
   classDef?: Pick<ClassDef, 'movType' | 'traits'>,
 ): string {
+  if (unit.charId === 'soldier') return '帝國槍兵'; // #22-v5 持槍帝國兵統一稱槍兵（速查/詳細/HUD同源）
   const stage = promotionStageForUnit({ charId: unit.charId ?? '', level: unit.level });
   const line = resolvePromotionLine({
     charId: unit.charId ?? '', classId: unit.classId ?? '', weaponTypes: unit.weaponTypes ?? [],

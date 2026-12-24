@@ -48,7 +48,7 @@ describe('#22-v3 詳細頁/速查/MV/職稱', () => {
     const rena = by('sister_mio'); const liseDef = data.characters.get('lise')!; const lise = { ...rena, charId: liseDef.id, classId: liseDef.classId, weaponTypes: liseDef.weaponTypes ?? [], level: liseDef.level, title: liseDef.title, promotionLine: liseDef.promotionLine, promotionRoute: liseDef.promotionRoute };
     expect(currentClassLabel(rena, data.classes.get(rena.classId)?.name)).toBe(rena.promotionLine![0]);
     expect(unitClassAndTitle(rena)).toContain('見習修女');
-    expect(unitClassAndTitle(rena)).toContain('稱號「巡禮修女」');
+    expect(unitClassAndTitle(rena)).toContain('稱號「聖光祈禱者」'); // #22-v5 稱號與轉職名分離
     expect(unitClassAndTitle(lise)).toContain('見習法師');
     expect(unitClassAndTitle(lise)).toContain('稱號「炎紋魔導士」');
     const main = read('src/main.ts');
@@ -111,12 +111,12 @@ describe('#22-v3 魔法 Cut-in/天降/倍率', () => {
     expect(read('src/render/classFx.ts')).toContain('STAFF_ELEMENT_FX[visual.element]');
   });
 
-  it('一般必殺×3常數=公式文案；炎紋爆裂技能×2分開結算', () => {
+  it('一般必殺×3常數=公式文案；炎紋爆裂技能×2與必殺不疊加', () => {
     const { data, by, foe } = setup();
     expect(CRITICAL_DAMAGE_MULT).toBe(3);
     const main = read('src/main.ts');
     expect(main).toContain('一般必殺傷害×${CRITICAL_DAMAGE_MULT}');
-    expect(main).toContain('傷害技能×2（與必殺可疊加）');
+    expect(main).toContain('傷害技能×2 與必殺取較大者、不疊加（上限×3）'); // #22-v5 禁×6
     const kai = by('kai'); const target = foe();
     kai.skillIds = []; target.skillIds = [];
     kai.x = 5; kai.y = 11; target.x = 6; target.y = 11;

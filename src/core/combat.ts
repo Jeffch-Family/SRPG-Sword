@@ -5,8 +5,12 @@ import { rollSkill, unitSkills, activationRate } from './skills';
 import type { Rng } from './rng';
 
 const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
-/** #22-v3 一般必殺倍率唯一常數（公式文案與結算共用）；炎紋爆裂/破陣衝鋒等 damage_multiplier 技能另為×2，可疊加。 */
+/** #22-v3 一般必殺倍率唯一常數（公式文案與結算共用）；炎紋爆裂/破陣衝鋒等 damage_multiplier 技能×2 與必殺取較大者、禁止疊加（#22-v5：21×2×3=126 根因）。 */
 export const CRITICAL_DAMAGE_MULT = 3;
+/** #22-v5 傷害倍率上限：技能倍率與必殺×3 取 max，絕不相乘成×6。 */
+export function strikeDamageMultiplier(skillMult: number | undefined, crit: boolean): number {
+  return Math.max(1, skillMult ?? 1, crit ? CRITICAL_DAMAGE_MULT : 1);
+}
 
 /** 基礎命中（Single Source of Truth）：速查卡/詳細頁/combat 實算共用，禁各寫一份。
  *  staff/item 不走命中（回 0，UI 顯示回復量）；相剋與對方迴避在 calcSide 另扣。 */
@@ -262,9 +266,8 @@ export function resolveCombat(
     let healed: number | undefined;
 
     if (hit) {
-      damage = calc.damage;
-      if (skill?.type === 'damage_multiplier') damage = Math.floor(damage * skill.value);
-      if (crit) damage *= CRITICAL_DAMAGE_MULT;
+      damage = Math.floor(calc.damage * strikeDamageMultiplier(
+        skill?.type === 'damage_multiplier' ? skill.value : undefined, crit));
       // 防守技能：guard 減傷 / miracle 致命留 1
       for (const ds of unitSkills(data, target, 'on_defend')) {
         if (ds.id === 'miracle' || ds.type === 'miracle') {
