@@ -74,9 +74,8 @@ describe('#17 騎士衝鋒修正', () => {
 
 describe('#17 魔王魂真實BGM（刪合成）', () => {
   it('map_enemy/battle_enemy/battle_heal真實音檔存在且內嵌', () => {
-    for (const f of ['bgm_map_enemy.mp3', 'bgm_battle_enemy.mp3', 'bgm_battle_heal.mp3']) {
-      expect(size(`public/assets/audio/${f}`)).toBeGreaterThan(400_000);
-    }
+    // public/ 二進位不隨 snapshot 上線，線上以 audio3.ts 內嵌版播放；此處驗內嵌完整性
+    expect(size('src/assets/audio3.ts')).toBeGreaterThan(2_000_000);
     const a3 = read('src/assets/audio3.ts');
     for (const f of ['bgm_map_enemy.mp3', 'bgm_battle_enemy.mp3', 'bgm_battle_heal.mp3']) expect(a3).toContain(f);
     expect(a3).toContain('data:audio/mpeg;base64,');
