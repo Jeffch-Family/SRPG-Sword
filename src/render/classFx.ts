@@ -2,7 +2,7 @@
 // 嚴禁硬邊矩形色塊/廉價粗線：光柱/法陣/月牙/破風環/殘影/火星/煙霧皆柔邊幾何紋理。
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { tween, wait } from './mapScene';
-import { LIGHT_FX, MAGIC_FX, MAGIC_WIDTH_MULT, type MagicVisual } from './skillFx';
+import { LIGHT_FX, MAGIC_FX, MAGIC_WIDTH_MULT, STAFF_ELEMENT_FX, type MagicVisual } from './skillFx';
 
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
@@ -366,10 +366,11 @@ export function runeHalo(fx: Container, x: number, y: number, visual: MagicVisua
 /** 法師詠唱：腳下元素法陣＋上捲氣流＋微粒螺旋收束杖尖＋浮空紋章。回傳清理。 */
 export function mageChargeFx(fx: Container, x: number, groundY: number,
   staffX: number, staffY: number, visual: MagicVisual, ms = 460): () => void {
-  const seal = doubleSeal(fx, x, groundY, 92, visual.color, visual.coreColor, ms + 260);
+  const staffFx = STAFF_ELEMENT_FX[visual.element]; // #22-v3杖尖元素色，非火系刪火焰殘留
+  const seal = doubleSeal(fx, x, groundY, 92, staffFx.color, staffFx.coreColor, ms + 260);
   const parts: Sprite[] = [];
   for (let i = 0; i < 17; i++) { // 14~20顆螺旋收束
-    const s = softSprite(softDiscTex(), i % 3 ? visual.color : 0xffffff, x, groundY - 60, 24, 24, 0.9);
+    const s = softSprite(softDiscTex(), i % 3 ? staffFx.color : staffFx.coreColor, x, groundY - 60, 24, 24, 0.9);
     fx.addChild(s); parts.push(s);
     const a0 = (i / 17) * Math.PI * 2, r0 = 120 + Math.random() * 70;
     void tween(ms, (t) => {
@@ -380,7 +381,7 @@ export function mageChargeFx(fx: Container, x: number, groundY: number,
     }).then(() => s.destroy());
   }
   for (let i = 0; i < 3; i++) { // 周身細微上捲魔力氣流
-    const s = softSprite(beamTex(), visual.color, x + (i - 1) * 44, groundY - 110, 34, 230, 0.3);
+    const s = softSprite(beamTex(), staffFx.color, x + (i - 1) * 44, groundY - 110, 34, 230, 0.3);
     fx.addChild(s); parts.push(s);
     void tween(ms + 160, (t) => {
       s.alpha = 0.3 * Math.sin(Math.min(1, t * 1.1) * Math.PI);
@@ -388,7 +389,7 @@ export function mageChargeFx(fx: Container, x: number, groundY: number,
       s.y = groundY - 110 - t * 26;
     }).then(() => s.destroy());
   }
-  const emblem = softSprite(shardTex(), visual.coreColor, staffX, staffY, 74, 74, 0);
+  const emblem = softSprite(shardTex(), staffFx.coreColor, staffX, staffY, 74, 74, 0);
   emblem.rotation = Math.PI / 4; fx.addChild(emblem); parts.push(emblem);
   void tween(ms, (t) => { // 蓄能峰值杖前立體旋轉小紋章
     const k = Math.max(0, (t - 0.62) / 0.38);

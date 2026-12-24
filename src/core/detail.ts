@@ -1,4 +1,4 @@
-import type { GameData, SkillDef, Unit } from './types';
+import type { GameData, SkillDef, Unit, WeaponDef } from './types';
 import { equippedWeapon, terrainAt } from './grid';
 import { combatStatsForWeapon, type CombatResult } from './combat';
 import { activationRate } from './skills';
@@ -95,4 +95,29 @@ export function expRecipientFor(attacker: Unit, defender: Unit, result: CombatRe
     };
   }
   return null;
+}
+
+/** #22-v3 MV 唯一來源：速查卡與詳細頁都直接讀 unit.mov（禁寫死 5）。 */
+export const unitMov = (unit: Pick<Unit, 'mov'>): number => unit.mov;
+/** #22-v3 速查卡避讓：單位在地圖左半邊停右側、右半邊停左側。 */
+export function quickCardSide(unitX: number, mapWidth: number): 'left' | 'right' {
+  return unitX < mapWidth / 2 ? 'right' : 'left';
+}
+/** #22-v3 職業階級唯一來源：轉職軌亮哪格，各畫面職業欄就顯示哪格；title 是稱號、另行標示。 */
+export function currentClassLabel(unit: Pick<Unit, 'level' | 'promotionLine'>, fallback = ''): string {
+  const stage = promotionStageForLevel(unit.level);
+  return unit.promotionLine?.[stage] ?? fallback;
+}
+export function unitClassAndTitle(unit: Pick<Unit, 'level' | 'promotionLine' | 'title'>, fallback = ''): string {
+  const cls = currentClassLabel(unit, fallback);
+  return unit.title && unit.title !== cls ? `${cls}・稱號「${unit.title}」` : cls;
+}
+/** #22-v3 道具/飾品專屬說明：禁套武器欄位（威力0/命中0/射程0-0）。 */
+export function describeInventoryItem(def: WeaponDef, uses: number): string {
+  if (def.type !== 'item') return '';
+  if (def.id === 'guardian_charm' || def.passive === 'guardian_charm')
+    return `${def.name}（飾品）：持有時受致命傷自動留 1 HP 並碎裂｜耐久 ${uses}/${def.uses}`;
+  if ((def.healAmount ?? 0) > 0)
+    return `${def.name}（消耗品）：回復 HP ${def.healAmount}｜耐久 ${uses}/${def.uses}`;
+  return `${def.name}（道具）：持有型道具｜耐久 ${uses}/${def.uses}`;
 }

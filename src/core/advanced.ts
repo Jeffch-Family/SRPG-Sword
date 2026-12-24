@@ -1,13 +1,14 @@
 import type { GameData, ItemInstance, Unit, WeaponDef } from './types';
 import { equippedItem } from './grid';
 import { addToBag, canEquip, ensureBag, makeItem, syncInventory } from './inventory';
-import { combatStatsForWeapon, isEffectiveAgainst } from './combat';
+import { combatStatsForWeapon, isEffectiveAgainst, triangleBonus, magicTriangleBonus } from './combat';
 
 export interface ForecastWeaponOption {
   index: number; item: ItemInstance; weapon: WeaponDef;
   equipped: boolean; inRange: boolean;
   locked?: boolean; lockReason?: string;
   compare?: WeaponCompareRow[];
+  effective?: boolean; triangle?: 'advantage' | 'disadvantage' | 'none';
 }
 export interface WeaponCompareRow { label: string; cur: string; next: string; diff: number; arrow: '▲' | '▼' | '' }
 /** #22切武器即時試算：攻擊/射程/命中/必殺/攻速差值，上升綠▲下降紅▼（含重武器扣Spd）。 */
@@ -41,11 +42,17 @@ export function forecastWeaponOptions(data: GameData, unit: Unit, dist: number, 
     if (!weapon || weapon.type === 'item' || weapon.type === 'staff') return;
     if (item.uses <= 0) return;
     const chk = canEquip(data, unit, item.itemId);
+    const targetWeapon = target ? equippedItem(data, target) : null;
+    const targetDef = targetWeapon ? data.weapons.get(targetWeapon.itemId) ?? null : null;
+    const triHit = (targetDef ? triangleBonus(weapon.type, targetDef.type).hit : 0)
+      + magicTriangleBonus(weapon, targetDef).hit;
     out.push({
       index: unit.inventory.indexOf(item), item, weapon, equipped: item === eq,
       inRange: dist >= weapon.range[0] && dist <= weapon.range[1] && chk.ok,
       locked: !chk.ok, lockReason: chk.reason,
       compare: compareWeapons(data, unit, cur, weapon, target),
+      effective: target ? isEffectiveAgainst(data, weapon, target) : false,
+      triangle: triHit > 0 ? 'advantage' : triHit < 0 ? 'disadvantage' : 'none',
     });
   });
   return out;
@@ -178,3 +185,21 @@ export const CUTIN_EYE_Y: Record<string, number> = {
 export const CUTIN_POS_Y: Record<string, number> = {
   kai: 22, barton: 20, nia: 31, sister_mio: 24, lise: 23, boss_garem: 19,
 };
+
+/** #22-v3 Forecast Dock 模型：1~4 把武器膠囊＋單行差值列（差值沿用 compareWeapons 試算函式）。 */
+export interface ForecastDockModel {
+  count: number;
+  selectedIndex: number;
+  compareRows: WeaponCompareRow[];
+  showCompare: boolean;
+}
+export function forecastDockModel(options: ForecastWeaponOption[], compareRows?: WeaponCompareRow[]): ForecastDockModel {
+  const selected = options.find((o) => o.equipped) ?? options[0];
+  const rows = (compareRows ?? selected?.compare ?? []).filter((r) => r.label !== '特效');
+  return {
+    count: Math.min(4, options.length),
+    selectedIndex: selected?.index ?? -1,
+    compareRows: rows,
+    showCompare: options.length > 1,
+  };
+}

@@ -192,7 +192,7 @@ describe('#22-v2 DEBUG莉瑟旗標/標記/toast與演出', () => {
     expect(resolveThrownWeapon('iron_lance', 'lance')).toBeNull();
     const battle = read('src/render/battleScene.ts');
     const fx = read('src/render/classFx.ts');
-    expect(battle).toContain('lightRanged');
+    expect(battle).toContain('skyStrike'); // #22-v3雷/光天降取代lightRanged
     expect(battle).toContain('thrownGraphics');
     expect(battle).toContain('THROWN_FX.missOvershootPx');
     expect(fx).toContain('LIGHT_FX.pillarWidthMult');

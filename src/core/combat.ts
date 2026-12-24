@@ -5,6 +5,8 @@ import { rollSkill, unitSkills, activationRate } from './skills';
 import type { Rng } from './rng';
 
 const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
+/** #22-v3 一般必殺倍率唯一常數（公式文案與結算共用）；炎紋爆裂/破陣衝鋒等 damage_multiplier 技能另為×2，可疊加。 */
+export const CRITICAL_DAMAGE_MULT = 3;
 
 /** 基礎命中（Single Source of Truth）：速查卡/詳細頁/combat 實算共用，禁各寫一份。
  *  staff/item 不走命中（回 0，UI 顯示回復量）；相剋與對方迴避在 calcSide 另扣。 */
@@ -262,7 +264,7 @@ export function resolveCombat(
     if (hit) {
       damage = calc.damage;
       if (skill?.type === 'damage_multiplier') damage = Math.floor(damage * skill.value);
-      if (crit) damage *= 3;
+      if (crit) damage *= CRITICAL_DAMAGE_MULT;
       // 防守技能：guard 減傷 / miracle 致命留 1
       for (const ds of unitSkills(data, target, 'on_defend')) {
         if (ds.id === 'miracle' || ds.type === 'miracle') {

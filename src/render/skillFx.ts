@@ -169,3 +169,27 @@ export function clampStatusFloatY(y: number, size = 52, risePx = 36): number {
   return Math.max(y, BATTLE_HUD_BOTTOM_Y + STATUS_FLOAT_GAP_PX + size / 2 + risePx);
 }
 export const STATUS_FLOAT_RISE_PX = 36;
+
+/** #22-v3 Cut-in 標題依當前武器元素動態綁定（落雷不可再寫死炎紋爆裂）。 */
+export function cutInSkillName(skillName: string, weapon?: { type?: string; id?: string; name?: string; element?: string } | null): string {
+  const visual = resolveMagicVisual({ weaponType: weapon?.type, weaponId: weapon?.id, weaponName: weapon?.name, skillName });
+  const isMageSkill = skillName === '炎紋爆裂' || !!weapon?.element
+    || ['fire', 'thunder', 'wind', 'dark', 'light'].includes(weapon?.type ?? '');
+  if (!isMageSkill) return skillName;
+  return visual.element === 'thunder' ? '雷霆轟鳴'
+    : visual.element === 'light' ? '聖光裁決'
+    : visual.element === 'dark' ? '虛空侵蝕'
+    : visual.element === 'wind' ? '疾風撕裂'
+    : '炎紋爆裂';
+}
+/** #22-v3 雷/光距>=2 為天降打擊：禁水平飛入紫球/白球，閃爆切鏡後直接降雷柱/光矛。 */
+export const isSkyStrikeMagic = (element: string | undefined, distance: number): boolean =>
+  distance >= 2 && (element === 'thunder' || element === 'light');
+/** #22-v3 杖尖元素光芒（非火系禁火焰粒子殘留）。 */
+export const STAFF_ELEMENT_FX: Record<MagicElement, { color: number; coreColor: number; label: string }> = {
+  fire: { color: 0xff6a1f, coreColor: 0xffe9a8, label: '火焰' },
+  thunder: { color: 0xb78cff, coreColor: 0xffffff, label: '紫白電弧' },
+  wind: { color: 0x4fe8c0, coreColor: 0xeafff8, label: '青綠氣旋' },
+  dark: { color: 0x8a5cff, coreColor: 0xd8c8ff, label: '幽紫暗焰' },
+  light: { color: 0xffe9a8, coreColor: 0xffffff, label: '金白聖芒' },
+};

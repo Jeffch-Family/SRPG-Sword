@@ -9,7 +9,7 @@ import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
@@ -33,6 +33,7 @@ interface Fighter {
 }
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
+const smoothStep = (t: number) => t * t * (3 - 2 * t); // #22-v3 收尾零速度，刪最後一小步跳動
 type SkillKind = 'archer' | 'sword' | 'knight' | 'mage';
 
 export class BattleScene {
@@ -43,6 +44,7 @@ export class BattleScene {
   private textures = new Map<string, Texture>();
   private time = 0;
   private busy = false;
+  private pendingMiss: Promise<void> | null = null; // #22-v3 MISS閃避tween未完前finishStrike不得搶先歸位
   private shakeX = 0; private shakeY = 0;
   private camZoom = 1;
   private camFocusX = W / 2; private camFocusY = H / 2;
@@ -336,7 +338,7 @@ export class BattleScene {
   private async projectileEnter(actor: Fighter, target: Fighter, color: number, isBow: boolean,
     magic?: { radius: number; enterMs: number; color?: number; flightMs?: number; closeMs?: number },
     opts?: { weaponId?: string; weaponType?: string; hit?: boolean; element?: string }) {
-    if (opts?.element === 'light' && this.battleDist >= 2 && LIGHT_FX.noHorizontalBall) return; // #22-v2刪水平白球
+    if (isSkyStrikeMagic(opts?.element, this.battleDist) && LIGHT_FX.noHorizontalBall) return; // #22-v3雷/光刪水平球天降
     if (!this.dualBg) return;
     const thrown = resolveThrownWeapon(opts?.weaponId, opts?.weaponType);
     let g: Graphics;
@@ -522,8 +524,8 @@ export class BattleScene {
     // #18 根因修復：騎兵非擊殺收招後跳誤切dodge/recovery抬蹄人立幀→一律四蹄idle滑退
     if (f.mounted) this.setFrame(f, mountedRecoveryFrame());
     else this.setState(f, 'return', 'dodge');
-    await tween(ms, (t) => {
-      f.root.x = fromX + (f.homeX - fromX) * easeOut(t);
+    await tween(f.mounted ? Math.max(ms, 260) : ms, (t) => {
+      f.root.x = fromX + (f.homeX - fromX) * (f.mounted ? smoothStep(t) : easeOut(t));
       // #20 騎兵四蹄滑步退回（零騰空）；步兵小跳拋物線
       f.root.y = f.mounted ? f.groundY : f.groundY - Math.sin(t * Math.PI) * 44;
       f.img.rotation = -f.facing * Math.sin(t * Math.PI) * (f.mounted ? .02 : .06);
@@ -673,12 +675,12 @@ export class BattleScene {
       }
       const projColor = mStyle0 ? mStyle0.color : isHeal ? 0x7dff9a : 0xeaf6ff;
       const thrown = resolveThrownWeapon(weapon?.id, weapon?.type);
-      const lightRanged = visual?.element === 'light' && this.battleDist >= 2;
+      const skyStrike = isSkyStrikeMagic(visual?.element, this.battleDist); // #22-v3 雷/光天降刪水平球
       if (thrown) sfx.whoosh();
-      if (!lightRanged) await this.projectile(actor, target, projColor, isBow, this.dualBg, mStyle0, magicClose, visual, thrown ?? undefined);
+      if (!skyStrike) await this.projectile(actor, target, projColor, isBow, this.dualBg, mStyle0, magicClose, visual, thrown ?? undefined);
       // 光魔法：施法後直接白金稜鏡閃爆切守方，不飛水平白球
       await this.transitionToTarget(actor, target, flashColor); // 光魔法flashColor=白金稜鏡閃爆
-      if (!lightRanged) await this.projectileEnter(actor, target, projColor, isBow, mStyle0,
+      if (!skyStrike) await this.projectileEnter(actor, target, projColor, isBow, mStyle0,
         { weaponId: weapon?.id, weaponType: weapon?.type, hit: ev.hit, element: visual?.element });
       if (isHeal) {
         this.sparks(actor.root.x, chestY, 0x7dff9a, 12);
@@ -712,11 +714,12 @@ export class BattleScene {
   }
 
   private async finishStrike(ev: StrikeEvent, actor: Fighter, target: Fighter) {
+    if (this.pendingMiss) await this.pendingMiss; // #22-v3 等閃避完整滑回，禁雙tween搶座標跳一小步
     const chestY = GROUND - 150;
     // #20 收招平順滑回home（MISS/擊退後禁瞬移一小步）
     if (Math.abs(target.root.x - target.homeX) > 2 && target.root.alpha > 0) {
       const tx0 = target.root.x;
-      await tween(170, (t) => { target.root.x = tx0 + (target.homeX - tx0) * easeOut(t); });
+      await tween(220, (t) => { target.root.x = tx0 + (target.homeX - tx0) * smoothStep(t); });
     }
     target.root.x = target.homeX; target.root.y = target.groundY;
     // #04 可見度契約：單背景雙方alpha=1；dualBg只當前鏡頭側alpha=1，另一側保持0（禁結算瞬移）
@@ -944,13 +947,13 @@ export class BattleScene {
     if (target.mounted) this.setFrame(target, mountedDodgeFrame());
     else this.setState(target, 'dodge');
     const tx = target.root.x;
-    void tween(360, (t) => {
-      // #20 閃避後平順滑回home原座標（混入home偏移），收idle禁瞬移跳動
+    this.pendingMiss = tween(target.mounted ? 420 : 360, (t) => {
+      // #22-v3 閃避後smoothStep滑回home（末端速度→0），收idle禁瞬移跳動
       target.root.x = tx - target.facing * Math.sin(t * Math.PI) * (target.mounted ? 42 : 64)
-        + (target.homeX - tx) * easeOut(t);
+        + (target.homeX - tx) * smoothStep(t);
       target.root.y = target.groundY - (target.mounted ? 0 : Math.sin(t * Math.PI) * 30);
       if (target.mounted) target.img.rotation = target.facing * Math.sin(t * Math.PI) * 0.04;
-    }).then(() => { target.root.x = target.homeX; target.root.y = target.groundY; target.img.rotation = 0; target.root.alpha = target.dead ? target.root.alpha : 1; if (!target.dead) this.setFrame(target, 'idle'); });
+    }).then(() => { target.root.x = target.homeX; target.root.y = target.groundY; target.img.rotation = 0; target.root.alpha = target.dead ? target.root.alpha : 1; if (!target.dead) this.setFrame(target, 'idle'); this.pendingMiss = null; });
     this.floatText(target.root.x, GROUND - 275, 'MISS', 40, 0xbfe6ff, true);
   }
 
@@ -1038,8 +1041,9 @@ export class BattleScene {
     // 能量光球（弓箭前端 / 法杖頂端凝聚）
     let orb: Graphics | null = null;
     if (kind === 'archer' || kind === 'mage') {
-      orb = new Graphics().poly([26, 0, 0, -9, -30, 0, 0, 9]).fill({ color, alpha: .95 })
-        .poly([14, 0, 0, -4, -16, 0, 0, 4]).fill({ color: 0xffffff, alpha: .95 }); // 流光菱形，非同心圓
+      const staffFx = kind === 'mage' && visual ? STAFF_ELEMENT_FX[visual.element] : null;
+      orb = new Graphics().poly([26, 0, 0, -9, -30, 0, 0, 9]).fill({ color: staffFx?.color ?? color, alpha: .95 })
+        .poly([14, 0, 0, -4, -16, 0, 0, 4]).fill({ color: staffFx?.coreColor ?? 0xffffff, alpha: .95 }); // #22-v3杖尖元素色（雷紫白/光金白/暗幽紫/風青綠）
       orb.position.set(cx + actor.facing * 56, GROUND - 168);
       orb.blendMode = 'add'; orb.scale.set(.2); this.fx.addChild(orb);
       void tween(350, (t) => orb!.scale.set(.2 + easeOut(t) * 1.05));
@@ -1386,9 +1390,9 @@ export class BattleScene {
     await wait(300);
     this.setFrame(actor, 'strike'); // 法杖揮下，紋章震開衝擊光環
     expandRing(this.fx, actor.root.x + actor.facing * 62, actor.groundY - 205, visual.color, 80, 80, 400, 0.85);
-    const lightRanged = visual.element === 'light' && this.battleDist >= 2;
+    const skyStrike = isSkyStrikeMagic(visual.element, this.battleDist);
     const meteor = orb ?? new Graphics().circle(0, 0, 12).fill(0xffffff);
-    if (lightRanged) meteor.visible = false; // #22-v2光必殺同刪水平白球，稜鏡閃爆直切審判
+    if (skyStrike) meteor.visible = false; // #22-v3雷/光必殺刪水平球，閃爆直切天降
     meteor.position.set(actor.root.x + actor.facing * 70, GROUND - 330);
     meteor.scale.set(1.5); meteor.blendMode = 'add';
     if (!orb) this.fx.addChild(meteor);
@@ -1397,7 +1401,8 @@ export class BattleScene {
     const mx1 = this.dualBg ? (actor.facing > 0 ? W + 80 : -80) : target.root.x;
     const my1 = arcM.highArc && this.dualBg ? my0 - Math.tan(arcM.launchAngleDeg * Math.PI / 180) * Math.abs(mx1 - mx0) : target.groundY - 120;
     if (!ev.hit) setTimeout(() => this.onMiss(target), 190);
-    await tween(300 + arcM.extraFlightMs, (t) => {
+    if (skyStrike) await wait(180); // 天降：杖尖元素光芒後直接閃爆切鏡，不水平飛入
+    else await tween(300 + arcM.extraFlightMs, (t) => {
       const k = easeIn(t);
       meteor.position.set(mx0 + (mx1 - mx0) * k, my0 + (my1 - my0) * k);
       meteor.scale.set(1.5 + t * 1.3);
@@ -1407,7 +1412,7 @@ export class BattleScene {
     meteor.destroy();
     await this.transitionToTarget(actor, target,
       magicFlashTransition(this.battleDist, true) ? visual.flashColor : undefined); // 全屏強光閃爆切鏡
-    if (!lightRanged) await this.projectileEnter(actor, target, visual.color, false,
+    if (!skyStrike) await this.projectileEnter(actor, target, visual.color, false,
       { ...magicProjectileStyle(this.lastWeaponType, actor.unit.faction === 'enemy'), color: visual.color, radius: visual.radius },
       { hit: ev.hit, element: visual.element });
     seal.visible = true;

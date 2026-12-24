@@ -8,15 +8,16 @@ import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
-import { forecast, resolveCombat, healAmount, type CombatResult } from './core/combat';
-import { forecastWeaponOptions, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
-import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, PROMOTION_STAGES, PROMOTION_LEVELS, promotionStageForLevel, debugTraitBadges } from './core/detail';
+import { forecast, resolveCombat, healAmount, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
+import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
+import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, PROMOTION_STAGES, PROMOTION_LEVELS, promotionStageForLevel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
+import { cutInSkillName } from './render/skillFx';
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
@@ -44,6 +45,7 @@ let origin: Pos | null = null;
 let remainingMov = 0;
 let moveTiles = new Map<string, { x: number; y: number; cost: number; path: Pos[] }>();
 let pendingTarget: Unit | null = null;
+let forecastBaselineWeaponId: string | null = null; // #22-v3 Dock差值基準=進入預測時裝備（切換後不歸零）
 let pendingAction: 'attack' | 'heal' = 'attack';
 let pendingHealWeaponIndex: number | null = null; // #22-v2 治療切換列選中法杖（確認目標才自動裝備）
 let pendingDebugGrant22Lise = false; // #22-v2 莉瑟未登場先按發放，增援入場補落雷
@@ -173,6 +175,8 @@ function showUnitCard(u: Unit | null) {
   inspectedUnit = u;
   if (!u) { card.style.display = 'none'; $('weapon-bar').style.display = 'none'; $('stage').classList.remove('has-quick-card'); return; }
   $('stage').classList.add('has-quick-card'); // 速查卡開啟時隱藏隊伍列表，避免重疊（金錢為全域 HUD 不隱藏）
+  card.classList.remove('uc-side-left', 'uc-side-right');
+  card.classList.add(`uc-side-${quickCardSide(u.x, data.chapter.map.width)}`); // #22-v3 左半停右避小地圖、右半停左避隊伍
   const w = equippedWeapon(data, u);
   const cls = data.classes.get(u.classId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
@@ -180,7 +184,7 @@ function showUnitCard(u: Unit | null) {
   card.innerHTML = `
     <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">i</button>
     <div class="uc-head"><div style="min-width:0">
-      <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')} <span class="uc-sub">${cls?.name ?? ''}　LV ${u.level}</span></div>
+      <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')} <span class="uc-sub">${unitClassAndTitle(u, cls?.name ?? '')}　LV ${u.level}　MV ${unitMov(u)}</span></div>
       <div class="uc-faction">${u.faction === 'player' ? '異鄉人' : '帝國軍'}${u.isBoss ? '・Boss' : ''}</div>
       <div class="uc-sub">HP</div>
       <div class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></div>
@@ -236,7 +240,7 @@ function showUnitDetail(u: Unit) {
   const stage = promotionStageForLevel(u.level); // Lv.3必亮第1階，不吃舊promotionStage誤值
   u.promotionStage = stage;
   const promoNames = u.promotionLine ?? PROMOTION_STAGES;
-  const currentClassLabel = promoNames[stage] ?? cls?.name ?? '';
+  const currentClassLabel = classLabelForUnit(u, cls?.name ?? '');
   const factionLabel = u.faction === 'player' ? '曉之王國' : '帝國軍';
   const promoSlots = PROMOTION_STAGES.map((s, i) =>
     `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><span class="ud-promo-dia"></span><b>${promoNames[i] ?? s}</b><small>${i === 0 ? 'Lv.1' : `Lv.${PROMOTION_LEVELS[i]}`}</small></div>`).join('');
@@ -261,9 +265,9 @@ function showUnitDetail(u: Unit) {
     <aside class="ud-hero-col">
       <div class="ud-portrait-wrap"><img class="ud-portrait2" src="${portraitUrl(u)}" alt=""></div>
       <div class="ud-nameplate">
-        <div class="ud-navrow"><button class="ud-nav" id="ud-prev">◀</button><span class="ud-mv-badge">MV ${u.mov}</span><button class="ud-nav" id="ud-next">▶</button></div>
+        <div class="ud-navrow"><button class="ud-nav" id="ud-prev">◀</button><span class="ud-mv-badge">MV ${unitMov(u)}</span><button class="ud-nav" id="ud-next">▶</button></div>
         <div class="ud-name">${u.fullName ?? u.name}</div>
-        <div class="ud-sub">${currentClassLabel}・${factionLabel}${u.isBoss ? '・Boss' : ''}</div>
+        <div class="ud-sub">${unitClassAndTitle(u, cls?.name ?? '')}・${factionLabel}${u.isBoss ? '・Boss' : ''}</div>
         <div class="ud-hp-track"><i style="width:${Math.max(0, Math.min(100, u.hp / Math.max(1, u.maxHp) * 100))}%"></i><b>HP ${Math.max(0, u.hp)} / ${u.maxHp}</b></div>
         <div class="ud-lv-row"><span>LV ${u.level}</span><span class="ud-exp-track"><i style="width:${Math.max(0, Math.min(100, u.exp))}%"></i></span><span>EXP ${u.exp}%</span></div>
       </div>
@@ -299,13 +303,17 @@ function showUnitDetail(u: Unit) {
     <b>戰鬥公式（敵我同一公式）</b><br>
     攻擊=力量/魔力+武器威力（物理三剋 劍&gt;斧&gt;槍 命中±15/傷害±1；魔法三剋 光&gt;暗&gt;理&gt;光 命中±15/傷害±2；特效威力×2）<br>
     攻速 Spd=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
-    命中=武器命中+技巧×2+幸運/2+魅力+相剋，再扣對方迴避；必殺傷害×3<br>
+    命中=武器命中+技巧×2+幸運/2+魅力+相剋，再扣對方迴避；一般必殺傷害×${CRITICAL_DAMAGE_MULT}；炎紋爆裂/破陣衝鋒等傷害技能×2（與必殺可疊加）<br>
     Wlv 達武器 reqWlv 且武器種相符、☆專屬本人才能裝備；W.P.=擊破數
     <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
   <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
   el.style.display = 'flex';
   const close = () => { el.style.display = 'none'; el.innerHTML = ''; $('stage').classList.remove('in-detail'); };
-  el.onclick = (e) => { if (e.target === el) close(); };
+  el.onclick = (e) => {
+    if (e.target !== el) return;
+    if (fpop.style.display !== 'none') { fpop.style.display = 'none'; return; } // 公式開著先只關公式
+    close();
+  };
   document.getElementById('ud-close')!.onclick = () => { sfx.cancel(); close(); };
   const fpop = document.getElementById('ud-formula-pop')!;
   document.getElementById('ud-formula-btn')!.onclick = (e) => { e.stopPropagation(); fpop.style.display = fpop.style.display === 'none' ? 'block' : 'none'; sfx.cursor(); };
@@ -354,7 +362,9 @@ function showUnitDetail(u: Unit) {
       const isWeapon = (node as HTMLElement).dataset.kind === 'weapon';
       const isEquipped = it === equippedItem(data, u);
       const b = document.getElementById('ud-item-desc');
-      if (b) b.textContent = `${wd.exclusiveCharId ? '☆' : ''}${wd.name}（${WEAPON_TYPE_NAMES[wd.type] ?? wd.type}）：威力${wd.might} 命中${wd.hit} 必殺${wd.crit} 重量${wd.weight} 射程${wd.range[0]}~${wd.range[1]} 耐久${it.uses}/${wd.uses} 需Wlv ${wd.reqWlv ?? 1}${chk.ok ? '' : `（${chk.reason}）`}${wd.effectiveAgainst ? ` 特效:${wd.effectiveAgainst.map((t) => TRAIT_NAMES[t] ?? t).join('/')}` : ''}${isWeapon && !canDetailEquip && !isEquipped ? '（唯讀）' : ''}`;
+      if (b) b.textContent = isWeapon
+        ? `${wd.exclusiveCharId ? '☆' : ''}${wd.name}（${WEAPON_TYPE_NAMES[wd.type] ?? wd.type}）：威力${wd.might} 命中${wd.hit} 必殺${wd.crit} 重量${wd.weight} 射程${wd.range[0]}~${wd.range[1]} 耐久${it.uses}/${wd.uses} 需Wlv ${wd.reqWlv ?? 1}${chk.ok ? '' : `（${chk.reason}）`}${wd.effectiveAgainst ? ` 特效:${wd.effectiveAgainst.map((t) => TRAIT_NAMES[t] ?? t).join('/')}` : ''}${!canDetailEquip && !isEquipped ? '（唯讀）' : ''}`
+        : describeInventoryItem(wd, it.uses); // #22-v3 道具/飾品禁套武器欄位
       el.querySelectorAll('.ud-slot.selected').forEach((x) => x.classList.remove('selected'));
       (node as HTMLElement).classList.add('selected');
       pendingEquipIndex = isWeapon && canDetailEquip && chk.ok && !isEquipped ? idx : null;
@@ -495,6 +505,7 @@ function startTarget(action: 'attack' | 'heal') {
 
 function showForecast(target: Unit) {
   if (!selected) return;
+  const wasForecast = mode === 'forecast' && pendingTarget?.uid === target.uid;
   pendingTarget = target;
   mode = 'forecast';
   mapScene.clearHighlights();
@@ -527,23 +538,36 @@ function showForecast(target: Unit) {
   };
   const el = $('forecast');
   const dist = manhattan(selected, target);
-  const options = forecastWeaponOptions(data, selected, dist, target);
+  if (!wasForecast || !forecastBaselineWeaponId) forecastBaselineWeaponId = w?.id ?? null;
+  const options = forecastWeaponOptions(data, selected, dist, target).slice(0, 4);
+  const baseline = forecastBaselineWeaponId ? data.weapons.get(forecastBaselineWeaponId) ?? w : w;
+  const compareRows = w ? compareWeapons(data, selected, baseline, w, target) : [];
+  const dock = forecastDockModel(options, compareRows);
   const chips = options.map((o) => {
-    const cmp = (o.compare ?? []).map((r) =>
-      `<span class="fc-cmp">${r.label} ${r.next}${r.arrow ? `<b class="${r.arrow === '▲' ? 'cmp-up' : 'cmp-down'}">${r.arrow}${Math.abs(r.diff)}</b>` : ''}</span>`).join('');
-    const why = o.locked ? `（${o.lockReason}）` : o.inRange ? '' : '（射程外）';
-    return `<button class="fc-weapon-btn ${o.equipped ? 'equipped' : ''} ${o.locked ? 'locked' : ''}" data-fc-weapon="${o.index}" ${o.inRange ? '' : 'disabled'} title="威力${o.weapon.might} 命中${o.weapon.hit} 必殺${o.weapon.crit} 射程${o.weapon.range[0]}~${o.weapon.range[1]} 需Wlv ${o.weapon.reqWlv ?? 1}">${o.equipped ? '◆ ' : ''}${o.weapon.exclusiveCharId ? '☆' : ''}${o.weapon.name} ${o.item.uses}/${o.weapon.uses}${why}<span class="fc-compare">${cmp}</span></button>`;
+    const why = o.locked ? o.lockReason : o.inRange ? '' : '射程外';
+    const badges = `${o.effective ? '<span class="fc-badge eff">特效</span>' : ''}${o.triangle === 'advantage' ? '<span class="fc-badge adv">▲優</span>' : o.triangle === 'disadvantage' ? '<span class="fc-badge dis">▼劣</span>' : ''}${why ? `<span class="fc-badge lock">${why}</span>` : ''}`;
+    return `<button class="fc-weapon-btn ${o.equipped ? 'equipped' : ''} ${o.locked ? 'locked' : ''} ${o.weapon.exclusiveCharId ? 'exclusive' : ''}" data-fc-weapon="${o.index}" ${o.inRange ? '' : 'disabled'} title="威力${o.weapon.might} 命中${o.weapon.hit} 必殺${o.weapon.crit} 射程${o.weapon.range[0]}-${o.weapon.range[1]} 需Wlv ${o.weapon.reqWlv ?? 1}">
+      <span class="fc-wname">${weaponTypeSvg(o.weapon.type)}${o.weapon.exclusiveCharId ? '<span class="fc-star">☆</span>' : ''}${o.weapon.name}</span>
+      <span class="fc-wmeta"><span class="fc-dur">${o.item.uses}/${o.weapon.uses}</span>${badges}</span></button>`;
   }).join('');
+  const compareStrip = dock.showCompare ? `<div class="fc-compare-strip">${dock.compareRows.map((r) =>
+    `<span class="fc-cmp-item">${r.label} <b>${r.next.replace('~', '-')}</b>${r.arrow ? `<span class="fc-diff ${r.arrow === '▲' ? 'up' : 'down'}">${r.arrow}${Math.abs(r.diff)}</span>` : ''}</span>`).join('')}</div>` : '';
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right', fc.defenderHpAfter)}
-    <div id="fc-weapon"><span class="fc-wlabel">武器切換</span>${chips || `⚔ ${w?.name ?? '攻擊'}`}</div>
-    <div id="fc-actions">
-      <button class="dia-btn" id="fc-go">決定</button>
-      <button class="dia-btn cancel" id="fc-back">返回</button>
+    <div id="fc-dock">
+      <div class="fc-dock-main">
+        <div class="fc-dock-eyebrow">切換武裝</div>
+        <div class="fc-dock-weapons" style="--fc-count:${Math.max(1, dock.count)}">${chips || `<span class="fc-single-weapon">${w ? `${weaponTypeSvg(w.type)}${w.name}` : '攻擊'}</span>`}</div>
+        ${compareStrip}
+      </div>
+      <div id="fc-actions">
+        <button class="fc-go-btn" id="fc-go">開戰</button>
+        <button class="fc-back-btn" id="fc-back">返回</button>
+      </div>
     </div>`;
   el.style.display = 'block';
   $('stage').classList.add('in-forecast');
-  $('fc-go').onclick = () => { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); void doBattle(selected!, target); };
-  $('fc-back').onclick = () => { el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showUnitCard(selected!); showCommands(selected!); };
+  $('fc-go').onclick = () => { forecastBaselineWeaponId = null; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); void doBattle(selected!, target); };
+  $('fc-back').onclick = () => { forecastBaselineWeaponId = null; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showUnitCard(selected!); showCommands(selected!); };
   // 戰前即時切換武器：裝備同步（移到背包最前）後重算預測面板
   el.querySelectorAll('[data-fc-weapon]').forEach((b) => {
     (b as HTMLElement).onclick = () => {
@@ -598,7 +622,7 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
     <div class="bh-side ${cls}">
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
       <div>
-        <div class="bh-name">${u.name}${u.title ? `・${u.title}` : ''}</div>
+        <div class="bh-name">${u.name}・${unitClassAndTitle(u, data.classes.get(u.classId)?.name ?? '')}</div>
         <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, u.hp)}</span>/${u.maxHp}</div>
         <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></b><i data-bar="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
@@ -625,7 +649,8 @@ function updateBattleHud(units: Unit[]) {
 }
 
 const cutInCounts = new Map<string, number>();
-async function showCutIn(unit: Unit, skillName: string) {
+async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: string; id?: string; name?: string; element?: string } | null) {
+  const skillName = cutInSkillName(rawSkillName, weapon ?? equippedWeapon(data, unit)); // #22-v3 落雷=雷霆轟鳴等依元素
   const ck = `${unit.uid}:${skillName}`;
   const count = (cutInCounts.get(ck) ?? 0) + 1; cutInCounts.set(ck, count); // #16 同場同招第2次縮半長
   const el = $('cutin');
@@ -897,7 +922,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   for (const ev of result.events) {
     // 每個獨立事件組以 targetHpBefore 明確覆寫起始值（切換單位/反擊不沿用舊基準）
     resetHudHp(ev.targetUid, ev.targetHpBefore);
-    if (ev.skillName && ev.cutIn) await showCutIn(byUid.get(ev.actorUid)!, ev.skillName);
+    if (ev.skillName && ev.cutIn) await showCutIn(byUid.get(ev.actorUid)!, ev.skillName, ev.attackerWeaponId ? data.weapons.get(ev.attackerWeaponId) : null);
     await battleScene.playStrike(ev, byUid, (partialHp) => {
       // 連斬逐段扣血時 partialHp 為該段扣完的 HP，否則用事件最終 HP
       setHudHp(ev.targetUid, partialHp ?? ev.targetHpAfter, ev.healed ? 'heal' : 'damage');
@@ -987,7 +1012,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const side = (u: Unit, cls: string, hp: number, label: string) => `
     <div class="bh-side ${cls}">
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
-      <div><div class="bh-name">${u.name}${u.title ? `・${u.title}` : ''}</div>
+      <div><div class="bh-name">${u.name}・${unitClassAndTitle(u, data.classes.get(u.classId)?.name ?? '')}</div>
       <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
       <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${hp / u.maxHp * 100}%"></b><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;

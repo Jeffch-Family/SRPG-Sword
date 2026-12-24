@@ -107,9 +107,9 @@ describe('#20 盾標籤/陣亡清單/DEBUG/巴頓微瑕', () => {
   });
   it('巴頓起跑禁人立、MISS平順滑回', () => {
     expect(bs).toContain('模式B起跑第1幀禁windup垂直人立');
-    expect(bs).toContain('閃避後平順滑回home原座標');
+    expect(bs).toContain('閃避後smoothStep滑回home');
     expect(bs).toContain('收招平順滑回home');
     const miss = bs.slice(bs.indexOf('private onMiss'), bs.indexOf('private async playSkillStrike'));
-    expect(miss).toContain('(target.homeX - tx) * easeOut(t)');
+    expect(miss).toContain('(target.homeX - tx) * smoothStep(t)');
   });
 });
