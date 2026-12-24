@@ -145,7 +145,7 @@ describe('#22-v2 詳細頁點擊換裝與轉職亮燈', () => {
     const html = read('index.html'); const main = read('src/main.ts');
     for (const s of ['ud-hero-page', 'ud-corner', 'ud-capsule', 'ud-stat-bar', 'ud-promo-dia', 'ud-equip-btn',
       'rgba(212,175,55,.42)', "'Noto Serif TC',serif", 'font-variant-numeric:tabular-nums',
-      'grid-template-columns:32% 68%', '[? 公式]', 'Job', 'Wpn', 'S.Skl'])
+      'grid-template-columns:32% 68%', '[? 公式]', 'DETAIL_BADGE_LABELS.job', 'DETAIL_BADGE_LABELS.weapon', 'DETAIL_BADGE_LABELS.skill'])
       expect(main + html).toContain(s);
   });
 });

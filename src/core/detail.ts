@@ -1,4 +1,4 @@
-import type { GameData, SkillDef, Unit, WeaponDef } from './types';
+import type { ClassDef, GameData, SkillDef, Unit, WeaponDef } from './types';
 import { equippedWeapon, terrainAt } from './grid';
 import { combatStatsForWeapon, type CombatResult } from './combat';
 import { activationRate } from './skills';
@@ -45,7 +45,112 @@ export function weaponTypeSvg(type: string): string {
 export const TRAIT_NAMES: Record<string, string> = {
   mounted: '騎兵', flying: '飛行', armored: '重甲', undead: '死靈', demon: '魔族', beast: '魔獸', dragon: '龍',
 };
-export const PROMOTION_STAGES = ['異界學生', '初級', '中級', '高級', '菁英'] as const;
+/** #22-v3追加：詳細頁下排全角色共用中文標籤（禁再出現英文縮寫）。 */
+export const DETAIL_BADGE_LABELS = { job: '兵種', weapon: '武器', skill: '特技' } as const;
+
+export type DetailProfessionFamily = 'sword' | 'bow' | 'cavalry' | 'magic' | 'healer' | 'heavy' | 'flying';
+export interface DetailJobBadge {
+  movementLabel: '步兵' | '騎兵' | '飛行' | '重甲';
+  family: DetailProfessionFamily;
+  iconType: string;
+  className: string;
+  description: string;
+}
+type DetailUnitLike = Pick<Unit, 'charId' | 'classId' | 'weaponTypes' | 'traits' | 'promotionLine' | 'promotionRoute'> &
+  Partial<Pick<Unit, 'name' | 'fullName' | 'faction'>>;
+
+/** 兵種徽章：保留移動分類，圖示與微光色依職業系別區分，避免全員灰白步兵。 */
+export function detailJobBadge(unit: DetailUnitLike, classDef?: Pick<ClassDef, 'movType' | 'traits'>): DetailJobBadge {
+  const traits = new Set([...(unit.traits ?? []), ...(classDef?.traits ?? [])]);
+  const weapons = unit.weaponTypes ?? [];
+  const movementLabel = traits.has('flying') || classDef?.movType === 'flying' ? '飛行'
+    : traits.has('mounted') || classDef?.movType === 'mounted' ? '騎兵'
+    : traits.has('armored') || classDef?.movType === 'armored' ? '重甲' : '步兵';
+  const route = unit.promotionRoute ?? '';
+  let family: DetailProfessionFamily;
+  let iconType: string;
+  if (movementLabel === '飛行' || route === 'flying') { family = 'flying'; iconType = 'flying'; }
+  else if (movementLabel === '重甲' || route === 'heavy' || weapons.includes('axe')) { family = 'heavy'; iconType = 'heavy'; }
+  else if (route === 'healer_native' || route === 'mio' || unit.classId === 'cleric' || weapons.includes('staff')) { family = 'healer'; iconType = 'staff'; }
+  else if (route.startsWith('magic') || unit.classId === 'mage' || weapons.some((w) => ['fire', 'thunder', 'wind', 'dark', 'light'].includes(w))) {
+    family = 'magic'; iconType = weapons.find((w) => ['fire', 'thunder', 'wind', 'dark', 'light'].includes(w)) ?? 'light';
+  }
+  else if (movementLabel === '騎兵' || route.startsWith('cavalry') || weapons.includes('lance')) { family = 'cavalry'; iconType = 'lance'; }
+  else if (route === 'bow' || unit.classId === 'archer' || weapons.includes('bow')) { family = 'bow'; iconType = 'bow'; }
+  else { family = 'sword'; iconType = 'sword'; }
+  const familyName: Record<DetailProfessionFamily, string> = {
+    sword: '劍系', bow: '弓系', cavalry: '槍騎系', magic: '魔導系', healer: '治癒系', heavy: '重甲系', flying: '飛行系',
+  };
+  return {
+    movementLabel, family, iconType, className: `ud-job-${family}`,
+    description: `${movementLabel}・${familyName[family]}`,
+  };
+}
+/** 兵種徽章專用內嵌 SVG（劍/弓/槍沿用武器圖示；重甲盾、飛行翼另繪）。 */
+export function detailJobSvg(badge: Pick<DetailJobBadge, 'family' | 'iconType'>): string {
+  if (badge.family === 'heavy')
+    return '<svg class="wpn-svg ud-job-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L19 5 V11 C19 16 16 19 12 21 C8 19 5 16 5 11 V5 Z M12 7 V17 M8.5 10 H15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (badge.family === 'flying')
+    return '<svg class="wpn-svg ud-job-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15 C7 7 14 3 21 3 C20 10 16 15 9 17 L3 19 L6 15 Z M7 15 C10 11 14 8 18 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  return weaponTypeSvg(badge.iconType).replace('class="wpn-svg"', 'class="wpn-svg ud-job-svg"');
+}
+
+/**
+ * #22-v3追加：全職業 5 階轉職表（唯一來源）。
+ * 新角色在 characters.json 設定 promotionRoute 即可共用；學生/原住民變體分開，避免原住民顯示異界學生。
+ */
+export const PROMOTION_ROUTES = {
+  souma: ['異界學生', '反抗劍士', '異鄉劍長', '解放將軍', '創國劍王'],
+  mio: ['異界學生', '祈願薙士', '戰地巫女', '黎明女武神', '蒼穹聖女'],
+  bow: ['異界學生', '弓手', '狙擊手', '弓箭達人', '蒼穹神射手'],
+  bow_native: ['見習弓手', '弓手', '狙擊手', '弓箭達人', '蒼穹神射手'],
+  sword: ['異界學生', '劍士', '決鬥士', '劍豪', '劍聖'],
+  sword_native: ['見習劍士', '劍士', '決鬥士', '劍豪', '劍聖'],
+  cavalry_student: ['異界學生', '輕騎兵', '騎士', '聖騎士', '皇家統領'],
+  cavalry_native: ['見習騎士', '輕騎兵', '騎士', '聖騎士', '皇家統領'],
+  heavy: ['異界學生', '戰士', '鐵衛士', '鐵壁將軍', '鋼鐵霸鎧'],
+  heavy_native: ['見習戰士', '戰士', '鐵衛士', '鐵壁將軍', '鋼鐵霸鎧'],
+  scout: ['異界學生', '盜賊', '密探', '暗影客', '暗影遊俠'],
+  scout_native: ['見習斥候', '盜賊', '密探', '暗影客', '暗影遊俠'],
+  flying: ['異界學生', '馭風見習', '天馬騎士', '銀翼騎士', '龍騎士'],
+  flying_native: ['馭風見習', '天馬騎士', '銀翼騎士', '龍騎士', '蒼穹龍騎士'],
+  magic_student: ['異界學生', '魔導士', '賢者', '魔導將', '大賢者'],
+  magic_native: ['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者'],
+  healer_student: ['異界學生', '巡禮修女', '祭司', '主教', '大聖司'],
+  healer_native: ['見習修女', '巡禮修女', '祭司', '主教', '大聖司'],
+} as const;
+export type PromotionRouteId = keyof typeof PROMOTION_ROUTES;
+const PROMOTION_PLACEHOLDERS = new Set(['學生', '初級', '中級', '高級', '菁英']);
+export const isCompletePromotionLine = (line?: readonly string[]): line is readonly string[] =>
+  !!line && line.length === 5 && line.every((name) => !!name && !PROMOTION_PLACEHOLDERS.has(name));
+
+function inferredPromotionRoute(unit: DetailUnitLike, classDef?: Pick<ClassDef, 'movType' | 'traits'>): PromotionRouteId {
+  const traits = new Set([...(unit.traits ?? []), ...(classDef?.traits ?? [])]);
+  const weapons = unit.weaponTypes ?? [];
+  const first = unit.promotionLine?.[0];
+  if (unit.charId === 'kai') return 'souma';
+  if (unit.charId === 'mio' || unit.name === '澪' || unit.fullName?.includes('月見里')) return 'mio';
+  if (unit.charId === 'nia' || unit.classId === 'archer' || weapons.includes('bow')) return unit.faction === 'enemy' || first === '見習弓手' ? 'bow_native' : 'bow';
+  if (traits.has('flying') || classDef?.movType === 'flying') return unit.faction === 'enemy' || first === '馭風見習' ? 'flying_native' : 'flying';
+  if (unit.classId === 'cleric' || weapons.includes('staff')) return first === '異界學生' ? 'healer_student' : 'healer_native';
+  if (traits.has('mounted') || classDef?.movType === 'mounted' || unit.classId === 'cavalier')
+    return first === '見習騎士' || unit.charId === 'barton' || unit.faction === 'enemy' ? 'cavalry_native' : 'cavalry_student';
+  if (traits.has('armored') || classDef?.movType === 'armored' || unit.classId === 'knight' || weapons.includes('axe')) return unit.faction === 'enemy' || first === '見習戰士' ? 'heavy_native' : 'heavy';
+  if (['thief', 'scout', 'rogue'].includes(unit.classId)) return unit.faction === 'enemy' || first === '見習斥候' ? 'scout_native' : 'scout';
+  if (unit.classId === 'mage' || weapons.some((w) => ['fire', 'thunder', 'wind', 'dark', 'light'].includes(w)))
+    return first === '見習法師' || unit.charId === 'lise' || unit.faction === 'enemy' ? 'magic_native' : 'magic_student';
+  if (weapons.includes('lance')) return unit.faction === 'enemy' ? 'heavy_native' : 'heavy'; // 重甲斧槍系共用路線
+  return unit.faction === 'enemy' || first === '見習劍士' ? 'sword_native' : 'sword';
+}
+/** 解析實際顯示的 5 階表：專屬路線優先；舊存檔/舊資料含佔位字時自動換成完整路線。 */
+export function resolvePromotionLine(unit: DetailUnitLike, classDef?: Pick<ClassDef, 'movType' | 'traits'>): string[] {
+  const route = unit.promotionRoute as PromotionRouteId | undefined;
+  if (route && route in PROMOTION_ROUTES) return [...PROMOTION_ROUTES[route]];
+  if (isCompletePromotionLine(unit.promotionLine)) return [...unit.promotionLine];
+  return [...PROMOTION_ROUTES[inferredPromotionRoute(unit, classDef)]];
+}
+/** 相容舊 import；不再是佔位表，預設為劍系共通完整路線。 */
+export const PROMOTION_STAGES = PROMOTION_ROUTES.sword;
 export const PROMOTION_LEVELS = [1, 5, 12, 22, 32] as const;
 /** #22-v2 轉職亮燈以實際等級為準（Lv.3必亮第1階Lv.1，不吃舊promotionStage誤值）。 */
 export function promotionStageForLevel(level: number): number {
@@ -104,12 +209,25 @@ export function quickCardSide(unitX: number, mapWidth: number): 'left' | 'right'
   return unitX < mapWidth / 2 ? 'right' : 'left';
 }
 /** #22-v3 職業階級唯一來源：轉職軌亮哪格，各畫面職業欄就顯示哪格；title 是稱號、另行標示。 */
-export function currentClassLabel(unit: Pick<Unit, 'level' | 'promotionLine'>, fallback = ''): string {
+export function currentClassLabel(
+  unit: Pick<Unit, 'level'> & Partial<DetailUnitLike>,
+  fallback = '',
+  classDef?: Pick<ClassDef, 'movType' | 'traits'>,
+): string {
   const stage = promotionStageForLevel(unit.level);
-  return unit.promotionLine?.[stage] ?? fallback;
+  const line = resolvePromotionLine({
+    charId: unit.charId ?? '', classId: unit.classId ?? '', weaponTypes: unit.weaponTypes ?? [],
+    traits: unit.traits ?? [], promotionLine: unit.promotionLine, promotionRoute: unit.promotionRoute,
+    name: unit.name, fullName: unit.fullName, faction: unit.faction,
+  }, classDef);
+  return line[stage] ?? fallback;
 }
-export function unitClassAndTitle(unit: Pick<Unit, 'level' | 'promotionLine' | 'title'>, fallback = ''): string {
-  const cls = currentClassLabel(unit, fallback);
+export function unitClassAndTitle(
+  unit: Pick<Unit, 'level' | 'title'> & Partial<DetailUnitLike>,
+  fallback = '',
+  classDef?: Pick<ClassDef, 'movType' | 'traits'>,
+): string {
+  const cls = currentClassLabel(unit, fallback, classDef);
   return unit.title && unit.title !== cls ? `${cls}・稱號「${unit.title}」` : cls;
 }
 /** #22-v3 道具/飾品專屬說明：禁套武器欄位（威力0/命中0/射程0-0）。 */

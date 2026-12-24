@@ -65,7 +65,7 @@ export function makeUnit(
     // 敵兵配發武器種一律可裝備（ch02魔導兵落雷thunder不在模板fire/dark內亦然）
     weaponTypes: [...new Set([...(def.weaponTypes ?? cls?.usableWeapons ?? []),
       ...(faction === 'enemy' ? bag.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[] : [])])],
-    promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, fullName: def.fullName,
+    promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
     goldDrop: deploy.gold ?? 0,
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
@@ -197,7 +197,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       wlv: su.wlv ?? def.wlv ?? 3, wlvGrowth: def.wlvGrowth ?? 35, winPoints: su.winPoints ?? 0,
       traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])],
       weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
-      promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, fullName: def.fullName,
+      promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
       goldDrop: su.goldDrop,
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || su.isBoss, ai: su.ai,

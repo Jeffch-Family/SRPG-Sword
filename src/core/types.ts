@@ -15,7 +15,7 @@ export interface CharacterDef {
   weaponRanks?: Record<string, string>;
   skillIds: string[]; inventory: string[]; fullName?: string;
   wlv?: number; wlvGrowth?: number; weaponTypes?: string[]; traits?: Trait[];
-  promotionStage?: number; promotionLine?: string[];
+  promotionStage?: number; promotionLine?: string[]; promotionRoute?: string;
   portrait: string; mapSprite?: string; battleSprite?: string;
   colorTheme: string; isLord?: boolean; isNamed?: boolean;
   [key: string]: unknown;
@@ -79,7 +79,7 @@ export interface Unit {
   weapons: ItemInstance[]; items: ItemInstance[];
   inventory: ItemInstance[];
   wlv: number; wlvGrowth: number; winPoints: number;
-  traits: Trait[]; weaponTypes: string[]; promotionStage: number; promotionLine?: string[]; fullName?: string;
+  traits: Trait[]; weaponTypes: string[]; promotionStage: number; promotionLine?: string[]; promotionRoute?: string; fullName?: string;
   /** #22-v2 DEBUG人為標記（與天生traits分開，速查/預測顯示[魔物]/[飛行]）。 */
   debugTags?: string[];
   skillIds: string[]; colorTheme: string;

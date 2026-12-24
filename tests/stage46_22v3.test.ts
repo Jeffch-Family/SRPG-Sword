@@ -45,7 +45,7 @@ describe('#22-v3 詳細頁/速查/MV/職稱', () => {
 
   it('職業階級與轉職亮格一致，稱號另行標示', () => {
     const { data, by } = setup();
-    const rena = by('sister_mio'); const liseDef = data.characters.get('lise')!; const lise = { ...rena, level: liseDef.level, title: liseDef.title, promotionLine: liseDef.promotionLine };
+    const rena = by('sister_mio'); const liseDef = data.characters.get('lise')!; const lise = { ...rena, charId: liseDef.id, classId: liseDef.classId, weaponTypes: liseDef.weaponTypes ?? [], level: liseDef.level, title: liseDef.title, promotionLine: liseDef.promotionLine, promotionRoute: liseDef.promotionRoute };
     expect(currentClassLabel(rena, data.classes.get(rena.classId)?.name)).toBe(rena.promotionLine![0]);
     expect(unitClassAndTitle(rena)).toContain('見習修女');
     expect(unitClassAndTitle(rena)).toContain('稱號「巡禮修女」');
@@ -64,10 +64,8 @@ describe('#22-v3 道具說明與治療限制', () => {
     expect(vul).toBe('傷藥（消耗品）：回復 HP 10｜耐久 3/3');
     expect(charm).toBe('護身符（飾品）：持有時受致命傷自動留 1 HP 並碎裂｜耐久 1/1');
     for (const text of [vul, charm]) {
-      expect(text).not.toContain('威力0');
-      expect(text).not.toContain('命中0');
-      expect(text).not.toContain('射程0-0');
-      expect(text).not.toContain('射程0~0');
+      for (const forbidden of ['威力', '命中', '必殺', '重量', '射程', '需Wlv'])
+        expect(text).not.toContain(forbidden);
     }
     expect(read('src/main.ts')).toContain('describeInventoryItem(wd, it.uses)');
   });

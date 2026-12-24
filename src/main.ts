@@ -10,7 +10,7 @@ import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshot
 import type { DialogueLine } from './core/types';
 import { forecast, resolveCombat, healAmount, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
-import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, PROMOTION_STAGES, PROMOTION_LEVELS, promotionStageForLevel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem } from './core/detail';
+import { derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForLevel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -221,6 +221,8 @@ function showUnitDetail(u: Unit) {
   const { weapons: bagW, items: bagI } = ensureBag(data, u);
   const skills = u.skillIds.map((id) => data.skills.get(id)).filter(Boolean);
   const traits = unitTraits(data, u);
+  const jobBadge = detailJobBadge(u, cls);
+  const extraTraits = traits.filter((t) => !['mounted', 'flying', 'armored'].includes(t));
   const canDetailEquip = detailEquipAllowed(u, { phase: state.phase, mode });
   const slotHtml = (it: typeof bagW[number] | undefined, kind: 'weapon' | 'item') => {
     if (!it) return `<div class="ud-slot empty"><span class="ud-ico">◇</span><span class="ud-slot-name">—</span><span class="ud-meta"></span><i class="ud-dur"><b style="width:0%"></b></i></div>`;
@@ -239,11 +241,12 @@ function showUnitDetail(u: Unit) {
   const itemSlots = Array.from({ length: 4 }, (_, i) => slotHtml(bagI[i], 'item')).join('');
   const stage = promotionStageForLevel(u.level); // Lv.3必亮第1階，不吃舊promotionStage誤值
   u.promotionStage = stage;
-  const promoNames = u.promotionLine ?? PROMOTION_STAGES;
-  const currentClassLabel = classLabelForUnit(u, cls?.name ?? '');
+  const promoNames = resolvePromotionLine(u, cls);
+  u.promotionLine = promoNames; // 舊資料佔位表即時換成完整路線，左欄與紋章軌同源
+  const currentClassLabel = classLabelForUnit(u, cls?.name ?? '', cls);
   const factionLabel = u.faction === 'player' ? '曉之王國' : '帝國軍';
-  const promoSlots = PROMOTION_STAGES.map((s, i) =>
-    `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><span class="ud-promo-dia"></span><b>${promoNames[i] ?? s}</b><small>${i === 0 ? 'Lv.1' : `Lv.${PROMOTION_LEVELS[i]}`}</small></div>`).join('');
+  const promoSlots = PROMOTION_LEVELS.map((lv, i) =>
+    `<div class="ud-promo ${i === stage ? 'cur' : i < stage ? 'done' : 'lock'}"><span class="ud-promo-dia"></span><b>${promoNames[i]}</b><small>Lv.${lv}</small></div>`).join('');
   const capsules: Array<[string, string]> = [
     ['攻擊 Atc', `${w?.magic || w?.damageType === 'magic' ? d.magAtk : d.physAtk} ${w ? weaponTypeSvg(w.type) : ''}`],
     ['射程 Rng', d.range],
@@ -267,7 +270,7 @@ function showUnitDetail(u: Unit) {
       <div class="ud-nameplate">
         <div class="ud-navrow"><button class="ud-nav" id="ud-prev">◀</button><span class="ud-mv-badge">MV ${unitMov(u)}</span><button class="ud-nav" id="ud-next">▶</button></div>
         <div class="ud-name">${u.fullName ?? u.name}</div>
-        <div class="ud-sub">${unitClassAndTitle(u, cls?.name ?? '')}・${factionLabel}${u.isBoss ? '・Boss' : ''}</div>
+        <div class="ud-sub">${unitClassAndTitle(u, cls?.name ?? '', cls)}・${factionLabel}${u.isBoss ? '・Boss' : ''}</div>
         <div class="ud-hp-track"><i style="width:${Math.max(0, Math.min(100, u.hp / Math.max(1, u.maxHp) * 100))}%"></i><b>HP ${Math.max(0, u.hp)} / ${u.maxHp}</b></div>
         <div class="ud-lv-row"><span>LV ${u.level}</span><span class="ud-exp-track"><i style="width:${Math.max(0, Math.min(100, u.exp))}%"></i></span><span>EXP ${u.exp}%</span></div>
       </div>
@@ -290,9 +293,9 @@ function showUnitDetail(u: Unit) {
       </div>
       <div class="ud-bottom">
         <div class="ud-badge-row">
-          <span class="ud-badge-group"><span class="ud-rowlabel">Job</span>${traits.length ? traits.map((t) => `<button class="ud-chip" data-desc="${TRAIT_NAMES[t] ?? t}">${TRAIT_NAMES[t] ?? t}</button>`).join('') : '<button class="ud-chip" data-desc="步兵">步兵</button>'}</span>
-          <span class="ud-badge-group"><span class="ud-rowlabel">Wpn</span>${(u.weaponTypes ?? []).map((t) => `<button class="ud-chip" data-desc="${WEAPON_TYPE_NAMES[t] ?? t}武器種">${weaponTypeSvg(t)}${WEAPON_TYPE_NAMES[t] ?? t}</button>`).join('')}</span>
-          <span class="ud-badge-group"><span class="ud-rowlabel">S.Skl</span>${skills.map((sk: any) => `<button class="ud-chip clickable" data-skill="${sk.id}">◆${sk.name}</button>`).join('') || '<span class="ud-chip">—</span>'}</span>
+          <span class="ud-badge-group"><span class="ud-rowlabel">${DETAIL_BADGE_LABELS.job}</span><button class="ud-chip ud-job-chip ${jobBadge.className}" data-desc="${jobBadge.description}">${detailJobSvg(jobBadge)}${jobBadge.movementLabel}</button>${extraTraits.map((t) => `<button class="ud-chip" data-desc="${TRAIT_NAMES[t] ?? t}">${TRAIT_NAMES[t] ?? t}</button>`).join('')}</span>
+          <span class="ud-badge-group"><span class="ud-rowlabel">${DETAIL_BADGE_LABELS.weapon}</span>${(u.weaponTypes ?? []).map((t) => `<button class="ud-chip" data-desc="${WEAPON_TYPE_NAMES[t] ?? t}武器種">${weaponTypeSvg(t)}${WEAPON_TYPE_NAMES[t] ?? t}</button>`).join('')}</span>
+          <span class="ud-badge-group"><span class="ud-rowlabel">${DETAIL_BADGE_LABELS.skill}</span>${skills.map((sk: any) => `<button class="ud-chip clickable" data-skill="${sk.id}">◆${sk.name}</button>`).join('') || '<span class="ud-chip">—</span>'}</span>
           <span class="ud-desc" id="ud-desc">點擊徽章/武器查看說明</span>
         </div>
         <div class="ud-promo-row">${promoSlots}</div>
@@ -1542,7 +1545,7 @@ function prepItemsHtml(): string {
     const usable = canUse(data, data.characters.get(sel.charId)!.classId, item.itemId);
     return `<div class="prep-row ${prepSelItem?.from === 'member' && prepSelItem.index === i ? 'sel' : ''}" data-item="member:${i}">
       <div><b>${i === 0 ? '◆ ' : ''}${itemLabel(item)}</b>
-      <div class="sub">${usable ? '可裝備' : '不可裝備'}${def.type !== 'item' ? `　威力${def.might} 命中${def.hit} 射程${def.range[0]}-${def.range[1]}` : ''}</div></div>
+      <div class="sub">${usable ? '可裝備' : '不可裝備'}${def.type !== 'item' ? `　威力${def.might} 命中${def.hit} 射程${def.range[0]}-${def.range[1]}` : `　${describeInventoryItem(def, item.uses)}`}</div></div>
       <div class="right"><button class="prep-btn" data-deposit="${i}">存倉庫</button></div></div>`;
   }).join('') || '<div class="sub">（無道具）</div>';
   const convoy = campaign.convoy.map((item, i) => `
@@ -1560,7 +1563,7 @@ function prepShopHtml(): string {
   const buyRow = (itemId: string) => {
     const def = data.weapons.get(itemId)!;
     return `<div class="prep-row"><div><b>${def.name}</b>
-      <div class="sub">耐久${def.uses}${def.type !== 'item' ? `　威力${def.might} 命中${def.hit} 必殺${def.crit} 射程${def.range[0]}-${def.range[1]}` : `　回復${def.healAmount ?? ''}`}</div></div>
+      <div class="sub">${def.type !== 'item' ? `耐久${def.uses}　威力${def.might} 命中${def.hit} 必殺${def.crit} 射程${def.range[0]}-${def.range[1]}` : describeInventoryItem(def, def.uses)}</div></div>
       <div class="right">${def.price} G<br><button class="prep-btn" data-buy="${itemId}" ${campaign.gold < (def.price ?? 0) ? 'disabled' : ''}>購買</button></div></div>`;
   };
   const sellRows = campaign.convoy.map((item, i) => `

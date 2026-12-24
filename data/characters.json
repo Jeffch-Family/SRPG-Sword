@@ -61,7 +61,8 @@
       "異鄉劍長",
       "解放將軍",
       "創國劍王"
-    ]
+    ],
+    "promotionRoute": "souma"
   },
   {
     "id": "barton",
@@ -127,7 +128,8 @@
       "騎士",
       "聖騎士",
       "皇家統領"
-    ]
+    ],
+    "promotionRoute": "cavalry_native"
   },
   {
     "id": "nia",
@@ -184,11 +186,12 @@
     "promotionStage": 0,
     "promotionLine": [
       "異界學生",
-      "初級",
-      "中級",
-      "高級",
-      "菁英"
-    ]
+      "弓手",
+      "狙擊手",
+      "弓箭達人",
+      "蒼穹神射手"
+    ],
+    "promotionRoute": "bow"
   },
   {
     "id": "sister_mio",
@@ -251,7 +254,8 @@
       "祭司",
       "主教",
       "大聖司"
-    ]
+    ],
+    "promotionRoute": "healer_native"
   },
   {
     "id": "lise",
@@ -314,7 +318,8 @@
       "炎紋賢者",
       "魔導將",
       "大賢者"
-    ]
+    ],
+    "promotionRoute": "magic_native"
   },
   {
     "id": "soldier",
@@ -365,7 +370,15 @@
       "lance"
     ],
     "traits": [],
-    "promotionStage": 0
+    "promotionStage": 0,
+    "promotionRoute": "heavy_native",
+    "promotionLine": [
+      "見習戰士",
+      "戰士",
+      "鐵衛士",
+      "鐵壁將軍",
+      "鋼鐵霸鎧"
+    ]
   },
   {
     "id": "brigand",
@@ -416,7 +429,15 @@
       "axe"
     ],
     "traits": [],
-    "promotionStage": 0
+    "promotionStage": 0,
+    "promotionRoute": "heavy_native",
+    "promotionLine": [
+      "見習戰士",
+      "戰士",
+      "鐵衛士",
+      "鐵壁將軍",
+      "鋼鐵霸鎧"
+    ]
   },
   {
     "id": "enemy_archer",
@@ -467,7 +488,15 @@
       "bow"
     ],
     "traits": [],
-    "promotionStage": 0
+    "promotionStage": 0,
+    "promotionRoute": "bow_native",
+    "promotionLine": [
+      "見習弓手",
+      "弓手",
+      "狙擊手",
+      "弓箭達人",
+      "蒼穹神射手"
+    ]
   },
   {
     "id": "enemy_mage",
@@ -519,7 +548,15 @@
       "dark"
     ],
     "traits": [],
-    "promotionStage": 0
+    "promotionStage": 0,
+    "promotionRoute": "magic_native",
+    "promotionLine": [
+      "見習法師",
+      "魔導士",
+      "炎紋賢者",
+      "魔導將",
+      "大賢者"
+    ]
   },
   {
     "id": "boss_garem",
@@ -575,6 +612,14 @@
     "traits": [
       "armored"
     ],
-    "promotionStage": 1
+    "promotionStage": 1,
+    "promotionRoute": "heavy_native",
+    "promotionLine": [
+      "見習戰士",
+      "戰士",
+      "鐵衛士",
+      "鐵壁將軍",
+      "鋼鐵霸鎧"
+    ]
   }
 ]
