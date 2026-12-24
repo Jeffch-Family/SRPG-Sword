@@ -126,7 +126,8 @@ export const PROMOTION_ROUTES = {
   flying: ['異界學生', '馭風見習', '天馬騎士', '銀翼騎士', '龍騎士'],
   flying_native: ['馭風見習', '天馬騎士', '銀翼騎士', '龍騎士', '蒼穹龍騎士'],
   magic_student: ['異界學生', '魔導士', '賢者', '魔導將', '大賢者'],
-  magic_native: ['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者'],
+  magic_native: ['見習法師', '魔導士', '賢者', '魔導將', '大賢者'], // #22-v9 泛用敵魔導去專屬化
+  magic_lise: ['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者'], // 莉瑟專屬
   healer_student: ['異界學生', '巡禮修女', '祭司', '主教', '大聖司'],
   healer_native: ['見習修女', '巡禮修女', '祭司', '主教', '大聖司'],
 } as const;
@@ -150,13 +151,14 @@ function inferredPromotionRoute(unit: DetailUnitLike, classDef?: Pick<ClassDef, 
   if (traits.has('armored') || classDef?.movType === 'armored' || unit.classId === 'knight' || weapons.includes('axe')) return unit.faction === 'enemy' || first === '見習戰士' ? 'heavy_native' : 'heavy';
   if (['thief', 'scout', 'rogue'].includes(unit.classId)) return unit.faction === 'enemy' || first === '見習斥候' ? 'scout_native' : 'scout';
   if (unit.classId === 'mage' || weapons.some((w) => ['fire', 'thunder', 'wind', 'dark', 'light'].includes(w)))
-    return first === '見習法師' || unit.charId === 'lise' || unit.faction === 'enemy' ? 'magic_native' : 'magic_student';
+    return unit.charId === 'lise' ? 'magic_lise' : first === '見習法師' || unit.faction === 'enemy' ? 'magic_native' : 'magic_student';
   if (weapons.includes('lance') && !weapons.includes('axe')) return unit.faction === 'enemy' || unit.charId === 'soldier' ? 'spear_native' : 'spear'; // #22-v5 槍兵獨立路線，禁顯示見習戰士
   return unit.faction === 'enemy' || first === '見習劍士' ? 'sword_native' : 'sword';
 }
 /** 解析實際顯示的 5 階表：專屬路線優先；舊存檔/舊資料含佔位字時自動換成完整路線。 */
 export function resolvePromotionLine(unit: DetailUnitLike, classDef?: Pick<ClassDef, 'movType' | 'traits'>): string[] {
   if (unit.charId === 'barton') return [...PROMOTION_ROUTES.barton];
+  if (unit.charId === 'lise') return [...PROMOTION_ROUTES.magic_lise]; // #22-v9 炎紋賢者僅莉瑟專屬，舊存檔 magic_native 亦導正
   const route = unit.promotionRoute as PromotionRouteId | undefined;
   if (route && route in PROMOTION_ROUTES) return [...PROMOTION_ROUTES[route]];
   if (isCompletePromotionLine(unit.promotionLine)) return [...unit.promotionLine];
@@ -297,7 +299,7 @@ export function detailEquipmentSlots(data: GameData, unit: Unit): { weapons: Det
         kind, slotIndex, inventoryIndex: item ? unit.inventory.indexOf(item) : -1,
         item, def, name: def?.name ?? '—',
         meta: item && def ? `${kind === 'weapon' ? `${def.range[0]}~${def.range[1]}　` : ''}${item.uses}/${def.uses}` : '',
-        equipped: !!item && item === eq && kind === 'weapon',
+        equipped: kind === 'weapon' && !!item && (item === eq || slotIndex === (unit.equippedWeaponIndex ?? -1)), // #22-v9 敵我一致 E 標記（索引同源，不靠物件參照）
         exclusive: !!def?.exclusiveCharId, locked: !chk.ok, lockReason: chk.ok ? undefined : chk.reason,
       };
     });

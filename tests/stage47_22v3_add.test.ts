@@ -64,7 +64,8 @@ describe('#22-v3追加 全職業5階轉職表', () => {
     expect(PROMOTION_ROUTES.scout).toEqual(['異界學生', '盜賊', '密探', '暗影客', '暗影遊俠']);
     expect(PROMOTION_ROUTES.flying).toEqual(['異界學生', '馭風見習', '天馬騎士', '銀翼騎士', '龍騎士']);
     expect(PROMOTION_ROUTES.magic_student).toEqual(['異界學生', '魔導士', '賢者', '魔導將', '大賢者']);
-    expect(PROMOTION_ROUTES.magic_native).toEqual(['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者']);
+    expect(PROMOTION_ROUTES.magic_native).toEqual(['見習法師', '魔導士', '賢者', '魔導將', '大賢者']); // #22-v9 泛用去專屬化
+    expect(PROMOTION_ROUTES.magic_lise).toEqual(['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者']);
     expect(PROMOTION_ROUTES.healer_native).toEqual(['見習修女', '巡禮修女', '祭司', '主教', '大聖司']);
     for (const line of Object.values(PROMOTION_ROUTES)) {
       expect(line).toHaveLength(5);
@@ -79,7 +80,7 @@ describe('#22-v3追加 全職業5階轉職表', () => {
       nia: PROMOTION_ROUTES.bow,
       barton: PROMOTION_ROUTES.barton,
       sister_mio: PROMOTION_ROUTES.healer_native,
-      lise: PROMOTION_ROUTES.magic_native,
+      lise: PROMOTION_ROUTES.magic_lise,
     };
     for (const id of FIVE) {
       const unit = makeUnit(data, id, { characterId: id, x: 0, y: 0 });

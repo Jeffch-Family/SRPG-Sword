@@ -264,8 +264,7 @@ function showUnitCard(u: Unit | null) {
       <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
       <div class="uc-class">${classLabelForUnit(u, cls?.name ?? '', cls)}</div>
       <div class="uc-lvmv">${quickCardLevelLine(u.level, unitMov(u))}</div>
-      ${u.title ? `<div class="uc-title">稱號「${u.title}」</div>` : ''}
-      <div class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</div>
+      <div class="uc-titlefaction">${u.title ? `<span class="uc-title">稱號「${u.title}」</span>` : ''}<span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
       <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
     </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
@@ -1565,8 +1564,14 @@ function endDialogue() {
   done();
 }
 
+/** #22-v9 點任何格（含空地/取消檢視）左下地形條即時刷新為游標格真實地形，不殘留前目標。 */
+function updateTerrainInfoAt(x: number, y: number) {
+  if (x < 0 || y < 0 || x >= data.chapter.map.width || y >= data.chapter.map.height) return;
+  $('terrain-info').textContent = terrainInfoText(terrainAt(data, data.chapter, x, y));
+}
 function onTileClick(x: number, y: number) {
   cursor = { x, y };
+  updateTerrainInfoAt(x, y); // #22-v9 空地平地立即取代城門等殘留地形
   mapScene.setCursor(x, y);
   const clicked = unitAt(x, y);
   if (mode === 'idle') {

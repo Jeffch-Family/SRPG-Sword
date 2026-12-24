@@ -319,7 +319,7 @@
       "魔導將",
       "大賢者"
     ],
-    "promotionRoute": "magic_native"
+    "promotionRoute": "magic_lise"
   },
   {
     "id": "soldier",
@@ -553,7 +553,7 @@
     "promotionLine": [
       "見習法師",
       "魔導士",
-      "炎紋賢者",
+      "賢者",
       "魔導將",
       "大賢者"
     ]
