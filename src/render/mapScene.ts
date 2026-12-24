@@ -3,6 +3,7 @@ import type { GameData, Unit, WeaponDef } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
+import { mapViewportFit } from '../core/viewport';
 import { SPRITES } from '../assets/sprites';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { PORTRAITS_CUT } from '../assets/portraitsCut';
@@ -25,6 +26,11 @@ function hash(x: number, y: number) { let h = (x * 374761393 + y * 668265263) ^ 
 
 export class MapScene {
   root = new Container();
+  private backdrop = new Graphics();
+  private world = new Container();
+  private fitScale = 1;
+  private fitX = 0;
+  private fitY = 0;
   private highlightLayer = new Container();
   private pathG = new Graphics();
   private terrainToken = 0;
@@ -47,17 +53,58 @@ export class MapScene {
   private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
     this.unitLayer.sortableChildren = true; // Y-sorting：下方列自然遮上方列腳部
-    this.root.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
+    this.world.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
+    this.root.addChild(this.backdrop, this.world);
     this.drawTerrain();
   }
   /** 切換章節地圖：重繪地形並清除單位 sprite。 */
   /** resize/旋轉：重繪延伸地形並同步單位/高亮/游標座標。 */
-  relayout() {
+  relayout(cssW = window.innerWidth, cssH = window.innerHeight) {
+    this.drawBackdrop();
+    this.applyViewportFit(cssW, cssH);
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
     this.drawTerrain();
     if (this.lastUnits.length) this.syncUnits(this.lastUnits,this.lastSelected,this.lastHp);
     this.setHighlights(this.lastMove,this.lastAttack,this.lastHeal);
     if (this.cursorPos) this.setCursor(this.cursorPos.x,this.cursorPos.y);
+  }
+  /** #22-v6 安全區外背景：HUD 欄下仍是戰場延伸，不留黑邊。 */
+  private drawBackdrop() {
+    const g = this.backdrop;
+    g.clear();
+    g.rect(0, 0, W, H).fill(0x2e5c36);
+    for (let i = 0; i < 180; i++) {
+      const bx = hash(i, 211) * W, by = hash(223, i) * H;
+      g.ellipse(bx, by, 46 + hash(i, 227) * 130, 20 + hash(i, 229) * 48)
+        .fill({ color: [0x3d7a44, 0x2e6136, 0x47854c, 0x274f2e][i % 4], alpha: .5 });
+    }
+    for (let i = 0; i < 70; i++) {
+      const tx = hash(i, 233) * W, ty = 24 + hash(239, i) * (H - 48);
+      g.ellipse(tx + 5, ty + 16, 24, 7).fill({ color: 0x000000, alpha: .3 });
+      g.poly([tx, ty - 32, tx - 20, ty + 14, tx + 20, ty + 14]).fill({ color: 0x173f2a, alpha: .88 });
+      g.poly([tx, ty - 42, tx - 13, ty - 2, tx + 13, ty - 2]).fill({ color: 0x235c39, alpha: .9 });
+    }
+    g.rect(0, 0, W, 30).fill({ color: 0x0a2414, alpha: .2 });
+    g.rect(0, H - 30, W, 30).fill({ color: 0x0a2414, alpha: .24 });
+  }
+  /** #22-v6 四邊安全內距 fit：完整 16×12 格置於中央無 HUD 區（padTop44/Bottom40/Left146/Right188 CSS px）。 */
+  applyViewportFit(cssW: number, cssH: number) {
+    const ch = this.data.chapter;
+    const fit = mapViewportFit({
+      logicalW: W, logicalH: H, cssW, cssH,
+      mapW: ch.map.width * TILE, mapH: ch.map.height * TILE,
+      mapCenterX: MAP_X + ch.map.width * TILE / 2, mapCenterY: MAP_Y + ch.map.height * TILE / 2,
+    });
+    this.fitScale = fit.scale; this.fitX = fit.position.x; this.fitY = fit.position.y;
+    this.world.scale.set(fit.scale);
+    this.world.position.set(fit.position.x, fit.position.y);
+    return fit;
+  }
+  /** 螢幕邏輯座標 → 地圖格（反解安全區縮放/位移，點擊與顯示同源）。 */
+  screenToTile(px: number, py: number) {
+    const wx = (px - this.fitX) / this.fitScale;
+    const wy = (py - this.fitY) / this.fitScale;
+    return { gx: Math.floor((wx - MAP_X) / TILE), gy: Math.floor((wy - MAP_Y) / TILE) };
   }
   setChapter() {
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});

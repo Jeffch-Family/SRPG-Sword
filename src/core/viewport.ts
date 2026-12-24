@@ -220,3 +220,52 @@ export function hpRollValue(from: number, to: number, t: number): number {
 }
 /** #15-v2 步兵必殺蓄力戰氣：紫紅/青白剪影脈動~200ms。 */
 export const INFANTRY_SKILL_AURA = { ms: 200, colors: [0xd84dff, 0xbfeaff] as const } as const;
+
+/** #22-v6 大地圖四邊安全內距（CSS px）：左隊伍欄、右速查/小地圖、頂欄、底條皆不壓可走格。 */
+export const MAP_SAFE_PADS = { padTop: 44, padBottom: 40, padLeft: 146, padRight: 188 } as const;
+export const MAP_SCROLL_MARGIN_TILES = 1.5;
+/**
+ * 將完整地圖（預設 16×12 格、960×720 邏輯 px）等比縮放進四邊安全區。
+ * 回傳 world 容器 scale/position（screenLogical = world*scale + position）與 CSS 顯示矩形；
+ * 地圖整張可見時無需捲動，scrollMarginTiles 保留 +1.5 格捲動邊界餘量規格。
+ */
+export function mapViewportFit(opts: {
+  logicalW: number; logicalH?: number; cssW: number; cssH: number;
+  mapW?: number; mapH?: number; mapCenterX?: number; mapCenterY?: number;
+}) {
+  const logicalH = opts.logicalH ?? LOGICAL_H;
+  const mapW = opts.mapW ?? 960, mapH = opts.mapH ?? 720;
+  const cssScale = Math.min(opts.cssW / opts.logicalW, opts.cssH / logicalH) || 1;
+  const pad = {
+    top: MAP_SAFE_PADS.padTop / cssScale, bottom: MAP_SAFE_PADS.padBottom / cssScale,
+    left: MAP_SAFE_PADS.padLeft / cssScale, right: MAP_SAFE_PADS.padRight / cssScale,
+  };
+  const availW = Math.max(1, opts.logicalW - pad.left - pad.right);
+  const availH = Math.max(1, logicalH - pad.top - pad.bottom);
+  const scale = Math.min(availW / mapW, availH / mapH);
+  const displayW = mapW * scale, displayH = mapH * scale;
+  const rectX = pad.left + (availW - displayW) / 2;
+  const rectY = pad.top + (availH - displayH) / 2;
+  const centerX = opts.mapCenterX ?? mapW / 2, centerY = opts.mapCenterY ?? mapH / 2;
+  return {
+    scale, cssScale, pads: { ...MAP_SAFE_PADS }, scrollMarginTiles: MAP_SCROLL_MARGIN_TILES,
+    rect: { x: rectX, y: rectY, width: displayW, height: displayH },
+    cssRect: { x: rectX * cssScale, y: rectY * cssScale, width: displayW * cssScale, height: displayH * cssScale },
+    position: { x: rectX + displayW / 2 - centerX * scale, y: rectY + displayH / 2 - centerY * scale },
+  };
+}
+/** #22-v6 行動選單只輸出當下可用指令（灰掉的治療/傷藥不佔位）。 */
+export function availableCommandLabels(opts: {
+  canAttack: boolean; canHeal: boolean; hasHealItem: boolean; hp: number; maxHp: number;
+}): string[] {
+  const labels: string[] = [];
+  if (opts.canAttack) labels.push('攻擊');
+  if (opts.canHeal) labels.push('治療');
+  if (opts.hasHealItem && opts.hp < opts.maxHp) labels.push('傷藥');
+  labels.push('待機', '取消');
+  return labels;
+}
+/** #22-v6 出擊編成標籤：已上場=出擊中，未上場=待命。 */
+export const deploymentStatusLabel = (deployed: boolean) => deployed ? '出擊中' : '待命';
+/** #22-v6 補師無合法攻擊武器點敵的明確提示（不進分裂狀態）。 */
+export const NO_ATTACK_WEAPON_MESSAGE = '無可用攻擊武器';

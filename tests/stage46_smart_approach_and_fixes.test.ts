@@ -163,8 +163,9 @@ describe('#22-v5 槍兵/編成/蕾娜/商店', () => {
 
   it('速查安全區與橫幅原地淡入出 CSS', () => {
     const css = read('index.html');
-    expect(css).toContain('#unit-card.uc-side-right{right:calc(var(--minimap-w) + 42px)!important;left:auto!important;top:62px!important}');
-    expect(css).toContain('left:calc(max(10px,var(--safe-l)) + var(--party-w) + 12px)!important');
+    // #22-v6 取代：速查卡與小地圖共用右上安全側欄（top48/right8/width176）
+    expect(css).toContain('#unit-card,#unit-card.uc-side-left,#unit-card.uc-side-right{top:48px!important;right:8px!important;left:auto!important;');
+    expect(css).toContain('width:176px!important;max-height:205px!important');
     expect(css).toContain('@keyframes pb-fade');
     expect(css).toContain('animation:pb-fade .85s ease forwards!important');
     expect(css).toContain('.party-main{');

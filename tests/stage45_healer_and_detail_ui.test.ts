@@ -40,8 +40,8 @@ describe('#22-v2 補師攻擊/治療雙模式', () => {
     expect(avail.attackWeapons.map((o) => o.weapon.id)).toEqual(['flash_light']);
     expect(avail.healWeapons.map((o) => o.weapon.id)).toEqual(['heal_staff', 'physic_staff']);
     const main = read('src/main.ts');
-    expect(main).toContain("if (avail.attackWeapons.length) mk(cmdSvg("); expect(main).toContain("'攻擊', () => startTarget('attack')");
-    expect(main).toContain("if (avail.healWeapons.length) mk(cmdSvg("); expect(main).toContain("'治療', () => startTarget('heal')");
+    expect(main).toContain("if (labels.includes('攻擊')) mk(cmdSvg("); expect(main).toContain("'攻擊', () => startTarget('attack')"); // #22-v6 只顯示可用指令
+    expect(main).toContain("if (labels.includes('治療')) mk(cmdSvg("); expect(main).toContain("'治療', () => startTarget('heal')");
   });
 
   it('治療杖切換回復(1)/遠癒(1~5)重算目標，確認自動裝備且距>=2走ranged', () => {

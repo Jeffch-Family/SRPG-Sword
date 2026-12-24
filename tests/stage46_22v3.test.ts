@@ -86,7 +86,7 @@ describe('#22-v3 道具說明與治療限制', () => {
     avail = actionAvailability(data, state.units, rena);
     expect(avail.canHeal).toBe(true);
     expect(avail.healTargets.map((u) => u.uid)).toEqual([nia.uid]);
-    expect(read('src/main.ts')).toContain("'治療', () => startTarget('heal'), !avail.canHeal, 'cmd-heal'");
+    expect(read('src/main.ts')).toContain("if (labels.includes('治療'))"); // #22-v6 無可治對象不渲染治療鈕（取代灰掉佔位）
   });
 });
 
