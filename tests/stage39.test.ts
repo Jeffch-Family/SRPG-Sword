@@ -7,7 +7,7 @@ import {
   SKILL_WAKE_ALPHA, cutInDurationScale,
 } from '../src/core/viewport';
 import {
-  BANNER_CUT_MS, BATTLE_CUT_MS, BGM_SCENES, BGM_TRACKS, SYNTH_BGM,
+  BANNER_CUT_MS, BATTLE_CUT_MS, BGM_SCENES, BGM_TRACKS,
   bgmTransition, resolveBattleBgm, resolveMapBgm,
 } from '../src/audio/bgmLogic';
 
@@ -27,9 +27,9 @@ describe('#16 騎士手感精修', () => {
     expect(bs).toContain("hurt: f.mounted ? 'idle' : 'hurt'"); // 受擊禁人立
     expect(bs).toContain('槍尖菱形閃光，刪馬胸白圓光球');
   });
-  it('模式B長跑道850~1050ms，前穩後加速曲線', () => {
-    expect(MODE_B_CHARGE_MS).toBeGreaterThanOrEqual(850);
-    expect(MODE_B_CHARGE_MS).toBeLessThanOrEqual(1050);
+  it('模式B長跑道680~780ms，前25%加速後75%貫穿曲線', () => {
+    expect(MODE_B_CHARGE_MS).toBeGreaterThanOrEqual(680);
+    expect(MODE_B_CHARGE_MS).toBeLessThanOrEqual(780);
     expect(modeBChargeEase(0)).toBe(0);
     expect(modeBChargeEase(1)).toBeCloseTo(1);
     // 中後段速度 > 前段（導數遞增）
@@ -86,18 +86,17 @@ describe('#16 敵方危險BGM 6情境狀態機', () => {
     expect(main).toContain('dbg-bgm-battle-enemy'); // DEBUG試聽
     const sfx = read('src/audio/sfx.ts');
     expect(sfx).toContain('mapSavedTime'); // 檔案版進度記憶
-    expect(sfx).toContain('synthSavedStep'); // 合成版進度記憶
+    expect(sfx).not.toContain('synth'); // #17 合成BGM全刪
     expect(sfx).not.toContain("'square'"); // 禁方波刺耳
   });
-  it('新曲規格與熱替換路徑', () => {
-    expect(SYNTH_BGM.map_enemy.bpm).toBeGreaterThanOrEqual(94);
-    expect(SYNTH_BGM.map_enemy.bpm).toBeLessThanOrEqual(100);
-    expect(SYNTH_BGM.battle_enemy.bpm).toBeGreaterThanOrEqual(146);
-    expect(SYNTH_BGM.battle_enemy.bpm).toBeLessThanOrEqual(152);
+  it('#17 真實魔王魂音檔路徑與來源（非合成）', () => {
     expect(BGM_TRACKS.map_enemy.file).toBe('assets/audio/bgm_map_enemy.mp3');
     expect(BGM_TRACKS.battle_enemy.file).toBe('assets/audio/bgm_battle_enemy.mp3');
-    expect(BGM_TRACKS.map_enemy.synth).toBe('map_enemy');
-    expect(BGM_TRACKS.battle_enemy.synth).toBe('battle_enemy');
+    expect(BGM_TRACKS.battle_heal.file).toBe('assets/audio/bgm_battle_heal.mp3');
+    expect(BGM_TRACKS.map_enemy.source).toContain('オーケストラ10');
+    expect(BGM_TRACKS.battle_enemy.source).toContain('オーケストラ21');
+    expect(BGM_TRACKS.battle_heal.source).toContain('オーケストラ15');
+    expect(BGM_TRACKS.battle_boss.source).toContain('オーケストラ11'); // Boss真實曲保留
     const html = read('index.html');
     expect(html).toContain('dbg-bgm-state');
     expect(html).toContain('敵方危機戰');

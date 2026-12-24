@@ -4,15 +4,17 @@
 import { AUDIO_BGM } from '../assets/audio';
 import { AUDIO_SE } from '../assets/audioSe';
 import { AUDIO_BGM2 } from '../assets/audio2';
-import { BGM_TRACKS, SYNTH_BGM, bgmTransition, isMapScene, type BgmMode, type BgmScene } from './bgmLogic';
+import { AUDIO_BGM3 } from '../assets/audio3';
+import { BGM_TRACKS, bgmTransition, isMapScene, type BgmMode, type BgmScene } from './bgmLogic';
 export type { BgmMode, BgmScene } from './bgmLogic';
 export { BGM_TRACKS, resolveBattleBgm, resolveMapBgm } from './bgmLogic';
-const AUDIO: Record<string,string> = { ...AUDIO_BGM, ...AUDIO_BGM2, ...AUDIO_SE };
+const AUDIO: Record<string,string> = { ...AUDIO_BGM, ...AUDIO_BGM2, ...AUDIO_BGM3, ...AUDIO_SE };
 
 
 const BGM_FILE: Record<string, string> = {
   title: 'bgm_title.mp3', prep: 'bgm_prep.mp3', victory: 'bgm_victory.mp3',
-  map_player: 'bgm_map.mp3', battle_player: 'bgm_battle.mp3', battle_boss: 'bgm_boss.mp3',
+  map_player: 'bgm_map.mp3', map_enemy: 'bgm_map_enemy.mp3', battle_player: 'bgm_battle.mp3',
+  battle_enemy: 'bgm_battle_enemy.mp3', battle_boss: 'bgm_boss.mp3', battle_heal: 'bgm_battle_heal.mp3',
 };
 const SE_FILE: Record<string, string> = {
   cursor: 'se_cursor.ogg', confirm: 'se_confirm.ogg', cancel: 'se_cancel.ogg', move: 'se_move.ogg',
@@ -34,7 +36,6 @@ export const isAudioUnlocked = () => unlocked;
 export function setMuted(m: boolean) {
   muted = m;
   for (const el of bgmEls) el.muted = m;
-  if (synthMaster) synthMaster.gain.value = m ? 0 : synthVol; // #16 合成曲同步靜音
   if (m) window.dispatchEvent(new CustomEvent('srpg-audio-ok')); // 靜音不是失敗，清掉誤報 toast
   if (!m && unlocked && bgmMode !== 'off') retryBgm();
 }
@@ -90,7 +91,6 @@ export function unlockAudio() {
     const el = new Audio(AUDIO[file] ?? srcFor(file));
     el.preload = 'auto';
   }
-  probeSynthFiles(); // #16 熱替換探測：外部MP3存在改播檔案
   if (bgmMode !== 'off') startBgm(bgmMode);
 }
 
@@ -103,142 +103,15 @@ function makeBgmEl(file: string): HTMLAudioElement {
   return el;
 }
 
-// ===== #16 合成 BGM 引擎（map_enemy/battle_enemy/battle_heal）=====
-// 多聲部：低音銅管(三角+正弦疊加)/低弦/斷奏弦/定音鼓，經低通+動態壓縮，禁方波刺耳。
-let synthCtx: AudioContext | null = null;
-let synthMaster: GainNode | null = null;
-let synthVol = 0.5;
-let synthTimer: number | null = null;
-let synthScene: string | null = null;
-let synthStep = 0;
-let synthNextT = 0;
-const synthSavedStep: Record<string, number> = {}; // 地圖曲進度記憶（合成版）
 const mapSavedTime: Record<string, number> = {}; // 地圖曲進度記憶（檔案版 currentTime）
-const fileProbe: Record<string, boolean> = {}; // 熱替換探測結果
-function probeSynthFiles() {
-  for (const scene of ['map_enemy', 'battle_enemy', 'battle_heal'] as BgmScene[]) {
-    const file = BGM_TRACKS[scene].file;
-    fetch(file, { method: 'HEAD' }).then((r) => { fileProbe[scene] = r.ok; }).catch(() => { fileProbe[scene] = false; });
-  }
-}
-function ensureSynth() {
-  if (synthCtx) { if (synthCtx.state === 'suspended') void synthCtx.resume(); return synthCtx; }
-  const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-  if (!AC) return null;
-  synthCtx = new AC();
-  const comp = synthCtx.createDynamicsCompressor();
-  comp.threshold.value = -18; comp.ratio.value = 6; comp.attack.value = 0.01; comp.release.value = 0.24;
-  const lp = synthCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; // 低通柔化去刺耳
-  synthMaster = synthCtx.createGain(); synthMaster.gain.value = muted ? 0 : synthVol;
-  synthMaster.connect(lp); lp.connect(comp); comp.connect(synthCtx.destination);
-  return synthCtx;
-}
-const NOTE = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
-function tone(midi: number, t: number, dur: number, vol: number, type: OscillatorType = 'triangle', attack = 0.02) {
-  if (!synthCtx || !synthMaster) return;
-  for (const [mult, v] of [[1, 1], [2, 0.35], [0.5, 0.5]] as const) { // 基音+泛音+下八度=管弦厚度
-    const o = synthCtx.createOscillator(); o.type = mult === 1 ? type : 'sine';
-    o.frequency.value = NOTE(midi) * mult;
-    const g = synthCtx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(Math.max(0.0012, vol * v), t + attack);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(synthMaster); o.start(t); o.stop(t + dur + 0.05);
-  }
-}
-function timpani(t: number, vol: number, base = 62) {
-  if (!synthCtx || !synthMaster) return;
-  const o = synthCtx.createOscillator(); o.type = 'sine';
-  o.frequency.setValueAtTime(base, t);
-  o.frequency.exponentialRampToValueAtTime(base * 0.62, t + 0.3);
-  const g = synthCtx.createGain();
-  g.gain.setValueAtTime(0.0001, t);
-  g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
-  g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
-  o.connect(g); g.connect(synthMaster); o.start(t); o.stop(t + 0.45);
-}
-function snareRoll(t: number, vol: number) { // 低通噪聲軍鼓滾奏（壓低頻段不刺耳）
-  if (!synthCtx || !synthMaster) return;
-  const len = Math.floor(synthCtx.sampleRate * 0.16);
-  const buf = synthCtx.createBuffer(1, len, synthCtx.sampleRate);
-  const ch = buf.getChannelData(0);
-  for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / len);
-  const src = synthCtx.createBufferSource(); src.buffer = buf;
-  const lp = synthCtx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
-  const g = synthCtx.createGain(); g.gain.value = vol;
-  src.connect(lp); lp.connect(g); g.connect(synthMaster); src.start(t);
-}
-/** 每步排程：map_enemy 8分音符96BPM / battle_enemy 16分150BPM / battle_heal 8分72BPM。 */
-function synthScheduleStep(scene: string, step: number, t: number) {
-  if (scene === 'map_enemy') {
-    const bar = Math.floor(step / 8) % 4, beat = step % 8;
-    const roots = [38, 34, 41, 33]; // D2 Bb1 F2 A1 小調進行
-    const root = roots[bar];
-    if (beat === 0) { tone(root, t, 2.4, 0.30, 'triangle', 0.35); tone(root + 7, t, 2.4, 0.16, 'triangle', 0.4); } // 低銅長音
-    if (beat === 0 || beat === 4) timpani(t, 0.5, 58); // 定音鼓1、3拍壓迫推進
-    tone(root + 12, t, 0.30, 0.055, 'sine', 0.03); // 低弦顫音
-    if (bar === 3 && beat === 6) tone(62, t, 0.9, 0.10, 'triangle', 0.08); // D4 壓抑號角尾
-    if (bar === 3 && beat === 7) tone(60, t, 0.9, 0.09, 'triangle', 0.08);
-  } else if (scene === 'battle_enemy') {
-    const bar = Math.floor(step / 16) % 4, s16 = step % 16;
-    const roots = [38, 38, 39, 36]; // D D Eb C 弗里吉亞壓迫
-    const root = roots[bar];
-    // 16分低音頑固音型 ostinato（心跳推進）
-    const ost = [0, 0, 12, 0, 0, 0, 10, 0, 0, 0, 12, 0, 13, 12, 10, 8][s16];
-    tone(root + 12 + ost, t, 0.13, s16 % 4 === 0 ? 0.20 : 0.13, 'triangle', 0.008);
-    if (s16 === 0) { // 第1拍斷奏弦樂刺音+低銅重擊
-      for (const m of [62, 65, 69]) tone(m, t, 0.22, 0.13, 'triangle', 0.006);
-      tone(root, t, 0.5, 0.34, 'triangle', 0.01); timpani(t, 0.62, 64);
-    }
-    if (s16 === 7 || s16 === 10) { for (const m of [63, 67]) tone(m, t, 0.16, 0.10, 'triangle', 0.006); } // 切分刺音
-    if (s16 === 4 || s16 === 12) timpani(t, 0.42, 58);
-    if (s16 === 14) snareRoll(t, 0.10); // 軍鼓滾奏推向下一小節
-  } else { // battle_heal
-    const bar = Math.floor(step / 8) % 4, beat = step % 8;
-    const chords = [[48, 52, 55, 59], [45, 48, 52, 55], [41, 45, 48, 52], [43, 47, 50, 53]];
-    if (beat === 0) for (const m of chords[bar]) tone(m, t, 3.2, 0.07, 'sine', 0.6); // 柔和pad
-    tone(chords[bar][beat % 4] + 12, t, 0.8, 0.06, 'sine', 0.02); // 豎琴琶音
-  }
-}
-function startSynth(scene: string, resume: boolean) {
-  const ctx = ensureSynth(); if (!ctx) return;
-  stopSynth(false);
-  synthScene = scene;
-  synthVol = BGM_VOL[scene] ?? 0.45;
-  if (synthMaster) synthMaster.gain.value = muted ? 0 : synthVol;
-  const spec = SYNTH_BGM[scene as keyof typeof SYNTH_BGM];
-  const stepsPerBeat = scene === 'battle_enemy' ? 4 : 2;
-  const stepDur = 60 / spec.bpm / stepsPerBeat;
-  synthStep = resume ? (synthSavedStep[scene] ?? 0) : 0;
-  synthNextT = ctx.currentTime + 0.05;
-  synthTimer = window.setInterval(() => {
-    if (!synthCtx || synthScene !== scene) return;
-    while (synthNextT < synthCtx.currentTime + 0.28) {
-      synthScheduleStep(scene, synthStep, synthNextT);
-      synthStep++; synthNextT += stepDur;
-    }
-  }, 90);
-}
-function stopSynth(saveStep = true) {
-  if (synthTimer !== null) { clearInterval(synthTimer); synthTimer = null; }
-  if (saveStep && synthScene) synthSavedStep[synthScene] = synthStep; // 記住進度供續播
-  synthScene = null;
-}
 
 function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
-  const track = (BGM_TRACKS as Record<string, { file: string; synth?: string }>)[mode];
-  const useSynth = !!track?.synth && !fileProbe[mode]; // 外部MP3存在則熱替換播檔案
-  if (useSynth) {
-    for (const el of bgmEls) { el.pause(); el.dataset.wantPlay = ''; } // 不雙曲疊音
-    startSynth(mode, resume);
-    return;
-  }
-  stopSynth();
-  const file = track && fileProbe[mode] ? track.file.split('/').pop()! : (BGM_FILE[mode] ?? track?.file.split('/').pop() ?? 'bgm_map.mp3');
+  const track = (BGM_TRACKS as Record<string, { file: string }>)[mode];
+  const file = BGM_FILE[mode] ?? track?.file.split('/').pop() ?? 'bgm_map.mp3';
   if (bgmEls.length === 0) bgmEls = [makeBgmEl(file), makeBgmEl(file)];
   const next = bgmEls[1 - bgmActive];
   const prev = bgmEls[bgmActive];
-  next.src = fileProbe[mode] && track ? track.file : srcFor(file);
+  next.src = srcFor(file); // 內嵌真實音檔優先
   attachFallback(next, file);
   next.loop = true;
   next.volume = 0;
@@ -265,7 +138,6 @@ function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
 
 export function retryBgm() {
   if (!unlocked || muted || bgmMode === 'off') return;
-  if (synthScene) return;
   const el = bgmEls[bgmActive];
   if (!el || el.paused) startBgm(bgmMode);
 }
@@ -275,13 +147,11 @@ export function playBgm(mode: BgmMode) {
   const tr = bgmTransition(bgmMode, mode);
   if (tr.saveMapProgress && isMapScene(bgmMode)) {
     const el = bgmEls[bgmActive];
-    if (el && !synthScene) mapSavedTime[bgmMode] = el.currentTime;
-    if (synthScene === bgmMode) synthSavedStep[bgmMode] = synthStep;
+    if (el) mapSavedTime[bgmMode] = el.currentTime;
   }
   bgmMode = mode;
   if (!unlocked) return;
   if (mode === 'off') {
-    stopSynth();
     for (const el of bgmEls) el.pause();
     return;
   }
@@ -293,7 +163,6 @@ let duckTimer: number | null = null;
 let duckHeld = false;
 let volRamp: number | null = null;
 function setBgmVol(ratio: number, rampMs = 70) {
-  if (synthMaster && synthScene) synthMaster.gain.value = muted ? 0 : synthVol * ratio; // #16 合成曲同步duck
   const el = bgmEls[bgmActive];
   if (!el) return;
   const from = el.volume; const to = bgmBase() * ratio; const t0 = performance.now();

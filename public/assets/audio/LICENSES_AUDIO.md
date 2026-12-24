@@ -45,6 +45,11 @@ AI 学習禁止。本ゲームは SE をゲーム内に埋め込み（base64 / �
 | bgm_battle.mp3 | オーケストラ24「crisis」 | https://maou.audio/bgm_orchestra24/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra24.mp3 | 0:54–1:46, 48 s loop（2026-12-19 重選替換） |
 | bgm_boss.mp3 | オーケストラ11「魔王の魂」 | https://maou.audio/bgm_orchestra11/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra11.mp3 | 5:15–6:07, 48 s loop（2026-12-19 重選替換，全曲約7分裁高潮段） |
 | bgm_victory.mp3 | ファンタジー06「新世界へ」 | https://maou.audio/bgm_fantasy06/ | 官方 /api/download → /sound/bgm/maou_bgm_fantasy06.mp3 | 0:20–1:04, 40 s loop（2026-12-20 上限重置後補下載替換） |
+| bgm_map_enemy.mp3 | オーケストラ10「エデンの園」 | https://maou.audio/bgm_orchestra10/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra10.mp3 | 0:18–1:04, 46 s loop（2026-12-24 #17 下載；裁慢前奏18s） |
+| bgm_battle_enemy.mp3 | オーケストラ21「新たな危険」 | https://maou.audio/bgm_orchestra21/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra21.mp3 | 0:16–1:04, 48 s loop（2026-12-24 #17 下載；裁前奏16s） |
+| bgm_battle_heal.mp3 | オーケストラ15「他が為に」 | https://maou.audio/bgm_orchestra15/ | 官方 /api/download → /sound/bgm/maou_bgm_orchestra15.mp3 | 0:00.6–0:45, 44.4 s loop（2026-12-24 #17 下載；裁靜音0.6s） |
+
+音楽素材：魔王魂 https://maou.audio/
 
 ## SE
 

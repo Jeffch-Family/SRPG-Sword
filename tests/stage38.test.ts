@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   battleCameraMode, clampCamera, hpRollValue, HP_ROLL_MS, INFANTRY_SKILL_AURA,
   MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS,
-  MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, MODE_B_WORLD_GAP, modeBHomeX, rangedArcParams,
+  MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, MODE_B_WORLD_GAP, modeBHomeX, modeBOpening, rangedArcParams,
 } from '../src/core/viewport';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -19,21 +19,22 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     expect(battleCameraMode({ distance: 3, attackerMounted: false })).toBe('C');
     expect(battleCameraMode({ distance: 1, attackerMounted: true, forceSingle: true })).toBe('A'); // 治療
     expect(battleCameraMode({ distance: 1, attackerMounted: true, attackerRangedOrMagic: true })).toBe('A');
-    expect(MODE_B_WORLD_GAP).toBeGreaterThanOrEqual(740);
-    expect(MODE_B_WORLD_GAP).toBeGreaterThanOrEqual(760);
-    expect(MODE_B_WORLD_GAP).toBeLessThanOrEqual(860);
+    expect(MODE_B_WORLD_GAP).toBeGreaterThanOrEqual(960); // #17
+    expect(MODE_B_WORLD_GAP).toBeLessThanOrEqual(1150);
     for (const W of [1280, 1600]) {
       expect(modeBHomeX(W, 'right') - modeBHomeX(W, 'left')).toBe(MODE_B_WORLD_GAP);
-      // 開場鏡頭鎖騎兵側：對手在畫面外
-      const camRight = modeBHomeX(W, 'right');
-      expect(modeBHomeX(W, 'left') - camRight + W / 2).toBeLessThan(0);
-      const camLeft = modeBHomeX(W, 'left');
-      expect(modeBHomeX(W, 'right') - camLeft + W / 2).toBeGreaterThan(W);
+      // #17 開場騎士x64~70%、敵完全左畫面外>=160px餘裕
+      const open = modeBOpening(W, 'right');
+      expect(open.attackerScreenX / W).toBeGreaterThanOrEqual(0.64);
+      expect(open.attackerScreenX / W).toBeLessThanOrEqual(0.70);
+      expect(open.defenderScreenX).toBeLessThanOrEqual(-160);
+      const openL = modeBOpening(W, 'left');
+      expect(openL.defenderScreenX).toBeGreaterThanOrEqual(W + 160);
     }
-    expect(MODE_B_BG_RATIO).toBeGreaterThanOrEqual(1.65);
-    expect(MODE_B_BG_RATIO).toBeLessThanOrEqual(1.75);
-    expect(MODE_B_CHARGE_MS).toBeGreaterThanOrEqual(850);
-    expect(MODE_B_CHARGE_MS).toBeLessThanOrEqual(1050);
+    expect(MODE_B_BG_RATIO).toBeGreaterThanOrEqual(1.9);
+    expect(MODE_B_BG_RATIO).toBeLessThanOrEqual(2.1);
+    expect(MODE_B_CHARGE_MS).toBeGreaterThanOrEqual(680);
+    expect(MODE_B_CHARGE_MS).toBeLessThanOrEqual(780);
     expect(MODE_B_COUNTER_GAP).toBeGreaterThanOrEqual(320);
     expect(MODE_B_COUNTER_GAP).toBeLessThanOrEqual(380);
     expect(MODE_B_HITSTOP_MS).toBeGreaterThanOrEqual(65);
@@ -41,7 +42,7 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('cameraStartOnAttacker'.slice(0, 0) + '模式B單側獨自開場');
     expect(bs).toContain('modeBHomeX(W, side)'); // 含木橋不壓縮短跑道
-    expect(bs).toContain('MODE_B_CHARGE_MS, 6, mid'); // #16 950ms+6拍馬蹄+跟拍
+    expect(bs).toContain('MODE_B_CHARGE_MS, 5, modeBChargeCamTo'); // #17 730ms+5拍馬蹄+75%跟隨
     expect(bs).toContain('settleModeBClose'); // 反擊留近中距不倒車
     expect(bs).toContain('strike_low'); // #14俯刺保留
   });

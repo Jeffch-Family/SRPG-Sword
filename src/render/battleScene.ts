@@ -11,7 +11,7 @@ import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation,
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBHomeX, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, SKILL_WAKE_ALPHA, STRIKE_LOCK_MS, mountedStrikeFrame, rangedArcParams, standoffPx, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBHomeX, modeBOpening, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, SKILL_WAKE_ALPHA, STRIKE_LOCK_MS, mountedStrikeFrame, rangedArcParams, standoffPx, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -137,7 +137,7 @@ export class BattleScene {
     const mkBg = async (tid: string) => {
       const bg = new Sprite(await this.tex(this.bgUrlFor(tid)));
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
-      // dualBg嚴格1.0W全屏；模式B寬幅跑道1.7W等比鋪寬（groundY錨定）；單背景1.05
+      // dualBg嚴格1.0W全屏；模式B寬幅跑道2.0W等比鋪寬（groundY錨定）；單背景1.05
       if (this.dualBg) { bg.width = W * DUAL_BG_WIDTH_RATIO; bg.height = H; }
       else if (this.cameraMode === 'B') {
         const gy = (groundYForSide(terrainId, 'left') + groundYForSide(terrainId, 'right')) / 2;
@@ -170,7 +170,7 @@ export class BattleScene {
     const aGround = this.dualBg ? this.attackerTerrainId : this.defenderTerrainId;
     const dGround = this.defenderTerrainId;
     const homeFor = (side: BattleSide, tid: string) =>
-      this.cameraMode === 'B' ? modeBHomeX(W, side) : battleHomeX(W, side, tid); // B世界站距820含橋
+      this.cameraMode === 'B' ? modeBHomeX(W, side) : battleHomeX(W, side, tid); // B世界站距1150含橋
     await this.addFighter(attacker, homeFor(sides.attacker, aGround), sides.attacker, aGround);
     await this.addFighter(defender, homeFor(sides.defender, dGround), sides.defender, dGround);
     if (this.dualBg) { // A圖只見攻擊方，防守方在B圖
@@ -188,7 +188,8 @@ export class BattleScene {
       // 模式B單側獨自開場：鏡頭鎖騎兵側，敵人在對側畫面外（alpha=1但不在視野）
       const a = this.fighters.get(attacker.uid)!;
       for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.alpha = 1; }
-      this.camX = a.homeX; this.applyCamera();
+      const open = modeBOpening(W, a.side); // #17 騎士x67%、敵完全左畫面外>=160px
+      this.camX = open.camX; this.camZoom = open.zoom; this.applyCamera();
       await wait(220);
       return;
     }
@@ -423,7 +424,7 @@ export class BattleScene {
   private applyCamera() {
     this.root.pivot.set(W / 2, H / 2);
     const focus = warFxEnabled() ? clampCameraOffset(this.camZoom, this.camFocusX, this.camFocusY, W, H) : { x: 0, y: 0 };
-    // #15-v2 clampCamera：橫移(camX)+推鏡(focus)+震動總偏移clamp，寬幅1.7W/單1.05/dual1.0皆四邊0黑邊
+    // #15-v2 clampCamera：橫移(camX)+推鏡(focus)+震動總偏移clamp，寬幅2.0W/單1.05/dual1.0皆四邊0黑邊
     const panCamX = warFxEnabled() || this.cameraMode === 'B' ? this.camX : W / 2;
     const clamped = clampCamera(panCamX - focus.x / Math.max(1, this.camZoom), this.camZoom, W, H,
       this.bgRatio, this.shakeX, this.shakeY + focus.y, this.dualBg ? 1 : this.bgRatio);
@@ -473,8 +474,9 @@ export class BattleScene {
         this.applyCamera();
       }
       // 騎兵奔騰起伏曲線幅度大於步兵
-      f.root.y = f.groundY - Math.abs(Math.sin(t * Math.PI * Math.max(2, ms / 190))) * (f.mounted ? 15 : 7);
-      const step = Math.floor(t * ms / 95) % 2;
+      const gallop = Math.sin(t * Math.PI * Math.max(2, ms / 190));
+      f.root.y = f.groundY - Math.abs(gallop) * (f.mounted ? MODE_B_GALLOP_BOB_PX : 7); // #17 騰躍5~7px
+      const step = Math.floor(t * ms / (f.mounted ? MODE_B_RUN_FRAME_MS : 95)) % 2; // #17 跑幀90ms交替
       if (step !== last) {
         last = step; this.setFrame(f, step ? 'run2' : 'run1');
       }
@@ -489,11 +491,27 @@ export class BattleScene {
         // 腳下揚塵：柔邊煙團邊擴大邊淡出約380ms
         this.atmosphere.dustBurst(f.root.x - dir * (f.mounted ? 95 : 30), f.groundY - 2, dir, f.mounted ? 2 : 2, 0xa89880, 0.45, f.mounted ? 56 : 44); // #13 馬蹄後方捲塵36~68px/450ms，衝鋒全程6~8團
       }
-      f.img.rotation = f.facing * 0.05;
+      if (f.mounted) { // #17 俯仰±0.03rad+動態拉伸，消除單幀滑行
+        f.img.rotation = f.facing * (0.03 + gallop * MODE_B_GALLOP_PITCH_RAD);
+        const sc = f.height / f.img.texture.height;
+        f.img.scale.set(sc * f.facing * (1 + 0.025 * gallop), sc * (1 - 0.015 * gallop));
+      } else f.img.rotation = f.facing * 0.05;
     });
     f.root.x = destX; f.root.y = f.groundY; f.img.rotation = 0;
     if (Math.abs(destX - from) > 120) this.atmosphere.dustBurst(destX - dir * (f.mounted ? 80 : 24), f.groundY, dir, 5, 0xa89880, 0.45, f.mounted ? 58 : 46); // 急停揚塵
     this.setFrame(f, 'idle');
+  }
+
+  /** #17 騎兵收招：四蹄著地煞滑20px+揚塵120ms回idle，絕不切recovery人立幀。 */
+  private async mountedBrake(f: Fighter) {
+    this.setFrame(f, 'idle'); f.img.rotation = 0; f.root.y = f.groundY;
+    const fromX = f.root.x;
+    this.atmosphere.dustBurst(fromX - f.facing * 90, f.groundY, f.facing, 6, 0xa89880, 0.5, 60);
+    await tween(MODE_B_BRAKE.ms, (t) => {
+      f.root.x = fromX + f.facing * MODE_B_BRAKE.slidePx * easeOut(t);
+      f.img.rotation = -f.facing * 0.02 * Math.sin(t * Math.PI);
+    });
+    f.root.y = f.groundY; f.img.rotation = 0; this.setFrame(f, 'idle');
   }
 
   /** 後跳回原位：小跳躍拋物線，禁止瞬移閃回。 */
@@ -567,9 +585,9 @@ export class BattleScene {
         actor.root.y = actor.groundY;
         void this.zoomTo(CAMERA_ZOOM.big, 180, (actor.root.x + target.root.x) / 2, this.chestY(target) - 30);
       } else if (modeBStrike) {
-        // 模式B：950ms長跑道奔馳+cameraX跟拍至接觸中點，6拍漸快漸強馬蹄，敵半程滑入
+        // #17 模式B：730ms高速貫穿+鏡頭75%跟隨（騎士畫面x67%→約50%），5拍漸快馬蹄
         const mid = (dashX + target.homeX) / 2;
-        await this.runTo(actor, dashX, MODE_B_CHARGE_MS, 6, mid);
+        await this.runTo(actor, dashX, MODE_B_CHARGE_MS, 5, modeBChargeCamTo(this.camX, actor.root.x, dashX));
         void this.zoomTo(CAMERA_ZOOM.big, 200, mid, this.chestY(target) - 30);
       } else {
         void this.zoomTo(big ? CAMERA_ZOOM.big : CAMERA_ZOOM.normal, 300, (actor.homeX + target.homeX) / 2, this.chestY(target) - 30);
@@ -591,12 +609,16 @@ export class BattleScene {
       await wait(big ? 265 : 195);
       if (modeBStrike) this.settleModeBClose(actor, target); // 留近中距接反擊/追擊，不倒車
       if (!shouldRetreatAfterStrike(ev.targetHpAfter)) {
-        actor.homeX = actor.root.x; // #16 擊殺原地煞停收槍idle領EXP，禁人立倒車回原點
+        if (actor.mounted) await this.mountedBrake(actor); // #17 四蹄煞滑收招，禁人立
+        actor.homeX = actor.root.x; // 擊殺原地煞停收槍idle領EXP，不倒車回原點
         this.setFrame(actor, 'idle'); actor.img.rotation = 0;
+      } else if (actor.mounted) {
+        await this.mountedBrake(actor);
+        await this.hopBack(actor, 220); // 後跳至（B:近中）home
       } else {
         this.setFrame(actor, 'recovery');
         await wait(130);
-        await this.hopBack(actor, 220); // 後跳至（B:近中）home
+        await this.hopBack(actor, 220);
       }
       await this.zoomTo(1, CAMERA_ZOOM.returnMs);
     } else {
@@ -1187,20 +1209,25 @@ export class BattleScene {
     const fromX = actor.root.x, destX = target.homeX - actor.facing * standoffPx({actorWidth:this.fighterWidth(actor),targetWidth:this.fighterWidth(target),actorMounted:true,targetMounted:target.mounted,weaponType:'lance',skill:true});
     const modeB = this.cameraMode === 'B' && actor.unit.uid === this.initialAttackerUid && !this.modeBClose;
     const quick = !modeB && quickThrust(true, Math.abs(actor.root.x - target.root.x), this.modeBClose);
-    if (modeB) warAmbience.hoofbeats(actor.terrainId, 6, MODE_B_CHARGE_MS); // #16 B必殺950ms+6拍漸快漸強
+    if (modeB) warAmbience.hoofbeats(actor.terrainId, 5, MODE_B_CHARGE_MS); // #17 B必殺730ms+5拍漸快漸強
     this.atmosphere.dustBurst(fromX - actor.facing * 100, actor.groundY, actor.facing, 8, 0xa89880, 0.55, 62); // 馬蹄捲塵加大
     let lastGhost = -1;
-    const camFrom = this.camX, camTo = (destX + target.homeX) / 2;
     if (quick) await wait(QUICK_THRUST.pressMs); // #16 貼身必殺壓肩收力，不小奔跑
     const chargeMs = modeB ? MODE_B_CHARGE_MS : quick ? 110 : 300;
     const quickDestX = quick ? fromX + actor.facing * QUICK_THRUST.lungePx : destX;
+    const camFrom = this.camX, camTo = modeBChargeCamTo(this.camX, fromX, quickDestX); // #17 鏡頭75%跟隨
     await tween(chargeMs, (t) => {
       const k = modeB ? modeBChargeEase(t) : easeIn(t); // #16 前穩後加速
       actor.root.x = fromX + (quickDestX - fromX) * k;
       if (modeB) { this.camX = camFrom + (camTo - camFrom) * k; this.applyCamera(); }
-      actor.root.y = actor.groundY - Math.abs(Math.sin(t * Math.PI * 3)) * 9; // 馬匹奔騰起伏
+      actor.root.y = actor.groundY - Math.abs(Math.sin(t * Math.PI * 3)) * MODE_B_GALLOP_BOB_PX; // #17 騰躍6px
       cone.position.set(actor.root.x - actor.facing * 120, actor.groundY - 150); // 馬尾後方拖出
       cone.rotation = 0; // 速度線保持橫向平行地面，不旋轉成斜線
+      if (modeB) { // #17 必殺衝鋒亦跑幀90ms交替，禁單幀滑行；接觸前切回俯刺幀
+        const runStep = Math.floor(t * chargeMs / MODE_B_RUN_FRAME_MS) % 2;
+        this.setFrame(actor, runStep ? 'run2' : 'run1');
+        actor.img.rotation = actor.facing * (0.03 + Math.sin(t * Math.PI * 3) * MODE_B_GALLOP_PITCH_RAD);
+      }
       const step = Math.floor(t * chargeMs / 30);
       if (step !== lastGhost) {
         lastGhost = step;
@@ -1209,6 +1236,7 @@ export class BattleScene {
       }
     });
     actor.root.y = actor.groundY;
+    this.setFrame(actor, mountedStrikeFrame(true, target.mounted, !!actor.frames.strike_low)); // 接觸俯刺/水平幀
     this.sparksDir(target.root.x - actor.facing * 38, this.chestY(target), actor.facing, 0xffffff, 12); // 槍尖前方穿刺閃光
     if (ev.hit) await this.skillImpact(actor, target, ev, color, onHp, { knockback: 72, hitstopMs: 65 }); // 騎兵頓幀45~80ms
     else { this.onMiss(target); await wait(180); }
@@ -1216,11 +1244,11 @@ export class BattleScene {
     await wait(STRIKE_LOCK_MS); // #16 鎖定貫穿幀至傷害數字/受擊後才收槍
     actor.img.rotation = 0;
     if (!shouldRetreatAfterStrike(ev.targetHpAfter)) {
-      actor.homeX = actor.root.x; this.setFrame(actor, 'idle'); // #16 擊殺原地煞停不倒車
+      await this.mountedBrake(actor); // #17 四蹄煞滑收招，禁人立
+      actor.homeX = actor.root.x; this.setFrame(actor, 'idle'); // 擊殺原地煞停不倒車
       return;
     }
-    this.setFrame(actor, 'recovery');
-    await wait(150);
+    await this.mountedBrake(actor);
     if (modeB) this.settleModeBClose(actor, target); // B必殺後留近中距，不倒車回800px外
     await this.hopBack(actor, 220); // 後跳至（B:近中）home
   }

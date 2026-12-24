@@ -136,11 +136,36 @@ export function damageFloatY(groundY: number, height: number, dy = 0): number {
 
 /** #15-v2 尤特納3模式鏡頭：A固定同框 / B騎兵寬幅滑鏡 / C遠程單側分鏡。 */
 export type BattleCameraMode = 'A' | 'B' | 'C';
-export const MODE_B_BG_RATIO = 1.7; // 寬幅跑道背景1.65~1.75W
-export const MODE_B_WORLD_GAP = 820; // 世界站距760~860px（含木橋不壓縮）
-export const MODE_B_CHARGE_MS = 950; // #16 850~1050ms長跑道奔馳（對齊尤特納黑騎士節奏）
+export const MODE_B_BG_RATIO = 2.0; // #17 寬幅跑道背景1.9~2.1W
+export const MODE_B_WORLD_GAP = 1150; // #17 世界站距980~1150px（含木橋不壓縮）
+export const MODE_B_CHARGE_MS = 730; // #17 680~780ms高速貫穿，淨衝約880px均速約1205px/s
 /** #16 衝鋒曲線：前段平穩提速、中後段全力加速貫穿（導數遞增）。 */
-export function modeBChargeEase(t: number): number { const x = Math.max(0, Math.min(1, t)); return 0.35 * x + 0.65 * Math.pow(x, 2.2); }
+export function modeBChargeEase(t: number): number {
+  const x = Math.max(0, Math.min(1, t));
+  // 前25%加速至巡航速度，後75%等速貫穿（非慢動作拉長）：vmax=8/7，25%時進度1/7
+  return x < 0.25 ? (16 / 7) * x * x : 1 / 7 + (8 / 7) * (x - 0.25);
+}
+export const MODE_B_CAM_FOLLOW = 0.75; // #17 鏡頭跟隨0.72~0.78，非100%鎖騎士（防跑步機感）
+export const MODE_B_OPEN_ZOOM = 1.12; // 開場微推鏡：騎士x67%、敵完全在左畫面外>=160px餘裕（16:9/20:9）
+export const MODE_B_RUN_FRAME_MS = 90; // 跑幀交替85~100ms
+export const MODE_B_GALLOP_BOB_PX = 6; // 騰躍起伏5~7px
+export const MODE_B_GALLOP_PITCH_RAD = 0.03; // 俯仰振盪±0.03rad
+export const MODE_B_BRAKE = { slidePx: 20, ms: 120 } as const; // 收招四蹄著地煞滑15~25px+揚塵120ms，禁人立幀
+export const modeBScreenX = (worldX: number, camX: number, zoom: number, logicalW: number) =>
+  (worldX - camX) * zoom + logicalW / 2;
+/** #17 開場構圖：右側騎士x=67%W、左側敵在畫面外；左側攻擊者鏡像。 */
+export function modeBOpening(logicalW: number, attackerSide: BattleSide) {
+  const zoom = MODE_B_OPEN_ZOOM;
+  const attackerX = modeBHomeX(logicalW, attackerSide);
+  const defenderX = modeBHomeX(logicalW, attackerSide === 'right' ? 'left' : 'right');
+  const targetScreenX = logicalW * (attackerSide === 'right' ? 0.67 : 0.33);
+  const camX = attackerX - (targetScreenX - logicalW / 2) / zoom;
+  return { camX, zoom, attackerScreenX: modeBScreenX(attackerX, camX, zoom, logicalW),
+    defenderScreenX: modeBScreenX(defenderX, camX, zoom, logicalW) };
+}
+/** #17 鏡頭只跟騎士位移的75%：騎士在畫面上真實前進，敵被帶入接觸位。 */
+export const modeBChargeCamTo = (camFrom: number, actorFrom: number, actorTo: number) =>
+  camFrom + (actorTo - actorFrom) * MODE_B_CAM_FOLLOW;
 export const MODE_B_COUNTER_GAP = 350; // 反擊/追擊近中交戰距320~380px，不倒車
 export const MODE_B_HITSTOP_MS = 72; // 65~80ms
 export function battleCameraMode(opts: {
