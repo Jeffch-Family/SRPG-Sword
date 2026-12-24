@@ -799,14 +799,15 @@ export class BattleScene {
 
   /** #18 神聖治癒：高舉法杖祈禱→杖尖十字聖芒→雙層聖陣＋天降光柱＋螺旋光羽→滾動回血。 */
   async playHeal(targetUid: string, healerUid: string, amount: number, onHp: () => void, critHeal = false,
-    opts?: { distance?: number; weaponId?: string; weaponName?: string; skillName?: string }) {
+    opts?: { distance?: number; weaponId?: string; weaponName?: string; skillName?: string; healTier?: 'standard' | 'ranged' }) {
     const target = this.fighters.get(targetUid);
     const healer = this.fighters.get(healerUid);
     if (!target || !healer) return;
     this.busy = true;
-    const healTier = resolveHealTier({ distance: opts?.distance ?? this.battleDist,
-      weaponId: opts?.weaponId, weaponName: opts?.weaponName,
-      skillName: critHeal ? (opts?.skillName ?? '聖光奇蹟') : opts?.skillName });
+    const healTier = critHeal ? resolveHealTier({ distance: opts?.distance ?? this.battleDist,
+      weaponId: opts?.weaponId, weaponName: opts?.weaponName, skillName: opts?.skillName ?? '聖光奇蹟' })
+      : (opts?.healTier ?? resolveHealTier({ distance: opts?.distance ?? this.battleDist,
+        weaponId: opts?.weaponId, weaponName: opts?.weaponName, skillName: opts?.skillName })); // #22-v11 派發快照 tier 優先
     // 雙人同框穩站（進場已淡入/輕步定位），全程alpha=1
     healer.root.alpha = 1; target.root.alpha = 1;
     healer.root.x = healer.homeX; target.root.x = target.homeX;
@@ -832,6 +833,16 @@ export class BattleScene {
       }).then(() => s.destroy());
     }
     await wait(HEAL_FX.flareMs);
+    // #22-v11 ranged 真切鏡：暖金光爆全屏→施法者退場、目標置中承接天降聖光柱（非同屏站位）
+    const rangedCut = healTier === 'ranged';
+    if (rangedCut) {
+      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffe9a8, alpha: 1 });
+      this.flash.alpha = 0;
+      await tween(180, (t) => { this.flash.alpha = 0.92 * t; });
+      healer.root.alpha = 0; target.root.x = W / 2;
+      await tween(220, (t) => { this.flash.alpha = 0.92 * (1 - t); });
+      this.flash.alpha = 0;
+    }
     // 段二~950ms：雙層旋轉聖陣（騎兵放大包覆全馬）＋GodRay＋螺旋光羽
     sfx.windChime(); // 神聖風鈴共鳴，無戰場鼓底噪
     if (critHeal) sfx.holy(); else sfx.heal();
@@ -874,6 +885,7 @@ export class BattleScene {
     healer.img.rotation = 0;
     this.setFrame(healer, 'idle'); // 祈禱姿態平順回站姿，禁recovery前戳
     this.setFrame(target, 'idle');
+    healer.root.x = healer.homeX; target.root.x = target.homeX; // ranged 切鏡後還原站位
     healer.root.alpha = 1; target.root.alpha = 1; this.dip.alpha = 0;
     this.busy = false;
     await wait(160);

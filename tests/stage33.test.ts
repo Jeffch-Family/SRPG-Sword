@@ -43,7 +43,7 @@ describe('總監#04 P0/P1 精準修復', () => {
     expect(attackLabelForWeapon(w('heal_staff'))).toBe('魔攻');
     expect(attackLabelForWeapon(w('iron_sword'))).toBe('物攻');
     expect(attackLabelForWeapon(null)).toBe('物攻');
-    expect(read('src/main.ts')).toContain('attackLabelForWeapon(w)');
+    expect(read('src/core/detail.ts')).toContain("w?.magic ? '魔攻' : '物攻'"); // #22-v11 速查實際渲染模型
   });
   it('4 弓箭必殺不呼叫斬弧/魔法彈規格', () => {
     const bs = read('src/render/battleScene.ts');

@@ -80,7 +80,7 @@ describe('#22-Hotfix 命中單一公式', () => {
     // 三處共用同一純函式（防各寫一份回歸）
     expect(read('src/core/detail.ts')).toContain('combatStatsForWeapon(unit, w, terr)');
     expect(read('src/core/advanced.ts')).toContain('combatStatsForWeapon(unit, cur)');
-    expect(read('src/main.ts').match(/derivedStats\(data, u\)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect((read('src/main.ts') + read('src/core/detail.ts')).match(/derivedStats\(data, u\)/g)?.length).toBeGreaterThanOrEqual(2);
   });
 });
 

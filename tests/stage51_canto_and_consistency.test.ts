@@ -94,7 +94,8 @@ describe('#22-v10 稱號/治療/攻速一致性', () => {
       // 即使舊存檔 title 被陣營污染，定義來源仍導正
       expect(epithetForUnit(data, { ...u, title: '異鄉義軍' })).toBe(title);
     }
-    expect(read('src/main.ts')).toContain('稱號「${epithetForUnit(data, u)}」');
+    expect(read('src/main.ts')).toContain('quickCardHtml(data, u, portraitUrl(u))');
+    expect(read('src/core/detail.ts')).toContain('稱號「${epithet}」');
   });
 
   it('遠癒之杖 HUD=確認=實補同公式，距>=2 ranged', () => {
@@ -113,8 +114,8 @@ describe('#22-v10 稱號/治療/攻速一致性', () => {
     expect(resolveHealTier({ distance: 3, weaponId: 'physic_staff', weaponName: '遠癒之杖' })).toBe('ranged');
     const main = read('src/main.ts');
     expect(main).toContain('const healStaff = equippedWeapon(data, healer);');
-    expect(main).toContain('const fullHealPower = healAmountForWeapon(healer, healStaff);');
-    expect(main).toContain('distance: healDistance, weaponId: healWeapon?.id');
+    expect(main).toContain('const healDispatch = healDispatchFor(healer, target, healStaff);');
+    expect(main).toContain('healTier: healDispatch.healTier');
     void state;
   });
 
@@ -132,14 +133,14 @@ describe('#22-v10 稱號/治療/攻速一致性', () => {
     expect(quick).toBe(getEffectiveSpeed(rena, flash));
     expect(fc.attackerAS).toBe(quick);
     expect(compare).toBe(quick);
-    expect(read('src/main.ts')).toContain('Spd ${cls === \'left\' ? getEffectiveSpeed(u, uw) : getEffectiveSpeed(u, uw)}');
+    expect(read('src/main.ts')).toContain('spd: getEffectiveSpeed(u, uw)');
   });
 
   it('速查地形平地不含草地；非火杖尖不透明元素球覆蓋橘火', () => {
     expect(quickCardTerrainName('草地')).toBe('平地');
     expect(quickCardTerrainName('平地')).toBe('平地');
     const main = read('src/main.ts');
-    expect(main).toContain('${quickCardTerrainName(terr.name)} 防禦+${terr.defBonus}');
+    expect(read('src/core/detail.ts')).toContain('${quickCardTerrainName(terr.name)}｜防${sgn(terr.defBonus)}｜迴${sgn(terr.avoidBonus)}');
     const fx = read('src/render/classFx.ts');
     expect(fx).toContain("veil.label = 'staff-element-veil';");
     expect(fx).toContain('遮罩全程不透明，禁淡出露橘火');

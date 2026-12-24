@@ -208,6 +208,23 @@ export function healAmount(data: GameData, unit: Unit): number {
   return healAmountForWeapon(unit, equippedWeapon(data, unit));
 }
 
+/** #22-v11 治療派發快照：確認窗按下當下鎖定實際法杖/距離/治療力/tier，
+ * HUD 與演出只讀此快照，絕不結算後重讀裝備欄（舊測試只驗 helper，未驗派發參數）。 */
+export interface HealDispatch {
+  staffId: string | null; staffName: string; distance: number;
+  healPower: number; healTier: 'standard' | 'ranged';
+}
+export function healDispatchFor(healer: Unit, target: Unit, staff: WeaponDef | null): HealDispatch {
+  const distance = manhattan(healer, target);
+  return {
+    staffId: staff?.id ?? null,
+    staffName: staff?.name ?? '回復杖',
+    distance,
+    healPower: healAmountForWeapon(healer, staff),
+    healTier: distance >= 2 || staff?.id === 'physic_staff' ? 'ranged' : 'standard',
+  };
+}
+
 /**
  * 戰鬥結算：直接修改 unit.hp/alive 與裝備道具耐久。
  * 順序：攻擊 → 反擊 → 追擊（攻速差>=4 者）。

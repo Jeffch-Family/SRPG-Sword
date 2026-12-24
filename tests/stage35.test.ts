@@ -41,7 +41,7 @@ describe('#06 命中 SSOT（詳細頁=速查卡=combat 實算）', () => {
     // 速查卡與詳細頁都讀 derivedStats（同源），詳細頁 staff 列改回復 +N
     // #22四象限：命中/迴避同列，staff改回復+N（同源derivedStats）
     expect(main).toContain("[w?.type === 'staff' ? '治療 / 迴避' : '命中 / 迴避', w?.type === 'staff' ? `+${healAmount(data, u)} / ${d.avoid}`"); // #22-v5
-    expect(main.match(/derivedStats\(data, u\)/g)?.length).toBeGreaterThanOrEqual(2);
+    expect((main + read('src/core/detail.ts')).match(/derivedStats\(data, u\)/g)?.length).toBeGreaterThanOrEqual(2);
     expect(read('src/core/detail.ts')).toContain('combatStatsForWeapon(unit, w, terr)');
     expect(read('src/core/combat.ts')).toContain('atkStats.hit + tri.hit - defStats.avoid');
   });
@@ -78,7 +78,7 @@ describe('#06 結算金錢同步與 UI 清場/遮罩', () => {
     expect(main).toContain('<div class="lu-panel">');
     expect(main).toContain("el.style.display = 'flex'; // 全屏遮罩容器");
     // 治療 HUD 動態武器名，無寫死治療杖
-    expect(main).toContain('healWeapon?.name');
+    expect(main).toContain('healDispatch.staffName');
     expect(main).not.toContain('治療杖　回復');
   });
 });

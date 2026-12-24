@@ -23,10 +23,11 @@ describe('#22-v9 具名速查卡底排不裁切', () => {
     const v9 = css.slice(css.indexOf('#22-v9 具名速查卡'));
     expect(v9).toContain('#unit-card{height:auto!important;max-height:none!important;overflow:visible!important;padding:8px 11px 8px!important}');
     expect(v9).not.toContain('overflow:hidden');
-    expect(v9).toContain('.uc-titlefaction{display:flex!important'); // 稱號+陣營同列壓縮
+    expect(read('index.html')).toContain('#unit-card .uc-title{display:block!important'); // #22-v11 稱號獨行（取代同列擠壓）
     // DOM 六格：攻擊/命中/耐物/耐魔/攻速/射程
-    for (const label of ['耐物', '耐魔', '攻速', '射程']) expect(main).toContain(`<span>${label}</span>`);
-    expect(main).toContain('class="uc-titlefaction"');
+    const detail = read('src/core/detail.ts');
+    for (const label of ['耐物', '耐魔', '攻速', '射程']) expect(detail).toContain(`<span>${label}</span>`);
+    expect(main).toContain('quickCardHtml(data, u, portraitUrl(u))');
   });
 });
 

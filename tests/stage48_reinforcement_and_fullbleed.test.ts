@@ -98,8 +98,8 @@ describe('#22-v7 速查卡/地形條/預測清場', () => {
     expect(terrainInfoText({ name: '平地', defBonus: 0, avoidBonus: 0 })).toBe('平地｜物防 +0｜迴避 +0');
     expect(terrainInfoText({ name: '村莊', defBonus: 1, avoidBonus: 10, healPercent: 20 })).toContain('回復 +20%');
     const main = read('src/main.ts'), css = read('index.html');
-    expect(main).toContain('quickCardLevelLine(u.level, unitMov(u))');
-    expect(main).toContain('[詳細]');
+    expect(read('src/core/detail.ts')).toContain('quickCardLevelLine(u.level, unitMov(u))');
+    expect(read('src/core/detail.ts')).toContain('[詳細]');
     expect(css).toContain('#terrain-info{max-width:none!important;width:max-content!important;overflow:visible!important');
     expect(css).toContain('#stage.in-forecast #party-list,#stage.in-forecast #party-toggle');
     expect(css).toContain('#stage.in-forecast #unit-card,#stage.in-forecast #minimap');

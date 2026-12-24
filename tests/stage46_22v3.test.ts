@@ -29,7 +29,7 @@ describe('#22-v3 詳細頁/速查/MV/職稱', () => {
     for (const u of state.units) expect(unitMov(u)).toBe(u.mov);
     expect(unitMov(by('barton'))).toBe(by('barton').mov);
     const main = read('src/main.ts');
-    expect(main).toContain('quickCardLevelLine(u.level, unitMov(u))'); // #22-v7 速查MV獨立單行同源
+    expect(read('src/core/detail.ts')).toContain('quickCardLevelLine(u.level, unitMov(u))'); // #22-v11 速查渲染模型同源
     expect(main).not.toContain('MV ${u.mov}');
     expect(main).not.toContain('MV 5');
     expect(quickCardSide(1, 16)).toBe('right');
@@ -52,7 +52,7 @@ describe('#22-v3 詳細頁/速查/MV/職稱', () => {
     expect(unitClassAndTitle(lise)).toContain('見習法師');
     expect(unitClassAndTitle(lise)).toContain('稱號「炎紋魔導士」');
     const main = read('src/main.ts');
-    expect(main.match(/classLabelForUnit\(u/g)?.length).toBeGreaterThanOrEqual(4); expect(main).toContain('prepClassLabel');
+    expect((main + read('src/core/detail.ts')).match(/classLabelForUnit\(u|currentClassLabel\(u/g)?.length).toBeGreaterThanOrEqual(4); expect(main).toContain('prepClassLabel');
   });
 });
 

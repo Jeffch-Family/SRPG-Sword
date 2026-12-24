@@ -33,7 +33,7 @@ describe('#05 forecast地形歸屬',()=>{
   expect(html).toContain('rgba(2,6,18,.78)');
   expect(main).toContain('inspectedUnit = u');
   expect(main).toContain("inspected?.faction === 'player' ? inspected : null");
-  expect(main).toContain("w?.type === 'staff' ? `+${healAmount(data, u)}`");
+  expect(read('src/core/detail.ts')).toContain("w?.type === 'staff' ? `+${healAmountForWeapon(u, w)}`");
   expect(read('src/render/skillFx.ts')).toContain('炎紋啊，爆裂吧！'); // #20咒文移skillFx chantTextFor expect(bs).not.toContain('爆ぜよ'); expect(bs).not.toContain('轟け'); expect(bs).not.toContain('切り裂け'); expect(bs).not.toContain('集え');
   expect(bs).toContain('magic ? Math.max(200, magic.enterMs) : 200');
   expect(read('data/characters.json')).toContain('"name": "蕾娜"');

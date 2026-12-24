@@ -1,8 +1,9 @@
 import type { ClassDef, GameData, ItemInstance, SkillDef, Unit, WeaponDef } from './types';
 import { equippedItem, equippedWeapon, terrainAt } from './grid';
-import { combatStatsForWeapon, type CombatResult } from './combat';
+import { combatStatsForWeapon, healAmountForWeapon, type CombatResult } from './combat';
 import { canEquip, ensureBag } from './inventory';
 import { activationRate } from './skills';
+import { quickCardLevelLine } from './viewport';
 
 export const GAME_TITLE = '異界流放戰記';
 export const CHAPTER01_TITLE = '第一章　邊境要塞突圍';
@@ -353,4 +354,47 @@ export function epithetForUnit(data: GameData, unit: Pick<Unit, 'charId' | 'titl
 /** #22-v10 速查卡地形名與左下地形條一致：草地一律顯示平地。 */
 export function quickCardTerrainName(name: string): string {
   return name === '草地' ? '平地' : name;
+}
+
+
+/** #22-v11 速查卡實際渲染 HTML（main 直接使用；測試驗 DOM 字串而非只驗 helper）。
+ * 根因：舊版稱號與陣營膠囊同列 nowrap，稱號被 overflow 擠掉只剩陣營；底行又被右下
+ * [詳細] 鈕壓住右端。現稱號獨占一行、陣營獨立膠囊、底行精簡且 CSS 預留按鈕寬。 */
+export function quickCardHtml(data: GameData, u: Unit, portrait: string): string {
+  const w = equippedWeapon(data, u);
+  const cls = data.classes.get(u.classId);
+  const terr = terrainAt(data, data.chapter, u.x, u.y);
+  const d = derivedStats(data, u);
+  const epithet = epithetForUnit(data, u);
+  const sgn = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
+  return `
+    <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">[詳細]</button>
+    <div class="uc-head"><div class="uc-head-text">
+      <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
+      <div class="uc-class">${currentClassLabel(u, cls?.name ?? '', cls)}</div>
+      <div class="uc-lvmv">${quickCardLevelLine(u.level, unitMov(u))}</div>
+      ${epithet ? `<div class="uc-title">稱號「${epithet}」</div>` : ''}
+      <div class="uc-faction-row"><span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
+      <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
+    </div><img class="uc-portrait" src="${portrait}" alt=""></div>
+    <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
+    <div class="uc-core">
+      <div><span>${w?.magic ? '魔攻' : '物攻'}</span><b>${w?.magic ? d.magAtk : d.physAtk}</b></div><div><span>${w?.type === 'staff' ? '回復' : '命中'}</span><b>${w?.type === 'staff' ? `+${healAmountForWeapon(u, w)}` : d.hit}</b></div>
+      <div><span>耐物</span><b>${d.physDef}</b></div><div><span>耐魔</span><b>${d.magDef}</b></div>
+      <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
+      <div><span>射程</span><b>${d.range}</b></div>
+    </div>
+    <div class="uc-sub uc-terrain-line">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${quickCardTerrainName(terr.name)}｜防${sgn(terr.defBonus)}｜迴${sgn(terr.avoidBonus)}</div>`;
+}
+
+/** #22-v11 預測卡數值列實際渲染（main 直接使用）：三段 flex + tabular-nums，
+ * HIT/CRT 100% 與 Spd 99 滿載仍由 CSS max-width/padding 收在菱形卡內。 */
+export function forecastStatsHtml(opts: {
+  hp: number; hpAfter: number; damage: number | null; strikes?: number;
+  hit: number | null; crit: number | null; spd: number;
+}): string {
+  return `<div class="fc-stats">
+        <div class="fc-hp">${opts.hp} <small>▶</small> ${opts.hpAfter}</div>
+        <div class="fc-dmg">${opts.damage === null ? '—' : `${opts.damage}${(opts.strikes ?? 1) > 1 ? ` ×${opts.strikes}` : ''}`}</div>
+        <div class="fc-hit"><span>HIT ${opts.hit === null ? '—' : `${opts.hit}%`}</span><span>CRT ${opts.crit === null ? '—' : `${opts.crit}%`}</span><span>Spd ${opts.spd}</span></div>`;
 }

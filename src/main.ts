@@ -8,9 +8,9 @@ import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine } from './core/types';
-import { forecast, resolveCombat, healAmount, healAmountForWeapon, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
+import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
-import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName } from './core/detail';
+import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -255,26 +255,8 @@ function showUnitCard(u: Unit | null) {
   card.classList.remove('uc-side-left', 'uc-side-right');
   card.classList.add(`uc-side-${quickCardSide(u.x, data.chapter.map.width)}`); // #22-v3 左半停右避小地圖、右半停左避隊伍
   const w = equippedWeapon(data, u);
-  const cls = data.classes.get(u.classId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
-  const d = derivedStats(data, u);
-  card.innerHTML = `
-    <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">[詳細]</button>
-    <div class="uc-head"><div class="uc-head-text">
-      <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
-      <div class="uc-class">${classLabelForUnit(u, cls?.name ?? '', cls)}</div>
-      <div class="uc-lvmv">${quickCardLevelLine(u.level, unitMov(u))}</div>
-      <div class="uc-titlefaction">${epithetForUnit(data, u) ? `<span class="uc-title">稱號「${epithetForUnit(data, u)}」</span>` : ''}<span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
-      <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
-    </div><img class="uc-portrait" src="${portraitUrl(u)}" alt=""></div>
-    <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
-    <div class="uc-core">
-      <div><span>${attackLabelForWeapon(w)}</span><b>${w?.magic ? d.magAtk : d.physAtk}</b></div><div><span>${w?.type === 'staff' ? '回復' : '命中'}</span><b>${w?.type === 'staff' ? `+${healAmount(data, u)}` : d.hit}</b></div>
-      <div><span>耐物</span><b>${d.physDef}</b></div><div><span>耐魔</span><b>${d.magDef}</b></div>
-      <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
-      <div><span>射程</span><b>${d.range}</b></div>
-    </div>
-    <div class="uc-sub" style="margin-top:4px">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${quickCardTerrainName(terr.name)} 防禦+${terr.defBonus} 迴避+${terr.avoidBonus}</div>`;
+  card.innerHTML = quickCardHtml(data, u, portraitUrl(u)); // #22-v11 實際渲染模型（稱號獨行/陣營獨立/底行精簡）
   card.style.display = battleOverlayHidden ? 'none' : 'block';
   const db = document.getElementById('uc-detail-btn');
   if (db) db.onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.cursor(); showUnitDetail(u); };
@@ -664,7 +646,7 @@ function showHealConfirm(target: Unit) {
   const healer = selected;
   mode = 'forecast';
   mapScene.clearHighlights(); hideCommands();
-  const amount = Math.min(healAmount(data, healer), target.maxHp - target.hp);
+  const confirmStaff = equippedWeapon(data, healer); const amount = Math.min(healAmountForWeapon(healer, confirmStaff), target.maxHp - target.hp); // #22-v11 依實際選中法杖
   const staves = legalWeaponOptions(data, healer, 'heal');
   const dist = manhattan(healer, target);
   const chips = staves.map((o) => {
@@ -731,10 +713,9 @@ function showForecast(target: Unit) {
     <div class="fc-panel ${cls}">
       <img src="${portraitUrl(u)}" alt="">
       <div class="fc-band">Lv.${u.level}　${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
-      <div class="fc-stats">
-        <div class="fc-hp">${u.hp} <small>▶</small> ${side ? side.hpAfter : (hpAfterOverride ?? u.hp)}</div>
-        <div class="fc-dmg">${side ? `${side.damage}${side.strikes > 1 ? ` ×${side.strikes}` : ''}` : '—'}</div>
-        <div class="fc-hit">HIT ${side ? side.hit + '%' : '—'}　CRT ${side ? side.crit + '%' : '—'}　Spd ${cls === 'left' ? getEffectiveSpeed(u, uw) : getEffectiveSpeed(u, uw)}</div>
+      ${forecastStatsHtml({ hp: u.hp, hpAfter: side ? side.hpAfter : (hpAfterOverride ?? u.hp),
+        damage: side ? side.damage : null, strikes: side?.strikes,
+        hit: side ? side.hit : null, crit: side ? side.crit : null, spd: getEffectiveSpeed(u, uw) })}
         <div class="fc-weapon-name">${uw ? `⚔ ${uw.name}　射程 ${uw.range[0]}-${uw.range[1]}` : '無裝備武器'}</div>${mods}
       </div>
     </div>`;
@@ -1181,9 +1162,10 @@ async function doHeal(healer: Unit, target: Unit) {
   hideCommands();
   mapScene.clearHighlights();
   const hpBefore = target.hp;
-  const healStaff = equippedWeapon(data, healer); // #22-v10 結算前鎖定實際施放法杖，HUD 不重讀裝備欄
-  const healDistance = manhattan(healer, target);
-  const fullHealPower = healAmountForWeapon(healer, healStaff);
+  const healStaff = equippedWeapon(data, healer); // 結算前鎖定實際施放法杖
+  const healDispatch = healDispatchFor(healer, target, healStaff); // #22-v11 HUD/演出共用派發快照
+  const healDistance = healDispatch.distance;
+  const fullHealPower = healDispatch.healPower;
   const forceSkill = ($('dbg-skill') as HTMLInputElement).checked;
   const healResult = resolveCombat(data, data.chapter, healer, target, state.rng, { forceSkill });
   const healEv = healResult.events[0];
@@ -1224,11 +1206,11 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
       <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${hp / u.maxHp * 100}%"></b><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;
-  const healWeapon = healStaff;
+  const healWeapon = healStaff; // 名稱與 healDispatch.staffName 同源
   // #22-v10 HUD 與確認/實補同杖同公式：遠癒之杖完整治療力，跳字=有效量 min(完整,缺血)
   const healHud = healDisplay(Math.max(amount, fullHealPower), amount);
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
-    + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${healHud.hudAmount}` : `${healWeapon?.name ?? '回復杖'}　回復 ${healHud.hudAmount}`)
+    + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${healHud.hudAmount}` : `${healDispatch.staffName}　回復 ${healHud.hudAmount}`)
     + `<div id="heal-exp" style="visibility:hidden"></div>`;
   hud.style.display = 'block';
   if (critHeal && healEv.skillName) await showCutIn(healer, healEv.skillName);
@@ -1236,7 +1218,7 @@ async function doHeal(healer: Unit, target: Unit) {
   await battleScene.playHeal(target.uid, healer.uid, amount, () => {
     rollHudHp(target.uid, hpBefore, target.hp, target.maxHp, 'heal'); // 420ms連續回升滾動
     hpOverride?.set(target.uid, target.hp); refreshHud();
-  }, critHeal, { distance: healDistance, weaponId: healWeapon?.id, weaponName: healWeapon?.name, skillName: healEv.skillName }); // 距>=2 → ranged 暖金轉場+天降聖光柱
+  }, critHeal, { distance: healDispatch.distance, weaponId: healDispatch.staffId ?? undefined, weaponName: healDispatch.staffName, healTier: healDispatch.healTier, skillName: healEv.skillName }); // 距>=2 → ranged 暖金轉場+天降聖光柱
   await playExpBar($('heal-exp'), healer, healResult.expGained, ups, expBefore); // 與一般戰鬥共用 EXP 元件
   hud.style.display = 'none';
   hpOverride = null;
