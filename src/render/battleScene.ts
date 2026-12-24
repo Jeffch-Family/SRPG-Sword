@@ -7,10 +7,12 @@ import { IMAGES } from '../assets/images';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
-  MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, resolveHealTier, resolveMagicVisual, resolveArcherTier,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelY, type MagicVisual } from './skillFx';
+  MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
+  resolveHealTier, resolveMagicVisual, resolveArcherTier,
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
+import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
-  sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
+  sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
 import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation, dualBgVisible, magicProjectileStyle, DUAL_BG_WIDTH_RATIO } from '../core/advanced';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
@@ -489,8 +491,9 @@ export class BattleScene {
     else this.setState(f, 'return', 'dodge');
     await tween(ms, (t) => {
       f.root.x = fromX + (f.homeX - fromX) * easeOut(t);
-      f.root.y = f.groundY - Math.sin(t * Math.PI) * 44;
-      f.img.rotation = -f.facing * Math.sin(t * Math.PI) * .06;
+      // #20 騎兵四蹄滑步退回（零騰空）；步兵小跳拋物線
+      f.root.y = f.mounted ? f.groundY : f.groundY - Math.sin(t * Math.PI) * 44;
+      f.img.rotation = -f.facing * Math.sin(t * Math.PI) * (f.mounted ? .02 : .06);
     });
     f.root.x = f.homeX; f.root.y = f.groundY; f.img.rotation = 0;
     this.setFrame(f, 'idle');
@@ -532,7 +535,9 @@ export class BattleScene {
     if (!isRanged && !isHeal && !magicClose) {
       // 動作5拍①蓄力0.15s：後仰壓低＋傾斜壓縮伸展＋殘影（貼身追擊跳過人立蓄力，見quick分支）
       const quickPre = actor.mounted && !modeBStrike && quickThrust(true, Math.abs(actor.root.x - target.root.x), this.modeBClose);
-      if (!quickPre) this.setState(actor, 'charge');
+      // #20 騎兵蓄力一律四蹄壓低前傾（idle），模式B起跑第1幀禁windup垂直人立閃現
+      if (actor.mounted) this.setFrame(actor, 'idle');
+      else if (!quickPre) this.setState(actor, 'charge');
       const isSword = weapon?.type === 'sword' && !actor.mounted;
       // #19 普攻完全移除起手閃光（誤認必殺），直接俐落起跑月牙；閃光/戰氣只保留必殺
       await tween(quickPre ? 1 : 150, (t) => {
@@ -670,6 +675,11 @@ export class BattleScene {
 
   private async finishStrike(ev: StrikeEvent, actor: Fighter, target: Fighter) {
     const chestY = GROUND - 150;
+    // #20 收招平順滑回home（MISS/擊退後禁瞬移一小步）
+    if (Math.abs(target.root.x - target.homeX) > 2 && target.root.alpha > 0) {
+      const tx0 = target.root.x;
+      await tween(170, (t) => { target.root.x = tx0 + (target.homeX - tx0) * easeOut(t); });
+    }
     target.root.x = target.homeX; target.root.y = target.groundY;
     // #04 可見度契約：單背景雙方alpha=1；dualBg只當前鏡頭側alpha=1，另一側保持0（禁結算瞬移）
     const applyAlpha = () => {
@@ -698,15 +708,19 @@ export class BattleScene {
       target.dead = true;
       sfx.death();
       this.setFrame(target, target.mounted ? 'idle' : 'hurt'); // #16 騎兵陣亡四蹄著地消散，禁人立定格
-      this.sparks(target.root.x, chestY, 0xc06aff, 18);
+      const allyNamedDeath = target.unit.faction === 'player' && !!deathQuoteFor(target.unit);
+      // #20 我方具名：柔和銀白微光粒消散650ms；敵方維持紫芒480ms
+      this.sparks(target.root.x, chestY, allyNamedDeath ? 0xe8f0ff : 0xc06aff, allyNamedDeath ? 26 : 18);
       const wasVisible = target.root.alpha > 0;
       if (wasVisible) { // #13 擊殺閃白頓幀
         target.img.alpha = .35;
         await wait(90);
         target.img.alpha = 1;
-        for (let i = 0; i < 14; i++) this.risingSpark(target.root.x + (Math.random() - .5) * 110, target.groundY - Math.random() * 60); // 向上飄散微光
+        for (let i = 0; i < (allyNamedDeath ? 22 : 14); i++)
+          this.risingSpark(target.root.x + (Math.random() - .5) * 110, target.groundY - Math.random() * 60,
+            allyNamedDeath ? 0xe8f0ff : 0x9feaff); // 向上飄散微光（我方銀白）
       }
-      await tween(480, (t) => { // #13 消散退場480ms
+      await tween(allyNamedDeath ? ALLY_DEATH_BGM.dissolveMs : 480, (t) => { // 消散：我方650/敵方480ms
         target.root.alpha = wasVisible ? 1 - t : 0;
         target.root.y = target.groundY + t * 16;
         target.img.rotation = target.facing * t * 0.5;
@@ -808,7 +822,9 @@ export class BattleScene {
     onHp: (partialTargetHp?: number) => void,
     opts?: { damageShown?: number; showCrit?: boolean; hpAfter?: number; knockback?: number; gold?: boolean; floatDx?: number; floatDy?: number }) {
     const guarded = !!ev.guardSkillName;
-    if (guarded) { sfx.guard(); this.guardDome(target, actor.facing); this.floatText(target.root.x + (opts?.floatDx ?? 0), skillLabelY(this.floatBaseY(target, opts?.floatDy ?? 0)), `🛡 ${ev.guardSkillName}`, 34, 0x9fe0ff, true); } // #19 標籤在傷害數字上方36px
+    // #20 盾標籤/傷害同速上飄、gap56、盒永不交集（舊版數字追上標籤疊字）
+    const labelLayout = guarded ? skillLabelLayout(this.floatBaseY(target, opts?.floatDy ?? 0)) : null;
+    if (guarded) { sfx.guard(); this.guardDome(target, actor.facing); this.floatText(target.root.x + (opts?.floatDx ?? 0), labelLayout!.labelY, `🛡 ${ev.guardSkillName}`, 34, 0x9fe0ff, false, { risePx: labelLayout!.risePx }); }
     else sfx.clash();
     sfx.impact(big, guarded ? 0.45 : 1); // impact 已含 hit 音，不再疊同音避免糊/破音
     if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(W / 2, 170, 'CRITICAL', 52, 0xffd23c, true); } // #18 clamp至HUD下緣24px以下
@@ -821,10 +837,17 @@ export class BattleScene {
     const tx = target.root.x;
     void tween(380, (t) => {
       target.img.tint = t < 0.045 ? 0xffffff : 0xffffff; target.img.alpha = t < 0.045 ? .55 : 1; // 閃白1幀
-      target.root.x = Math.max(96, Math.min(W - 96, tx + actor.facing * Math.sin(Math.min(1, t * 1.2) * Math.PI) * (opts?.knockback ?? (big ? 42 : 28))));
+      // 擊退後平順滑回home（末段混入home偏移，禁then瞬移）
+      target.root.x = Math.max(96, Math.min(W - 96,
+        tx + actor.facing * Math.sin(Math.min(1, t * 1.2) * Math.PI) * (opts?.knockback ?? (big ? 42 : 28))
+        + (target.homeX - tx) * easeOut(t)));
       target.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.13; // 大後仰
     }).then(() => { target.img.tint = 0xffffff; target.img.alpha = 1; target.img.rotation = 0; target.root.x = target.homeX; });
-    this.floatText(target.root.x + (opts?.floatDx ?? 0), this.floatBaseY(target, opts?.floatDy ?? 0), String(opts?.damageShown ?? ev.damage), ev.crit || opts?.gold ? 84 : 62, ev.crit || opts?.gold ? 0xffd23c : 0xffffff);
+    this.floatText(target.root.x + (opts?.floatDx ?? 0),
+      labelLayout ? labelLayout.damageY : this.floatBaseY(target, opts?.floatDy ?? 0),
+      String(opts?.damageShown ?? ev.damage), ev.crit || opts?.gold ? 84 : 62,
+      ev.crit || opts?.gold ? 0xffd23c : 0xffffff, false,
+      labelLayout ? { risePx: labelLayout.risePx } : undefined);
     onHp(opts?.hpAfter);
     if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
   }
@@ -874,7 +897,9 @@ export class BattleScene {
     else this.setState(target, 'dodge');
     const tx = target.root.x;
     void tween(360, (t) => {
-      target.root.x = tx - target.facing * Math.sin(t * Math.PI) * (target.mounted ? 42 : 64);
+      // #20 閃避後平順滑回home原座標（混入home偏移），收idle禁瞬移跳動
+      target.root.x = tx - target.facing * Math.sin(t * Math.PI) * (target.mounted ? 42 : 64)
+        + (target.homeX - tx) * easeOut(t);
       target.root.y = target.groundY - (target.mounted ? 0 : Math.sin(t * Math.PI) * 30);
       if (target.mounted) target.img.rotation = target.facing * Math.sin(t * Math.PI) * 0.04;
     }).then(() => { target.root.x = target.homeX; target.root.y = target.groundY; target.img.rotation = 0; target.root.alpha = target.dead ? target.root.alpha : 1; if (!target.dead) this.setFrame(target, 'idle'); });
@@ -913,16 +938,28 @@ export class BattleScene {
     await this.zoomTo(1, CAMERA_ZOOM.returnMs);
   }
 
-  private chantText(actor: Fighter): string {
-    if (actor.unit.charId === 'lise') return '「炎紋啊，爆裂吧！」';
-    return this.lastWeaponType === 'thunder' ? '「雷霆啊，轟鳴吧！」'
-      : this.lastWeaponType === 'wind' ? '「風啊，撕裂吧！」' : '「火焰啊，聚集吧！」';
+  /** #20 咒文捲軸橫幅（DOM/CSS）：深色羽化緞帶＋細金線＋菱形法印＋襯線明體漸層字，
+   *  中央展開180ms、字距.06→.22em、流光掃字，總950ms淡散；固定安全區不壓HUD。 */
+  private showChantBanner(text: string, visual: MagicVisual) {
+    const el = document.getElementById('chant-banner');
+    if (!el) return;
+    const st = CHANT_STYLE[visual.element];
+    el.className = `chant-banner chant-${visual.element}`;
+    el.style.setProperty('--chant-ribbon', st.ribbon);
+    el.style.setProperty('--chant-glow', st.glow);
+    el.style.setProperty('--chant-from', st.textFrom);
+    el.style.setProperty('--chant-to', st.textTo);
+    el.style.setProperty('--chant-seal', st.seal);
+    el.innerHTML = `<i class="chant-seal left"></i><span class="chant-text">${text}</span><i class="chant-seal right"></i><i class="chant-shine"></i>`;
+    el.style.display = 'flex';
+    el.classList.remove('chant-play'); void el.offsetWidth; el.classList.add('chant-play');
+    window.setTimeout(() => { el.style.display = 'none'; el.classList.remove('chant-play'); }, CHANT_FX.totalMs);
   }
   /** 第2拍 蓄力 0.35s：專屬架勢＋腳下光圈＋聚集粒子＋鏡頭 Zoom-in；回傳能量光球（弓/法） */
   private async skillCharge(actor: Fighter, kind: SkillKind, color: number, visual?: MagicVisual, closeRange = false): Promise<Graphics | null> {
     sfx.charge(); if (kind==='archer') sfx.bowDraw(); if (kind==='knight') sfx.horse();
-    // #19 騎兵貼身必殺四蹄踏地微壓身蓄力（idle），禁windup人立；遠距維持蓄力架勢
-    if (kind === 'knight' && closeRange && actor.mounted) this.setFrame(actor, 'idle');
+    // #20 騎兵必殺蓄力一律四蹄踏地微壓身（idle），貼身/模式B起跑皆禁windup人立
+    if (kind === 'knight' && actor.mounted) this.setFrame(actor, 'idle');
     else this.setFrame(actor, 'windup');
     const cx = actor.homeX;
     // 腳下塵土與流光線（拔白色同心圓）
@@ -992,13 +1029,13 @@ export class BattleScene {
         }).then(() => aura.destroy());
       }
     }
-    if (kind === 'mage' && visual) { // #18 必殺壓暗.48~.56＋電影暗角＋腳下元素法陣詠唱儀式
+    if (kind === 'mage' && visual) { // #18 壓暗＋暗角＋腳下法陣；#20 咒文捲軸＋背後Rune Halo
       this.magicDimOn(false, visual);
       this.atmosphere.setVignette(0.42);
       mageChargeFx(this.fx, actor.root.x, actor.groundY, actor.root.x + actor.facing * 62, actor.groundY - 205, visual, 520);
-      sfx.magicCast(); // #19 魔王魂詠唱單發
-      const chant = this.chantText(actor);
-      this.floatText(cx + actor.facing * 40, GROUND - 330, chant, 36, color, true);
+      runeHalo(this.behindFx, actor.root.x, actor.groundY - 165, visual, CHANT_FX.totalMs, CHANT_FX.haloDiameter);
+      sfx.magicCast(); // #20 魔王魂炎02火焰凝聚呼嘯單發（刪卡通彈跳音）
+      this.showChantBanner(chantTextFor(visual.element, actor.unit.charId), visual);
     }
     if (kind === 'archer') { // #18 必殺聚焦暗角＋金青十字狙擊準星180ms＋疾風流光
       this.dimOn(0x0a1428, 0.2, 220);
@@ -1021,9 +1058,11 @@ export class BattleScene {
         actor.img.rotation = actor.facing * .05 * k;
         const s = actor.height / actor.img.texture.height;
         actor.img.scale.set(s * actor.facing * (1 + .03 * k), s * (1 - .05 * k));
-      } else if (kind === 'knight') { // 戰馬後撤抬腳
-        actor.root.x = cx - actor.facing * 32 * k; actor.root.y = actor.groundY - 16 * k;
-        actor.img.rotation = -actor.facing * .11 * k;
+      } else if (kind === 'knight') { // #20 四蹄壓低前傾蓄勢（不後撤抬蹄人立）
+        actor.root.x = cx - actor.facing * 18 * k; actor.root.y = actor.groundY;
+        actor.img.rotation = actor.facing * .06 * k;
+        const s = actor.height / actor.img.texture.height;
+        actor.img.scale.set(s * actor.facing * (1 + .04 * k), s * (1 - .06 * k));
       } else { // 法師高舉法杖浮起
         actor.root.y = actor.groundY - 26 * k; actor.img.rotation = actor.facing * .04 * k;
       }
@@ -1294,7 +1333,7 @@ export class BattleScene {
     orb: Graphics | null, onHp: (partialTargetHp?: number) => void, visual: MagicVisual) {
     // 詠唱已於skillCharge單發（魔王魂マジカル01），此處不疊掃頻
     // 目標腳下雙層元素法陣（dualBg時先隱形，切鏡後亮起）
-    const seal = doubleSeal(this.fx, target.root.x, target.groundY, 104, visual.color, visual.coreColor, 1500);
+    const seal = doubleSeal(this.fx, target.root.x, target.groundY, 150, visual.color, visual.coreColor, 1500); // #20 必殺雙層灼熱引爆大陣
     seal.visible = !this.dualBg; // tween會覆寫alpha，dualBg以visible隔離
     await wait(300);
     this.setFrame(actor, 'strike'); // 法杖揮下，紋章震開衝擊光環
@@ -1322,7 +1361,7 @@ export class BattleScene {
       { ...magicProjectileStyle(this.lastWeaponType, actor.unit.faction === 'enemy'), color: visual.color, radius: visual.radius });
     seal.visible = true;
     if (ev.hit) {
-      void this.zoomTo(visual.zoom, 170, target.root.x, this.chestY(target) - 20); // 必殺1.13
+      void this.zoomTo(visual.zoom, 170, target.root.x, this.chestY(target) - 20); // 必殺1.14強微推鏡
       await elementBurst(this.fx, visual, target.root.x - actor.facing * 14, target.groundY, actor.facing);
       if (visual.element === 'thunder') await this.thunderFlash();
       sfx.elementHit(visual.element);
@@ -1334,8 +1373,8 @@ export class BattleScene {
     await tween(220, (t) => { actor.root.y = y0 + (actor.groundY - y0) * easeOut(t); actor.img.rotation *= 1 - t; });
   }
 
-  private risingSpark(x: number, y: number) {
-    const g = new Graphics().poly([0, -5, 3, 0, 0, 5, -3, 0]).fill({ color: 0x9feaff, alpha: .9 });
+  private risingSpark(x: number, y: number, color = 0x9feaff) {
+    const g = new Graphics().poly([0, -5, 3, 0, 0, 5, -3, 0]).fill({ color, alpha: .9 });
     g.position.set(x, y); g.blendMode = 'add'; this.fx.addChild(g);
     void tween(460, (t) => { g.y = y - t * 150; g.alpha = 1 - t; }).then(() => g.destroy());
   }
@@ -1396,10 +1435,11 @@ export class BattleScene {
     }
   }
 
-  private floatText(x: number, y: number, text: string, size: number, color: number, status = false) {
+  private floatText(x: number, y: number, text: string, size: number, color: number, status = false,
+    opts?: { risePx?: number }) {
     // #18 CRITICAL/狀態浮字Y clamp：上飄後字頂仍在#battle-hud下緣24px以下
     if (status) y = clampStatusFloatY(y, size, STATUS_FLOAT_RISE_PX);
-    const risePx = status ? STATUS_FLOAT_RISE_PX : 84;
+    const risePx = opts?.risePx ?? (status ? STATUS_FLOAT_RISE_PX : 84);
     const t = makeText(text, size, color);
     t.style.stroke = { color: 0x101828, width: Math.max(4, size / 9) };
     t.style.dropShadow = { color: 0x000000, alpha: .65, blur: 4, distance: 3, angle: Math.PI / 3 };

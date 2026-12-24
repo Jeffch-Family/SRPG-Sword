@@ -2,14 +2,14 @@
   {
     "id": "azure_combo",
     "name": "裂空連斬",
-    "type": "extra_strike",
+    "type": "combo_split",
     "trigger": "on_attack",
     "activation": {
       "formula": "skl"
     },
     "value": 1,
     "cutIn": true,
-    "description": "連續3段斬擊，總傷害分3下跳出（追加攻擊）"
+    "description": "該擊化作連續3段斬擊，總傷害分3下跳出（不追加額外攻擊）"
   },
   {
     "id": "flame_burst",

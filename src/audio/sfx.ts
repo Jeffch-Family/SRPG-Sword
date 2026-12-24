@@ -5,16 +5,18 @@ import { AUDIO_BGM } from '../assets/audio';
 import { AUDIO_SE } from '../assets/audioSe';
 import { AUDIO_BGM2 } from '../assets/audio2';
 import { AUDIO_BGM3 } from '../assets/audio3';
+import { AUDIO_BGM4 } from '../assets/audio4'; // #20 我方陣亡哀傷輓歌
 import { BGM_TRACKS, bgmTransition, isMapScene, type BgmMode, type BgmScene } from './bgmLogic';
 export type { BgmMode, BgmScene } from './bgmLogic';
 export { BGM_TRACKS, resolveBattleBgm, resolveMapBgm } from './bgmLogic';
-const AUDIO: Record<string,string> = { ...AUDIO_BGM, ...AUDIO_BGM2, ...AUDIO_BGM3, ...AUDIO_SE };
+const AUDIO: Record<string,string> = { ...AUDIO_BGM, ...AUDIO_BGM2, ...AUDIO_BGM3, ...AUDIO_BGM4, ...AUDIO_SE };
 
 
 const BGM_FILE: Record<string, string> = {
   title: 'bgm_title.mp3', prep: 'bgm_prep.mp3', victory: 'bgm_victory.mp3',
   map_player: 'bgm_map.mp3', map_enemy: 'bgm_map_enemy.mp3', battle_player: 'bgm_battle.mp3',
   battle_enemy: 'bgm_battle_enemy.mp3', battle_boss: 'bgm_boss.mp3', battle_heal: 'bgm_battle_heal.mp3',
+  ally_death: 'bgm_ally_death.mp3', // #20 魔王魂ピアノ22「悲しみのモノクロ」
 };
 const SE_FILE: Record<string, string> = {
   cursor: 'se_cursor.ogg', confirm: 'se_confirm.ogg', cancel: 'se_cancel.ogg', move: 'se_move.ogg',
@@ -66,7 +68,7 @@ let fadeTimer: number | null = null;
 // PS1 管弦戰棋混音層次：BGM 退後讓 SE 打擊穿透；戰鬥/Boss 再壓低，標題/地圖稍抬。
 const BGM_VOL: Record<string, number> = {
   title: 0.50, prep: 0.42, victory: 0.46,
-  map_player: 0.48, map_enemy: 0.46, battle_player: 0.40, battle_enemy: 0.42, battle_boss: 0.44, battle_heal: 0.36,
+  map_player: 0.48, map_enemy: 0.46, battle_player: 0.40, battle_enemy: 0.42, battle_boss: 0.44, battle_heal: 0.36, ally_death: 0.46,
 };
 const bgmBase = () => BGM_VOL[bgmMode] ?? 0.45;
 export const currentBgmMode = () => bgmMode;
@@ -143,8 +145,9 @@ export function retryBgm() {
   const el = bgmEls[bgmActive];
   if (!el || el.paused) startBgm(bgmMode);
 }
-/** #16 6情境切曲：地圖→戰鬥記進度+硬切<=40ms；戰鬥→地圖續播；橫幅切<=120ms。 */
-export function playBgm(mode: BgmMode) {
+/** #16 6情境切曲：地圖→戰鬥記進度+硬切<=40ms；戰鬥→地圖續播；橫幅切<=120ms。
+ *  #20 fadeMsOverride：我方陣亡回地圖600ms淡出、哀傷曲淡入。 */
+export function playBgm(mode: BgmMode, fadeMsOverride?: number) {
   if (mode === bgmMode) { retryBgm(); return; }
   const tr = bgmTransition(bgmMode, mode);
   if (tr.saveMapProgress && isMapScene(bgmMode)) {
@@ -157,7 +160,7 @@ export function playBgm(mode: BgmMode) {
     for (const el of bgmEls) el.pause();
     return;
   }
-  startBgm(mode, tr.fadeMs, tr.resumeMapProgress);
+  startBgm(mode, fadeMsOverride ?? tr.fadeMs, tr.resumeMapProgress);
 }
 
 /** 命中瞬間壓低 BGM 讓打擊穿透（真實音檔版 ducking） */
@@ -194,6 +197,17 @@ export function restoreBgm(delayMs = 400) {
   duckTimer = window.setTimeout(() => { if (bgmMode !== 'off') setBgmVol(1, 280); }, delayMs);
 }
 
+let allyDeathTimer: number | null = null;
+/** #20 我方陣亡：當前戰BGM 180ms快速淡至靜音（悲痛留白）→哀傷輓歌淡入。僅player呼叫，敵方只duckHold。 */
+export function playAllyDeathBgm() {
+  duckHeld = false;
+  if (duckTimer !== null) { clearTimeout(duckTimer); duckTimer = null; }
+  setBgmVol(0, 180);
+  if (allyDeathTimer !== null) clearTimeout(allyDeathTimer);
+  allyDeathTimer = window.setTimeout(() => { allyDeathTimer = null; playBgm('ally_death', 600); }, 190);
+}
+export const isAllyDeathBgm = () => bgmMode === 'ally_death';
+
 const lastPlay = new Map<string, number>();
 function playSe(name: string, vol = 0.9, rate = 1): HTMLAudioElement | null {
   if (!unlocked || muted) return null;
@@ -215,7 +229,8 @@ function playSe(name: string, vol = 0.9, rate = 1): HTMLAudioElement | null {
   });
   return el;
 }
-/** #19 詠唱SE（魔王魂マジカル01裁0.85s）可即停：命中/MISS瞬間stopMagicCast不殘響。 */
+/** #20 詠唱SE（魔王魂炎02 se_magic_fire02 裁0.85s低沉火焰凝聚呼嘯，取代滑稽マジカル01卡通彈跳音）
+ *  可即停：命中/MISS瞬間stopMagicCast不殘響。 */
 let castEls: HTMLAudioElement[] = [];
 export function stopMagicCast() {
   for (const el of castEls) { try { el.pause(); el.currentTime = 0; } catch { /* 已結束 */ } }
@@ -287,7 +302,7 @@ export const sfx = {
   arrowHit: () => playSe('arrowHit', 0.9),
   fire: () => playSe('fire', 0.95),
   // 詠唱（魔法陣展開，約 1.8 秒）：魔法蓄力/施法前搖。
-  chant: () => playMagicCast(0.8), // #19 魔王魂詠唱<=0.9s，取代舊1.8s掃頻
+  chant: () => playMagicCast(0.8), // #20 魔王魂炎02火焰呼嘯<=0.85s
   // 魔法爆裂：爆發 + 火炎層，命中 ducking 至約 35%、0.4 秒恢復。
   magicBurst: () => { duck(0.65, 400); playSe('magicBurst', 1); },
   // HP 逐格：上（回血）高音、下（扣血）低音；hpTick(true/false) 或 hpTickUp/hpTickDown。
@@ -308,7 +323,7 @@ export const sfx = {
   // #18 補師：豎琴上行琶音（ding階梯音高）＋神聖風鈴共鳴，無戰場鼓底噪
   harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.5, 1 + i * 0.14); },
   windChime: () => { playSe('heal', 0.62); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.36, 1.5 + (i % 2) * 0.22); },
-  // #19 法師：魔王魂真實SE（詠唱マジカル01/炎01/雷01/闇01/風01），刪合成嗡鳴掃頻與雜訊爆裂
+  // #20 法師：魔王魂真實SE（起手炎02火焰呼嘯/命中炎01/雷01/闇01/風01），刪卡通彈跳與合成掃頻
   magicCast: () => playMagicCast(0.8),
   stopMagicCast: () => stopMagicCast(),
   elementHit: (element: string) => {

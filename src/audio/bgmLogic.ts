@@ -4,7 +4,7 @@
 export type BgmScene =
   | 'map_player' | 'map_enemy'
   | 'battle_player' | 'battle_enemy' | 'battle_boss' | 'battle_heal';
-export type BgmMode = BgmScene | 'title' | 'prep' | 'victory' | 'off';
+export type BgmMode = BgmScene | 'title' | 'prep' | 'victory' | 'ally_death' | 'off'; // #20 ally_death=我方陣亡哀傷輓歌（非6情境）
 
 export const BGM_SCENES: BgmScene[] = [
   'map_player', 'map_enemy', 'battle_player', 'battle_enemy', 'battle_boss', 'battle_heal',
@@ -20,6 +20,8 @@ export const BGM_TRACKS: Record<BgmScene, { file: string; label: string; source:
   battle_heal: { file: 'assets/audio/bgm_battle_heal.mp3', label: '治療（柔和管弦）', source: '魔王魂 オーケストラ15「他が為に」' },
 };
 
+/** #20 我方陣亡哀傷曲（魔王魂ピアノ22「悲しみのモノクロ」）；敵方陣亡不播、只duck。 */
+export const ALLY_DEATH_TRACK = { file: 'assets/audio/bgm_ally_death.mp3', label: '我方陣亡（哀傷輓歌）', source: '魔王魂 ピアノ22「悲しみのモノクロ」' };
 export const BANNER_CUT_MS = 100; // 回合橫幅瞬間切曲 <=120ms
 export const BATTLE_CUT_MS = 30; // 進戰鬥硬切 <=40ms
 

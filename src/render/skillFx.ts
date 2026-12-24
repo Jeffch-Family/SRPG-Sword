@@ -69,14 +69,34 @@ export function resolveMagicVisual(opts: {
   return {
     element, tier, ...st,
     dimAlpha: tier === 'basic' ? 0.39 : tier === 'advanced' ? 0.50 : 0.53, // 普.36~.42 / 高階必殺.48~.56
-    zoom: tier === 'basic' ? 1.08 : tier === 'advanced' ? 1.10 : 1.13,
+    zoom: tier === 'basic' ? 1.08 : tier === 'advanced' ? 1.10 : 1.14, // #20 必殺強微推鏡1.14
     radius: tier === 'basic' ? 18 : tier === 'advanced' ? 21 : 24,
   };
 }
 export const MAGIC_FX = {
   dimFadeOutMs: 280, chargeParticles: 17, airStreams: 3,
   scorchSealMs: 120, darkCollapseMs: 160, smokeMs: 900, totalMs: 2350,
+  skillSmokeMs: 950, // #20 必殺焦煙0.95s
 } as const;
+/** #20 必殺炎柱寬度=普攻2.0~2.2x（舊skill僅1.32x跟普攻幾乎一樣細）。 */
+export const MAGIC_WIDTH_MULT: Record<MagicTier, number> = { basic: 1, advanced: 1.16, skill: 2.1 };
+/** #20 法師必殺咒文捲軸：四屬性緞帶配色（火=暗酒紅黑rgba(28,6,4,.72)+暖金暈）＋Rune Halo規格。 */
+export const CHANT_FX = {
+  expandMs: 180, totalMs: 950, letterSpacingFrom: '0.06em', letterSpacingTo: '0.22em',
+  haloDiameter: 290, haloSparks: 14, // 直徑260~320、12~16火星
+  fontFamily: "'Noto Serif TC', 'PMingLiU', Georgia, serif",
+} as const;
+export const CHANT_STYLE: Record<MagicElement, { ribbon: string; glow: string; textFrom: string; textTo: string; seal: string }> = {
+  fire:    { ribbon: 'rgba(28, 6, 4, 0.72)',  glow: 'rgba(255,150,50,.55)',  textFrom: '#ffffff', textTo: '#ffb03c', seal: '#ffd76a' },
+  thunder: { ribbon: 'rgba(16, 10, 38, 0.72)', glow: 'rgba(170,130,255,.55)', textFrom: '#ffffff', textTo: '#c8a8ff', seal: '#d8c8ff' },
+  dark:    { ribbon: 'rgba(10, 6, 30, 0.76)', glow: 'rgba(120,80,255,.55)',  textFrom: '#f0e8ff', textTo: '#9a7bff', seal: '#b79aff' },
+  wind:    { ribbon: 'rgba(4, 28, 26, 0.72)',  glow: 'rgba(80,255,210,.5)',   textFrom: '#ffffff', textTo: '#5ff2c8', seal: '#9fffe0' },
+};
+export const chantTextFor = (element: MagicElement, charId?: string): string =>
+  charId === 'lise' && element === 'fire' ? '「炎紋啊，爆裂吧！」'
+  : element === 'thunder' ? '「雷霆啊，轟鳴吧！」'
+  : element === 'dark' ? '「虛空啊，吞噬吧！」'
+  : element === 'wind' ? '「風啊，撕裂吧！」' : '「火焰啊，聚集吧！」';
 
 // ===== #18 弓手分級 =====
 export type ArcherTier = 'standard' | 'pierce' | 'rapid';
@@ -103,9 +123,14 @@ export const SWORD_FX = {
   glintMs: 85, ghostAlphas: [0.24, 0.12], sparks: 10, dodgeGhostMs: 160,
   normalAttackGlint: false, skillGlint: true, // #19 普攻禁起手閃光，閃光/戰氣只給必殺
 } as const;
-/** #19 技能標籤（盾之守護等）統一在傷害數字上方36px，文字數字不打架。 */
-export const SKILL_LABEL_GAP_PX = 36;
+/** #20 盾之守護標籤與傷害數字分離（根因：舊gap36但傷害上飄84、標籤只飄36又被HUD clamp下壓，
+ *  數字追上標籤疊成「盾2守護」）。新版gap56、兩者同速上飄48、傷害Y下限308確保標籤不進HUD，盒永不交集。 */
+export const SKILL_LABEL_GAP_PX = 56;
 export const skillLabelY = (damageFloatY: number) => damageFloatY - SKILL_LABEL_GAP_PX;
+export function skillLabelLayout(damageFloatY: number) {
+  const damageY = Math.max(damageFloatY, 308);
+  return { damageY, labelY: damageY - SKILL_LABEL_GAP_PX, risePx: 48, gapPx: SKILL_LABEL_GAP_PX };
+}
 /** #19 騎兵貼身第二擊/閃避一律四蹄idle（壓身前刺/微退側閃），禁dodge/windup人立幀。 */
 export const mountedDodgeFrame = () => 'idle' as const;
 export const mountedCloseSkillFrame = () => 'idle' as const;

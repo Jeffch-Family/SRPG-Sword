@@ -35,7 +35,7 @@ describe('#19 魔王魂魔法SE/火尾', () => {
     expect(bs).toContain('stopMagicCast(); // #19 法術MISS');
     for (const f of ['se_magic_cast.ogg', 'se_magic_fire.ogg', 'se_magic_thunder.ogg', 'se_magic_dark.ogg', 'se_magic_wind.ogg'])
       expect(AUDIO_SE[f]?.startsWith('data:audio/ogg;base64,'), f).toBe(true);
-    expect(read('public/assets/audio/LICENSES_AUDIO.md')).toContain('se_magical01');
+    expect(read('public/assets/audio/LICENSES_AUDIO.md')).toContain('se_magic_fire02'); // #20起手換炎02
   });
   it('火球尾連續漸細flameTrail，無圓環泡泡', () => {
     expect(bs).toContain('flameTrail(this.fx, g.x, g.y');
@@ -49,14 +49,14 @@ describe('#19 騎士貼身/閃避/盾標籤', () => {
   it('貼身必殺與閃避不切人立幀', () => {
     expect(mountedDodgeFrame()).toBe('idle');
     expect(bs).toContain('mountedDodgeFrame()');
-    expect(bs).toContain("kind === 'knight' && closeRange");
+    expect(bs).toContain("kind === 'knight' && actor.mounted"); // #20騎兵蓄力一律idle
     const miss = bs.slice(bs.indexOf('private onMiss'), bs.indexOf('private async playSkillStrike'));
     expect(miss).toContain('target.mounted');
   });
   it('盾之守護標籤在傷害上方>=30px', () => {
-    expect(SKILL_LABEL_GAP_PX).toBe(36);
-    expect(300 - skillLabelY(300)).toBeGreaterThanOrEqual(30);
-    expect(bs).toContain('skillLabelY(this.floatBaseY(target');
+    expect(SKILL_LABEL_GAP_PX).toBe(56); // #20 gap56同速上飄防追疊
+    expect(300 - skillLabelY(300)).toBeGreaterThanOrEqual(40);
+    expect(bs).toContain('skillLabelLayout(this.floatBaseY(target');
   });
 });
 
@@ -78,7 +78,7 @@ describe('#19 陣亡遺言', () => {
     expect(DEATH_DUCK_RATIO).toBeLessThanOrEqual(0.45);
     expect(DEATH_DISSOLVE_MS).toBe(480);
     const fin = bs.slice(bs.indexOf('private async finishStrike'), bs.indexOf('async playHeal'));
-    expect(fin.indexOf('onDeathQuote')).toBeLessThan(fin.indexOf('tween(480'));
+    expect(fin.indexOf('onDeathQuote')).toBeLessThan(fin.indexOf('ALLY_DEATH_BGM.dissolveMs')); // #20我方650/敵480
     expect(main).toContain('battleScene.onDeathQuote');
     expect(main).toContain('await playDeathQuote(tgt); // #19 OFF');
     expect(main).toContain('deathQuoteShown');

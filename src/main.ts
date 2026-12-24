@@ -17,12 +17,12 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport } from './core/viewport';
 import { BattleScene } from './render/battleScene';
-import { sfx, unlockAudio, playBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
+import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
-import { deathQuoteFor, DEATH_DUCK_RATIO } from './core/deathQuotes';
+import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { BARTON_CUTIN } from './assets/cutinBarton';
 import { IMAGES } from './assets/images';
@@ -117,10 +117,13 @@ function hidePhaseBanner() { finishPhaseBanner(); }
 
 function refreshHud() {
   // 左側我方列表
-  $('party-list').innerHTML = state.units.filter((u) => u.faction === 'player').map((u) => `
-    <div class="party-row ${u.acted ? 'acted' : ''} ${!u.alive ? 'dead' : ''}">
+  // #20 陣亡隊友移至清單最底部＋暗紅「陣亡」徽章＋壓暗不可選（活人順序不變）
+  const partySorted = state.units.filter((u) => u.faction === 'player')
+    .slice().sort((a, b) => Number(!a.alive) - Number(!b.alive));
+  $('party-list').innerHTML = partySorted.map((u) => `
+    <div class="party-row ${u.acted && u.alive ? 'acted' : ''} ${!u.alive ? 'dead' : ''}" ${!u.alive ? 'aria-disabled="true"' : ''}>
       <img src="${portraitUrl(u)}" alt="">
-      <div class="pname">${u.name}</div>
+      <div class="pname">${u.name}${!u.alive ? '<span class="dead-badge">陣亡</span>' : ''}</div>
       <div class="php">Lv.${u.level}　HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</div>
       <div class="hpbar"><i style="width:${Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div>
     </div>`).join('');
@@ -654,7 +657,13 @@ async function playDeathQuote(unit: Unit, opts?: { inBattle?: boolean; force?: b
   const hudPrev = hud.style.display;
   if (opts?.inBattle) hud.style.display = 'none'; // 立繪不蓋血條
   $('stage').classList.add('in-boss-talk');
-  duckHold(DEATH_DUCK_RATIO); // BGM壓至40%悲壯停頓
+  // #20 敵我分流：我方→戰BGM180ms淡靜+冷灰壓暗+哀傷輓歌；敵方Boss→只duck40%不播哀傷曲
+  const allyDeath = allyDeathBgmFor(unit.faction) !== null;
+  const deathDim = document.getElementById('death-dim');
+  if (allyDeath) {
+    playAllyDeathBgm();
+    if (deathDim) { deathDim.style.opacity = String(ALLY_DEATH_BGM.dimAlpha); }
+  } else duckHold(DEATH_DUCK_RATIO);
   const side = quote.faction === 'enemy' ? 'right' : 'left';
   for (const line of quote.lines) {
     el.className = `overlay clickable death-quote ${quote.faction}`;
@@ -669,8 +678,10 @@ async function playDeathQuote(unit: Unit, opts?: { inBattle?: boolean; force?: b
   el.style.display = 'none';
   el.className = 'overlay clickable';
   $('stage').classList.remove('in-boss-talk');
-  if (!opts?.inBattle) { hud.style.display = hudPrev; restoreBgm(200); }
-  // inBattle：HUD保持隱藏至消散完成，doBattle在EXP前恢復；BGM由finishStrike restore
+  if (deathDim) deathDim.style.opacity = '0'; // 冷灰壓暗隨遺言結束淡出（消散銀白粒接續）
+  if (!opts?.inBattle && !allyDeath) { hud.style.display = hudPrev; restoreBgm(200); }
+  else if (!opts?.inBattle) hud.style.display = hudPrev; // 我方哀傷曲持續至回地圖淡出/敗北畫面
+  // inBattle：HUD保持隱藏至消散完成，doBattle在EXP前恢復
   return true;
 }
 
@@ -768,6 +779,9 @@ async function doBattle(attacker: Unit, defender: Unit) {
     if (ups.length && rec) await showLevelUps(rec.unit, ups); // EXP→升級後才金幣
     collectGold(attacker, defender);
     refreshHud();
+    // #20 隊友陣亡回地圖哀傷曲600ms淡出恢復地圖曲；凱陣亡保留至敗北畫面
+    if (isAllyDeathBgm() && state.units.find((u) => u.isLord)?.alive)
+      playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player'), ALLY_DEATH_BGM.returnMapFadeMs);
     if (await checkEnd()) return;
     if (attacker.faction === 'player') { selected = attacker; await afterAction(attacker); }
     return;
@@ -836,7 +850,10 @@ async function doBattle(attacker: Unit, defender: Unit) {
   $('stage').classList.remove('in-battle');
   battleScene.hide(); warAmbience.stop(); // 離場淡出，不洩漏回地圖
   mapScene.root.visible = true;
-  playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player')); // #16 離戰從暫停處續播對應地圖曲
+  // #20 哀傷曲中：隊友陣亡600ms淡出恢復地圖曲；凱陣亡保留伴隨敗北畫面（checkEnd不切）
+  if (!(isAllyDeathBgm() && !state.units.find((u) => u.isLord)?.alive))
+    playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player'),
+      isAllyDeathBgm() ? ALLY_DEATH_BGM.returnMapFadeMs : undefined); // #16 離戰續播地圖曲
   syncDebugBgm();
   collectGold(attacker, defender); // 回地圖後才跳金幣
   refreshHud();
@@ -978,7 +995,7 @@ async function checkEnd(): Promise<boolean> {
   $('stage').classList.add('in-result'); // 結算清場：隱藏地圖 HUD（CSS），全屏遮罩聚焦（#06）
   clearSuspend(storage);
   if (r === 'defeat') {
-    playBgm('off');
+    if (!isAllyDeathBgm()) playBgm('off'); // #20 凱陣亡哀傷曲持續伴隨敗北畫面至重開/標題
     sfx.death();
     const el = $('result');
     el.innerHTML = `<div class="result-panel"><h2>敗北…</h2><div class="gain">主角倒下了。調整走位再試一次吧。</div>
@@ -1752,7 +1769,7 @@ async function init() {
     toast(on ? '戰場氛圍強化：開（下一場戰鬥生效）' : '戰場氛圍強化：關（純單挑演出）', 1600);
   };
   // #16 DEBUG BGM試聽列
-  for (const [id, scene] of [['dbg-bgm-map-enemy', 'map_enemy'], ['dbg-bgm-battle-enemy', 'battle_enemy'], ['dbg-bgm-battle-player', 'battle_player']] as const) {
+  for (const [id, scene] of [['dbg-bgm-map-enemy', 'map_enemy'], ['dbg-bgm-battle-enemy', 'battle_enemy'], ['dbg-bgm-battle-player', 'battle_player'], ['dbg-bgm-ally-death', 'ally_death']] as const) {
     $(id).onclick = () => { unlockAudio(); playBgm(scene); syncDebugBgm(); toast(`試聽 BGM：${scene}`, 1400); };
   }
   syncDebugBgm();

@@ -59,7 +59,7 @@ describe('#18 法師元素魔法', () => {
     const skill = resolveMagicVisual({ weaponType: 'fire', skillName: '炎紋爆裂' });
     expect(basic.dimAlpha).toBeGreaterThanOrEqual(0.36); expect(basic.dimAlpha).toBeLessThanOrEqual(0.42);
     expect(skill.dimAlpha).toBeGreaterThanOrEqual(0.48); expect(skill.dimAlpha).toBeLessThanOrEqual(0.56);
-    expect(basic.zoom).toBe(1.08); expect(skill.zoom).toBe(1.13);
+    expect(basic.zoom).toBe(1.08); expect(skill.zoom).toBe(1.14); // #20必殺推鏡1.14
     expect(MAGIC_FX.dimFadeOutMs).toBe(280);
     expect(MAGIC_FX.scorchSealMs).toBe(120);
     expect(MAGIC_FX.darkCollapseMs).toBe(160);

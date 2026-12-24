@@ -16,3 +16,14 @@
 加工：尾段 qsin 4s crossfade 入頭段無縫循環、`loudnorm` I=-16 LUFS / TP=-1.5 dBTP、
 public/ MP3 128kbps、base64 內嵌版 96kbps（`src/assets/audio3.ts`；snapshot push 不含
 public 二進位，線上以內嵌版播放）。授權記錄見 `public/assets/audio/LICENSES_AUDIO.md`。
+
+## #20 ally_death 我方陣亡哀傷輓歌（第7情境，僅我方）
+
+| 情境 | 曲目 | 來源 | 循環段 |
+|---|---|---|---|
+| ally_death 我方陣亡 | ピアノ22「悲しみのモノクロ」 | https://maou.audio/bgm_piano22/ | 裁開頭0.5s、48s循環（尾4s crossfade）、-16.5 LUFS |
+
+流程：我方具名致命傷→戰BGM 180ms淡靜留白→冷灰壓暗alpha.24→遺言+哀傷曲→銀白粒消散650ms；
+隊友回地圖600ms淡出恢復地圖曲；凱陣亡持續伴隨敗北畫面。敵方具名陣亡不播，只duck至40%。
+內嵌 `src/assets/audio4.ts`（96kbps），public `bgm_ally_death.mp3`（128kbps）。
+魔法起手SE同步更換：炎02（se_magic_fire02）裁0.85s火焰呼嘯，取代マジカル01卡通彈跳音。

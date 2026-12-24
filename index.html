@@ -696,6 +696,8 @@
     <div id="commands" class="overlay"></div>
     <div id="forecast" class="overlay"></div>
     <div id="battle-hud" class="overlay"></div>
+    <div id="death-dim" class="overlay"></div>
+    <div id="chant-banner" class="overlay" style="display:none"></div>
     <div id="cutin" class="overlay"></div>
     <div id="boss-talk" class="overlay clickable"></div>
     <div id="map-exp" class="overlay" style="display:none"></div>
@@ -731,6 +733,7 @@
         <button id="dbg-bgm-map-enemy">♪ 試聽：敵方地圖</button>
         <button id="dbg-bgm-battle-enemy">♪ 試聽：敵方危機戰</button>
         <button id="dbg-bgm-battle-player">♪ 試聽：我方戰</button>
+        <button id="dbg-bgm-ally-death">♪ 試聽：我方陣亡曲</button>
         <button id="dbg-death-quote">測試遺言（凱／葛雷姆）</button>
       </div>
     </div>
@@ -793,4 +796,41 @@
   .pb-main{font-size:clamp(20px,5.6cqh,44px);font-weight:900;letter-spacing:.34em;text-indent:.34em;line-height:1.15;text-shadow:0 2px 14px rgba(0,0,0,.65)}
   .pb-sub{font-size:clamp(10px,2.2cqh,17px);letter-spacing:.42em;text-indent:.42em;opacity:.85;text-align:center;margin-top:.5cqh}
   #stage.in-dialogue #phase-banner,#stage.in-result #phase-banner,#stage.in-title #phase-banner{display:none!important}
+
+  /* ===== 總監#20：咒文捲軸/冷灰壓暗/陣亡徽章/DEBUG避左欄 ===== */
+  #death-dim{inset:0;background:rgb(88,96,110);opacity:0;pointer-events:none;transition:opacity .45s ease;z-index:18}
+  #chant-banner{left:50%;top:15.5cqh;transform:translateX(-50%);z-index:34;pointer-events:none;
+    align-items:center;gap:2.2cqw;padding:1.5cqh 4.5cqw;white-space:nowrap;position:absolute;
+    background:linear-gradient(90deg,transparent,var(--chant-ribbon,rgba(28,6,4,.72)) 16%,var(--chant-ribbon,rgba(28,6,4,.72)) 84%,transparent);
+    border-top:1px solid transparent;border-bottom:1px solid transparent;
+    border-image:linear-gradient(90deg,transparent,#e8c87a 22%,#fff2c8 50%,#e8c87a 78%,transparent) 1;
+    filter:drop-shadow(0 0 14px var(--chant-glow,rgba(255,150,50,.55)));overflow:hidden}
+  #chant-banner .chant-text{font-family:'Noto Serif TC','PMingLiU',Georgia,serif;font-weight:900;
+    font-size:clamp(17px,4.6cqh,30px);letter-spacing:.06em;
+    background:linear-gradient(180deg,var(--chant-from,#fff),var(--chant-to,#ffb03c));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+    text-shadow:0 0 18px var(--chant-glow,rgba(255,150,50,.55))}
+  #chant-banner .chant-seal{width:1.15cqw;height:1.15cqw;min-width:9px;min-height:9px;flex:none;
+    border:1.6px solid var(--chant-seal,#ffd76a);transform:rotate(45deg);
+    box-shadow:0 0 10px var(--chant-glow,rgba(255,150,50,.55)),inset 0 0 6px var(--chant-glow,rgba(255,150,50,.55))}
+  #chant-banner .chant-shine{position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.5) 50%,transparent 62%);
+    transform:translateX(-120%)}
+  #chant-banner.chant-play{animation:chant-expand .18s ease-out both,chant-fade .95s linear both}
+  #chant-banner.chant-play .chant-text{animation:chant-spacing .95s ease-out both}
+  #chant-banner.chant-play .chant-seal{animation:chant-seal-spin .95s linear both}
+  #chant-banner.chant-play .chant-shine{animation:chant-shine .95s ease-out both}
+  @keyframes chant-expand{from{clip-path:inset(0 48% 0 48%)}to{clip-path:inset(0 0 0 0)}}
+  @keyframes chant-spacing{from{letter-spacing:.06em}to{letter-spacing:.22em}}
+  @keyframes chant-seal-spin{from{transform:rotate(45deg)}to{transform:rotate(405deg)}}
+  @keyframes chant-shine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(120%)}}
+  @keyframes chant-fade{0%,78%{opacity:1}100%{opacity:0}}
+  .party-row.dead{filter:grayscale(1) brightness(.42);opacity:.62;pointer-events:none;border-left-color:#8a2432}
+  .dead-badge{display:inline-block;margin-left:.45cqw;padding:0 .45cqw;background:linear-gradient(180deg,#7a1622,#4a0d16);
+    border:1px solid #c84555;color:#ffd9de;font-size:.82em;font-weight:900;letter-spacing:.14em;vertical-align:.12em;
+    clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
+  /* DEBUG抽屜避開左側隊伍欄：停靠底部偏左空白區，展開不吃頭像/血條/速查卡 */
+  #debug{left:max(165px,15.5cqw);bottom:8px}
+  #debug-body{max-height:55vh;overflow-y:auto;width:228px;box-sizing:border-box}
+  #stage.has-quick-card #debug-body{max-height:55vh}
 </style>

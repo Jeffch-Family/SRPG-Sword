@@ -223,3 +223,14 @@ qsin crossfade 入頭成 40 s loop、loudnorm I=-16/TP=-1.5、128 kbps
 | se_magic_thunder.ogg | 雷01（魔法）se_magic_thunder01 | https://maou.audio/se_magic_thunder01/ | 0.06s起1.10s 雷系命中 |
 | se_magic_dark.ogg | 闇01（魔法）se_magic_darkness01 | https://maou.audio/se_magic_darkness01/ | 0–1.10s 暗系命中 |
 | se_magic_wind.ogg | 風01（魔法）se_magic_wind01 | https://maou.audio/se_magic_wind01/ | 3.0s起1.10s 風系命中 |
+
+## #20 我方陣亡哀傷曲＋魔法起手SE更換（2026-12-24）
+
+音楽素材：魔王魂 https://maou.audio/ （免費/商用/加工OK、標示推薦）
+官方流程：曲頁 data-dl-id → POST /api/download {id,file,ext} → /sound/...。
+選音依官方分類/名稱與波形/頻譜分析，未實際聆聽，請實機把關。
+
+| File | 魔王魂素材 | Source page | 加工 |
+|---|---|---|---|
+| bgm_ally_death.mp3 | ピアノ22「悲しみのモノクロ」bgm_piano22 | https://maou.audio/bgm_piano22/ | 裁開頭0.5s靜音（首音0.11s入）、48s循環尾4s qsin crossfade、loudnorm I=-16（實測-16.5 LUFS）、public 128kbps 751KB、內嵌96kbps `src/assets/audio4.ts`。僅我方陣亡播放，敵方不播 |
+| se_magic_cast.ogg | 炎02（魔法）se_magic_fire02 | https://maou.audio/se_magic_fire02/ | 取代滑稽マジカル01卡通彈跳音；裁0–0.85s低沉火焰凝聚呼嘯（頻譜重心最低、低頻占比最高）、highpass60/lowpass6.5k、limiter、尾fade、Ogg q5 14KB，命中/MISS即停 |

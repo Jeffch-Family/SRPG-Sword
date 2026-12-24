@@ -144,7 +144,9 @@ export function healAmount(data: GameData, unit: Unit): number {
  * 順序：攻擊 → 反擊 → 追擊（攻速差>=4 者）。
  * vantage（negate_counter）註明：本順序下反擊本就先於攻擊方追擊，
  * 故 vantage 不需改變順序，僅作為技能存在（不額外判定）。
- * 每擊判定 on_attack 技能（extra_strike 追加一擊，該追加擊不再觸發 extra_strike；
+ * 每擊判定 on_attack 技能（combo_split 如裂空連斬：該擊本身拆3段演出，結算只有一筆事件、
+ * 絕不追加免費普攻——#20根因：舊extra_strike多推一筆完整傷害事件而演出又拆三段，變多砍一刀；
+ * extra_strike 保留給真正追加一擊的未來技能，該追加擊不再觸發 extra_strike；
  * damage_multiplier / crit_boost / heal_on_hit）與 on_defend 技能
  * （guard 減傷；miracle 致命留 1HP，每場戰鬥一次）。
  * forceSkill=true 時攻擊/反擊/治療技能必發動（Debug 用；guard/miracle 仍正常擲骰）。

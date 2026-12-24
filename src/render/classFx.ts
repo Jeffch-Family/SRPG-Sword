@@ -2,7 +2,7 @@
 // 嚴禁硬邊矩形色塊/廉價粗線：光柱/法陣/月牙/破風環/殘影/火星/煙霧皆柔邊幾何紋理。
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import { tween, wait } from './mapScene';
-import type { MagicVisual } from './skillFx';
+import { MAGIC_FX, MAGIC_WIDTH_MULT, type MagicVisual } from './skillFx';
 
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
@@ -304,6 +304,65 @@ export function trailDot(fx: Container, x: number, y: number, color: number, siz
   fx.addChild(s);
   fadeDestroy(s, 260, (t) => { s.alpha = alpha * (1 - t); s.width = size * (1 + t * 0.7); });
 }
+/** #20 古代魔導大法陣紋理：外環刻度/菱形法印＋內環星芒，離屏預繪柔光（tint上色）。 */
+export const runeTex = () => canvasTex('rune', 384, 384, (c) => {
+  const cx = 192, cy = 192;
+  c.strokeStyle = 'rgba(255,255,255,.95)'; c.shadowColor = 'rgba(255,255,255,.9)'; c.shadowBlur = 10;
+  c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, 178, 0, Math.PI * 2); c.stroke();
+  c.lineWidth = 1.6; c.beginPath(); c.arc(cx, cy, 160, 0, Math.PI * 2); c.stroke();
+  for (let i = 0; i < 36; i++) { // 等距咒文刻度（長短交替）
+    const a = (i / 36) * Math.PI * 2, r0 = i % 3 === 0 ? 140 : 150;
+    c.lineWidth = i % 3 === 0 ? 3.4 : 2;
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    c.lineTo(cx + Math.cos(a) * 158, cy + Math.sin(a) * 158); c.stroke();
+  }
+  c.fillStyle = 'rgba(255,255,255,.95)';
+  for (let i = 0; i < 8; i++) { // 菱形法印
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const x = cx + Math.cos(a) * 169, y = cy + Math.sin(a) * 169;
+    c.save(); c.translate(x, y); c.rotate(a);
+    c.beginPath(); c.moveTo(0, -9); c.lineTo(5, 0); c.lineTo(0, 9); c.lineTo(-5, 0); c.closePath(); c.fill(); c.restore();
+  }
+  // 內圈星芒（雙三角）
+  c.lineWidth = 2.6;
+  for (const rot of [0, Math.PI]) {
+    c.beginPath();
+    for (let i = 0; i <= 3; i++) {
+      const a = rot + (i / 3) * Math.PI * 2 - Math.PI / 2;
+      const x = cx + Math.cos(a) * 118, y = cy + Math.sin(a) * 118;
+      if (i === 0) c.moveTo(x, y); else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  c.lineWidth = 1.6; c.beginPath(); c.arc(cx, cy, 92, 0, Math.PI * 2); c.stroke();
+});
+/** #20 法師背後Rune Halo：直徑260~320雙環（外順時針/內逆時針）add光暈＋緩升火星，置身後層。 */
+export function runeHalo(fx: Container, x: number, y: number, visual: MagicVisual, ms = 950, diameter = 290) {
+  const g = new Container(); g.position.set(x, y); g.blendMode = 'add';
+  const outer = softSprite(runeTex(), visual.color, 0, 0, diameter, diameter, 0);
+  const inner = softSprite(runeTex(), visual.coreColor, 0, 0, diameter * 0.68, diameter * 0.68, 0);
+  const glow = softSprite(softDiscTex(), visual.color, 0, 0, diameter * 1.15, diameter * 1.15, 0);
+  g.addChild(glow, outer, inner); fx.addChild(g);
+  for (let i = 0; i < 14; i++) { // 12~16顆緩升熾金火星
+    const sp = softSprite(softDiscTex(), i % 3 ? visual.coreColor : 0xffffff,
+      x + (Math.random() - 0.5) * diameter * 0.8, y + diameter * 0.32, 15, 15, 0.9);
+    fx.addChild(sp);
+    const x0 = sp.x, y0 = sp.y;
+    void tween(ms, (t) => {
+      sp.position.set(x0 + Math.sin(t * 5 + i) * 14, y0 - t * diameter * 0.75);
+      sp.alpha = 0.9 * Math.sin(Math.min(1, t * 1.15) * Math.PI);
+    }).then(() => sp.destroy());
+  }
+  fadeDestroy(g, ms + 220, (t) => {
+    const k = Math.sin(Math.min(1, t * 1.12) * Math.PI);
+    outer.alpha = 0.85 * k; inner.alpha = 0.95 * k; glow.alpha = 0.34 * k;
+    outer.rotation = t * 0.55; inner.rotation = -t * 0.85; // 外順內逆
+    const sc = 0.82 + easeOut(Math.min(1, t * 2.4)) * 0.18;
+    g.scale.set(sc);
+  });
+  return g;
+}
 /** 法師詠唱：腳下元素法陣＋上捲氣流＋微粒螺旋收束杖尖＋浮空紋章。回傳清理。 */
 export function mageChargeFx(fx: Container, x: number, groundY: number,
   staffX: number, staffY: number, visual: MagicVisual, ms = 460): () => void {
@@ -366,19 +425,20 @@ export async function elementBurst(fx: Container, visual: MagicVisual, x: number
   facing: number, opts?: { telegraphMs?: number }): Promise<void> {
   const big = visual.tier !== 'basic';
   const scale = visual.tier === 'skill' ? 1.32 : visual.tier === 'advanced' ? 1.16 : 1;
+  const widthMult = MAGIC_WIDTH_MULT[visual.tier]; // #20 skill炎柱寬2.1x普攻
   if (visual.element === 'fire') {
-    telegraphSeal(fx, x, groundY, 84 * scale, 0xff3c14, opts?.telegraphMs ?? 120);
+    telegraphSeal(fx, x, groundY, 84 * widthMult, 0xff3c14, opts?.telegraphMs ?? 120); // skill雙層灼熱引爆大陣
     await wait(opts?.telegraphMs ?? 120);
     // 三層複合旋渦炎柱：白金熾核＋熾橘螺旋火舌＋外焰
     const layers: Array<[number, number, number]> = [
       [0xff5a14, 150, 0.5], [0xff8a3c, 104, 0.62], [0xffe9a8, 52, 0.85],
     ];
     for (const [color, w, alpha] of layers) {
-      const beam = softSprite(beamTex(), color, x, groundY - 190 * scale, w * scale, 400 * scale, 0);
+      const beam = softSprite(beamTex(), color, x, groundY - 190 * scale, w * widthMult, 400 * scale, 0);
       fx.addChild(beam);
       fadeDestroy(beam, 620, (t) => {
         beam.alpha = alpha * Math.sin(Math.min(1, t * 1.18) * Math.PI);
-        beam.width = w * scale * (1 + Math.sin(t * 16) * 0.14 + t * 0.3);
+        beam.width = w * widthMult * (1 + Math.sin(t * 16) * 0.14 + t * 0.3);
         beam.rotation = Math.sin(t * 11) * 0.05;
       });
     }
@@ -388,7 +448,7 @@ export async function elementBurst(fx: Container, visual: MagicVisual, x: number
       const a0 = (i / 20) * Math.PI * 2;
       fadeDestroy(s, 640, (t) => {
         const a = a0 + t * 7;
-        s.position.set(x + Math.cos(a) * 58 * scale * (1 - t * 0.4), groundY - t * 360 * scale);
+        s.position.set(x + Math.cos(a) * 58 * widthMult * (1 - t * 0.4), groundY - t * 360 * scale); // 3圈螺旋火環隨寬展開
         s.alpha = 0.9 * (1 - t);
       });
       if (visual.tier === 'skill' && i % 2 === 0) { // 火雨餘燼自上降
@@ -401,9 +461,9 @@ export async function elementBurst(fx: Container, visual: MagicVisual, x: number
         });
       }
     }
-    expandRing(fx, x, groundY + 2, 0xff6a1f, 96 * scale, 24 * scale, 520);
+    expandRing(fx, x, groundY + 2, 0xff6a1f, 96 * widthMult, 24 * scale, 520); // 地裂光暈
     directionalSparks(fx, x, groundY - 150, facing, 0xffa03c, 14);
-    smokeRise(fx, x, groundY, 900); // 焦煙0.9s
+    smokeRise(fx, x, groundY, visual.tier === 'skill' ? MAGIC_FX.skillSmokeMs : MAGIC_FX.smokeMs); // 焦煙普0.9/必殺0.95s
     return;
   }
   if (visual.element === 'thunder') {

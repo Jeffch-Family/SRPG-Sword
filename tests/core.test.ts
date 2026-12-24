@@ -175,7 +175,7 @@ describe('forecast', () => {
 });
 
 describe('resolveCombat', () => {
-  it('forceSkill extra_strike adds a strike; exp and durability', () => {
+  it('#20 forceSkill 裂空連斬不追加免費普攻（combo_split單事件拆3段）', () => {
     const { data, byUid, chapter } = setup();
     const kai = byUid('kai'); const archer = byUid('enemy_archer_1');
     place(kai, 5, 11); place(archer, 6, 11); // bow cannot counter adjacent
@@ -183,11 +183,13 @@ describe('resolveCombat', () => {
     const usesBefore = kai.inventory[0].uses;
     const res = resolveCombat(data, chapter, kai, archer, new Rng(1), { forceSkill: true });
     const kaiStrikes = res.events.filter((e) => e.actorUid === 'kai');
-    expect(kaiStrikes).toHaveLength(2); // initial + extra
+    expect(kaiStrikes).toHaveLength(1); // 該擊即完整3段連斬，絕無額外普攻事件
     expect(kaiStrikes[0].skillId).toBe('azure_combo');
-    expect(kaiStrikes.every((e) => e.hit)).toBe(true); // hit 100-ish
+    expect(data.skills.get('azure_combo')!.type).toBe('combo_split');
+    expect(kaiStrikes[0].hit).toBe(true);
+    expect(archer.hp).toBe(99 - kaiStrikes[0].damage); // HP扣減=單事件傷害，預測一致
     expect(res.expGained).toBe(10);
-    expect(kai.inventory[0].uses).toBe(usesBefore - 2);
+    expect(kai.inventory[0].uses).toBe(usesBefore - 1);
   });
   it('guard halves damage', () => {
     const { data, byUid, chapter } = setup();
