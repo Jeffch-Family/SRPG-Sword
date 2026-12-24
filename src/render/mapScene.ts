@@ -3,7 +3,7 @@ import type { GameData, Unit, WeaponDef } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
-import { mapViewportFit } from '../core/viewport';
+import { mapViewportFit, clampMapPan } from '../core/viewport';
 import { SPRITES } from '../assets/sprites';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { PORTRAITS_CUT } from '../assets/portraitsCut';
@@ -31,6 +31,8 @@ export class MapScene {
   private fitScale = 1;
   private fitX = 0;
   private fitY = 0;
+  private pan = { x: 0, y: 0 }; // #22-v7 全幅放大後拖曳/對焦平移（邏輯px）
+  private lastFit: ReturnType<typeof mapViewportFit> | null = null;
   private highlightLayer = new Container();
   private pathG = new Graphics();
   private terrainToken = 0;
@@ -95,12 +97,32 @@ export class MapScene {
       mapW: ch.map.width * TILE, mapH: ch.map.height * TILE,
       mapCenterX: MAP_X + ch.map.width * TILE / 2, mapCenterY: MAP_Y + ch.map.height * TILE / 2,
     });
-    this.fitScale = fit.scale; this.fitX = fit.position.x; this.fitY = fit.position.y;
+    this.fitScale = fit.scale; this.lastFit = fit;
+    this.pan = clampMapPan(this.pan, fit);
+    this.fitX = fit.position.x + this.pan.x; this.fitY = fit.position.y + this.pan.y;
     this.world.scale.set(fit.scale);
-    this.world.position.set(fit.position.x, fit.position.y);
+    this.world.position.set(this.fitX, this.fitY);
     return fit;
   }
   /** 螢幕邏輯座標 → 地圖格（反解安全區縮放/位移，點擊與顯示同源）。 */
+  /** #22-v7 拖曳捲動：螢幕邏輯位移直接平移 world，clamp 保證全列可拉離頂/底 HUD。 */
+  panBy(dx: number, dy: number) {
+    if (!this.lastFit) return;
+    this.pan = clampMapPan({ x: this.pan.x + dx, y: this.pan.y + dy }, this.lastFit);
+    this.fitX = this.lastFit.position.x + this.pan.x; this.fitY = this.lastFit.position.y + this.pan.y;
+    this.world.position.set(this.fitX, this.fitY);
+  }
+  /** #22-v7 鏡頭對焦：目標格中心拉進安全區（留1.2格邊距），已在區內不亂跳。 */
+  focusTile(gx: number, gy: number) {
+    if (!this.lastFit) return;
+    const cx = (MAP_X + gx * TILE + TILE / 2) * this.fitScale + this.fitX;
+    const cy = (MAP_Y + gy * TILE + TILE / 2) * this.fitScale + this.fitY;
+    const a = this.lastFit.availRect, m = TILE * this.fitScale * 1.2;
+    let dx = 0, dy = 0;
+    if (cx < a.x + m) dx = a.x + m - cx; else if (cx > a.x + a.width - m) dx = a.x + a.width - m - cx;
+    if (cy < a.y + m) dy = a.y + m - cy; else if (cy > a.y + a.height - m) dy = a.y + a.height - m - cy;
+    if (dx || dy) this.panBy(dx, dy);
+  }
   screenToTile(px: number, py: number) {
     const wx = (px - this.fitX) / this.fitScale;
     const wy = (py - this.fitY) / this.fitScale;
@@ -266,12 +288,12 @@ export class MapScene {
     };
     if (MAP_X > 70) {
       for (let i = 0; i < 34; i++) tree(18 + hash(i, 113) * Math.max(30, MAP_X - 36), 34 + hash(127, i) * (H - 68), .72 + hash(i, 131) * .72);
-      fence(18, 292, 1); fence(24, 646, 1);
+      fence(18, 292, 1); // #22-v7 刪左下角木柵（暗紅殘字真兇：柵柱+橫桿形似文字）
     }
     const rightX = MAP_X + mapW;
     if (W - rightX > 70) {
       for (let i = 0; i < 34; i++) tree(rightX + 20 + hash(i, 137) * Math.max(30, W - rightX - 40), 34 + hash(139, i) * (H - 68), .72 + hash(i, 149) * .72);
-      fence(W - 24, 292, -1); fence(W - 30, 646, -1);
+      fence(W - 24, 292, -1); // #22-v7 刪右下角木柵（同左）
     }
     // 地圖邊框與全屏暗角
     ctx.strokeStyle = 'rgba(212,175,55,.58)'; ctx.lineWidth = 3; ctx.strokeRect(MAP_X - 2, MAP_Y - 2, mapW + 4, mapH + 4);

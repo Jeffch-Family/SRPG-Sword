@@ -34,7 +34,7 @@ describe('#22-v5 莉瑟援軍對話', () => {
     expect(lines.map((l) => l.speaker)).toEqual(['kai', 'lise']);
     const main = read('src/main.ts');
     // 根因修復：清殘層設 opacity:0 後，對話開啟必須恢復 opacity（只恢復 display 會隱形）
-    expect(main).toContain("el.style.opacity = '1'; el.style.display = 'block'; el.style.zIndex = '40'");
+    expect(main).toContain("el.style.visibility = 'visible'; el.style.pointerEvents = 'auto'; el.style.zIndex = '40'"); // #22-v7 visibility根因修復
     expect(main).toContain('await playDialogueById(reinf.dialogueId)');
   });
 });

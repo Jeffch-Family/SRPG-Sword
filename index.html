@@ -688,6 +688,8 @@
       <button id="mute-btn" class="clickable">音效</button>
     </div>
     <div id="gold-bar" class="overlay"></div>
+    <button id="party-toggle" class="overlay clickable" title="隊伍"></button>
+    <div id="party-scrim" class="overlay clickable" style="display:none"></div>
     <div id="party-list" class="overlay"></div>
     <div id="unit-card" class="overlay"></div>
     <div id="minimap" class="overlay"></div>
@@ -1494,4 +1496,58 @@ button{font-family:inherit}
 /* 右下暗紅殘字清場：階段橫幅非 show 與版本浮水印非標題一律真隱藏 */
 #phase-banner:not(.show){display:none!important;visibility:hidden!important}
 #stage:not(.in-title) #version-badge{display:none!important;visibility:hidden!important}
+</style>
+
+<style>
+/* ===== 總監#22-v7 全幅滿版＋收合隊伍抽屜＋浮動速查/小地圖 ===== */
+/* 頂欄壓至38px級：金幣旁隊伍膠囊 */
+#party-toggle{left:calc(max(10px,var(--safe-l)) + 118px)!important;top:max(8px,var(--safe-t))!important;z-index:11!important;
+  display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(212,175,55,.72);background:linear-gradient(180deg,rgba(54,50,42,.96),rgba(18,18,30,.96));
+  color:#ffe9a8;font-size:14px;font-weight:900;box-shadow:0 5px 14px rgba(0,0,0,.42)}
+#party-toggle .pt-pending{color:#9fe8b8;font-size:12px;border-left:1px solid rgba(212,175,55,.4);padding-left:7px}
+#party-toggle.all-done{filter:grayscale(.8) brightness(.72)}
+#party-toggle.all-done .pt-pending{color:#aab4c2}
+#party-scrim{inset:0;z-index:13;background:rgba(2,6,14,.28)}
+/* 抽屜：預設收合0佔位，左滑出半透明暗金，可捲動支援10~16人 */
+#party-list{left:0!important;top:0!important;bottom:0!important;width:196px!important;max-height:none!important;height:100%!important;
+  z-index:14!important;display:flex!important;flex-direction:column!important;gap:5px!important;
+  padding:54px 8px 12px!important;box-sizing:border-box!important;overflow-y:auto!important;overflow-x:hidden!important;
+  background:linear-gradient(100deg,rgba(10,12,28,.94),rgba(24,20,34,.88));border-right:1px solid rgba(212,175,55,.62);
+  box-shadow:14px 0 34px rgba(0,0,0,.5);transform:translateX(-108%);visibility:hidden;transition:transform .26s ease,visibility .26s}
+#party-list.open{transform:translateX(0);visibility:visible}
+#party-list .party-row{flex:none!important;height:48px!important;min-height:48px!important;cursor:pointer;pointer-events:auto}
+#party-list .pstate{margin-left:auto;font-size:11px;color:#9fe8b8;font-weight:800;white-space:nowrap}
+#party-list .party-row.acted .pstate{color:#aab4c2}
+/* 小地圖縮20%（176→141）半透明＋收合膠囊；速查開啟暫隱 */
+#minimap{top:44px!important;right:8px!important;width:141px!important;opacity:.88!important;background:rgba(10,12,28,.72)!important}
+#minimap.collapsed{width:auto!important;padding:0!important;background:transparent!important;border:none!important;box-shadow:none!important}
+#minimap .mm-title{display:flex!important;align-items:center;justify-content:space-between}
+#minimap .mm-collapse,#minimap .mm-capsule{pointer-events:auto;cursor:pointer;border:1px solid rgba(212,175,55,.68);
+  background:rgba(18,18,30,.92);color:#ffe9a8;border-radius:999px;font-weight:900}
+#minimap .mm-collapse{width:20px;height:20px;line-height:1;padding:0}
+#minimap .mm-capsule{padding:7px 14px;font-size:13px}
+/* 浮動橫向精簡速查：遠側上方角落 top44，LV/MV獨立單行，[詳細]醒目 */
+#unit-card{top:44px!important;width:262px!important;max-height:none!important;padding:9px 11px!important}
+#unit-card.uc-side-right{right:8px!important;left:auto!important}
+#unit-card.uc-side-left{left:8px!important;right:auto!important}
+#unit-card .uc-head-text{flex:1 1 auto!important;min-width:0!important}
+#unit-card .uc-portrait{flex:0 0 58px!important;width:58px!important;height:58px!important}
+#unit-card .uc-lvmv{font-size:14px!important;font-weight:900;color:#ffe9a8;white-space:nowrap!important;line-height:1.3}
+#unit-card .uc-class{font-size:12px!important;white-space:nowrap!important}
+#unit-card .uc-detail-btn{top:auto!important;bottom:7px!important;right:9px!important;width:auto!important;height:26px!important;
+  min-width:0!important;min-height:26px!important;padding:0 10px!important;border-radius:999px!important;font-size:12px!important;font-weight:900}
+#unit-card .uc-core{grid-template-columns:repeat(3,minmax(0,1fr))!important;margin-right:64px!important}
+/* 地形條完整不裁：寬度隨內容、overflow visible */
+#terrain-info{max-width:none!important;width:max-content!important;overflow:visible!important;white-space:nowrap!important}
+#weapon-bar{left:50%!important;transform:translateX(-50%)!important;max-width:none!important;width:max-content!important;overflow:visible!important}
+/* 預測/戰鬥/對話：抽屜、隊伍鈕、速查、小地圖、底HUD一律隱藏 */
+#stage.in-forecast #party-list,#stage.in-forecast #party-toggle,#stage.in-forecast #party-scrim,
+#stage.in-forecast #unit-card,#stage.in-forecast #minimap,#stage.in-forecast #terrain-info,#stage.in-forecast #weapon-bar,
+#stage.in-battle #party-toggle,#stage.in-battle #party-scrim,
+#stage.in-dialogue #party-list,#stage.in-dialogue #party-toggle,#stage.in-dialogue #party-scrim,
+#stage.in-title #party-toggle,#stage.in-prep #party-toggle,#stage.in-detail #party-toggle{display:none!important;visibility:hidden!important}
+/* 巴頓/蒼真 Cut-in 拉遠（比照楓/莉瑟）：縮寬＋焦點下移，五官完整 */
+#cutin .ci-band img.ci-img-kai{--ci-pos-y:30%;left:50%!important;top:0!important;width:min(88cqh,60cqw)!important;height:100%!important;translate:-50% 0;object-fit:cover!important;object-position:50% var(--ci-pos-y)!important;transform-origin:50% 50%!important;animation:none!important}
+#cutin .ci-band img.ci-img-barton{--ci-pos-y:38%;left:50%!important;top:0!important;width:min(92cqh,62cqw)!important;height:100%!important;translate:-50% 0;object-fit:cover!important;object-position:50% var(--ci-pos-y)!important;transform-origin:50% 50%!important;animation:none!important}
 </style>

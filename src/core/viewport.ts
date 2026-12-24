@@ -221,8 +221,9 @@ export function hpRollValue(from: number, to: number, t: number): number {
 /** #15-v2 步兵必殺蓄力戰氣：紫紅/青白剪影脈動~200ms。 */
 export const INFANTRY_SKILL_AURA = { ms: 200, colors: [0xd84dff, 0xbfeaff] as const } as const;
 
-/** #22-v6 大地圖四邊安全內距（CSS px）：左隊伍欄、右速查/小地圖、頂欄、底條皆不壓可走格。 */
-export const MAP_SAFE_PADS = { padTop: 44, padBottom: 40, padLeft: 146, padRight: 188 } as const;
+/** #22-v7 全幅滿版：取消左右大留白，僅扣極細頂欄38/底緣34（CSS px），格子放大後拖曳捲動。 */
+export const MAP_SAFE_PADS = { padTop: 38, padBottom: 34, padLeft: 8, padRight: 8 } as const;
+export const MAP_FULLBLEED_ZOOM = 1.38; // 相對 v6 高度fit放大38%（規格30~45%），超高部分以平移捲動抵達全列
 export const MAP_SCROLL_MARGIN_TILES = 1.5;
 /**
  * 將完整地圖（預設 16×12 格、960×720 邏輯 px）等比縮放進四邊安全區。
@@ -242,7 +243,7 @@ export function mapViewportFit(opts: {
   };
   const availW = Math.max(1, opts.logicalW - pad.left - pad.right);
   const availH = Math.max(1, logicalH - pad.top - pad.bottom);
-  const scale = Math.min(availW / mapW, availH / mapH);
+  const scale = Math.min(availW / mapW, availH / mapH) * MAP_FULLBLEED_ZOOM; // #22-v7 全幅放大，rect可超出安全區、由pan clamp捲動
   const displayW = mapW * scale, displayH = mapH * scale;
   const rectX = pad.left + (availW - displayW) / 2;
   const rectY = pad.top + (availH - displayH) / 2;
@@ -250,6 +251,7 @@ export function mapViewportFit(opts: {
   return {
     scale, cssScale, pads: { ...MAP_SAFE_PADS }, scrollMarginTiles: MAP_SCROLL_MARGIN_TILES,
     rect: { x: rectX, y: rectY, width: displayW, height: displayH },
+    availRect: { x: pad.left, y: pad.top, width: availW, height: availH }, zoom: MAP_FULLBLEED_ZOOM,
     cssRect: { x: rectX * cssScale, y: rectY * cssScale, width: displayW * cssScale, height: displayH * cssScale },
     position: { x: rectX + displayW / 2 - centerX * scale, y: rectY + displayH / 2 - centerY * scale },
   };
@@ -269,3 +271,36 @@ export function availableCommandLabels(opts: {
 export const deploymentStatusLabel = (deployed: boolean) => deployed ? '出擊中' : '待命';
 /** #22-v6 補師無合法攻擊武器點敵的明確提示（不進分裂狀態）。 */
 export const NO_ATTACK_WEAPON_MESSAGE = '無可用攻擊武器';
+
+/** #22-v7 地圖平移 clamp：地圖大於安全區時，任一邊皆可拉齊安全區邊（全列/全欄可達）；較小時置中不漂移。 */
+export function clampMapPan(pan: { x: number; y: number }, fit: ReturnType<typeof mapViewportFit>) {
+  const axis = (v: number, rectPos: number, rectSize: number, availPos: number, availSize: number) => {
+    if (rectSize <= availSize) return 0;
+    const lo = availPos + availSize - (rectPos + rectSize); // 拉到底/右邊
+    const hi = availPos - rectPos; // 拉到頂/左邊
+    return Math.max(lo, Math.min(hi, v));
+  };
+  return {
+    x: axis(pan.x, fit.rect.x, fit.rect.width, fit.availRect.x, fit.availRect.width),
+    y: axis(pan.y, fit.rect.y, fit.rect.height, fit.availRect.y, fit.availRect.height),
+  };
+}
+/** #22-v7 隊伍抽屜模型：預設收合、待行人數（存活未行動）、全員動完轉灰。 */
+export function partyDrawerModel(units: { faction: string; alive: boolean; acted: boolean }[]) {
+  const party = units.filter((u) => u.faction === 'player');
+  const alive = party.filter((u) => u.alive);
+  const pending = alive.filter((u) => !u.acted).length;
+  return { total: party.length, alive: alive.length, pending, allDone: alive.length > 0 && pending === 0,
+    label: `隊伍 ${alive.length}/${party.length}`, pendingLabel: `待行 ${pending}` };
+}
+/** #22-v7 速查卡 LV/MV 獨立單行（姓名下方，永不被頭像吃字）。 */
+export const quickCardLevelLine = (level: number, mov: number) => `LV ${level}　MV ${mov}`;
+/** #22-v7 地形條完整字串（迴避+0/村莊回復+20% 不截斷）。 */
+export function terrainInfoText(t: { name: string; defBonus: number; avoidBonus: number; healPercent?: number }): string {
+  const sgn = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
+  return `${t.name}｜物防 ${sgn(t.defBonus)}｜迴避 ${sgn(t.avoidBonus)}${t.healPercent ? `｜回復 +${t.healPercent}%` : ''}`;
+}
+/** #22-v7 治療 HUD 顯示完整治療力，跳字顯示有效量（滿血截斷 min）。 */
+export function healDisplay(full: number, effective: number) {
+  return { hudAmount: full, floatAmount: Math.min(full, effective), capped: effective < full };
+}

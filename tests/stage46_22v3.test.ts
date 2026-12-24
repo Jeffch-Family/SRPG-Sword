@@ -29,7 +29,7 @@ describe('#22-v3 詳細頁/速查/MV/職稱', () => {
     for (const u of state.units) expect(unitMov(u)).toBe(u.mov);
     expect(unitMov(by('barton'))).toBe(by('barton').mov);
     const main = read('src/main.ts');
-    expect(main.match(/MV \$\{unitMov\(u\)\}/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(main).toContain('quickCardLevelLine(u.level, unitMov(u))'); // #22-v7 速查MV獨立單行同源
     expect(main).not.toContain('MV ${u.mov}');
     expect(main).not.toContain('MV 5');
     expect(quickCardSide(1, 16)).toBe('right');

@@ -15,7 +15,7 @@ import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
-import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE } from './core/viewport';
+import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay } from './core/viewport';
 import { BattleScene } from './render/battleScene';
 import { cutInSkillName } from './render/skillFx';
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
@@ -61,6 +61,9 @@ const storage = window.localStorage;
 try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: GAME_TITLE, artist: CHAPTER01_TITLE, album: '異鄉義軍' }); } catch { /* 不支援略過 */ }
 let battleAnimOn = parseBattleAnim(storage.getItem(BATTLE_ANIM_KEY));
 let hpOverride: Map<string, number> | null = null;
+let partyDrawerOpen = false; // #22-v7 隊伍抽屜預設收合（0%常駐佔位）
+let minimapCollapsed = false; // #22-v7 小地圖可收合成 [地圖] 膠囊
+let lastFocusedUid: string | null = null;
 
 const unitAt = (x: number, y: number) => state.units.find((u) => u.alive && u.x === x && u.y === y);
 const portraitUrl = (u: Unit) => IMAGES[u.charId];
@@ -134,11 +137,12 @@ function hidePhaseBanner() { finishPhaseBanner(); }
  * #stage.in-battle #party-list{display:none!important} 特異性相同且前者較晚，
  * 我方選人進戰鬥時隊伍欄勝出殘留；敵方未選人無 has-quick-card 故正常隱藏。
  * 修法：進場前以 inline !important + visibility 強隱全部地圖覆蓋層，離場才還原。 */
-const MAP_OVERLAY_IDS = ['party-list', 'unit-card', 'minimap', 'terrain-info', 'weapon-bar',
+const MAP_OVERLAY_IDS = ['party-list', 'party-toggle', 'party-scrim', 'unit-card', 'minimap', 'terrain-info', 'weapon-bar',
   'commands', 'sys-bar', 'gold-bar', 'turn-banner', 'toast', 'phase-banner', 'version-badge'];
 let battleOverlayHidden = false;
 function enterBattlePresentation() {
   battleOverlayHidden = true;
+  partyDrawerOpen = false; // #22-v7 進戰鬥/預測抽屜必收合，不露餡
   $('stage').classList.add('in-battle');
   clearToast();
   for (const id of MAP_OVERLAY_IDS) {
@@ -168,14 +172,34 @@ function refreshHud() {
   // #20 陣亡隊友移至清單最底部＋暗紅「陣亡」徽章＋壓暗不可選（活人順序不變）
   const partySorted = state.units.filter((u) => u.faction === 'player')
     .slice().sort((a, b) => Number(!a.alive) - Number(!b.alive));
-  $('party-list').innerHTML = partySorted.map((u) => `
-    <div class="party-row ${u.acted && u.alive ? 'acted' : ''} ${!u.alive ? 'dead' : ''}" ${!u.alive ? 'aria-disabled="true"' : ''}>
+  const drawer = $('party-list');
+  drawer.classList.toggle('open', partyDrawerOpen && !battleOverlayHidden && !['title', 'prep', 'dialogue', 'over', 'forecast', 'battle'].includes(mode));
+  const scrim = document.getElementById('party-scrim');
+  if (scrim) scrim.style.display = drawer.classList.contains('open') ? 'block' : 'none';
+  drawer.innerHTML = partySorted.map((u) => `
+    <div class="party-row ${u.acted && u.alive ? 'acted' : ''} ${!u.alive ? 'dead' : ''}" data-party-uid="${u.uid}" ${!u.alive ? 'aria-disabled="true"' : ''}>
       <img src="${portraitUrl(u)}" alt="">
       <div class="party-main">
       <div class="party-line1"><span class="pname">${u.name}${!u.alive ? '<span class="dead-badge">陣亡</span>' : ''}</span><span class="plv">Lv.${u.level}</span></div>
-      <div class="party-line2"><span class="php">HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</span></div>
+      <div class="party-line2"><span class="php">HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</span><span class="pstate">${!u.alive ? '陣亡' : u.acted ? '已行動' : '待行'}</span></div>
       <div class="hpbar"><i style="width:${Math.max(0, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div></div>
     </div>`).join('');
+  drawer.querySelectorAll('[data-party-uid]').forEach((row) => {
+    (row as HTMLElement).onclick = () => {
+      const u = state.units.find((x) => x.uid === (row as HTMLElement).dataset.partyUid);
+      if (!u || !u.alive) return;
+      partyDrawerOpen = false; unlockAudio();
+      mapScene.focusTile(u.x, u.y); // #22-v7 點角色對焦鏡頭
+      if (!u.acted && mode === 'idle') selectUnit(u); else { showUnitCard(u); refreshHud(); }
+    };
+  });
+  const pm = partyDrawerModel(state.units);
+  const pt = document.getElementById('party-toggle') as HTMLButtonElement | null;
+  if (pt) {
+    pt.innerHTML = `${pm.label}<span class="pt-pending">${pm.pendingLabel}</span>`;
+    pt.classList.toggle('all-done', pm.allDone);
+    pt.style.display = battleOverlayHidden || ['title', 'prep', 'dialogue', 'over', 'forecast', 'battle'].includes(mode) ? 'none' : 'inline-flex';
+  }
   $('turn-banner').textContent = mode === 'enemy' ? '敵方階段' : `第 ${state.turn} 回合`;
   // 工具列固定顯示不閃爍：地圖各模式常駐，僅不可用時變暗停用（版面不跳動）
   const sysHidden = battleOverlayHidden || ['title', 'prep', 'dialogue', 'over'].includes(mode);
@@ -211,15 +235,21 @@ function renderMinimap() {
     const dot = u ? `<i class="mm-dot ${u.faction} ${selected?.uid === u.uid ? 'sel' : ''}"></i>` : '';
     cells += `<div class="mm-cell ${cls}">${dot}</div>`;
   }
-  el.innerHTML = `<div class="mm-title">地圖</div><div class="mm-grid" style="grid-template-columns:repeat(${width},1fr)">${cells}</div>`;
+  el.classList.toggle('collapsed', minimapCollapsed);
+  el.innerHTML = minimapCollapsed
+    ? `<button id="mm-expand" class="mm-capsule">[地圖]</button>`
+    : `<div class="mm-title">地圖<button id="mm-collapse" class="mm-collapse" title="收合小地圖">−</button></div><div class="mm-grid" style="grid-template-columns:repeat(${width},1fr)">${cells}</div>`;
   el.style.visibility = 'visible'; el.style.display = 'block';
+  const mmBtn = document.getElementById(minimapCollapsed ? 'mm-expand' : 'mm-collapse');
+  if (mmBtn) mmBtn.onclick = (e) => { e.stopPropagation(); unlockAudio(); minimapCollapsed = !minimapCollapsed; renderMinimap(); };
 }
 
 function showUnitCard(u: Unit | null) {
   const card = $('unit-card');
   inspectedUnit = u;
-  if (!u) { card.style.display = 'none'; $('weapon-bar').style.display = 'none'; $('stage').classList.remove('has-quick-card'); renderMinimap(); return; } // 取消選取還原小地圖
+  if (!u) { lastFocusedUid = null; card.style.display = 'none'; $('weapon-bar').style.display = 'none'; $('stage').classList.remove('has-quick-card'); renderMinimap(); return; } // 取消選取還原小地圖
   $('stage').classList.add('has-quick-card');
+  if (lastFocusedUid !== u.uid) { lastFocusedUid = u.uid; mapScene.focusTile(u.x, u.y); } // #22-v7 檢視單位鏡頭對焦
   const mm = $('minimap'); mm.style.display = 'none'; mm.style.visibility = 'hidden'; // #22-v6 速查卡停右上側欄，小地圖暫隱共位
   card.classList.remove('uc-side-left', 'uc-side-right');
   card.classList.add(`uc-side-${quickCardSide(u.x, data.chapter.map.width)}`); // #22-v3 左半停右避小地圖、右半停左避隊伍
@@ -228,10 +258,11 @@ function showUnitCard(u: Unit | null) {
   const terr = terrainAt(data, data.chapter, u.x, u.y);
   const d = derivedStats(data, u);
   card.innerHTML = `
-    <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">i</button>
+    <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">[詳細]</button>
     <div class="uc-head"><div class="uc-head-text">
       <div class="uc-name">${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
-      <div class="uc-class">${classLabelForUnit(u, cls?.name ?? '', cls)}　LV ${u.level}　MV ${unitMov(u)}</div>
+      <div class="uc-class">${classLabelForUnit(u, cls?.name ?? '', cls)}</div>
+      <div class="uc-lvmv">${quickCardLevelLine(u.level, unitMov(u))}</div>
       ${u.title ? `<div class="uc-title">稱號「${u.title}」</div>` : ''}
       <div class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</div>
       <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
@@ -250,7 +281,7 @@ function showUnitCard(u: Unit | null) {
   const wb = $('weapon-bar');
   if (w) { const it = equippedItem(data, u); wb.innerHTML = `${weaponTypeSvg(w.type)}<span>${w.name}</span><b>${it?.uses ?? w.uses}/${w.uses}</b>`; wb.style.display = 'flex'; }
   else wb.style.display = 'none';
-  $('terrain-info').textContent = `${terr.name}｜物防 ${terr.defBonus >= 0 ? '+' : ''}${terr.defBonus}｜迴避 ${terr.avoidBonus >= 0 ? '+' : ''}${terr.avoidBonus}${terr.healPercent ? `｜回復 +${terr.healPercent}%` : ''}`;
+  $('terrain-info').textContent = terrainInfoText(terr); // #22-v7 完整字串不截斷
 }
 
 
@@ -651,6 +682,7 @@ function showForecast(target: Unit) {
   const wasForecast = mode === 'forecast' && pendingTarget?.uid === target.uid;
   pendingTarget = target;
   mode = 'forecast';
+  partyDrawerOpen = false; // #22-v7 預測卡隱藏抽屜/速查/小地圖/底HUD（CSS in-forecast）
   mapScene.clearHighlights();
   const fc = forecast(data, data.chapter, selected, target);
   const w = equippedWeapon(data, selected);
@@ -1162,8 +1194,10 @@ async function doHeal(healer: Unit, target: Unit) {
       <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${hp / u.maxHp * 100}%"></b><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;
   const healWeapon = equippedWeapon(data, healer);
+  // #22-v7 HUD顯示完整治療力（回復杖10+魔9/2=4+魅10/4=2 → 16），跳字=有效量 min(16,缺血)
+  const healHud = healDisplay(Math.max(amount, healAmount(data, healer)), amount);
   hud.innerHTML = side(target, 'left', hpBefore, '受治療')
-    + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${amount}` : `${healWeapon?.name ?? '回復杖'}　回復 ${amount}`)
+    + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${healHud.hudAmount}` : `${healWeapon?.name ?? '回復杖'}　回復 ${healHud.hudAmount}`)
     + `<div id="heal-exp" style="visibility:hidden"></div>`;
   hud.style.display = 'block';
   if (critHeal && healEv.skillName) await showCutIn(healer, healEv.skillName);
@@ -1305,6 +1339,7 @@ async function enemyPhase() {
   if (!warFxEnabled()) { toast('敵方階段', 1200); if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn(); await wait(800); }
   for (const enemy of state.units.filter((u) => u.faction === 'enemy' && u.alive)) {
     if ((mode as Mode) === 'over') return;
+    mapScene.focusTile(enemy.x, enemy.y); // #22-v7 敵方行動鏡頭跟隨
     const decision = decideAi(data, data.chapter, state.units, enemy);
     if (decision.path.length > 1) {
       sfx.move();
@@ -1333,15 +1368,24 @@ async function enemyPhase() {
   }
   mode = 'idle';
   refreshHud();
-  const hadDialogue = reinf.units.length > 0;
-  if (hadDialogue) {
-    await playDialogueById(reinf.dialogueId); // 先播增援對話，結束回地圖再補播橫幅
-    if (await checkEnd()) return;
-    mode = 'idle';
-    refreshHud();
-    if (phaseBannerAfterDialogue(hadDialogue, mode)) await showPhaseBanner('player');
-  } else {
-    await showPhaseBanner('player');
+  const hadDialogue = reinf.units.length > 0 && !!reinf.dialogueId;
+  if (reinf.units.length > 0) mapScene.focusTile(reinf.units[0].x, reinf.units[0].y); // 援軍登場鏡頭對焦
+  try {
+    if (hadDialogue) {
+      await playDialogueById(reinf.dialogueId); // 先播增援對話，結束回地圖再補播橫幅
+      if (await checkEnd()) return;
+      mode = 'idle';
+      refreshHud();
+      if (phaseBannerAfterDialogue(hadDialogue, mode)) await showPhaseBanner('player');
+    } else {
+      await showPhaseBanner('player');
+    }
+  } catch (err) {
+    console.error('[reinforcement]', err); // #22-v7 異常不鎖死流程
+  } finally {
+    // #22-v7 狀態保護：無論對話異常與否，HUD/模式必恢復玩家階段
+    if ((mode as Mode) === 'dialogue') { dlg = null; $('dialogue').style.display = 'none'; $('dialogue').style.visibility = 'hidden'; $('stage').classList.remove('in-dialogue'); }
+    if ((mode as Mode) !== 'over') { mode = 'idle'; refreshHud(); }
   }
   if (!warFxEnabled()) { if ((sfx as any).phaseHorn) (sfx as any).phaseHorn(); else sfx.turn(); toast(`第 ${state.turn} 回合・我方階段`, 1400); }
   if (await checkEnd()) return;
@@ -1370,13 +1414,14 @@ function playDialogueById(id: string | undefined, kind: 'story' | 'field' = 'fie
 }
 
 function playDialogue(lines: DialogueLine[], kind: 'story' | 'field' = 'field'): Promise<void> {
+  if (!lines.length) return Promise.resolve(); // #22-v7 空台詞不進狀態機，防卡死
   return new Promise((resolve) => {
     mode = 'dialogue';
     $('stage').classList.add('in-dialogue');
     const vb = document.getElementById('version-badge');
     if (vb) { vb.style.display = 'none'; vb.style.visibility = 'hidden'; } // 對話一律隱藏浮水印
     dlg = { lines, idx: 0, log: [], auto: false, fast: false, typing: false, timer: null, done: resolve, left: null, right: null, kind };
-    const el = $('dialogue'); el.style.opacity = '1'; el.style.display = 'block'; el.style.zIndex = '40'; // #22-v5 恢復可見（立繪/暗金框/SKIP）
+    const el = $('dialogue'); el.style.opacity = '1'; el.style.display = 'block'; el.style.visibility = 'visible'; el.style.pointerEvents = 'auto'; el.style.zIndex = '40'; // #22-v7 根因修復：clearMapResidualLayers設visibility:hidden，開啟必須恢復，否則對話隱形卡死
     renderDialogueLine();
   });
 }
@@ -1414,7 +1459,7 @@ function renderDialogueLine() {
     <div id="dlg-log"></div>
     <div id="dlg-box"><span class="dlg-corner tl"></span><span class="dlg-corner tr"></span><span class="dlg-corner bl"></span><span class="dlg-corner br"></span><div id="dlg-name">${speakerName(line)}</div>
     <div id="dlg-text"></div><div id="dlg-next">點擊繼續 ▼</div></div>`;
-  el.style.opacity = '1'; el.style.display = 'block'; el.style.zIndex = '40';
+  el.style.opacity = '1'; el.style.display = 'block'; el.style.visibility = 'visible'; el.style.pointerEvents = 'auto'; el.style.zIndex = '40';
   el.querySelectorAll('#dlg-tools button').forEach((b) => {
     (b as HTMLElement).onclick = (e) => { e.stopPropagation(); unlockAudio(); dlgTool((b as HTMLElement).dataset.tool!); };
   });
@@ -1485,7 +1530,7 @@ function endDialogue() {
   if (dlg.timer !== null) clearTimeout(dlg.timer);
   const done = dlg.done;
   dlg = null;
-  $('dialogue').style.opacity = '0'; $('dialogue').style.display = 'none';
+  $('dialogue').style.opacity = '0'; $('dialogue').style.display = 'none'; $('dialogue').style.visibility = 'hidden'; $('dialogue').style.pointerEvents = 'none';
   $('stage').classList.remove('in-dialogue');
   done();
 }
@@ -2048,25 +2093,47 @@ async function init() {
     const py = (e.clientY - rect.top) / rect.height * H;
     return mapScene.screenToTile(px, py); // #22-v6 反解安全區縮放
   };
+  // #22-v7 隊伍抽屜開關＋點外關閉
+  const ptBtn = document.getElementById('party-toggle');
+  if (ptBtn) ptBtn.onclick = (e) => { e.stopPropagation(); unlockAudio(); partyDrawerOpen = !partyDrawerOpen; sfx.cursor(); refreshHud(); };
+  const scrimEl = document.getElementById('party-scrim');
+  if (scrimEl) scrimEl.onclick = () => { partyDrawerOpen = false; refreshHud(); };
   let longPressTimer = 0; let longPressed = false;
+  // #22-v7 全幅地圖拖曳捲動：位移>10px 視為拖曳平移（不觸發點格），短按放開才點格
+  let dragStart: { x: number; y: number; gx: number; gy: number; lx: number; ly: number } | null = null;
+  let dragged = false;
   app.canvas.addEventListener('pointerdown', (e) => {
     unlockAudio();
     if (mode === 'title' || mode === 'prep' || mode === 'dialogue' || mode === 'battle' || mode === 'enemy' || mode === 'forecast' || mode === 'over') return;
     const { gx, gy } = tileFromEvent(e);
-    if (gx < 0 || gy < 0 || gx >= data.chapter.map.width || gy >= data.chapter.map.height) return;
+    dragStart = { x: e.clientX, y: e.clientY, gx, gy, lx: e.clientX, ly: e.clientY }; dragged = false;
     longPressed = false;
-    const u = unitAt(gx, gy);
+    const u = (gx >= 0 && gy >= 0 && gx < data.chapter.map.width && gy < data.chapter.map.height) ? unitAt(gx, gy) : undefined;
     if (u) {
       window.clearTimeout(longPressTimer);
       longPressTimer = window.setTimeout(() => { longPressed = true; sfx.cursor(); showUnitDetail(u); }, 520);
     }
-    if (mode === 'command') return; // 指令中僅長按看詳情，不誤觸移動
-    onTileClick(gx, gy);
   });
   const cancelLongPress = () => window.clearTimeout(longPressTimer);
-  app.canvas.addEventListener('pointerup', cancelLongPress);
-  app.canvas.addEventListener('pointercancel', cancelLongPress);
-  app.canvas.addEventListener('pointermove', cancelLongPress);
+  app.canvas.addEventListener('pointermove', (e) => {
+    if (!dragStart) return;
+    const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+    if (!dragged && Math.hypot(dx, dy) > 10) { dragged = true; cancelLongPress(); }
+    if (dragged) {
+      const rect = app.canvas.getBoundingClientRect();
+      mapScene.panBy((e.clientX - dragStart.lx) / rect.width * W, (e.clientY - dragStart.ly) / rect.height * H);
+    }
+    dragStart.lx = e.clientX; dragStart.ly = e.clientY;
+  });
+  app.canvas.addEventListener('pointerup', () => {
+    cancelLongPress();
+    if (dragStart && !dragged && !longPressed && mode !== 'command') {
+      const { gx, gy } = dragStart;
+      if (gx >= 0 && gy >= 0 && gx < data.chapter.map.width && gy < data.chapter.map.height) onTileClick(gx, gy);
+    }
+    dragStart = null; dragged = false;
+  });
+  app.canvas.addEventListener('pointercancel', () => { cancelLongPress(); dragStart = null; dragged = false; });
   app.canvas.addEventListener('dblclick', (e) => {
     if (['title', 'prep', 'dialogue', 'battle', 'enemy', 'forecast', 'over'].includes(mode)) return;
     const { gx, gy } = tileFromEvent(e as PointerEvent);
@@ -2083,7 +2150,7 @@ async function init() {
         x: Math.max(0, Math.min(data.chapter.map.width - 1, cursor.x + dirs[e.key].x)),
         y: Math.max(0, Math.min(data.chapter.map.height - 1, cursor.y + dirs[e.key].y)),
       };
-      mapScene.setCursor(cursor.x, cursor.y);
+      mapScene.setCursor(cursor.x, cursor.y); mapScene.focusTile(cursor.x, cursor.y);
       sfx.cursor();
       e.preventDefault();
     } else if (e.key === 'z' || e.key === 'Enter') onTileClick(cursor.x, cursor.y);

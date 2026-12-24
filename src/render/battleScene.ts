@@ -147,6 +147,8 @@ export class BattleScene {
     const mkBg = async (tid: string) => {
       const bg = new Sprite(await this.tex(this.bgUrlFor(tid)));
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
+      // #22-v7 第一章全背景統一暗黑黃昏暮紫色溫：白晝木橋壓暗去藍、平原暮色微統一，禁白晝切黑夜
+      bg.tint = tid === 'bridge' || tid === 'river' ? 0xa898c0 : 0xdcc8d4;
       // dualBg嚴格1.0W全屏；模式B寬幅跑道2.0W等比鋪寬（groundY錨定）；單背景1.05
       if (this.dualBg) { bg.width = W * DUAL_BG_WIDTH_RATIO; bg.height = H; }
       else if (this.cameraMode === 'B') {
@@ -164,6 +166,10 @@ export class BattleScene {
       this.setBgSide('attacker'); // 初始只攻方背景visible，守方visible=false
     } else this.bgLayer.addChild(await mkBg(terrainId));
     this.bgLayer.x = 0;
+    // #22-v7 暮紫色溫覆層（背景之上、角色之下）：雙端分鏡同色溫
+    const dusk = new Graphics().rect(-W * .6, -H * .6, W * 2.2, H * 2.2).fill({ color: 0x34184e, alpha: .20 });
+    dusk.label = 'dusk-grade';
+    this.bgLayer.addChild(dusk);
     this.root.addChild(this.bgLayer);
     this.atmosphere.setTerrain(this.dualBg ? this.attackerTerrainId : terrainId, this.bossBattle);
     this.root.addChild(this.atmosphere.back); // bgLayer → atmosphereBack → magicDim → shade → mid/behindFx → fighters

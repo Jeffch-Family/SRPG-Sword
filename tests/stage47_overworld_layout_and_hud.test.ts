@@ -17,7 +17,7 @@ describe('#22-v6 我方戰鬥清場', () => {
     const main = read('src/main.ts'), css = read('index.html');
     expect(main).toContain('function enterBattlePresentation()');
     expect(main).toContain('function exitBattlePresentation()');
-    expect(main).toContain("'party-list', 'unit-card', 'minimap', 'terrain-info', 'weapon-bar'");
+    expect(main).toContain("'party-list', 'party-toggle', 'party-scrim', 'unit-card', 'minimap'"); // #22-v7 抽屜一併清場
     expect(main).toContain("el.style.setProperty('display', 'none', 'important')");
     expect(main).toContain("el.style.setProperty('visibility', 'hidden', 'important')");
     // 三個入口：我方攻擊、治療、Cut-in
@@ -34,24 +34,23 @@ describe('#22-v6 我方戰鬥清場', () => {
 describe('#22-v6 右欄共位與四邊安全區', () => {
   it('選中速查卡停右上側欄並暫隱小地圖，取消後小地圖恢復', () => {
     const main = read('src/main.ts'), css = read('index.html');
-    expect(css).toContain('#minimap{top:48px!important;right:8px!important;left:auto!important;width:176px!important');
-    expect(css).toContain('#unit-card,#unit-card.uc-side-left,#unit-card.uc-side-right{top:48px!important;right:8px!important;left:auto!important;');
-    expect(css).toContain('width:176px!important;max-height:205px!important');
+    expect(css).toContain('#minimap{top:44px!important;right:8px!important;width:141px!important'); // #22-v7 小地圖縮20%
+    expect(css).toContain('#unit-card{top:44px!important;width:262px!important'); // #22-v7 浮動橫向速查
+    expect(css).toContain('#unit-card.uc-side-right{right:8px!important;left:auto!important}');
     expect(css).toContain('#stage.has-quick-card #minimap{display:none!important;visibility:hidden!important}');
     expect(main).toContain("const mm = $('minimap'); mm.style.display = 'none'; mm.style.visibility = 'hidden';");
     expect(main).toContain("renderMinimap(); return; } // 取消選取還原小地圖");
     expect(main).toContain('battleOverlayHidden || inspectedUnit ||');
   });
 
-  it('padTop44/Bottom40/Left146/Right188 內完整地圖 0 遮擋（844×390、915×412）', () => {
-    expect(MAP_SAFE_PADS).toEqual({ padTop: 44, padBottom: 40, padLeft: 146, padRight: 188 });
+  it('#22-v7 全幅 padTop38/Bottom34/Left8/Right8，放大38%可捲動（844×390、915×412）', () => {
+    expect(MAP_SAFE_PADS).toEqual({ padTop: 38, padBottom: 34, padLeft: 8, padRight: 8 });
     expect(MAP_SCROLL_MARGIN_TILES).toBe(1.5);
     for (const [cssW, cssH] of [[844, 390], [915, 412], [1280, 720]] as const) {
       const fit = mapViewportFit({ logicalW: logicalWidthForViewport(cssW, cssH), cssW, cssH, mapCenterX: 640, mapCenterY: 360 });
-      expect(fit.cssRect.x).toBeGreaterThanOrEqual(146 - 0.01);
-      expect(fit.cssRect.x + fit.cssRect.width).toBeLessThanOrEqual(cssW - 188 + 0.01);
-      expect(fit.cssRect.y).toBeGreaterThanOrEqual(44 - 0.01);
-      expect(fit.cssRect.y + fit.cssRect.height).toBeLessThanOrEqual(cssH - 40 + 0.01);
+      // 全幅放大後 rect 可超出安全區（拖曳捲動抵達），但寬度必大於 v6 安全區寬
+      expect(fit.cssRect.width).toBeGreaterThan(cssW * 0.55);
+      expect(fit.zoom).toBeCloseTo(1.38, 5);
       expect(fit.cssRect.width / fit.cssRect.height).toBeCloseTo(16 / 12, 5);
     }
     const map = read('src/render/mapScene.ts'), main = read('src/main.ts'), css = read('index.html');
@@ -59,7 +58,7 @@ describe('#22-v6 右欄共位與四邊安全區', () => {
     expect(map).toContain('screenToTile(px: number, py: number)');
     expect(main).toContain('mapScene.screenToTile(px, py)');
     expect(css).toContain('#terrain-info{left:4px!important;bottom:4px!important;top:auto!important;height:29px!important');
-    expect(css).toContain('#weapon-bar{left:calc(146px + (100% - 334px)/2)!important;bottom:4px!important;height:29px!important');
+    expect(css).toContain('#weapon-bar{left:50%!important;transform:translateX(-50%)!important'); // #22-v7 底條置中
   });
 });
 
@@ -68,10 +67,10 @@ describe('#22-v6 左隊伍欄兩行 HP', () => {
     const main = read('src/main.ts'), css = read('index.html');
     expect(main).toContain('<div class="party-line1">');
     expect(main).toContain('<span class="plv">Lv.${u.level}</span>');
-    expect(main).toContain('<div class="party-line2"><span class="php">HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</span></div>');
+    expect(main).toContain('<span class="php">HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</span>'); // #22-v7 抽屜列加狀態標
     expect('HP 24/24').toHaveLength(8);
     expect('HP 99/99').toHaveLength(8); // 同寬，140px 欄內留白充足
-    expect(css).toContain('#party-list{left:4px!important;top:62px!important;width:140px!important');
+    expect(css).toContain('#party-list{left:0!important;top:0!important;bottom:0!important;width:196px!important'); // #22-v7 收合抽屜
     expect(css).toContain('.party-row img{flex:0 0 28px!important;width:28px!important;height:28px!important');
     expect(css).toContain('.party-row .php{font-size:12px!important');
     expect(css).toContain('overflow:visible!important;color:#e8cf8a!important');
