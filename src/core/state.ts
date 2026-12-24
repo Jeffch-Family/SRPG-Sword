@@ -51,7 +51,7 @@ export function makeUnit(
     x: deploy.x, y: deploy.y,
     inventory, goldDrop: deploy.gold ?? 0,
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
-    isLord: !!def.isLord, isBoss: !!deploy.isBoss, ai: deploy.ai,
+    isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
     acted: false, alive: true,
     growthRates, portrait: def.portrait,
   };
@@ -175,7 +175,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       x: su.x, y: su.y,
       inventory: su.inventory.map((i) => ({ ...i })), goldDrop: su.goldDrop,
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
-      isLord: !!def.isLord, isBoss: su.isBoss, ai: su.ai,
+      isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || su.isBoss, ai: su.ai,
       acted: su.acted, alive: su.alive,
       growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
         (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0)])),

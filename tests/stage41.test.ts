@@ -74,7 +74,7 @@ describe('#18 法師元素魔法', () => {
 
 describe('#18 劍士裂空連斬', () => {
   it('3段飄字座標兩兩距離>=48、間隔160、第3段騰空', () => {
-    expect(COMBO_TRACKS).toEqual([{ dx: -54, dy: -8 }, { dx: 0, dy: -52 }, { dx: 56, dy: -18 }]);
+    expect(COMBO_TRACKS).toEqual([{ dx: -66, dy: -4 }, { dx: 4, dy: -58 }, { dx: 68, dy: -16 }]); // #19雙位數拉開
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
       const d = Math.hypot(COMBO_TRACKS[i].dx - COMBO_TRACKS[j].dx, COMBO_TRACKS[i].dy - COMBO_TRACKS[j].dy);
       expect(d).toBeGreaterThanOrEqual(48);

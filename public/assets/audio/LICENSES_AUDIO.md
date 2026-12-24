@@ -207,3 +207,19 @@ qsin crossfade 入頭成 40 s loop、loudnorm I=-16/TP=-1.5、128 kbps
   ding 0.55、coin 0.60），打擊維持突出（hit 0.92–1.0、
   crit 層 0.85）；戰鬥命中移除 impact+hit 同音雙疊，
   格擋時 impact 降至 45% 讓盾音為主。
+
+## #19 魔王魂 魔法 SE（2026-12-24 下載，取代怪異合成掃頻）
+
+音楽素材：魔王魂 https://maou.audio/ （利用規約見上：免費/商用/加工OK、標示推薦）
+官方流程：曲頁 data-dl-id → POST /api/download → /sound/se/maou_<slug>.mp3。
+加工：ffmpeg 裁切、fade-out、峰值/limiter 控制不破音、Ogg Vorbis q5；
+線上版 base64 內嵌 `src/assets/audioSe.ts`，與 public 同名同步。
+選音依官方分類/名稱與波形，未實際聆聽，請實機把關。
+
+| File | 魔王魂素材 | Source page | 裁切 |
+|---|---|---|---|
+| se_magic_cast.ogg | マジカル01（魔法）se_magical01 | https://maou.audio/se_magical01/ | 0–0.85s 詠唱發動，命中/MISS即停 |
+| se_magic_fire.ogg | 炎01（魔法）se_magic_fire01 | https://maou.audio/se_magic_fire01/ | 0.35s起1.15s 火系命中轟鳴 |
+| se_magic_thunder.ogg | 雷01（魔法）se_magic_thunder01 | https://maou.audio/se_magic_thunder01/ | 0.06s起1.10s 雷系命中 |
+| se_magic_dark.ogg | 闇01（魔法）se_magic_darkness01 | https://maou.audio/se_magic_darkness01/ | 0–1.10s 暗系命中 |
+| se_magic_wind.ogg | 風01（魔法）se_magic_wind01 | https://maou.audio/se_magic_wind01/ | 3.0s起1.10s 風系命中 |

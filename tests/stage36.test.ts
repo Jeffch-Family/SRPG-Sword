@@ -196,7 +196,7 @@ describe('#13 真比例/推鏡/壓暗/殘血/橫幅', () => {
     expect(read('src/render/warAtmosphere.ts')).toContain('0.85, 72'); // 焦煙.85s
   });
   it('連擊3軌座標距離足夠、延遲160ms（#18大間距）', () => {
-    expect(COMBO_TRACKS).toEqual([{ dx: -54, dy: -8 }, { dx: 0, dy: -52 }, { dx: 56, dy: -18 }]);
+    expect(COMBO_TRACKS).toEqual([{ dx: -66, dy: -4 }, { dx: 4, dy: -58 }, { dx: 68, dy: -16 }]);
     for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
       const d = Math.hypot(COMBO_TRACKS[i].dx - COMBO_TRACKS[j].dx, COMBO_TRACKS[i].dy - COMBO_TRACKS[j].dy);
       expect(d).toBeGreaterThanOrEqual(48);

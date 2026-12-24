@@ -8,10 +8,10 @@ export function splitDamage(total: number, parts = 3): number[] {
 }
 /** #18 連擊3段固定大間距扇形分軌（段間160ms），三數字零重疊。 */
 export const COMBO_TRACKS = [
-  { dx: -54, dy: -8 },
-  { dx: 0, dy: -52 },
-  { dx: 56, dy: -18 },
-] as const;
+  { dx: -66, dy: -4 },
+  { dx: 4, dy: -58 },
+  { dx: 68, dy: -16 },
+] as const; // #19 雙位數飄字再拉開，10/10不黏成1010
 export const COMBO_SEGMENT_DELAY_MS = 160;
 /** #18 裂空連斬編排：第1/2斬短頓、第3斬騰空58~72px＋hitstop95＋推鏡1.12。 */
 export const COMBO_FX = {
@@ -101,7 +101,14 @@ export function archerArc(distance: number) {
 // ===== #18 劍士 / 騎士 / 飄字安全區 =====
 export const SWORD_FX = {
   glintMs: 85, ghostAlphas: [0.24, 0.12], sparks: 10, dodgeGhostMs: 160,
+  normalAttackGlint: false, skillGlint: true, // #19 普攻禁起手閃光，閃光/戰氣只給必殺
 } as const;
+/** #19 技能標籤（盾之守護等）統一在傷害數字上方36px，文字數字不打架。 */
+export const SKILL_LABEL_GAP_PX = 36;
+export const skillLabelY = (damageFloatY: number) => damageFloatY - SKILL_LABEL_GAP_PX;
+/** #19 騎兵貼身第二擊/閃避一律四蹄idle（壓身前刺/微退側閃），禁dodge/windup人立幀。 */
+export const mountedDodgeFrame = () => 'idle' as const;
+export const mountedCloseSkillFrame = () => 'idle' as const;
 /** 破陣衝鋒過曝壓降40%：尾流/殘影光層alpha乘0.6，光流留馬尾後方。 */
 export const KNIGHT_FX = {
   wakeAlpha: 0.32 * 0.6, ghostAlpha: 0.5 * 0.6, overexposureCut: 0.40,

@@ -22,6 +22,7 @@ import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
+import { deathQuoteFor, DEATH_DUCK_RATIO } from './core/deathQuotes';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { BARTON_CUTIN } from './assets/cutinBarton';
 import { IMAGES } from './assets/images';
@@ -640,6 +641,39 @@ async function playBossTalk() {
   hud.style.display = hudPrevDisplay; // 對話結束恢復戰鬥 HUD
 }
 
+const deathQuoteShown = new Set<string>();
+/** #19 具名角色陣亡遺言：藏battle-hud→BGM duck至40%→立繪遺言框（我藍銀/敵暗紅）點擊逐句。
+ *  點完回傳，呼叫端才消散480ms→EXP/勝敗；同角色單次陣亡只播一次（debug預覽force除外）。 */
+async function playDeathQuote(unit: Unit, opts?: { inBattle?: boolean; force?: boolean }): Promise<boolean> {
+  const quote = deathQuoteFor(unit);
+  if (!quote) return false;
+  if (!opts?.force && deathQuoteShown.has(unit.uid)) return false;
+  deathQuoteShown.add(unit.uid);
+  const el = $('boss-talk');
+  const hud = $('battle-hud');
+  const hudPrev = hud.style.display;
+  if (opts?.inBattle) hud.style.display = 'none'; // 立繪不蓋血條
+  $('stage').classList.add('in-boss-talk');
+  duckHold(DEATH_DUCK_RATIO); // BGM壓至40%悲壯停頓
+  const side = quote.faction === 'enemy' ? 'right' : 'left';
+  for (const line of quote.lines) {
+    el.className = `overlay clickable death-quote ${quote.faction}`;
+    el.innerHTML = `${PORTRAITS_CUT[unit.charId]
+      ? `<img class="${side}" src="${PORTRAITS_CUT[unit.charId]}" alt="">` : ''}
+      <div class="bt-box"><div class="bt-name">${quote.name}</div>
+      <div class="bt-text">${line}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
+    el.style.display = 'block';
+    await new Promise<void>((resolve) => { el.onclick = () => { unlockAudio(); resolve(); }; });
+  }
+  el.onclick = null;
+  el.style.display = 'none';
+  el.className = 'overlay clickable';
+  $('stage').classList.remove('in-boss-talk');
+  if (!opts?.inBattle) { hud.style.display = hudPrev; restoreBgm(200); }
+  // inBattle：HUD保持隱藏至消散完成，doBattle在EXP前恢復；BGM由finishStrike restore
+  return true;
+}
+
 
 /** EXP 條演出（攻擊/反擊/擊殺/治療共用）：old%→new%，溢出拉滿閃光再折返剩餘。 */
 async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: LevelUpResult[], expBefore: number) {
@@ -718,6 +752,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
     for (const ev of result.events) {
       const actor = byUidM.get(ev.actorUid)!, tgt = byUidM.get(ev.targetUid)!;
       await mapScene.playMapStrike(ev, actor, tgt, equippedWeapon(data, actor));
+      if (ev.targetHpAfter <= 0) await playDeathQuote(tgt); // #19 OFF：單位消失前遺言，點完才移除/結算
       hpOverride.set(ev.targetUid, ev.targetHpAfter);
       if (ev.healed) hpOverride.set(ev.actorUid, ev.actorHpAfter);
       refreshHud(); // HP 條逐擊扣（override），死亡單位此時移除
@@ -769,6 +804,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   resetHudHp(defender.uid, hpBefore.get(defender.uid)!);
   if (bossFirst) await playBossTalk(); // 戰鬥畫面內 Boss 立繪+專屬台詞，播完再交鋒
   const byUid = new Map(state.units.map((u) => [u.uid, u]));
+  battleScene.onDeathQuote = async (unit) => { await playDeathQuote(unit, { inBattle: true }); }; // #19 瀕死停格遺言
   for (const ev of result.events) {
     // 每個獨立事件組以 targetHpBefore 明確覆寫起始值（切換單位/反擊不沿用舊基準）
     resetHudHp(ev.targetUid, ev.targetHpBefore);
@@ -779,6 +815,8 @@ async function doBattle(attacker: Unit, defender: Unit) {
       if (ev.healed) setHudHp(ev.actorUid, ev.actorHpAfter, 'heal');
     });
   }
+  battleScene.onDeathQuote = null;
+  $('battle-hud').style.display = 'block'; // 遺言/消散完成，恢復HUD接EXP
   await wait(300);
   // 結算 EXP 條（一般攻擊/反擊擊殺/反擊命中皆給我方參戰者）
   const rec = expRecipient(attacker, defender, result);
@@ -1718,6 +1756,14 @@ async function init() {
     $(id).onclick = () => { unlockAudio(); playBgm(scene); syncDebugBgm(); toast(`試聽 BGM：${scene}`, 1400); };
   }
   syncDebugBgm();
+  let dbgQuoteIdx = 0;
+  $('dbg-death-quote').onclick = async () => { // #19 DEBUG預覽遺言（我方凱↔Boss葛雷姆輪流）
+    unlockAudio();
+    const ids = ['kai', 'boss_garem'];
+    const u = state.units.find((x) => x.charId === ids[dbgQuoteIdx++ % 2])
+      ?? state.units.find((x) => deathQuoteFor(x));
+    if (u) await playDeathQuote(u, { force: true });
+  };
   $('phase-banner').onclick = () => { if (phaseBannerSkipAllowed(phaseBannerShownAt, performance.now())) hidePhaseBanner(); }; // 寬限後點擊略過
   $('dbg-heal').onclick = () => {
     for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;

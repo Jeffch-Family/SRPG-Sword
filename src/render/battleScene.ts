@@ -2,15 +2,15 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { GameData, Unit } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
-import { sfx, restoreBgm } from '../audio/sfx';
+import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
 import { IMAGES } from '../assets/images';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, resolveHealTier, resolveMagicVisual, resolveArcherTier,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, mountedRecoveryFrame, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelY, type MagicVisual } from './skillFx';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
-  sniperReticle, trailDot, mageChargeFx, elementBurst, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
+  sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
 import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation, dualBgVisible, magicProjectileStyle, DUAL_BG_WIDTH_RATIO } from '../core/advanced';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
@@ -64,6 +64,8 @@ export class BattleScene {
   private modeBUsed = false;
   private modeBClose = false; // B首擊後近中交戰距，反擊/追擊不倒車
   private bgSprites: Partial<Record<'attacker' | 'defender', Sprite>> = {};
+  /** #19 遺言掛點（main注入）：致命傷停瀕死→藏HUD/duck/遺言框，點完才回來消散。 */
+  onDeathQuote: ((unit: Unit) => Promise<void>) | null = null;
   constructor(private data: GameData) { this.root.visible = false; }
 
   private async tex(url: string): Promise<Texture> {
@@ -532,10 +534,7 @@ export class BattleScene {
       const quickPre = actor.mounted && !modeBStrike && quickThrust(true, Math.abs(actor.root.x - target.root.x), this.modeBClose);
       if (!quickPre) this.setState(actor, 'charge');
       const isSword = weapon?.type === 'sword' && !actor.mounted;
-      if (isSword) { // #18 起手劍鋒銀白十字寒光85ms
-        sfx.swordGlint();
-        starFlare(this.fx, actor.root.x + actor.facing * 58, actor.groundY - 178, 0xd8f4ff, 0.66, SWORD_FX.glintMs + 130);
-      }
+      // #19 普攻完全移除起手閃光（誤認必殺），直接俐落起跑月牙；閃光/戰氣只保留必殺
       await tween(quickPre ? 1 : 150, (t) => {
         const k = easeOut(t);
         actor.root.x = actor.homeX - actor.facing * 24 * k;
@@ -606,7 +605,7 @@ export class BattleScene {
       const clearCharge = isMagic
         ? mageChargeFx(this.fx, actor.root.x, actor.groundY, staffX, staffY, visual!, 460) : null;
       if (isBow) { sfx.bowDraw(); sfx.bowString(); }
-      else if (isMagic) { sfx.magicHum(); sfx.chant(); }
+      else if (isMagic) sfx.magicCast(); // #19 魔王魂詠唱單發<=0.9s
       await tween(240, (t) => { // 蓄力傾斜壓縮
         actor.img.rotation = -actor.facing * .07 * easeOut(t);
         const sc = actor.height / actor.img.texture.height;
@@ -687,6 +686,15 @@ export class BattleScene {
     if (!target.dead) this.setFrame(target, 'idle');
 
     if (ev.targetHpAfter <= 0 && !target.dead) {
+      // #19 具名角色遺言：停瀕死半透明→藏HUD/duck/遺言（main）→點完才消散/EXP/勝敗
+      if (this.onDeathQuote) {
+        this.setFrame(target, target.mounted ? 'idle' : 'hurt');
+        const prevAlpha = target.root.alpha;
+        if (prevAlpha > 0) { target.root.alpha = 0.82; target.img.tint = 0xbbbccc; }
+        await this.onDeathQuote(target.unit);
+        target.img.tint = 0xffffff;
+        if (prevAlpha > 0) target.root.alpha = 1;
+      }
       target.dead = true;
       sfx.death();
       this.setFrame(target, target.mounted ? 'idle' : 'hurt'); // #16 騎兵陣亡四蹄著地消散，禁人立定格
@@ -800,7 +808,7 @@ export class BattleScene {
     onHp: (partialTargetHp?: number) => void,
     opts?: { damageShown?: number; showCrit?: boolean; hpAfter?: number; knockback?: number; gold?: boolean; floatDx?: number; floatDy?: number }) {
     const guarded = !!ev.guardSkillName;
-    if (guarded) { sfx.guard(); this.guardDome(target, actor.facing); this.floatText(target.root.x, GROUND - 330, `🛡 ${ev.guardSkillName}`, 34, 0x9fe0ff, true); }
+    if (guarded) { sfx.guard(); this.guardDome(target, actor.facing); this.floatText(target.root.x + (opts?.floatDx ?? 0), skillLabelY(this.floatBaseY(target, opts?.floatDy ?? 0)), `🛡 ${ev.guardSkillName}`, 34, 0x9fe0ff, true); } // #19 標籤在傷害數字上方36px
     else sfx.clash();
     sfx.impact(big, guarded ? 0.45 : 1); // impact 已含 hit 音，不再疊同音避免糊/破音
     if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(W / 2, 170, 'CRITICAL', 52, 0xffd23c, true); } // #18 clamp至HUD下緣24px以下
@@ -854,18 +862,22 @@ export class BattleScene {
   }
 
   private onMiss(target: Fighter) {
+    stopMagicCast(); // #19 法術MISS瞬間停詠唱不殘響
     sfx.miss();
     // #18 劍士閃避：原地淡銀殘影160ms＋腳底小風煙
     if (target.unit.classId === 'lord' || target.unit.charId === 'kai') {
       this.afterimage(target, 0xcfe8ff, 0.34, SWORD_FX.dodgeGhostMs);
       expandRing(this.fx, target.root.x, target.groundY + 2, 0xbfe6ff, 56, 14, 300, 0.55);
     }
-    this.setState(target, 'dodge');
+    // #19 騎兵閃避四蹄idle微後退側閃，禁dodge人立幀；步兵維持輕巧側滑
+    if (target.mounted) this.setFrame(target, mountedDodgeFrame());
+    else this.setState(target, 'dodge');
     const tx = target.root.x;
     void tween(360, (t) => {
-      target.root.x = tx - target.facing * Math.sin(t * Math.PI) * 64;
-      target.root.y = target.groundY - Math.sin(t * Math.PI) * 30;
-    }).then(() => { target.root.x = target.homeX; target.root.y = target.groundY; target.root.alpha = target.dead ? target.root.alpha : 1; if (!target.dead) this.setFrame(target, 'idle'); });
+      target.root.x = tx - target.facing * Math.sin(t * Math.PI) * (target.mounted ? 42 : 64);
+      target.root.y = target.groundY - (target.mounted ? 0 : Math.sin(t * Math.PI) * 30);
+      if (target.mounted) target.img.rotation = target.facing * Math.sin(t * Math.PI) * 0.04;
+    }).then(() => { target.root.x = target.homeX; target.root.y = target.groundY; target.img.rotation = 0; target.root.alpha = target.dead ? target.root.alpha : 1; if (!target.dead) this.setFrame(target, 'idle'); });
     this.floatText(target.root.x, GROUND - 275, 'MISS', 40, 0xbfe6ff, true);
   }
 
@@ -881,7 +893,7 @@ export class BattleScene {
     const color = kind === 'archer' ? 0xffd76a : kind === 'sword' ? 0x54c8ff
       : kind === 'knight' ? 0xffd76a : visual.color;
     this.lastWeaponType = weapon?.type ?? '';
-    const orb = await this.skillCharge(actor, kind, color, visual); // 第2拍
+    const orb = await this.skillCharge(actor, kind, color, visual, Math.abs(actor.root.x - target.root.x) < 260 || this.modeBClose); // 第2拍（貼身判定）
     if (kind === 'archer') await this.skillArcher(actor, target, ev, color, orb, onHp);
     else if (kind === 'sword') await this.skillSword(actor, target, ev, color, onHp);
     else if (kind === 'knight') await this.skillKnight(actor, target, ev, color, onHp);
@@ -907,9 +919,11 @@ export class BattleScene {
       : this.lastWeaponType === 'wind' ? '「風啊，撕裂吧！」' : '「火焰啊，聚集吧！」';
   }
   /** 第2拍 蓄力 0.35s：專屬架勢＋腳下光圈＋聚集粒子＋鏡頭 Zoom-in；回傳能量光球（弓/法） */
-  private async skillCharge(actor: Fighter, kind: SkillKind, color: number, visual?: MagicVisual): Promise<Graphics | null> {
+  private async skillCharge(actor: Fighter, kind: SkillKind, color: number, visual?: MagicVisual, closeRange = false): Promise<Graphics | null> {
     sfx.charge(); if (kind==='archer') sfx.bowDraw(); if (kind==='knight') sfx.horse();
-    this.setFrame(actor, 'windup');
+    // #19 騎兵貼身必殺四蹄踏地微壓身蓄力（idle），禁windup人立；遠距維持蓄力架勢
+    if (kind === 'knight' && closeRange && actor.mounted) this.setFrame(actor, 'idle');
+    else this.setFrame(actor, 'windup');
     const cx = actor.homeX;
     // 腳下塵土與流光線（拔白色同心圓）
     for (let i = 0; i < 14; i++) {
@@ -982,7 +996,7 @@ export class BattleScene {
       this.magicDimOn(false, visual);
       this.atmosphere.setVignette(0.42);
       mageChargeFx(this.fx, actor.root.x, actor.groundY, actor.root.x + actor.facing * 62, actor.groundY - 205, visual, 520);
-      sfx.magicHum();
+      sfx.magicCast(); // #19 魔王魂詠唱單發
       const chant = this.chantText(actor);
       this.floatText(cx + actor.facing * 40, GROUND - 330, chant, 36, color, true);
     }
@@ -1002,6 +1016,11 @@ export class BattleScene {
         const s = actor.height / actor.img.texture.height;
         actor.img.scale.set(s * actor.facing * (1 + .05 * k), s * (1 - .13 * k));
         actor.img.rotation = actor.facing * .06 * k;
+      } else if (kind === 'knight' && closeRange) { // #19 貼身四蹄壓身蓄力，不後撤不抬蹄
+        actor.root.x = cx - actor.facing * 8 * k; actor.root.y = actor.groundY;
+        actor.img.rotation = actor.facing * .05 * k;
+        const s = actor.height / actor.img.texture.height;
+        actor.img.scale.set(s * actor.facing * (1 + .03 * k), s * (1 - .05 * k));
       } else if (kind === 'knight') { // 戰馬後撤抬腳
         actor.root.x = cx - actor.facing * 32 * k; actor.root.y = actor.groundY - 16 * k;
         actor.img.rotation = -actor.facing * .11 * k;
@@ -1273,7 +1292,7 @@ export class BattleScene {
   /** #18 法師・魔法必殺：元素法陣→火流星/能量彈→閃爆切鏡→四元素差異化爆裂（skill階） */
   private async skillMage(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     orb: Graphics | null, onHp: (partialTargetHp?: number) => void, visual: MagicVisual) {
-    sfx.magic(); sfx.magicHum();
+    // 詠唱已於skillCharge單發（魔王魂マジカル01），此處不疊掃頻
     // 目標腳下雙層元素法陣（dualBg時先隱形，切鏡後亮起）
     const seal = doubleSeal(this.fx, target.root.x, target.groundY, 104, visual.color, visual.coreColor, 1500);
     seal.visible = !this.dualBg; // tween會覆寫alpha，dualBg以visible隔離
@@ -1294,7 +1313,7 @@ export class BattleScene {
       meteor.position.set(mx0 + (mx1 - mx0) * k, my0 + (my1 - my0) * k);
       meteor.scale.set(1.5 + t * 1.3);
       trailDot(this.fx, meteor.x - actor.facing * 34, meteor.y + Math.sin(t * Math.PI * 9) * 13, visual.color, 46, 0.55);
-      if (visual.element === 'fire') expandRing(this.fx, meteor.x, meteor.y, 0xff8a3c, 30, 30, 240, 0.55);
+      if (visual.element === 'fire') flameTrail(this.fx, meteor.x, meteor.y, actor.facing, 1.15); // #19 連續漸細火焰尾
     });
     meteor.destroy();
     await this.transitionToTarget(actor, target,
@@ -1355,7 +1374,7 @@ export class BattleScene {
       const tw = Math.sin(t * Math.PI * 9) * 13;
       trailDot(this.fx, g.x - from.facing * (magic ? magic.radius + 18 : 30), g.y + tw, isBow ? 0x9fe8ff : color, magic ? 40 : 28, 0.5);
       trailDot(this.fx, g.x - from.facing * (magic ? magic.radius + 34 : 46), g.y - tw, 0xffffff, 20, 0.42);
-      if (visual?.element === 'fire' && !magicClose) expandRing(this.fx, g.x, g.y, 0xff8a3c, 26, 26, 240, 0.55);
+      if (visual?.element === 'fire' && !magicClose) flameTrail(this.fx, g.x, g.y, from.facing, 0.9); // #19 連續漸細火焰尾，刪圓環泡泡
       if (fireWave) trailDot(this.fx, g.x - from.facing * 30, from.groundY - 24, 0xff8a3c, 66, 0.55);
     });
     g.destroy();

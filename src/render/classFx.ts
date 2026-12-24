@@ -281,6 +281,24 @@ export function sniperReticle(fx: Container, x: number, y: number, ms = 180) {
   starFlare(fx, x, y, 0x7dffd8, 0.62, ms + 120);
 }
 /** 投射物螺旋風尾一點（飛行中逐幀灑落，亮核＋青白風帶）。 */
+/** #19 火球尾流：連續熾橘金漸細火焰尾（柔邊shard三層漸細）＋細碎火星，禁空心圓環泡泡。 */
+export function flameTrail(fx: Container, x: number, y: number, facing: number, scale = 1) {
+  const layers: [number, number, number, number][] = [
+    [0xff5a14, 150, 34, 0.5], [0xff8a3c, 112, 24, 0.62], [0xffe9a8, 72, 14, 0.8],
+  ];
+  for (const [color, len, h, alpha] of layers) {
+    const s = softSprite(shardTex(), color, x - facing * len * scale * 0.42, y, len * scale, h * scale, alpha);
+    s.scale.x = facing; fx.addChild(s);
+    fadeDestroy(s, 240, (t) => { s.alpha = alpha * (1 - t); s.x -= facing * 26 * t; s.height = h * scale * (1 - t * 0.6); });
+  }
+  for (let i = 0; i < 2; i++) {
+    const sp = softSprite(shardTex(), i ? 0xffd76a : 0xff8a3c,
+      x - facing * (30 + Math.random() * 70) * scale, y + (Math.random() - 0.5) * 30 * scale, 22, 5, 0.9);
+    sp.rotation = (Math.random() - 0.5) * 0.7; fx.addChild(sp);
+    const x0 = sp.x, y0 = sp.y;
+    fadeDestroy(sp, 300, (t) => { sp.position.set(x0 - facing * 44 * t, y0 - 16 * t); sp.alpha = 0.9 * (1 - t); });
+  }
+}
 export function trailDot(fx: Container, x: number, y: number, color: number, size = 26, alpha = 0.55) {
   const s = softSprite(softDiscTex(), color, x, y, size, size * 0.72, alpha);
   fx.addChild(s);

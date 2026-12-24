@@ -12,7 +12,7 @@ export interface CharacterDef {
   weaponRanks?: Record<string, string>;
   skillIds: string[]; inventory: string[];
   portrait: string; mapSprite?: string; battleSprite?: string;
-  colorTheme: string; isLord?: boolean;
+  colorTheme: string; isLord?: boolean; isNamed?: boolean;
   [key: string]: unknown;
 }
 export interface ClassDef {
@@ -43,7 +43,7 @@ export interface TerrainDef {
 }
 export interface DeployDef {
   characterId: string; x: number; y: number;
-  ai?: string; inventory?: string[]; isBoss?: boolean; faction?: string; level?: number; gold?: number;
+  ai?: string; inventory?: string[]; isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
   [key: string]: unknown;
 }
 export interface ChapterEvent {
@@ -70,7 +70,7 @@ export interface Unit {
   x: number; y: number;
   inventory: ItemInstance[];
   skillIds: string[]; colorTheme: string;
-  isLord: boolean; isBoss: boolean; ai?: string;
+  isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   acted: boolean; alive: boolean; goldDrop: number;
   growthRates: Record<string, number>; portrait: string;
 }

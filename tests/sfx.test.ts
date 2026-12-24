@@ -22,7 +22,7 @@ describe('sfx API (module 5 / thick SE)', () => {
 
   it('embeds every SE file as base64 ogg (snapshot text-only push)', () => {
     const keys = Object.keys(AUDIO_SE);
-    expect(keys.length).toBe(38);
+    expect(keys.length).toBe(43); // #19 +魔王魂魔法SE 5
     for (const k of [
       'se_hoofbeat.ogg', 'se_chant.ogg', 'se_magic_burst.ogg',
       'se_hp_tick_up.ogg', 'se_hp_tick_down.ogg', 'se_exp_tick.ogg',

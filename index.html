@@ -366,6 +366,12 @@
   #boss-talk .bt-name { font-size:clamp(14px,1.9cqw,24px); font-weight:900; color:#ffb3ba; letter-spacing:.14em; margin-bottom:.7cqh; }
   #boss-talk .bt-text { font-size:clamp(14px,1.85cqw,23px); line-height:1.5; }
   #boss-talk .bt-next { position:absolute; right:4.5cqw; bottom:1.2cqh; color:#ffb3ba; animation:blink 1s infinite; }
+  /* #19 陣亡遺言：我方藍銀框 / 敵方暗紅框 */
+  #boss-talk.death-quote.player .bt-box { background:linear-gradient(160deg,rgba(6,20,42,.94),rgba(16,48,86,.9)); border-top:2px solid #9fd8ff; }
+  #boss-talk.death-quote.player .bt-name,#boss-talk.death-quote.player .bt-next { color:#bfeaff; }
+  #boss-talk.death-quote.enemy .bt-box { background:linear-gradient(160deg,rgba(34,6,10,.94),rgba(74,14,24,.9)); border-top:2px solid #c0392b; }
+  #boss-talk.death-quote.enemy .bt-name,#boss-talk.death-quote.enemy .bt-next { color:#ffb3ba; }
+  #boss-talk.death-quote img { filter:saturate(.72) brightness(.92); }
   #battle-exp { position:absolute; left:50%; bottom:5cqh; transform:translateX(-50%); display:flex; align-items:center; gap:1cqw;
     white-space:nowrap; font-weight:800; font-size:clamp(13px,1.6cqw,19px); color:#dff3ff; text-shadow:0 2px 5px #000;
     background:linear-gradient(90deg,transparent,rgba(5,20,45,.88) 16%,rgba(5,20,45,.88) 84%,transparent); padding:1cqh 4cqw; }
@@ -725,6 +731,7 @@
         <button id="dbg-bgm-map-enemy">♪ 試聽：敵方地圖</button>
         <button id="dbg-bgm-battle-enemy">♪ 試聽：敵方危機戰</button>
         <button id="dbg-bgm-battle-player">♪ 試聽：我方戰</button>
+        <button id="dbg-death-quote">測試遺言（凱／葛雷姆）</button>
       </div>
     </div>
   </div>

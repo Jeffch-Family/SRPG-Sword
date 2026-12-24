@@ -24,7 +24,9 @@ const SE_FILE: Record<string, string> = {
   coin: 'se_coin.ogg', death: 'se_death.ogg', turn: 'se_turn.ogg', fanfare: 'se_fanfare.ogg',
   horse: 'se_horse.ogg', sword: 'se_sword.ogg', lance: 'se_lance.ogg', axe: 'se_axe.ogg',
   bowDraw: 'se_bow_draw.ogg', bow: 'se_bow.ogg', arrowHit: 'se_arrow_hit.ogg', fire: 'se_fire.ogg', critBoom: 'se_crit_boom.ogg',
-  hoofbeat: 'se_hoofbeat.ogg', chant: 'se_chant.ogg', magicBurst: 'se_magic_burst.ogg',
+  hoofbeat: 'se_hoofbeat.ogg', chant: 'se_magic_cast.ogg', magicBurst: 'se_magic_burst.ogg',
+  magicCast: 'se_magic_cast.ogg', magicFire: 'se_magic_fire.ogg', magicThunder: 'se_magic_thunder.ogg',
+  magicDark: 'se_magic_dark.ogg', magicWind: 'se_magic_wind.ogg', // #19 魔王魂魔法SE
   hpTickUp: 'se_hp_tick_up.ogg', hpTickDown: 'se_hp_tick_down.ogg', expTick: 'se_exp_tick.ogg',
   phaseHorn: 'se_phase_horn.ogg', phaseDrum: 'se_phase_drum.ogg', guard: 'se_guard.ogg',
 };
@@ -193,13 +195,13 @@ export function restoreBgm(delayMs = 400) {
 }
 
 const lastPlay = new Map<string, number>();
-function playSe(name: string, vol = 0.9, rate = 1) {
-  if (!unlocked || muted) return;
+function playSe(name: string, vol = 0.9, rate = 1): HTMLAudioElement | null {
+  if (!unlocked || muted) return null;
   const file = SE_FILE[name];
-  if (!file) return;
+  if (!file) return null;
   const now = performance.now();
   const minGap = name.includes('Tick') ? 24 : 45; // 逐格音允許較密；其餘防疊加破音
-  if (now - (lastPlay.get(name) ?? 0) < minGap) return;
+  if (now - (lastPlay.get(name) ?? 0) < minGap) return null;
   lastPlay.set(name, now);
   const el = new Audio(srcFor(file));
   el.volume = Math.min(1, vol);
@@ -211,6 +213,18 @@ function playSe(name: string, vol = 0.9, rate = 1) {
     if (AUDIO[file] && !el.src.startsWith('data:')) { const e2 = new Audio(AUDIO[file]); e2.volume = Math.min(1, vol); e2.playbackRate = rate; e2.muted = muted; void e2.play().then(audioOk).catch((e3) => audioError(`se ${name}`, e3)); }
     else audioError(`se ${name}`, e);
   });
+  return el;
+}
+/** #19 詠唱SE（魔王魂マジカル01裁0.85s）可即停：命中/MISS瞬間stopMagicCast不殘響。 */
+let castEls: HTMLAudioElement[] = [];
+export function stopMagicCast() {
+  for (const el of castEls) { try { el.pause(); el.currentTime = 0; } catch { /* 已結束 */ } }
+  castEls = [];
+}
+function playMagicCast(vol = 0.8) {
+  stopMagicCast();
+  const el = playSe('magicCast', vol);
+  if (el) castEls.push(el);
 }
 
 function playSeDelayed(name: string, delayMs: number, vol = 0.9, rate = 1) {
@@ -273,7 +287,7 @@ export const sfx = {
   arrowHit: () => playSe('arrowHit', 0.9),
   fire: () => playSe('fire', 0.95),
   // 詠唱（魔法陣展開，約 1.8 秒）：魔法蓄力/施法前搖。
-  chant: () => playSe('chant', 0.85),
+  chant: () => playMagicCast(0.8), // #19 魔王魂詠唱<=0.9s，取代舊1.8s掃頻
   // 魔法爆裂：爆發 + 火炎層，命中 ducking 至約 35%、0.4 秒恢復。
   magicBurst: () => { duck(0.65, 400); playSe('magicBurst', 1); },
   // HP 逐格：上（回血）高音、下（扣血）低音；hpTick(true/false) 或 hpTickUp/hpTickDown。
@@ -294,14 +308,16 @@ export const sfx = {
   // #18 補師：豎琴上行琶音（ding階梯音高）＋神聖風鈴共鳴，無戰場鼓底噪
   harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.5, 1 + i * 0.14); },
   windChime: () => { playSe('heal', 0.62); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.36, 1.5 + (i % 2) * 0.22); },
-  // #18 法師：法陣低沉魔力嗡鳴＋屬性命中（平衡不刺耳）
-  magicHum: () => playSe('chant', 0.7, 0.82),
+  // #19 法師：魔王魂真實SE（詠唱マジカル01/炎01/雷01/闇01/風01），刪合成嗡鳴掃頻與雜訊爆裂
+  magicCast: () => playMagicCast(0.8),
+  stopMagicCast: () => stopMagicCast(),
   elementHit: (element: string) => {
+    stopMagicCast(); // 命中瞬間停詠唱不殘響
     duck(0.62, 400);
-    if (element === 'fire') { playSe('fire', 0.95); playSe('magicBurst', 0.85); }
-    else if (element === 'thunder') { playSe('magic', 0.95, 1.45); playSe('clash', 0.55, 1.5); }
-    else if (element === 'dark') { playSe('magicBurst', 0.9, 0.72); playSe('magic', 0.7, 0.66); }
-    else { playSe('whoosh', 0.95, 1.3); playSe('magic', 0.7, 1.18); }
+    if (element === 'fire') playSe('magicFire', 0.95);
+    else if (element === 'thunder') playSe('magicThunder', 0.95);
+    else if (element === 'dark') playSe('magicDark', 0.92);
+    else playSe('magicWind', 0.9);
   },
   // #18 劍士/弓手層次音
   swordGlint: () => playSe('ding', 0.42, 1.85),
