@@ -193,3 +193,18 @@ export const STAFF_ELEMENT_FX: Record<MagicElement, { color: number; coreColor: 
   dark: { color: 0x8a5cff, coreColor: 0xd8c8ff, label: '幽紫暗焰' },
   light: { color: 0xffe9a8, coreColor: 0xffffff, label: '金白聖芒' },
 };
+
+/** #23-C 澪專屬必殺「月影・一閃」三段式派發規格（不改傷害判定） */
+export const MIO_SKILL_FX = {
+  name: '月影・一閃！',
+  dimAlpha: 0.40, windupMs: 250, ghostLayers: 3,
+  crescentScale: 2.2, hitstopMs: 120, shakePx: 7, flashAlpha: 0.85,
+  color: 0x9fd0ff, coreColor: 0xffffff,
+} as const;
+export function mioSkillPlan(charId: string, skillName?: string) {
+  if (charId !== 'mio' || !skillName) return null;
+  return { name: MIO_SKILL_FX.name, phases: ['dim-windup', 'ghost-dash-double-crescent', 'hitstop-shake-flash'] as const,
+    dimAlpha: MIO_SKILL_FX.dimAlpha, windupMs: MIO_SKILL_FX.windupMs,
+    ghostLayers: MIO_SKILL_FX.ghostLayers, crescentScale: MIO_SKILL_FX.crescentScale,
+    hitstopMs: MIO_SKILL_FX.hitstopMs };
+}

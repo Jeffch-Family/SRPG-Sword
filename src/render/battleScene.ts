@@ -10,7 +10,7 @@ import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
@@ -1043,6 +1043,16 @@ export class BattleScene {
     const color = kind === 'archer' ? 0xffd76a : kind === 'sword' ? 0x54c8ff
       : kind === 'knight' ? 0xffd76a : visual.color;
     this.lastWeaponType = weapon?.type ?? '';
+    if (mioSkillPlan(actor.unit.charId, ev.skillName)) { // #23-C 澪專屬三段必殺，跳過騎士/劍士通用演出
+      await this.skillMioMoon(actor, target, ev, onHp);
+      this.magicDimOff();
+      actor.img.rotation = 0;
+      if (!this.dualBg) { actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; }
+      if (shouldRetreatAfterStrike(ev.targetHpAfter) && Math.abs(actor.root.x - actor.homeX) > 4) { await wait(90); await this.hopBack(actor, 210); }
+      else { actor.root.y = actor.groundY; this.setFrame(actor, 'idle'); }
+      await this.zoomTo(1, CAMERA_ZOOM.returnMs);
+      return;
+    }
     const orb = await this.skillCharge(actor, kind, color, visual, Math.abs(actor.root.x - target.root.x) < 260 || this.modeBClose); // 第2拍（貼身判定）
     if (kind === 'archer') await this.skillArcher(actor, target, ev, color, orb, onHp);
     else if (kind === 'sword') await this.skillSword(actor, target, ev, color, onHp);
@@ -1320,6 +1330,61 @@ export class BattleScene {
   }
 
   /** #18 劍士・裂空連斬：戰氣脈動→逆斜/順斜X雙斬→騰空裂空終結，3段飄字大間距扇形零重疊 */
+
+  /** #23-C 澪「月影・一閃」三段：暗場聚氣250ms→3層殘影+2.2x雙重銀月弧→120ms頓幀+震屏+反白 */
+  private async skillMioMoon(actor: Fighter, target: Fighter, ev: StrikeEvent,
+    onHp: (partialTargetHp?: number) => void) {
+    const fx = MIO_SKILL_FX;
+    // 階段1 暗場聚氣
+    this.dimOn(0x040a18, fx.dimAlpha, 120);
+    this.setFrame(actor, 'windup'); sfx.charge();
+    const tipX = actor.root.x + actor.facing * 78, tipY = actor.groundY - 215;
+    expandRing(this.fx, tipX, tipY, fx.color, 46, 46, 300, 0.9);
+    starFlare(this.fx, tipX, tipY, 0xd8f2ff, 0.9, 320);
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2, r0 = 90 + Math.random() * 70;
+      const x0 = tipX + Math.cos(a) * r0, y0 = tipY + Math.sin(a) * r0 * .65;
+      const g = new Graphics().poly([0, -5, 3, 0, 0, 5, -3, 0]).fill({ color: i % 3 ? fx.color : 0xffffff, alpha: .95 });
+      g.position.set(x0, y0); g.blendMode = 'add'; this.fx.addChild(g);
+      void tween(fx.windupMs, (t) => { const k = easeIn(t);
+        g.position.set(x0 + (tipX - x0) * k, y0 + (tipY - y0) * k); g.alpha = t < .85 ? 1 : 1 - (t - .85) / .15;
+      }).then(() => g.destroy());
+    }
+    await wait(fx.windupMs);
+    // 階段2 殘影突進＋滿月雙重斬
+    sfx.whoosh(); actor.img.rotation = actor.facing * .12;
+    const destX = target.homeX - actor.facing * standoffPx({ actorWidth: this.fighterWidth(actor), targetWidth: this.fighterWidth(target), actorMounted: false, targetMounted: target.mounted, weaponType: 'lance', skill: true });
+    const fromX = actor.root.x;
+    await tween(190, (t) => {
+      actor.root.x = fromX + (destX - fromX) * easeIn(t);
+      actor.root.y = actor.groundY - Math.sin(t * Math.PI) * 10;
+      const layer = Math.floor(t * fx.ghostLayers * 2);
+      if (layer !== (this as any)._mioGhost) { (this as any)._mioGhost = layer;
+        this.afterimage(actor, fx.color, .42, 300); }
+      trailDot(this.fx, actor.root.x - actor.facing * 46, actor.groundY - 120 - Math.sin(t * Math.PI) * 60, fx.color, 34, .55);
+    });
+    actor.root.x = destX; actor.root.y = actor.groundY;
+    this.setFrame(actor, 'strike'); sfx.heavySlash();
+    const cx = target.root.x - actor.facing * 20, cy = this.chestY(target);
+    crescentSlash(this.fx, cx, cy, actor.facing, fx.color, fx.crescentScale, -0.5, 22); // 巨型銀月弧1
+    crescentSlash(this.fx, cx, cy + 16, actor.facing, fx.coreColor, fx.crescentScale * .78, 0.55, 16); // 雙重弧2
+    for (let i = 0; i < 18; i++) // 星塵拖尾
+      trailDot(this.fx, cx + (Math.random() - .5) * 150, cy + (Math.random() - .5) * 190, i % 2 ? fx.color : 0xffffff, 20, .7);
+    if (!ev.hit) { await wait(180); this.onMiss(target); this.setFrame(actor, 'recovery'); await wait(150); await this.hopBack(actor, 210); return; }
+    // 階段3 頓幀＋震屏＋反白，再跳 CRITICAL/傷害
+    this.setState(target, 'hurt');
+    await wait(fx.hitstopMs);
+    this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffffff, alpha: 1 });
+    this.flash.alpha = fx.flashAlpha;
+    void tween(160, (t) => { this.flash.alpha = fx.flashAlpha * (1 - t); });
+    this.shake(fx.shakePx, 320);
+    this.sparksDir(cx, cy, actor.facing, fx.color, 30);
+    this.onHit(actor, target, ev, true, onHp, { gold: true, knockback: 66 });
+    this.setFrame(actor, 'recovery'); actor.img.rotation = 0;
+    await wait(190);
+    if (shouldRetreatAfterStrike(ev.targetHpAfter)) await this.hopBack(actor, 210);
+  }
+
   private async skillSword(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     onHp: (partialTargetHp?: number) => void) {
     // 起手戰氣脈動160ms：青白微紫光暈＋腳底地面氣環

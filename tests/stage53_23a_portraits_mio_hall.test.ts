@@ -22,8 +22,8 @@ describe('#23-A 新立繪資產與焦點', () => {
     }
   });
   it('四視圖 style：詳細半身特寫、頭像/Cut-in 鎖眼線、對話放大', () => {
-    expect(portraitStyle('mio', 'detail')).toContain('object-view-box:inset(0% 6% 40% 6%)'); // #23-A-Final 半身1.5x
-    expect(portraitStyle('barton', 'face')).toContain('object-view-box:inset(3% 28% 59% 28%)'); // #23-A-Fix 大頭裁切
+    expect(portraitStyle('mio', 'detail')).toContain('object-position:47% 16%'); // #23-C DETAIL焦點
+    expect(portraitStyle('barton', 'face')).toContain('object-view-box:inset(5% 28% 57% 28%)'); // #23-A-Fix 大頭裁切
     expect(portraitStyle('boss_garem', 'cutin')).toContain('--ci-y:11.9%'); // #23-A-Polish 滿版特寫鎖眼
     expect(portraitStyle('kai', 'dialogue')).toContain('--dlg-scale:1.12');
   });

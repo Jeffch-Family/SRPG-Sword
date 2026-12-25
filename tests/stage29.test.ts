@@ -29,7 +29,7 @@ describe('戰鬥 HP 同步', () => {
   it('戰鬥 HUD 顯示分母且 hpOverride 鏡像同步隊伍列表', () => {
     const main = readFileSync('src/main.ts', 'utf8');
     expect(main).toContain('hpOverride = displayHp');
-    expect(main).toMatch(/bh-hpnum">HP <span data-hp="\$\{u\.uid\}">\$\{Math\.max\(0, u\.hp\)\}<\/span>\/\$\{u\.maxHp\}/);
+    expect(main).toContain('hpInit?.get(u.uid)'); // #23-C
   });
 });
 describe('5.5-6 頭身戰鬥角色（全職業）', () => {

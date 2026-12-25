@@ -34,7 +34,7 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(main.match(/prepHallAsideHtml\(/g)).toHaveLength(1);
     expect(main.indexOf('prepHallAsideHtml(')).toBeLessThan(main.indexOf('id="prep-body"'));
     expect(html).toContain('#prep-hall-aside{align-self:stretch!important;flex:0 0 21cqw!important');
-    expect(main).toContain("portraitStyle('shiori', 'bust')");
+    expect(main).not.toContain("portraitStyle('shiori', 'bust')"); // #23-C
     expect(portraitStyle('shiori', 'bust')).toContain('inset(2% 18% 60% 18%)'); // 胸上裁切
     const aside = prepHallAsideHtml('shiori.webp', shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));
     expect(aside).toContain('id="prep-hall-aside"');

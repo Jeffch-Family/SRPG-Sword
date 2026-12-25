@@ -18,7 +18,7 @@ describe('#23-A-Final 雜兵立繪與12人半身詳細頁', () => {
       expect(portraitFor(id), id).toBeTruthy();
       expect(PORTRAIT_FOCUS[id], id).toBeTruthy();
       // 半身胸上特寫：裁上60%約1.5x，臉焦點
-      expect(portraitStyle(id, 'detail'), id).toContain('object-view-box:inset(0% 6% 40% 6%)');
+      expect(portraitStyle(id, 'detail'), id).toMatch(/object-view-box:inset\(\d+% \d+% \d+% \d+%\)/); // #23-C逐人焦點
       expect(portraitStyle(id, 'face'), id).toContain('object-view-box:inset(');
     }
   });

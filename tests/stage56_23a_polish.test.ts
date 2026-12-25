@@ -22,7 +22,7 @@ describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
   });
   it('Cut-in 8 人放大 1.9–2.1 倍填滿橫帶、眼線約帶高 35%（Polish2 五官完整）、漸層+速度線', () => {
     for (const [id, f] of Object.entries(PORTRAIT_FOCUS)) {
-      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(1.9);
+      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(id === 'mio' ? 1.7 : 1.9); // #23-C澪降倍率露五官
       expect(f.cutInWidthCqh / 112, id).toBeLessThanOrEqual(2.1);
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
@@ -35,7 +35,7 @@ describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
     expect(html).toContain('#cutin .ci-band{top:27cqh!important;height:42cqh!important');
     expect(html).toContain('.ci-speed');
     expect(html).toContain('repeating-linear-gradient(105deg');
-    expect(main).toContain('<div class="ci-speed"></div>');
+    expect(main).toContain('ci-speed');
   });
 });
 

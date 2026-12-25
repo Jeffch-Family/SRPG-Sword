@@ -51,11 +51,11 @@ export interface PortraitFocus {
 
 /** 每人獨立焦點：四視圖（對話/詳細/頭像/Cut-in）共用同一組校準值，禁裁臉。 */
 export const PORTRAIT_FOCUS: Record<string, PortraitFocus> = {
-  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right' },
-  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 12.3, defaultFacing: 'left', faceScale: 1.18 },
+  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right', faceShiftY: 2 },
+  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 196, cutInPosY: 10.5, defaultFacing: 'left', faceScale: 1.18 },
   nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 8.8, defaultFacing: 'right', faceScale: 1.18 },
   shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
-  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 8.4, defaultFacing: 'left', faceShiftY: 2.5 },
+  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 8.4, defaultFacing: 'left', faceShiftY: 4.5 },
   sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'right' },
   lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'left' },
   boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 11.9, defaultFacing: 'left' },
@@ -69,6 +69,26 @@ export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS
 export const focusFor = (charId: string): PortraitFocus =>
   PORTRAIT_FOCUS[charId] ?? { faceX: 0.5, eyeY: 0.12, dialogueScale: 1.1, cutInWidthCqh: 110, cutInPosY: 5, defaultFacing: 'right' as const };
 
+/** #23-C 詳細頁逐人焦點：以帝國魔導兵/澪為基準，臉同中心線/高度、頭頂留白5-8%。
+ * posX=object-position X（越大圖越左移）、posY=Y、scale=裁切放大、topPad=眼線以上留白% */
+export interface DetailFocus { posX: number; posY: number; scale: number; topPad: number }
+export const DETAIL_PORTRAIT_FOCUS: Record<string, DetailFocus> = {
+  kai:        { posX: 57, posY: 12, scale: 1.00, topPad: 10 }, // 偏右→左拉
+  mio:        { posX: 47, posY: 16, scale: 1.00, topPad: 10 }, // 基準
+  nia:        { posX: 59, posY: 10, scale: 0.96, topPad: 13 }, // 嚴重偏右+頭貼框→左拉降Y
+  shiori:     { posX: 50, posY: 13, scale: 1.00, topPad: 10 },
+  barton:     { posX: 50, posY: 12, scale: 1.00, topPad: 10 },
+  sister_mio: { posX: 56, posY: 14, scale: 1.12, topPad: 10 }, // 偏右偏小→左拉放大
+  lise:       { posX: 53, posY: 14, scale: 1.02, topPad: 10 },
+  boss_garem: { posX: 50, posY: 15, scale: 1.00, topPad: 10 },
+  soldier:      { posX: 50, posY: 13, scale: 1.00, topPad: 10 },
+  enemy_archer: { posX: 51, posY: 12, scale: 1.00, topPad: 10 },
+  brigand:      { posX: 50, posY: 11, scale: 1.00, topPad: 10 },
+  enemy_mage:   { posX: 50, posY: 13, scale: 1.00, topPad: 10 }, // 基準
+};
+export const detailFocusFor = (charId: string): DetailFocus =>
+  DETAIL_PORTRAIT_FOCUS[charId] ?? { posX: 50, posY: 13, scale: 1, topPad: 10 };
+
 export type PortraitView = 'face' | 'detail' | 'dialogue' | 'cutin' | 'bust';
 
 /** 依視圖產生 inline style（#23-A-Fix）：
@@ -80,9 +100,14 @@ export function portraitStyle(charId: string, view: PortraitView): string {
   const x = Math.round(f.faceX * 100);
   const y = Math.round(f.eyeY * 100);
   switch (view) {
-    case 'detail':
-      // #23-A-Final 半身/胸上特寫約1.5x：裁源圖上60%（inset下40%）放大，焦點鎖臉與上半身
-      return `object-fit:cover;object-position:${x}% ${y}%;object-view-box:inset(0% 6% 40% 6%)`;
+    case 'detail': {
+      // #23-C 逐人焦點：裁切框高58/scale%、頂=眼線-topPad（頭頂留白），posX/posY逐人校準居中
+      const d = detailFocusFor(charId);
+      const boxH = Math.round(58 / d.scale);
+      const top = Math.max(0, Math.round(f.eyeY * 100 - d.topPad));
+      const side = Math.round(6 / d.scale);
+      return `object-fit:cover;object-position:${d.posX}% ${d.posY}%;object-view-box:inset(${top}% ${side}% ${Math.max(0, 100 - top - boxH)}% ${side}%)`;
+    }
     case 'dialogue':
       // 膝上裁切：保留源圖上 64%（頭頂/武器尖不切、臉放大），下緣藏進對話框後
       return `object-fit:contain;object-position:50% 100%;object-view-box:inset(0% 0% 36% 0%);--dlg-scale:${f.dialogueScale}`;

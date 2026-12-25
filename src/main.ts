@@ -800,7 +800,7 @@ function rollHudHp(uid: string, from: number, to: number, maxHp: number, kind: '
   };
   requestAnimationFrame(step);
 }
-function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCrit: [number, number], canCounter = true) {
+function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCrit: [number, number], canCounter = true, hpInit?: Map<string, number>) {
   const el = $('battle-hud');
   const side = (u: Unit, cls: string, hit: number, crit: number, noCounter = false) => {
     const uw = equippedWeapon(data, u);
@@ -809,8 +809,8 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}"></div>
       <div>
         <div class="bh-name">${u.name}・${classLabelForUnit(u, data.classes.get(u.classId)?.name ?? '', data.classes.get(u.classId))}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
-        <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, u.hp)}</span>/${u.maxHp}</div>
-        <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></b><i data-bar="${u.uid}" style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
+        <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, hpInit?.get(u.uid) ?? u.hp)}</span>/${u.maxHp}</div>
+        <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${Math.max(0, (hpInit?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></b><i data-bar="${u.uid}" style="width:${Math.max(0, (hpInit?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div>
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
         <div class="bh-meta">⚔ ${uw ? uw.name : '無裝備'}${noCounter ? '　不可反擊' : ''}</div>
       </div>
@@ -823,6 +823,7 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
     { u: defender, cls: sides.defender, hit: fcHit[1], crit: fcCrit[1], noCounter: !canCounter },
   ].sort((a, b) => (a.cls === 'left' ? 0 : 1) - (b.cls === 'left' ? 0 : 1));
   el.innerHTML = entries.map((e) => side(e.u, e.cls, e.hit, e.crit, e.noCounter)).join('');
+  el.classList.remove('bh-fade-in'); void el.offsetWidth; el.classList.add('bh-fade-in'); // #23-C 與舞台同步淡入
   el.style.display = 'block';
 }
 function updateBattleHud(units: Unit[]) {
@@ -844,9 +845,10 @@ async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: str
   const theme = unit.charId === 'sister_mio'
     ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
     : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
+  const isMio = unit.charId === 'mio'; // #23-C 澪專屬台詞+青藍銀白速度線/斜刀光
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
-    <div class="ci-band"><div class="ci-speed"></div><img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
-    <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
+    <div class="ci-band${isMio ? ' ci-band-mio' : ''}"><div class="ci-speed${isMio ? ' ci-speed-mio' : ''}"></div>${isMio ? '<div class="ci-mio-slash"></div>' : ''}<img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
+    <div class="ci-user">${unit.name}</div><div class="ci-name${isMio ? ' ci-name-mio' : ''}">${isMio ? '「月影・一閃！」' : `◆ ${skillName}`}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
   sfx.cutin(); // 滑入同步閃光キラーン
@@ -1081,12 +1083,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
   syncDebugBgm();
   warAmbience.setEnabled(warFxEnabled()); warAmbience.start(attacker.isBoss || defender.isBoss);
   enterBattlePresentation(); // #22-v6 我方攻擊/反擊/Cut-in 前強隱地圖覆蓋層
+  battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0], !!fc.defender, hpBefore); // #23-C HUD先掛載與舞台同步淡入，禁0.5s空檔
   await battleScene.show(attacker, defender, terr.id, { // 背景先解碼顯示再藏地圖，消空白閃屏
     attackerTerrainId: terrainAt(data, data.chapter, attacker.x, attacker.y).id,
     distance: manhattan(attacker, defender),
   });
   mapScene.root.visible = false;
-  battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0], !!fc.defender);
   const hudShown = new Map<string, number>();
   // 單調防護：受傷顯示不可變高、補血不可低於目前顯示（消滅 4→5→0 逆增）
   const setHudHp = (uid: string, hp: number, kind: 'init' | 'damage' | 'heal' = 'damage') => {
@@ -1749,7 +1751,7 @@ function renderPrep() {
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), portraitStyle('shiori', 'bust'))}<div id="prep-body">${prepTabHtml()}</div></div>
+    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), '' /* #23-C 禁bust裁切，CSS最終層接管 */)}<div id="prep-body">${prepTabHtml()}</div></div>
     <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };

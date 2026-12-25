@@ -64,7 +64,7 @@ describe('#23-A-Fix 立繪裁切', () => {
     for (const id of Object.keys(PORTRAIT_FOCUS)) {
       expect(portraitStyle(id, 'face'), id).toContain('object-view-box:inset(');
       expect(portraitStyle(id, 'dialogue'), id).toContain('object-view-box:inset(0% 0% 36% 0%)');
-      expect(portraitStyle(id, 'detail'), id).toContain('object-view-box:inset(0% 6% 40% 6%)');
+      expect(portraitStyle(id, 'detail'), id).toMatch(/object-view-box:inset\(\d+% \d+% \d+% \d+%\)/); // #23-C逐人焦點
     }
     const html = read('index.html');
     expect(html).toContain('.ud-portrait-wrap{padding:0!important}'); // Final 半身滿版
@@ -79,7 +79,7 @@ describe('#23-A-Fix 立繪裁切', () => {
     expect(css).toContain('.prep-hall-portrait{flex:0 0 52%!important');
     expect(css).toContain('.prep-member-card{padding:3px 8px!important');
     expect(css).toContain('.prep-victory{white-space:normal!important');
-    expect(read('src/main.ts')).toContain("portraitStyle('shiori', 'bust')");
+    expect(read('src/main.ts')).not.toContain("portraitStyle('shiori', 'bust')"); // #23-C禁bust裁切切頭
   });
   it('LEVEL UP Wlv 列與預測相剋膠囊防截字（實際渲染標記）', () => {
     const main = read('src/main.ts'), css = read('index.html');
