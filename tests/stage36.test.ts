@@ -122,7 +122,7 @@ describe('#12 EXP/騎兵/音景/氛圍重調', () => {
     expect(ratio).toBeGreaterThanOrEqual(1.35);
     expect(ratio).toBeLessThanOrEqual(1.42);
     expect(INFANTRY_VISUAL_H).toBe(274); // 232*1.181
-    expect(battleVisualHeight('kai', false)).toBe(274);
+    expect(battleVisualHeight('kai', false)).toBeCloseTo(274 * 290 / 320); // #24-D 新幀idle bbox290
     expect(battleCanvasHeight('barton', true)).toBe(596);
     expect(battleVisualHeight('barton', true)).toBeGreaterThan(battleHeadVisualHeight('barton', true)); // 含槍尖更高
     expect(read('src/render/battleScene.ts')).toContain('root.y = groundY');
@@ -229,7 +229,7 @@ describe('#14 去旗/俯刺/升級刷新/穿幫精修', () => {
     const b = read('src/render/battleScene.ts');
     expect(b).toContain('mountedStrikeFrame(actor.mounted, target.mounted');
     expect(b).not.toContain('sprite.rotation');
-    expect(read('src/assets/anim.ts')).toContain('"strike_low"');
+    expect(read('src/assets/heroAnim.ts')).toContain('strike_low'); // #24-D 巴頓strike_low以新步兵strike代
   });
   it('騎兵擊殺升級後再移動：level/maxHp寫回且速查卡強制刷新', () => {
     const data = loadGameData(); const state = createGame(data);

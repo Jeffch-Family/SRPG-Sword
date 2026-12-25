@@ -889,7 +889,7 @@ export class MapScene {
       spr.label = 'sprite';
       spr.anchor.set(0.5, 0.88); // 底部置中錨點，雙腳/馬蹄落格中下緣
       spr.visible = false;
-      const targetH = (u.classId === 'cavalier' ? 86 : 80) * s;
+      const targetH = (u.charId === 'barton' ? 84 : u.classId === 'cavalier' ? 86 : 80) * s; // #24-D 巴頓地圖小人步兵化+5%（80*1.05）
       const applySize = () => {
         const tw = spr.texture.width, th = spr.texture.height;
         if (tw > 1 && th > 1) { spr.height = targetH; spr.width = targetH * tw / th; spr.visible = true; }
