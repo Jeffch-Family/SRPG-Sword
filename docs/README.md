@@ -37,6 +37,7 @@
 - `docs/DATA_SCHEMA.md`：資料表結構與欄位定義。
 - `docs/ARCHITECTURE.md`：程式架構與模組劃分。
 - `docs/STYLE_LOCK.md`：唯一畫風精簡版（製圖指令引用本檔＋CHARACTERS_43 欄位）。
+- `docs/WEAPON_STYLE.md`：武器與法術外觀唯一權威（各武器類型、投射物軌跡／外觀、元素法術／詠唱法陣、特效色、禁用項、Anchor 路徑；不另立 MAGIC_STYLE）。
 - `docs/ART_STYLE_GUIDE.md`：美術風格補充說明與生成提示詞（與 STYLE_LOCK 衝突時以 STYLE_LOCK 為準）。
 - `docs/BATTLE_ANIM_SPEC.md`：戰鬥動畫幀規格。
 - `docs/MAP_BG_SPEC.md`：地圖與背景規格。
