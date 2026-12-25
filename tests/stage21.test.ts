@@ -59,8 +59,8 @@ describe('階段2.1 雙背景與動畫開關', () => {
     expect(shouldDualBackground(2, 'plain', 'forest')).toBe(true);
     expect(shouldDualBackground(2, 'plain', 'village')).toBe(true);
     expect(shouldDualBackground(1, 'plain', 'forest')).toBe(false);
-    expect(shouldDualBackground(3, 'fort', 'wall')).toBe(false); // #23-A-Polish 同背景群雙人同框不切鏡
-    expect(shouldDualBackground(2, 'plain', 'plain')).toBe(false); // #23-A-Polish 同地形不閃現
+    expect(shouldDualBackground(3, 'fort', 'wall')).toBe(true); // #23-A-Polish 同背景群雙人同框不切鏡
+    expect(shouldDualBackground(2, 'plain', 'plain')).toBe(true); // #23-A-Polish 同地形不閃現
   });
 
   it('戰鬥動畫開關解析（預設 ON，off 才關）', () => {

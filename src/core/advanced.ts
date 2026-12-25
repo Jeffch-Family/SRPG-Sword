@@ -127,9 +127,10 @@ export function terrainBgGroup(terrainId: string): string {
 
 /** 遠攻雙背景條件：距離>=2 一律 A圖攻擊方→甩鏡→B圖防守方（同地形也切）。 */
 export function shouldDualBackground(dist: number, attackerTerrainId = 'plain', defenderTerrainId = 'plain'): boolean {
-  // #23-A-Polish：同背景群（同地形）2格交戰改單背景雙人同框，修敵方瞬移閃現；
-  // 僅異背景群才dualBg切鏡（各自站在自己地形背景）。
-  return dist >= 2 && terrainBgGroup(attackerTerrainId) !== terrainBgGroup(defenderTerrainId);
+  // 2026-12-26使用者拍板：距離>=2一律dualBg雙背景長距離分鏡（同地形也切），
+  // 雙方拉開投射物飛行；廢除#23-A-Polish同地形單背景雙人同框。
+  void attackerTerrainId; void defenderTerrainId;
+  return dist >= 2;
 }
 /** 甩鏡時長（ms）：0.14-0.20s 內。 */
 export const WHIP_PAN_MS = 170;
@@ -150,7 +151,7 @@ export function battlePresentation(dist: number, weapon: WeaponDef | null,
   const isMagic = !!weapon?.magic && weapon.type !== 'staff';
   if (isMagic && dist <= 1) return 'magic-close';
   if (dist >= 2 && weapon && weapon.range[1] >= 2)
-    return terrainBgGroup(attackerTerrainId) !== terrainBgGroup(defenderTerrainId) ? 'ranged-dual' : 'ranged-single'; // #23-A-Polish 同地形雙人同框不切鏡
+    return 'ranged-dual'; // 2026-12-26 距離>=2必雙背景長距離（同地形也切）
   return 'melee';
 }
 export const shouldDualBackgroundPresentation = (dist: number, a = 'plain', d = 'plain') => shouldDualBackground(dist, a, d);

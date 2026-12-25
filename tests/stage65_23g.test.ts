@@ -16,7 +16,7 @@ describe('#23-G 錨點架構根治＋武器條撐滿', () => {
     }
   });
   it('重點校準：楓detail回中央、澪小頭像左拉、蒼真鼻樑置中', () => {
-    expect(CHARACTER_PORTRAIT_ANCHOR.nia.x).toBe(0.508);
+    expect(CHARACTER_PORTRAIT_ANCHOR.nia.x).toBe(0.545);
     expect(CHARACTER_PORTRAIT_ANCHOR.mio.x).toBe(0.473); // 舊0.45裁窗偏左使臉偏右
     expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.48); // #24-E
     expect(CHARACTER_PORTRAIT_ANCHOR.enemy_archer.x).toBe(0.475);

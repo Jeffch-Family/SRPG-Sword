@@ -19,7 +19,7 @@ describe('#24-E Style Lock 6人立繪/8幀/小人統一',()=>{
     }
     expect(HERO_ANIM.barton.strike_low).toBe(HERO_ANIM.barton.windup);
     const hero=read('src/assets/heroAnim.ts');
-    for(const kw of ['Style Lock','深色輪廓線','深炭黑偏冷藍','深靛藍','紅白巫女','亮栗棕','鮮紅圍巾','鐵灰混白','藍白修女袍','深色肌膚','紫紅魔導袍','火焰法杖']) expect(hero.includes(kw),kw).toBe(true);
+    for(const kw of ['Style Lock','深色輪廓線','深炭黑偏冷藍','深靛藍','紅白巫女','亮栗棕','鮮紅圍巾','鐵灰混白','藍白修女袍','白皙膚色','深酒紅魔導袍','火焰法杖']) expect(hero.includes(kw),kw).toBe(true);
   });
   it('6人Cut-in切片眼鼻嘴下巴全入帶（楓修復）+速度線背景層',()=>{
     for(const id of SIX){

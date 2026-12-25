@@ -80,7 +80,7 @@ describe('遠程甩鏡4情境', () => {
     expect(WHIP_PAN_MS).toBeGreaterThanOrEqual(140); expect(WHIP_PAN_MS).toBeLessThanOrEqual(200);
   });
   it('2 魔法/投擲1-2距離2同地形雙人同框不切（#23-A-Polish）', () => {
-    expect(shouldDualBackground(2, 'plain', 'plain')).toBe(false);
+    expect(shouldDualBackground(2, 'plain', 'plain')).toBe(true);
     expect(isRangedPresentation(2, w('fire_tome'))).toBe(true);
     expect(isRangedPresentation(2, w('javelin'))).toBe(true);
     expect(isRangedPresentation(1, w('fire_tome'))).toBe(false);
