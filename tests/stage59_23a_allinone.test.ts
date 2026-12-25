@@ -19,8 +19,8 @@ describe('#23-A-AllInOne',()=>{
     expect(read('src/render/battleScene.ts')).toContain('img.anchor.set(0.5, 1)');
   });
   it('自產澪地圖小人base64內嵌零破圖',()=>{
-    expect(MIO_MAP_SPRITE.startsWith('data:image/png;base64,')).toBe(true);
-    expect(MIO_MAP_SPRITE.length).toBeGreaterThan(40000);
+    expect(MIO_MAP_SPRITE.startsWith('data:image/webp;base64,')).toBe(true); // #24-D docs版
+    expect(MIO_MAP_SPRITE.length).toBeGreaterThan(10000);
   });
   it('據點栞放大1.75x漸層浮層、詳細三國背景、battle.ts無引用',()=>{
     const html=read('index.html');

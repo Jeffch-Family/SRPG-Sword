@@ -80,12 +80,12 @@ export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; ac
 
 /** #12 idle 幀 alpha bbox 真實可視高度（512x320 畫布，2026-12-22 量測）。 */
 export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
-  // #24-D 新幀 idle alpha bbox 高（512x320 量測）
-  kai: 290, barton: 316, nia: 309, sister_mio: 316, lise: 294,
-  soldier: 309, brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 281,
+  // #24-D docs版新幀 idle bbox 高
+  kai: 301, barton: 310, nia: 264, sister_mio: 290, lise: 294,
+  soldier: 309, brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 272,
 };
 /** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
-export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 203 };
+export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 272 }; // #24-D docs版騎馬幀騎士頭頂至馬蹄（512x320量測）
 export const SPRITE_CANVAS_H = 320;
 export const INFANTRY_VISUAL_H = 274; // #13 中近景：232*1.181，頭頂距HUD仍有餘裕
 export const INFANTRY_CANVAS_H = INFANTRY_VISUAL_H;
@@ -93,20 +93,15 @@ export const MOUNTED_HEAD_VISUAL_H = 378; // 378/274 = 1.38x 步兵（馬蹄到�
 export const MOUNTED_VISUAL_H = MOUNTED_HEAD_VISUAL_H;
 export const BOSS_VISUAL_H = 323; // 站立Boss約1.18x步兵
 export const isMountedVisual = (charId: string, classId: string, movType?: string) =>
-  // #24-D 巴頓步兵化（新幀步兵長槍無馬）：僅戰鬥視覺步兵化，職業 movType/Canto 再移動邏輯不動（grid.ts）
-  charId !== 'boss_garem' && charId !== 'barton' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
+  charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
 /** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
 export const MIO_BATTLE_SCALE = 1.08; // #23-B 回調1.05–1.10與蒼真/蕾娜/山賊等高
-export const BARTON_BATTLE_SCALE = 1.05; // #24-D 巴頓步兵化+5%（魁梧，與澪1.08協調）
-export const RENA_BATTLE_SCALE = 0.97; // #24-D 蕾娜-3%（嬌小，與澪協調）
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
   if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);
   if (charId === 'mio') return Math.round(INFANTRY_CANVAS_H * MIO_BATTLE_SCALE);
-  if (charId === 'barton') return Math.round(INFANTRY_CANVAS_H * BARTON_BATTLE_SCALE);
-  if (charId === 'sister_mio') return Math.round(INFANTRY_CANVAS_H * RENA_BATTLE_SCALE);
   return INFANTRY_CANVAS_H;
 }
 /** 含武器尖端的總可視高度。 */

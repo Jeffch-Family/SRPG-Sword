@@ -7,7 +7,7 @@ import { MIO_ANIM } from '../assets/mioAnim';
 import { portraitFor, battleVisualSign, frameVisualSign } from '../assets/portraits';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
-import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 主角群新8幀
+import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5人新幀到位後綁定（目前空，勿綁舊圖）
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
@@ -129,7 +129,6 @@ export class BattleScene {
   async preload() {
     // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
     const urls = new Set<string>(['plain', 'forest', 'bridge', 'fort'].map((tid) => this.bgUrlFor(tid)));
-    // #24-D 新幀含入Promise.all預載decode（Set去重，ANIM已合併HERO_ANIM）
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
   }
@@ -1097,7 +1096,7 @@ export class BattleScene {
   }
   /** 第2拍 蓄力 0.35s：專屬架勢＋腳下光圈＋聚集粒子＋鏡頭 Zoom-in；回傳能量光球（弓/法） */
   private async skillCharge(actor: Fighter, kind: SkillKind, color: number, visual?: MagicVisual, closeRange = false): Promise<Graphics | null> {
-    sfx.charge(); if (kind==='archer') sfx.bowDraw(); if (kind==='knight' && actor.mounted) sfx.horse(); // #24-D 巴頓步兵化無馬蹄音，蓄力走windup新幀
+    sfx.charge(); if (kind==='archer') sfx.bowDraw(); if (kind==='knight') sfx.horse();
     // #20 騎兵必殺蓄力一律四蹄踏地微壓身（idle），貼身/模式B起跑皆禁windup人立
     if (kind === 'knight' && actor.mounted) this.setFrame(actor, 'idle');
     else this.setFrame(actor, 'windup');
@@ -1485,7 +1484,7 @@ export class BattleScene {
     await wait(120); // 馬匹蓄勢定格
     this.setFrame(actor, mountedStrikeFrame(true, target.mounted, !!actor.frames.strike_low)); // #14 必殺對步兵亦俯刺
     actor.img.rotation = actor.facing * .08; // 壓低長槍
-    if (actor.mounted) sfx.horse(); sfx.lance(); // #24-D 步兵巴頓無馬蹄音
+    sfx.horse(); sfx.lance();
     // #14 衝鋒尾流：3~4道細長兩端漸淡金白疾風線（尖銳收尾alpha.35~.55），刪階梯粗白條
     const cone = new Container();
     for (let i = 0; i < 4; i++) {
@@ -1509,13 +1508,13 @@ export class BattleScene {
       const k = modeB ? modeBChargeEase(t) : easeIn(t); // #16 前穩後加速
       actor.root.x = fromX + (quickDestX - fromX) * k;
       if (modeB) { this.camX = camFrom + (camTo - camFrom) * k; this.applyCamera(); }
-      actor.root.y = actor.groundY - Math.abs(Math.sin(t * Math.PI * 3)) * (actor.mounted ? MODE_B_GALLOP_BOB_PX : 4); // #17 騰躍6px；#24-D 步兵奔跑起伏4px
+      actor.root.y = actor.groundY - Math.abs(Math.sin(t * Math.PI * 3)) * MODE_B_GALLOP_BOB_PX; // #17 騰躍6px
       cone.position.set(actor.root.x - actor.facing * 120, actor.groundY - 150); // 馬尾後方拖出
       cone.rotation = 0; // 速度線保持橫向平行地面，不旋轉成斜線
-      if (!quick) { // #17/#24-D 必殺衝鋒跑幀90ms交替（步兵巴頓亦然），禁單幀滑行；接觸切strike幀
+      if (modeB) { // #17 必殺衝鋒亦跑幀90ms交替，禁單幀滑行；接觸前切回俯刺幀
         const runStep = Math.floor(t * chargeMs / MODE_B_RUN_FRAME_MS) % 2;
         this.setFrame(actor, runStep ? 'run2' : 'run1');
-        if (actor.mounted) actor.img.rotation = actor.facing * (0.03 + Math.sin(t * Math.PI * 3) * MODE_B_GALLOP_PITCH_RAD);
+        actor.img.rotation = actor.facing * (0.03 + Math.sin(t * Math.PI * 3) * MODE_B_GALLOP_PITCH_RAD);
       }
       const step = Math.floor(t * chargeMs / 30);
       if (step !== lastGhost) {

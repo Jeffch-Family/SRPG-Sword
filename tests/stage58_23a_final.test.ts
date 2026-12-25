@@ -42,8 +42,8 @@ describe('#23-A-Final 雜兵立繪與12人半身詳細頁', () => {
 describe('#23-A-Final 澪8幀精靈與地圖小人', () => {
   it('ANIM.mio 8幀齊全、朝右鏡像、畫布274、擊殺歸位派發', () => {
     expect(Object.keys(MIO_ANIM).sort()).toEqual(['dodge','hurt','idle','recovery','run1','run2','strike','windup']);
-    for (const [k, v] of Object.entries(MIO_ANIM)) expect(String(v), k).toContain('mio_frame_');
-    expect(String(MIO_MAP_SPRITE).startsWith('data:image/png;base64,')).toBe(true); // AllInOne自產小人內嵌
+    for (const [k, v] of Object.entries(MIO_ANIM)) expect(String(v), k).toContain('data:image/webp;base64,'); // #24-D docs版紅白巫女澪內嵌
+    expect(String(MIO_MAP_SPRITE).startsWith('data:image/webp;base64,')).toBe(true); // #24-D docs版澪小人內嵌
     expect(battleVisualSign('mio', 'right', true)).toBe(-1); // 精靈朝右，右位鏡像
     expect(battleVisualSign('mio', 'left', true)).toBe(1);
     expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*1.08));
