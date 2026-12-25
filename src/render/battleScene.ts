@@ -85,12 +85,13 @@ export class BattleScene {
   private setFrame(f: Fighter, name: AnimFrame) {
     const t = f.frames[name] ?? f.frames.idle;
     if (!t) return;
-    f.frame = name;
     f.img.texture = t;
     const s = f.height / t.height;
-    f.img.scale.set(s * frameVisualSign(f.unit.charId, f.frames[name] ? name : 'idle', f.visualSign), s); // Polish2 立繪替代者依原圖朝向；enemy_mage idle 源圖朝左逐幀鏡像
+    f.frame = name; f.img.scale.set(s * this.signOf(f), s); // 統一 signOf 派發（含 enemy_mage 左向幀鏡像）
   }
 
+  /** 統一朝向符號：當前幀（含缺幀 fallback idle）經 frameVisualSign，所有 scale 路徑共用，禁直接用 visualSign。 */
+  private signOf(f: Fighter): 1 | -1 { return frameVisualSign(f.unit.charId, f.frames[f.frame] ? f.frame : 'idle', f.visualSign); }
   private fighterWidth(f: Fighter) { const t = f.img.texture; return t.height > 0 ? f.height * t.width / t.height : 150; }
   private chestY(f: Fighter) { return f.groundY - (f.mounted ? 235 : Math.max(150, Math.min(210, f.height * 0.58))); }
   private floatBaseY(f: Fighter, dy = 0) { return damageFloatY(f.groundY, f.height, dy); } // #14 clamp HUD下方安全區
@@ -535,7 +536,7 @@ export class BattleScene {
       if (f.mounted) { // #17 俯仰±0.03rad+動態拉伸，消除單幀滑行
         f.img.rotation = f.facing * (0.03 + gallop * MODE_B_GALLOP_PITCH_RAD);
         const sc = f.height / f.img.texture.height;
-        f.img.scale.set(sc * f.visualSign * (1 + 0.025 * gallop), sc * (1 - 0.015 * gallop));
+        f.img.scale.set(sc * this.signOf(f) * (1 + 0.025 * gallop), sc * (1 - 0.015 * gallop));
       } else f.img.rotation = f.facing * (Object.keys(f.frames).length <= 1 ? 0.13 : 0.05); // #23-A-Fix 立繪型（澪）衝刺前傾加深，非靜態平移
     });
     f.root.x = destX; f.root.y = f.groundY; f.img.rotation = 0;
@@ -619,7 +620,7 @@ export class BattleScene {
         actor.root.x = actor.homeX - actor.facing * (isMio ? 42 : 24) * k; // 澪蓄力後拉加深
         actor.img.rotation = -actor.facing * (isMio ? .15 : .09) * k;
         const sc = actor.height / actor.img.texture.height;
-        actor.img.scale.set(sc * actor.visualSign * (1 + .06 * k), sc * (1 - .12 * k));
+        actor.img.scale.set(sc * this.signOf(actor) * (1 + .06 * k), sc * (1 - .12 * k));
         if (t > .55 && t < .62) this.afterimage(actor, 0x9fd8ff);
       });
       actor.img.rotation = actor.facing * .05;
@@ -694,7 +695,7 @@ export class BattleScene {
       await tween(240, (t) => { // 蓄力傾斜壓縮
         actor.img.rotation = -actor.facing * .07 * easeOut(t);
         const sc = actor.height / actor.img.texture.height;
-        actor.img.scale.set(sc * actor.visualSign * (1 + .04 * t), sc * (1 - .08 * t));
+        actor.img.scale.set(sc * this.signOf(actor) * (1 + .04 * t), sc * (1 - .08 * t));
       });
       if (isBow) {
         // 拉滿弓弦停頓140ms：風絲匯聚箭頭＋箭尖白金星芒
@@ -912,7 +913,7 @@ export class BattleScene {
     void tween(HEAL_FX.whiteEdgeMs + 320, (t) => {
       edge.alpha = 0.62 * Math.sin(Math.min(1, t * 1.1) * Math.PI);
       const sc = target.height / target.img.texture.height;
-      edge.scale.set(sc * target.visualSign * (1 + t * 0.035), sc * (1 + t * 0.035));
+      edge.scale.set(sc * this.signOf(target) * (1 + t * 0.035), sc * (1 + t * 0.035));
     }).then(() => edge.destroy());
     await wait(430);
     onHp(); // 滾動回血條（420ms）與光柱高潮同步
@@ -1194,18 +1195,18 @@ export class BattleScene {
       } else if (kind === 'sword') { // 壓低蓄力
         actor.root.x = cx - actor.facing * 26 * k;
         const s = actor.height / actor.img.texture.height;
-        actor.img.scale.set(s * actor.visualSign * (1 + .05 * k), s * (1 - .13 * k));
+        actor.img.scale.set(s * this.signOf(actor) * (1 + .05 * k), s * (1 - .13 * k));
         actor.img.rotation = actor.facing * .06 * k;
       } else if (kind === 'knight' && closeRange) { // #19 貼身四蹄壓身蓄力，不後撤不抬蹄
         actor.root.x = cx - actor.facing * 8 * k; actor.root.y = actor.groundY;
         actor.img.rotation = actor.facing * .05 * k;
         const s = actor.height / actor.img.texture.height;
-        actor.img.scale.set(s * actor.visualSign * (1 + .03 * k), s * (1 - .05 * k));
+        actor.img.scale.set(s * this.signOf(actor) * (1 + .03 * k), s * (1 - .05 * k));
       } else if (kind === 'knight') { // #20 四蹄壓低前傾蓄勢（不後撤抬蹄人立）
         actor.root.x = cx - actor.facing * 18 * k; actor.root.y = actor.groundY;
         actor.img.rotation = actor.facing * .06 * k;
         const s = actor.height / actor.img.texture.height;
-        actor.img.scale.set(s * actor.visualSign * (1 + .04 * k), s * (1 - .06 * k));
+        actor.img.scale.set(s * this.signOf(actor) * (1 + .04 * k), s * (1 - .06 * k));
       } else { // 法師高舉法杖浮起
         actor.root.y = actor.groundY - 26 * k; actor.img.rotation = actor.facing * .04 * k;
       }
@@ -1678,7 +1679,7 @@ export class BattleScene {
         const ph = this.time * 2.6 + f.homeX * 0.01;
         f.img.y = Math.sin(ph) * 2.5;
         const s = f.height / f.img.texture.height;
-        f.img.scale.set(s * f.visualSign * (1 - Math.sin(ph) * 0.006), s * (1 + Math.sin(ph) * 0.01));
+        f.img.scale.set(s * this.signOf(f) * (1 - Math.sin(ph) * 0.006), s * (1 + Math.sin(ph) * 0.01));
       }
     }
   }

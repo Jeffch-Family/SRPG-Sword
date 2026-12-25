@@ -121,8 +121,12 @@ export function battleVisualSign(charId: string, side: 'left' | 'right', hasAnim
   return dialogueFlipStyle(charId, side) ? -1 : 1;
 }
 
-/** 逐幀朝向修正：enemy_mage 僅 idle 源圖朝左（其餘 run/windup/strike/recovery/hurt/dodge 皆朝右），
- * 待機時須額外鏡像，否則左位敵法師背對敵人。其他角色/幀維持基準符號。 */
+/** 逐幀朝向修正：enemy_mage idle/recovery/hurt 源圖朝左（run/windup/strike/dodge 朝右），
+ * 左向幀須額外鏡像，否則左位敵法師背對敵人。所有 img.scale 路徑必須經此派發。 */
+const LEFT_FACING_FRAMES: Record<string, ReadonlySet<string>> = {
+  // 逐幀目視：idle/recovery/hurt 源圖朝左，run1/run2/windup/strike/dodge 朝右
+  enemy_mage: new Set(['idle', 'recovery', 'hurt']),
+};
 export function frameVisualSign(charId: string, frame: string, baseSign: 1 | -1): 1 | -1 {
-  return charId === 'enemy_mage' && frame === 'idle' ? (baseSign === 1 ? -1 : 1) : baseSign;
+  return LEFT_FACING_FRAMES[charId]?.has(frame) ? (baseSign === 1 ? -1 : 1) : baseSign;
 }
