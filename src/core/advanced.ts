@@ -15,10 +15,17 @@ export interface WeaponCompareRow { label: string; cur: string; next: string; di
 export function compareWeapons(data: GameData, unit: Unit, cur: WeaponDef | null, next: WeaponDef, target?: Unit): WeaponCompareRow[] {
   const cs = combatStatsForWeapon(unit, cur); // SSOT：與速查/詳細同一純函式
   const ns = combatStatsForWeapon(unit, next);
+  // #24-A 切武器命中差須含對目標相剋（換武器種時 ±15），否則差值與預覽最終命中打架
+  const triHitFor = (w: WeaponDef | null): number => {
+    if (!target || !w) return 0;
+    const tw = equippedItem(data, target);
+    const td = tw ? data.weapons.get(tw.itemId) ?? null : null;
+    return triangleBonus(w.type, td?.type ?? '').hit + magicTriangleBonus(w, td).hit;
+  };
   const rows: Array<[string, number, number, string?, string?]> = [
     ['攻擊', cs.attack, ns.attack],
     ['射程', cur?.range[1] ?? 0, next.range[1], cs.range, ns.range],
-    ['命中', cs.hit, ns.hit],
+    ['命中', cs.hit + triHitFor(cur), ns.hit + triHitFor(next)],
     ['必殺', cs.crit, ns.crit],
     ['攻速', cs.atkSpeed, ns.atkSpeed],
   ];

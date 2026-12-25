@@ -31,6 +31,15 @@ export function getEffectiveSpeed(unit: Unit, weapon: WeaponDef | null): number 
 }
 export const attackSpeed = getEffectiveSpeed;
 
+/** #24-A 命中判定唯一入口（2RN True Hit）：平均兩次 [0,100) 與顯示命中率比較。
+ * 100% 必中（平均上限 99.5）、0% 必不中；80/90 顯示值實戰約 92.2%/98.1%（經典戰棋體感）。
+ * 必殺/技能仍單擲，不套 2RN。 */
+export function rollTrueHit(rng: Rng, hitRate: number): boolean {
+  if (hitRate >= 100) return true;
+  if (hitRate <= 0) return false;
+  return (typeof rng.roll2RN === 'function' ? rng.roll2RN() : (rng.roll100() + rng.roll100()) / 2) < hitRate;
+}
+
 export interface CombatStats {
   physAtk: number; magAtk: number; attack: number; hit: number; avoid: number;
   crit: number; critAvoid: number; atkSpeed: number; physDef: number; magDef: number; range: string;
@@ -48,11 +57,11 @@ export function combatStatsForWeapon(
     physAtk, magAtk,
     attack: weapon && (weapon.magic || weapon.damageType === 'magic') ? magAtk : physAtk,
     hit: baseHitRate(weapon, unit),
-    avoid: unit.stats.spd * 2 + unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2) + (terrain?.avoidBonus ?? 0),
+    avoid: getEffectiveSpeed(unit, weapon) * 2 + unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2) + (terrain?.avoidBonus ?? 0),
     crit: baseCritRate(weapon, unit),
     critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
     atkSpeed: getEffectiveSpeed(unit, weapon),
-    physDef: unit.stats.def + (terrain?.defBonus ?? 0), magDef: unit.stats.res,
+    physDef: unit.stats.def + (terrain?.defBonus ?? 0), magDef: unit.stats.res + (terrain?.defBonus ?? 0),
     range: weapon ? (weapon.range[0] === weapon.range[1] ? `${weapon.range[0]}` : `${weapon.range[0]}~${weapon.range[1]}`) : '—',
   };
 }
@@ -236,7 +245,7 @@ export function healDispatchFor(healer: Unit, target: Unit, staff: WeaponDef | n
  * damage_multiplier / crit_boost / heal_on_hit）與 on_defend 技能
  * （guard 減傷；miracle 致命留 1HP，每場戰鬥一次）。
  * forceSkill=true 時攻擊/反擊/治療技能必發動（Debug 用；guard/miracle 仍正常擲骰）。
- * 單擲命中/必殺。武器耐久每擊 -1（未命中也扣）。
+ * 命中 2RN True Hit（#24-A），必殺/技能單擲。武器耐久每擊 -1（未命中也扣）。
  * 經驗只算攻擊方：擊殺 30+max(0,等級差)*3（Boss +60）；
  * 未擊殺但有命中 10；全未命中 1。staff 治療：回復 healAmount、經驗 15。
  */
@@ -281,7 +290,7 @@ export function resolveCombat(
     let critRate = calc.crit;
     if (skill?.type === 'crit_boost') critRate = clamp100(critRate + skill.value);
 
-    const hit = rng.roll100() < calc.hit; // #23-B DEBUG必殺100%=技能必發+Cut-in（我方/敵方/反擊同），命中/必殺率不改
+    const hit = rollTrueHit(rng, calc.hit); // #24-A 2RN；DEBUG必殺100%只令技能必發，不改命中率
     const crit = hit && rng.roll100() < critRate;
     let damage = 0;
     let guardSkillId: string | undefined;
