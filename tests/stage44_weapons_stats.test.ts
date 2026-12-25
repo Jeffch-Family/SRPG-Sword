@@ -26,7 +26,7 @@ describe('#22 故事/美術聖經與人名對齊', () => {
     const story = read('docs/STORY_BIBLE.md');
     for (const s of ['異界流放戰記', '曉之王國', '43', '神城 蒼真', '月見里 澪', '佐倉', '法爾塞利亞', 'Lv.5']) expect(story).toContain(s); // 劇本封版新 canon
     const art = read('docs/ART_STYLE_GUIDE.md');
-    for (const s of ['Painterly Dark Fantasy Oil Painting', 'No flat cel-shading', 'Master Prompt', 'Negative Prompt', '佐倉 栞']) expect(art).toContain(s);
+    for (const s of ['日系經典重度戰記 2D 動畫厚塗', 'STYLE_LOCK', 'Master Prompt', 'Negative Prompt', '佐倉 栞']) expect(art).toContain(s); // #24-F 對齊 STYLE_LOCK，舊油畫風已廢
   });
   it('ID不改、顯示名蒼真/楓、遺言對齊', () => {
     const { by } = setup();
