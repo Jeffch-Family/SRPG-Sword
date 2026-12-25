@@ -12,6 +12,7 @@ import imperialSpearman from './portraits/imperial_spearman.webp';
 import imperialArcher from './portraits/imperial_archer.webp';
 import banditAxe from './portraits/bandit_axe.webp';
 import imperialMage from './portraits/imperial_mage.webp';
+import { HERO_PORTRAITS } from './heroPortraits'; // #24-E Style Lock 6人新立繪內嵌覆寫
 
 /** charId → 新版立繪 URL（內部 id 不變：kai=蒼真、nia=楓、sister_mio=蕾娜、boss_garem=葛雷姆）。 */
 export const NEW_PORTRAITS: Record<string, string> = {
@@ -27,6 +28,7 @@ export const NEW_PORTRAITS: Record<string, string> = {
   enemy_archer: imperialArcher,
   brigand: banditAxe,
   enemy_mage: imperialMage,
+  ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
 /** #23-G 單一權威錨點表：每位角色獨立 {x,y,scale}，禁止共用水平偏移。
@@ -49,13 +51,13 @@ export interface CharacterPortraitAnchor {
   defaultFacing: 'left' | 'right';
 }
 export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> = {
-  kai:        { x: 0.505, faceX: 0.54, detailX: 0.54, bustX: 0.54, y: 0.115, scale: 1.30, shiftY: 3.5, detailScale: 1.00, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right' },
-  mio:        { x: 0.52,  y: 0.155, scale: 1.32, detailScale: 1.00, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 164, cutInPosY: 11.5, defaultFacing: 'left' }, // 臉在52%（舊0.45使小頭像偏右）
-  nia:        { x: 0.50,  y: 0.125, scale: 1.32, detailScale: 0.96, topPad: 13, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 8.8, defaultFacing: 'right' },
+  kai:        { x: 0.48, y: 0.130, scale: 1.30, shiftY: 3.5, detailScale: 1.00, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 180, cutInPosY: 9.9, defaultFacing: 'right' }, // #24-E 新立繪臉.48/.13
+  mio:        { x: 0.473, y: 0.170, scale: 1.32, detailScale: 1.00, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 180, cutInPosY: 14.4, defaultFacing: 'right' }, // #24-E 臉409,196
+  nia:        { x: 0.508, y: 0.176, scale: 1.32, detailScale: 0.96, topPad: 13, dialogueScale: 1.12, cutInWidthCqh: 180, cutInPosY: 15.1, defaultFacing: 'right' }, // #24-E 臉439,203 Cut-in嘴完整
   shiori:     { x: 0.495, y: 0.130, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
-  barton:     { x: 0.505, y: 0.120, scale: 1.18, shiftY: 6, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 8.4, defaultFacing: 'left' },
-  sister_mio: { x: 0.50,  y: 0.140, scale: 1.00, detailScale: 1.12, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'right' },
-  lise:       { x: 0.49,  y: 0.140, scale: 1.00, detailScale: 1.02, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'left' },
+  barton:     { x: 0.470, y: 0.155, scale: 1.18, shiftY: 6, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 200, cutInPosY: 12.3, defaultFacing: 'right' }, // #24-E 臉406,179
+  sister_mio: { x: 0.478, y: 0.145, scale: 1.00, detailScale: 1.12, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 11.7, defaultFacing: 'right' }, // #24-E 臉413,167
+  lise:       { x: 0.484, y: 0.104, scale: 1.00, detailScale: 1.02, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 6.8, defaultFacing: 'right' }, // #24-E 臉418,120
   boss_garem: { x: 0.495, y: 0.150, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 208, cutInPosY: 11.0, defaultFacing: 'left' },
   soldier:      { x: 0.50,  y: 0.130, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 9.0, defaultFacing: 'right' },
   enemy_archer: { x: 0.475, y: 0.120, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 8.0, defaultFacing: 'right' },

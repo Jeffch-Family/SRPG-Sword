@@ -15,7 +15,7 @@ describe('#23-A 新立繪資產與焦點', () => {
   it('8 張立繪 import 對映齊全、每人焦點在合理範圍', () => {
     for (const id of ['kai', 'mio', 'nia', 'shiori', 'barton', 'sister_mio', 'lise', 'boss_garem']) {
       expect(portraitFor(id), id).toBeTruthy();
-      expect(String(NEW_PORTRAITS[id])).toContain('.webp');
+      expect(String(NEW_PORTRAITS[id])).toMatch(/\.webp|data:image\/webp/); // #24-E 6人內嵌
       const f = CHARACTER_PORTRAIT_ANCHOR[id];
       expect(f.x).toBeGreaterThan(0.3); expect(f.x).toBeLessThan(0.7);
       expect(f.y).toBeGreaterThan(0.03); expect(f.y).toBeLessThan(0.25);

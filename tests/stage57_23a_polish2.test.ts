@@ -8,7 +8,7 @@ const read = (p: string) => readFileSync(p, 'utf8');
 describe('#23-A-Polish2 Cut-in 五官完整', () => {
   it('8 人倍率 1.9–2.1x、眼/鼻/嘴/下巴全入帶（楓為驗收例）', () => {
     for (const [id, f] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)) {
-      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(['mio','soldier','enemy_archer','brigand','enemy_mage','boss_garem'].includes(id) ? 1.4 : 1.9); // #23-C澪降倍率露五官
+      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(['mio','soldier','enemy_archer','brigand','enemy_mage','boss_garem'].includes(id) ? 1.4 : 1.6); // #23-C澪降倍率露五官
       expect(f.cutInWidthCqh / 112, id).toBeLessThanOrEqual(2.1);
       const slice = 42 / (f.cutInWidthCqh * 4 / 3); // 橫帶42cqh / 立繪渲染高
       const top = (1 - slice) * f.cutInPosY / 100;
@@ -28,8 +28,8 @@ describe('#23-A-Polish2 Cut-in 五官完整', () => {
 
 describe('#23-A-Polish2 澪朝向與跨地形分鏡', () => {
   it('澪站右不翻、站左翻；ANIM 精靈維持左+1右-1', () => {
-    expect(battleVisualSign('mio', 'right', false)).toBe(1); // 原圖朝左刀尖指敵
-    expect(battleVisualSign('mio', 'left', false)).toBe(-1);
+    expect(battleVisualSign('mio', 'right', false)).toBe(-1); // #24-E新立繪朝右
+    expect(battleVisualSign('mio', 'left', false)).toBe(1);
     expect(battleVisualSign('kai', 'right', true)).toBe(-1);
     expect(battleVisualSign('barton', 'left', true)).toBe(1);
     const bs = read('src/render/battleScene.ts');

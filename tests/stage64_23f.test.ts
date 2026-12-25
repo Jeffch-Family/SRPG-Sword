@@ -12,7 +12,7 @@ describe('#23-F', () => {
     expect(layer).toContain('max-width:340px!important');
   });
   it('蒼真臉中心量測56%置中放大', () => {
-    expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.505); // #23-G鼻樑量測，舊56%為頭部重心誤判
+    expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.48); // #24-E // #23-G鼻樑量測，舊56%為頭部重心誤判
     expect(CHARACTER_PORTRAIT_ANCHOR.kai.scale).toBeGreaterThanOrEqual(1.25);
   });
   it('詳細裁切窗以本人錨點為中心（#23-G取代cropX共用左拉）', () => {

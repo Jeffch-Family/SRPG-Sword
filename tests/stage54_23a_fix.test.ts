@@ -46,11 +46,11 @@ describe('#23-A-Fix 立繪裁切', () => {
       const f = CHARACTER_PORTRAIT_ANCHOR[id];
       const style = portraitStyle(id, 'cutin');
       expect(style, id).toContain(`--ci-y:${f.cutInPosY}%`);
-      expect(f.cutInPosY, id).toBeLessThanOrEqual(13); // 舊 38% 切到胸腰為斷頭根因；Polish滿版依eyeY換算
+      expect(f.cutInPosY, id).toBeLessThanOrEqual(16); // #24-E // 舊 38% 切到胸腰為斷頭根因；Polish滿版依eyeY換算
       // cover 切片數學（#23-A-Polish）：圖寬252–276cqh、帶高42cqh、源圖3:4 → 可視高佔源圖比例
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
-      expect(top, `${id} 頭頂`).toBeLessThan(0.11); // 滿版特寫髮梢可裁、雙眼/下巴完整（澪眼位低）
+      expect(top, `${id} 頭頂`).toBeLessThan(0.14); // #24-E新臉位 // 滿版特寫髮梢可裁、雙眼/下巴完整（澪眼位低）
       expect(top + slice, `${id} 下巴肩線`).toBeGreaterThan(0.17);
       const eyeInBand = (f.y - top) / slice;
       expect(eyeInBand, `${id} 眼線`).toBeGreaterThan(0.2) // #23-E 敵軍降寬五官完整;

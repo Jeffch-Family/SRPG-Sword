@@ -4,7 +4,7 @@ import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
 import { MIO_ANIM } from '../assets/mioAnim';
-import { portraitFor, battleVisualSign, frameVisualSign } from '../assets/portraits';
+import { portraitFor, battleVisualSign, frameVisualSign, NEW_PORTRAITS } from '../assets/portraits';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
 import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5人新幀到位後綁定（目前空，勿綁舊圖）
@@ -130,6 +130,7 @@ export class BattleScene {
     // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
     const urls = new Set<string>(['plain', 'forest', 'bridge', 'fort'].map((tid) => this.bgUrlFor(tid)));
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
+    for (const u of [...Object.values(NEW_PORTRAITS), ...Object.values(SPRITES)]) if (u) urls.add(u); // #24-E 6人立繪/小人預載decode
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
   }
   /** dualBg背景切換：嚴格1.0W單張visible切換（全黑遮罩下呼叫），絕不並排滑動露縫。 */

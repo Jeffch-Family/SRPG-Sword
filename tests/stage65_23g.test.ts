@@ -16,9 +16,9 @@ describe('#23-G 錨點架構根治＋武器條撐滿', () => {
     }
   });
   it('重點校準：楓detail回中央、澪小頭像左拉、蒼真鼻樑置中', () => {
-    expect(CHARACTER_PORTRAIT_ANCHOR.nia.x).toBe(0.50);
-    expect(CHARACTER_PORTRAIT_ANCHOR.mio.x).toBe(0.52); // 舊0.45裁窗偏左使臉偏右
-    expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.505);
+    expect(CHARACTER_PORTRAIT_ANCHOR.nia.x).toBe(0.508);
+    expect(CHARACTER_PORTRAIT_ANCHOR.mio.x).toBe(0.473); // 舊0.45裁窗偏左使臉偏右
+    expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.48); // #24-E
     expect(CHARACTER_PORTRAIT_ANCHOR.enemy_archer.x).toBe(0.475);
   });
   it('三介面裁切窗中心=本人x、object-position歸零50%（眼鼻落容器中心）', () => {
@@ -46,9 +46,9 @@ describe('#23-G 錨點架構根治＋武器條撐滿', () => {
     expect(layer).not.toContain('translateX(-');
   });
   it('澪Cut-in不改壞：164cqh/posY11.5、錨點x接管object-position', () => {
-    expect(CHARACTER_PORTRAIT_ANCHOR.mio.cutInWidthCqh).toBe(164);
-    expect(CHARACTER_PORTRAIT_ANCHOR.mio.cutInPosY).toBe(11.5);
-    expect(portraitStyle('mio', 'cutin')).toContain('--ci-x:52%');
+    expect(CHARACTER_PORTRAIT_ANCHOR.mio.cutInWidthCqh).toBe(180);
+    expect(CHARACTER_PORTRAIT_ANCHOR.mio.cutInPosY).toBe(14.4);
+    expect(portraitStyle('mio', 'cutin')).toContain('--ci-x:47.3%');
     expect(html).not.toContain('object-position:47% 11.5%');
   });
 });

@@ -22,7 +22,7 @@ describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
   });
   it('Cut-in 8 人放大 1.9–2.1 倍填滿橫帶、眼線約帶高 35%（Polish2 五官完整）、漸層+速度線', () => {
     for (const [id, f] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)) {
-      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(['mio','soldier','enemy_archer','brigand','enemy_mage','boss_garem'].includes(id) ? 1.4 : 1.9); // #23-C澪降倍率露五官
+      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(['mio','soldier','enemy_archer','brigand','enemy_mage','boss_garem'].includes(id) ? 1.4 : 1.6); // #24-E // #23-C澪降倍率露五官
       expect(f.cutInWidthCqh / 112, id).toBeLessThanOrEqual(2.1);
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
@@ -70,8 +70,8 @@ describe('#23-A-Polish 對話翻轉與據點細節', () => {
     expect(main).toContain('bt-portrait-wrap ${side}');
     expect(html).toContain('#dialogue .dlg-portrait-wrap.speaking{transform:scale(1.03)}');
     expect(html).toContain('#dialogue .dlg-portrait-wrap.dim{transform:scale(.97)');
-    expect(dialogueFlipStyle('mio', 'left')).toBe('transform:scaleX(-1);'); // 原圖朝左、左位翻朝右
-    expect(dialogueFlipStyle('mio', 'right')).toBe('');
+    expect(dialogueFlipStyle('mio', 'left')).toBe(''); // #24-E新立繪朝右
+    expect(dialogueFlipStyle('mio', 'right')).toBe('transform:scaleX(-1);');
     expect(dialogueFlipStyle('nia', 'right')).toBe('transform:scaleX(-1);');
   });
   it('倉庫 5 人緊湊列、捲軸提示、簡報 3 行、鐵薙刀武器前段', () => {

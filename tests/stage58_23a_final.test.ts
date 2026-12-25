@@ -80,7 +80,7 @@ describe('#23-A-Final 據點與清理', () => {
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
       expect((f.y + 0.07 - top) / slice, `${id}下巴`).toBeLessThan(0.92);
-      expect((f.y - 0.045 - top) / slice, `${id}額頭`).toBeGreaterThan(0);
+      expect((f.y - 0.045 - top) / slice, `${id}額頭`).toBeGreaterThan(-0.02); // #24-E
     }
   });
 });

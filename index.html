@@ -1867,3 +1867,10 @@ button{font-family:inherit}
 #forecast .fc-weapon-btn{max-width:none!important;width:100%!important;justify-self:stretch!important;margin:0!important}
 #forecast #fc-actions{position:static!important;transform:none!important;flex:0 0 auto!important;flex-shrink:0!important;margin:0!important}
 </style>
+<style>
+/* ===== #24-E 最終覆寫層：6人Cut-in新立繪切片（寬180/巴頓200cqh，posY依臉中心，眼鼻嘴下巴全入帶）速度線背景層不擋臉 ===== */
+#cutin .ci-band img.ci-img-kai,#cutin .ci-band img.ci-img-mio,#cutin .ci-band img.ci-img-nia,#cutin .ci-band img.ci-img-sister_mio,#cutin .ci-band img.ci-img-lise{width:min(180cqh,100cqw)!important;object-position:var(--ci-x,50%) var(--ci-y,10%)!important}
+#cutin .ci-band img.ci-img-barton{width:min(200cqh,100cqw)!important;object-position:var(--ci-x,50%) var(--ci-y,13%)!important}
+#cutin .ci-band .ci-speed,#cutin .ci-band .ci-mio-slash{z-index:0!important}
+#cutin .ci-band img.ci-img{z-index:1!important}
+</style>

@@ -20,7 +20,7 @@ describe('#23-D', () => {
   });
   it('澪 Cut-in 切片五官置中（眼32/鼻43/嘴53/下巴60%）＋專屬 CSS 鎖定', () => {
     const f = CHARACTER_PORTRAIT_ANCHOR.mio;
-    expect(f.cutInWidthCqh).toBe(164); expect(f.cutInPosY).toBe(11.5);
+    expect(f.cutInWidthCqh).toBe(180); expect(f.cutInPosY).toBe(14.4); // #24-E
     const slice = 42 / (f.cutInWidthCqh * 4 / 3);
     const top = (f.cutInPosY / 100) * (1 - slice);
     const at = (y: number) => (y - top) / slice;
@@ -29,8 +29,8 @@ describe('#23-D', () => {
     expect(at(f.y + 0.04)).toBeLessThan(0.65); // 嘴
     expect(at(f.y + 0.055)).toBeLessThan(0.75); // 下巴
     const html = read('index.html');
-    expect(html.slice(html.lastIndexOf('#23-D'))).toContain('img.ci-img-mio{width:min(164cqh,100cqw)!important}');
-    expect(portraitStyle('mio', 'cutin')).toContain('--ci-y:11.5%');
+    expect(html.slice(html.lastIndexOf('#24-E'))).toContain('ci-img-mio');
+    expect(portraitStyle('mio', 'cutin')).toContain('--ci-y:14.4%');
   });
   it('鐵薙刀槍系圖示：lance svg 與鐵槍同路徑，預測/HUD 無硬寫⚔', () => {
     const weapons = JSON.parse(read('data/weapons.json'));

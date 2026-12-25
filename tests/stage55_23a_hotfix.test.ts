@@ -64,11 +64,11 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(start.indexOf('playDialogue')).toBeLessThan(start.indexOf('showPhaseBanner'));
   });
   it('defaultFacing 面對面翻轉派發', () => {
-    expect(CHARACTER_PORTRAIT_ANCHOR.mio.defaultFacing).toBe('left');
-    expect(CHARACTER_PORTRAIT_ANCHOR.barton.defaultFacing).toBe('left');
-    expect(dialogueFlipStyle('mio', 'left')).toContain('scaleX(-1)'); // 左側朝左→翻向右
-    expect(dialogueFlipStyle('mio', 'right')).toBe('');
-    expect(dialogueFlipStyle('barton', 'left')).toContain('scaleX(-1)');
+    expect(CHARACTER_PORTRAIT_ANCHOR.mio.defaultFacing).toBe('right'); // #24-E新立繪朝右
+    expect(CHARACTER_PORTRAIT_ANCHOR.barton.defaultFacing).toBe('right');
+    expect(dialogueFlipStyle('mio', 'left')).toBe('');
+    expect(dialogueFlipStyle('mio', 'right')).toContain('scaleX(-1)');
+    expect(dialogueFlipStyle('barton', 'left')).toBe('');
     expect(dialogueFlipStyle('kai', 'left')).toBe('');
     expect(dialogueFlipStyle('kai', 'right')).toContain('scaleX(-1)');
     expect(read('index.html')).toContain('.dlg-portrait[style*="scaleX(-1)"]{transform:scaleX(-1)!important}');

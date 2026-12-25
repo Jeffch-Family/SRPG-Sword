@@ -21,8 +21,8 @@ describe('#23-E', () => {
   });
   it('頭像放大左調、詳細置中、敵軍Cut-in降寬', () => {
     expect(CHARACTER_PORTRAIT_ANCHOR.kai.scale).toBeGreaterThanOrEqual(1.15);
-    expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.505); // #23-G鼻樑量測
-    expect(CHARACTER_PORTRAIT_ANCHOR.mio.x).toBe(0.52);
+    expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.48); // #24-E // #23-G鼻樑量測
+    expect(CHARACTER_PORTRAIT_ANCHOR.mio.x).toBe(0.473);
     for (const id of ['soldier','enemy_archer','brigand','enemy_mage']) expect(CHARACTER_PORTRAIT_ANCHOR[id].cutInWidthCqh).toBeLessThanOrEqual(196);
   });
 });
