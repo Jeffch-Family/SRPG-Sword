@@ -208,3 +208,38 @@ export function mioSkillPlan(charId: string, skillName?: string) {
     ghostLayers: MIO_SKILL_FX.ghostLayers, crescentScale: MIO_SKILL_FX.crescentScale,
     hitstopMs: MIO_SKILL_FX.hitstopMs };
 }
+
+/** #24-C 主角群必殺升級至澪黃金標準：暗場40%＋蓄力250ms→專屬強化演出→120ms頓幀+震屏+微反白。
+ * Cut-in 台詞/代表色單一來源（main 與 battleScene 共用）；不改傷害判定。 */
+export interface HeroSkillFx {
+  line: string; color: number; coreColor: number; dimColor: number;
+  dimAlpha: number; windupMs: number; hitstopMs: number; shakePx: number; flashAlpha: number;
+  stage2: string; speedCss: string; nameCss: string;
+}
+export const HERO_SKILL_FX: Record<string, HeroSkillFx> = {
+  kai: { line: '「裂空・連斬！」', color: 0x54c8ff, coreColor: 0xffffff, dimColor: 0x04101f,
+    dimAlpha: 0.40, windupMs: 250, hitstopMs: 120, shakePx: 7, flashAlpha: 0.55,
+    stage2: 'ghost-dash-cross-slash',
+    speedCss: 'repeating-linear-gradient(115deg,transparent 0 34px,rgba(84,200,255,.5) 34px 37px,transparent 37px 72px,rgba(255,255,255,.6) 72px 74px)',
+    nameCss: 'color:#eaf7ff;text-shadow:0 0 24px #54c8ff,0 3px 6px #000' },
+  nia: { line: '「鷹眼・貫穿！」', color: 0x3fe08a, coreColor: 0xeafff2, dimColor: 0x041a10,
+    dimAlpha: 0.40, windupMs: 250, hitstopMs: 120, shakePx: 7, flashAlpha: 0.55,
+    stage2: 'piercing-arrow-wind-trail',
+    speedCss: 'repeating-linear-gradient(115deg,transparent 0 34px,rgba(63,224,138,.5) 34px 37px,transparent 37px 72px,rgba(234,255,242,.6) 72px 74px)',
+    nameCss: 'color:#eafff2;text-shadow:0 0 24px #3fe08a,0 3px 6px #000' },
+  barton: { line: '「騎士突擊・破陣！」', color: 0xffb03c, coreColor: 0xff5a3c, dimColor: 0x1f0a04,
+    dimAlpha: 0.40, windupMs: 250, hitstopMs: 120, shakePx: 7, flashAlpha: 0.55,
+    stage2: 'lance-charge-shockwave-dust',
+    speedCss: 'repeating-linear-gradient(115deg,transparent 0 34px,rgba(255,176,60,.55) 34px 37px,transparent 37px 72px,rgba(255,90,60,.6) 72px 74px)',
+    nameCss: 'color:#fff3e0;text-shadow:0 0 24px #ff8a3c,0 3px 6px #000' },
+  sister_mio: { line: '「聖光啊，降下審判！」', color: 0xffd76a, coreColor: 0xfff6d8, dimColor: 0x1a1404,
+    dimAlpha: 0.40, windupMs: 250, hitstopMs: 120, shakePx: 7, flashAlpha: 0.30,
+    stage2: 'holy-seal-light-pillar',
+    speedCss: 'repeating-linear-gradient(115deg,transparent 0 34px,rgba(255,215,106,.5) 34px 37px,transparent 37px 72px,rgba(255,246,216,.6) 72px 74px)',
+    nameCss: 'color:#fffbe8;text-shadow:0 0 24px #ffd76a,0 3px 6px #000' },
+};
+export function heroSkillPlan(charId: string, skillName?: string) {
+  const fx = HERO_SKILL_FX[charId];
+  if (!fx || !skillName) return null;
+  return { ...fx, phases: ['dim-windup', fx.stage2, 'hitstop-shake-flash'] as const };
+}

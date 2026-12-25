@@ -17,7 +17,7 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay, regretEnemyDecision, emptyTileDecision, detailOpenAllowed, toastAllowedIn } from './core/viewport';
 import { BattleScene } from './render/battleScene';
-import { cutInSkillName } from './render/skillFx';
+import { cutInSkillName, heroSkillPlan } from './render/skillFx';
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
@@ -847,9 +847,10 @@ async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: str
     ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
     : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
   const isMio = unit.charId === 'mio'; // #23-C 澪專屬台詞+青藍銀白速度線/斜刀光
+  const hero = skillName === '聖光奇蹟' ? null : heroSkillPlan(unit.charId, skillName); // #24-C 治療必殺保留原名，審判台詞用於光魔法攻擊 四人專屬台詞+代表色速度線（背景層不擋臉）
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
-    <div class="ci-band${isMio ? ' ci-band-mio' : ''}"><div class="ci-speed${isMio ? ' ci-speed-mio' : ''}"></div>${isMio ? '<div class="ci-mio-slash"></div>' : ''}<img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
-    <div class="ci-user">${unit.name}</div><div class="ci-name${isMio ? ' ci-name-mio' : ''}">${isMio ? '「月影・一閃！」' : `◆ ${skillName}`}</div>`;
+    <div class="ci-band${isMio ? ' ci-band-mio' : ''}"><div class="ci-speed${isMio ? ' ci-speed-mio' : ''}"${hero ? ` style="background:${hero.speedCss}"` : ''}></div>${isMio ? '<div class="ci-mio-slash"></div>' : ''}<img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
+    <div class="ci-user">${unit.name}</div><div class="ci-name${isMio ? ' ci-name-mio' : ''}"${hero ? ` style="${hero.nameCss}"` : ''}>${isMio ? '「月影・一閃！」' : hero ? hero.line : `◆ ${skillName}`}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
   sfx.cutin(); // 滑入同步閃光キラーン
@@ -1301,7 +1302,7 @@ async function checkEnd(): Promise<boolean> {
     if (!isAllyDeathBgm()) playBgm('off'); // #20 蒼真陣亡哀傷曲持續伴隨敗北畫面至重開/標題
     sfx.death();
     const el = $('result');
-    el.innerHTML = `<div class="result-panel result-defeat"><div class="result-ornament"></div><h2>敗北…</h2><div class="gain">主角倒下了。調整走位再試一次吧。</div>
+    el.innerHTML = `<div class="result-panel result-defeat"><div class="result-ornament"></div><h2>敗北…</h2><div class="gain">${(data.chapter.defeat?.charIds as string[] | undefined)?.includes('mio') ? '蒼真或澪重傷撤退了。調整走位再試一次吧。' : '主角倒下了。調整走位再試一次吧。'}</div>
       <div style="margin-top:20px"><button class="dia-btn" id="result-title">回到標題</button></div></div>`;
     refreshHud();
     el.style.display = 'flex';
@@ -1664,8 +1665,9 @@ async function chapterFlow(skipOpening = false) {
   // 預設編成：隊伍前 maxDeploy 人依序站出擊格（主角必出擊）
   const slots = data.chapter.deploySlots ?? data.chapter.playerDeploy.map((d) => ({ x: d.x, y: d.y }));
   const maxDeploy = Math.min(data.chapter.maxDeploy ?? slots.length, slots.length);
-  const lord = campaign.party.find((m) => data.characters.get(m.charId)?.isLord);
-  const ordered = [...(lord ? [lord] : []), ...campaign.party.filter((m) => m !== lord)];
+  const defeatIds = (data.chapter.defeat?.charIds as string[] | undefined) ?? [];
+  const forced = campaign.party.filter((m) => data.characters.get(m.charId)?.isLord || defeatIds.includes(m.charId));
+  const ordered = [...forced, ...campaign.party.filter((m) => !forced.includes(m))]; // #24-C 蒼真澪強制出擊
   deployment = ordered.slice(0, maxDeploy).map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
   state = createGame(data, undefined, { deployment, party: campaign.party });
   mapScene.root.visible = true;
@@ -1779,7 +1781,7 @@ function prepDeployHtml(): string {
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right">${dep ? `${deploymentStatusLabel(true)}（${dep.x},${dep.y}）` : deploymentStatusLabel(false)}<br>
-      <button class="prep-btn" data-toggle="${m.charId}" ${def.isLord ? 'disabled' : ''}>${dep ? '✓ 已編入' : '+ 編入'}</button></div></div>`;
+      <button class="prep-btn" data-toggle="${m.charId}" ${def.isLord || ((data.chapter.defeat?.charIds as string[] | undefined) ?? []).includes(m.charId) ? 'disabled' : ''}>${dep ? '✓ 已編入' : '+ 編入'}</button></div></div>`;
   }).join('');
   const slotButtons = slots.map((s) => {
     const who = deployment.find((d) => d.x === s.x && d.y === s.y);
@@ -1790,7 +1792,7 @@ function prepDeployHtml(): string {
     <div class="prep-col prep-map-col"><h4>地圖配置</h4>
       <div class="prep-map-wrap"><canvas id="prep-map-canvas" width="640" height="480" aria-label="戰場地形縮圖"></canvas>${slotButtons}</div>
       <div class="prep-map-legend"><span><i class="legend-player"></i>我方</span><span><i class="legend-enemy"></i>敵軍</span><span><i class="legend-slot"></i>出擊格</span><span>村莊回復</span></div>
-      <div class="sub prep-victory">勝利條件：擊敗 Boss　敗北條件：主角倒下</div></div>`;
+      <div class="sub prep-victory">勝利條件：擊敗 Boss　敗北條件：${(data.chapter.defeat?.charIds as string[] | undefined)?.includes('mio') ? '蒼真或澪重傷撤退' : '主角倒下'}</div></div>`;
 }
 
 function prepItemsHtml(): string {

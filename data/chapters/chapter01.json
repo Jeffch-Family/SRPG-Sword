@@ -165,7 +165,11 @@
     "type": "defeat_boss"
   },
   "defeat": {
-    "type": "lord_falls"
+    "type": "lord_falls",
+    "charIds": [
+      "kai",
+      "mio"
+    ]
   },
   "events": [
     {

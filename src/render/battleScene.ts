@@ -10,7 +10,7 @@ import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
@@ -1041,7 +1041,8 @@ export class BattleScene {
       : 'sword';
     const visual = resolveMagicVisual({ weaponType: weapon?.type, weaponId: weapon?.id,
       weaponName: weapon?.name, skillName: ev.skillName, enemy: actor.unit.faction === 'enemy' });
-    const color = kind === 'archer' ? 0xffd76a : kind === 'sword' ? 0x54c8ff
+    const hero = heroSkillPlan(actor.unit.charId, ev.skillName); // #24-C 四人澪標準三段
+    const color = hero ? hero.color : kind === 'archer' ? 0xffd76a : kind === 'sword' ? 0x54c8ff
       : kind === 'knight' ? 0xffd76a : visual.color;
     this.lastWeaponType = weapon?.type ?? '';
     if (mioSkillPlan(actor.unit.charId, ev.skillName)) { // #23-C 澪專屬三段必殺，跳過騎士/劍士通用演出
@@ -1054,6 +1055,7 @@ export class BattleScene {
       await this.zoomTo(1, CAMERA_ZOOM.returnMs);
       return;
     }
+    if (hero) this.dimOn(hero.dimColor, hero.dimAlpha, 120); // #24-C 階段1暗場40%（蓄力幀250ms規格，skillCharge pose同步）
     const orb = await this.skillCharge(actor, kind, color, visual, Math.abs(actor.root.x - target.root.x) < 260 || this.modeBClose); // 第2拍（貼身判定）
     if (kind === 'archer') await this.skillArcher(actor, target, ev, color, orb, onHp);
     else if (kind === 'sword') await this.skillSword(actor, target, ev, color, onHp);
@@ -1244,7 +1246,7 @@ export class BattleScene {
   /** 第4拍 命中爆發：接觸閃光→100ms頓幀→粒子爆開+大後仰+震動→CRITICAL/傷害 */
   private async skillImpact(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     onHp: (partialTargetHp?: number) => void,
-    opts?: { damageShown?: number; hpAfter?: number; knockback?: number; hitstopMs?: number; floatDx?: number; floatDy?: number; fx?: 'slash' | 'pierce' | 'magic' | 'none' }) {
+    opts?: { damageShown?: number; hpAfter?: number; knockback?: number; hitstopMs?: number; floatDx?: number; floatDy?: number; fx?: 'slash' | 'pierce' | 'magic' | 'none'; heroFlash?: number; heroShake?: number }) {
     const x = target.root.x - actor.facing * 38, y = this.chestY(target); // 武器尖/受擊框接觸點
     if (opts?.fx === 'pierce') sonicCone(this.fx, x, y, actor.facing, color, true); // #18 音爆錐＋貫穿背光束
     else if (opts?.fx === 'magic') { /* 元素爆裂由elementBurst演出 */ }
@@ -1255,6 +1257,12 @@ export class BattleScene {
     }
     this.setState(target, 'hurt');
     await wait(opts?.hitstopMs ?? 100); // Hitstop：雙方定格，傷害數字尚未跳出
+    if (opts?.heroFlash !== undefined) { // #24-C 階段3微反白+震屏（蕾娜flashAlpha上限0.30）
+      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffffff, alpha: 1 });
+      this.flash.alpha = opts.heroFlash;
+      void tween(160, (t) => { this.flash.alpha = opts.heroFlash! * (1 - t); });
+      this.shake(opts.heroShake ?? 7, 320);
+    }
     this.sparksDir(x, y, actor.facing, color, 34);
     this.sparks(x, y, 0xffd23c, 16);
     for (let i = 0; i < 12; i++) { // 腳下塵土揚起
@@ -1302,7 +1310,7 @@ export class BattleScene {
     await tween(300 + arcA.extraFlightMs, (t) => {
       const k = easeIn(t);
       arrow.position.set(x0 + (x1 - x0) * k, yA + (y1 - yA) * k);
-      trailDot(this.fx, arrow.x - actor.facing * 44, arrow.y + Math.sin(t * Math.PI * 9) * 12, 0x9fe8ff, 34, 0.55); // 螺旋風尾
+      trailDot(this.fx, arrow.x - actor.facing * 44, arrow.y + Math.sin(t * Math.PI * 9) * 12, color, 34, 0.55); // #24-C 翠綠貫穿光矢風壓尾流（hero color）
       if (ringIdx < ringsAt.length && t >= ringsAt[ringIdx]) { // Sonic Ring 空氣環
         ringIdx++;
         for (let s = -1; s <= 1; s++) { // 音爆流光線
@@ -1319,7 +1327,7 @@ export class BattleScene {
     if (ev.hit) {
       sfx.arrowPierce(true);
       void this.zoomTo(ARCHER_FX.zoom.pierce, 170, target.root.x, this.chestY(target) - 20);
-      await this.skillImpact(actor, target, ev, color, onHp, { fx: 'pierce', hitstopMs: ARCHER_FX.hitstopMs.pierce });
+      const hp = heroSkillPlan(actor.unit.charId, ev.skillName); await this.skillImpact(actor, target, ev, color, onHp, { fx: 'pierce', hitstopMs: hp ? hp.hitstopMs : ARCHER_FX.hitstopMs.pierce, heroFlash: hp?.flashAlpha, heroShake: hp?.shakePx });
     } else {
       this.onMiss(target); // 箭矢穿過原位繼續飛出
       await wait(120);
@@ -1421,6 +1429,8 @@ export class BattleScene {
           actor.facing, 0xbfeaff, 1.72, Math.PI / 2, 14);
         crescentSlash(this.fx, target.root.x - actor.facing * 16, this.chestY(target) + 6,
           actor.facing, 0xffd76a, 1.3, Math.PI / 2, 8);
+        if (heroSkillPlan(actor.unit.charId, ev.skillName)) // #24-C 巨型蒼藍十字連斬橫弧
+          crescentSlash(this.fx, target.root.x - actor.facing * 16, this.chestY(target) + 6, actor.facing, 0x54c8ff, 1.9, 0, 18);
         expandRing(this.fx, target.root.x, target.groundY + 2, 0xbfeaff, 118, 28, 480, 0.9); // 地面十字衝擊塵浪
         expandRing(this.fx, target.root.x, target.groundY + 2, 0xffffff, 28, 72, 420, 0.65);
         this.atmosphere.dustBurst(target.root.x, target.groundY, actor.facing, 8, 0xa89880, 0.5, 60);
@@ -1430,7 +1440,10 @@ export class BattleScene {
         dealt += parts[i];
         await this.skillImpact(actor, target, ev, color, onHp,
           { damageShown: parts[i], hpAfter: ev.targetHpAfter, knockback: 66,
-            hitstopMs: COMBO_FX.hitstopMs[2], floatDx: COMBO_TRACKS[2].dx, floatDy: COMBO_TRACKS[2].dy, fx: 'none' });
+            hitstopMs: heroSkillPlan(actor.unit.charId, ev.skillName)?.hitstopMs ?? COMBO_FX.hitstopMs[2],
+            heroFlash: heroSkillPlan(actor.unit.charId, ev.skillName)?.flashAlpha,
+            heroShake: heroSkillPlan(actor.unit.charId, ev.skillName)?.shakePx,
+            floatDx: COMBO_TRACKS[2].dx, floatDy: COMBO_TRACKS[2].dy, fx: 'none' });
         break;
       }
       // 第1斬右下→左上逆斜 / 第2斬左上→右下順斜（交錯X）
@@ -1512,7 +1525,9 @@ export class BattleScene {
     actor.root.y = actor.groundY;
     this.setFrame(actor, mountedStrikeFrame(true, target.mounted, !!actor.frames.strike_low)); // 接觸俯刺/水平幀
     this.sparksDir(target.root.x - actor.facing * 38, this.chestY(target), actor.facing, 0xffffff, 12); // 槍尖前方穿刺閃光
-    if (ev.hit) await this.skillImpact(actor, target, ev, color, onHp, { knockback: 72, hitstopMs: 65 }); // 騎兵頓幀45~80ms
+    if (ev.hit) { const hp = heroSkillPlan(actor.unit.charId, ev.skillName);
+      if (hp) { expandRing(this.fx, target.root.x, target.groundY + 2, hp.color, 130, 30, 480, 0.9); this.atmosphere.dustBurst(target.root.x, target.groundY, actor.facing, 10, 0xcbb98a, 0.6, 64); } // #24-C 金色破陣衝擊波+煙塵
+      await this.skillImpact(actor, target, ev, color, onHp, { knockback: 72, hitstopMs: hp ? hp.hitstopMs : 65, heroFlash: hp?.flashAlpha, heroShake: hp?.shakePx }); } // 騎兵頓幀45~80ms
     else { this.onMiss(target); await wait(180); }
     void tween(200, (t) => { cone.alpha = 1 - t; }).then(() => cone.destroy());
     await wait(STRIKE_LOCK_MS); // #16 鎖定貫穿幀至傷害數字/受擊後才收槍
@@ -1569,7 +1584,7 @@ export class BattleScene {
       if (visual.element === 'thunder') await this.thunderFlash();
       sfx.elementHit(visual.element);
       this.shake(6, 280);
-      await this.skillImpact(actor, target, ev, color, onHp, { knockback: 52, hitstopMs: 85, fx: 'none' });
+      const hp = heroSkillPlan(actor.unit.charId, ev.skillName); await this.skillImpact(actor, target, ev, color, onHp, { knockback: 52, hitstopMs: hp ? hp.hitstopMs : 85, fx: 'none', heroFlash: hp?.flashAlpha, heroShake: hp?.shakePx });
     } else await wait(320);
     this.setFrame(actor, 'recovery');
     const y0 = actor.root.y;

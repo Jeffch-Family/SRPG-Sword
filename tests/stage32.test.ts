@@ -26,7 +26,7 @@ describe('總監#03 戰鬥演出重構', () => {
     expect(meleeStopDistance({ weaponType: 'lance' })).toBe(160);
     expect(standoffPx({ actorMounted: true, weaponType: 'lance' })).toBe(270);
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain('hitstopMs: 65');
+    expect(bs).toContain('hitstopMs: hp ? hp.hitstopMs : 65');
     expect(bs).toContain('COMBO_TRACKS[i].dx'); // #13連擊固定分軌
     expect(bs).not.toContain('actor.root.x = actor.homeX; actor.root.y = actor.groundY; actor.root.alpha = 1; actor.img.rotation = 0;');
   });

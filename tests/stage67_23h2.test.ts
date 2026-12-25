@@ -17,7 +17,7 @@ describe('#23-H2 僅蒼真 detail/bust 左拉置中（截圖兩處仍歪）', ()
     for (const view of ['detail', 'bust', 'face'] as const) {
       expect(Math.abs(centerOf(portraitStyle('kai', view)).center - 54), view).toBeLessThan(0.6);
     }
-    expect(portraitStyle('kai', 'cutin')).toContain('--ci-x:50.5%');
+    expect(portraitStyle('kai', 'cutin')).toContain('--ci-x:54%');
   });
   it('僅kai有detailX/bustX，其他11人參數與裁窗中心完全不變', () => {
     const others = Object.entries(CHARACTER_PORTRAIT_ANCHOR).filter(([id]) => id !== 'kai');

@@ -16,7 +16,7 @@ describe('#23-H 僅蒼真小頭像左拉置中', () => {
     // #23-H2 實機截圖 detail/bust 臉仍偏右，裁窗中心改鼻樑54
     expect(Math.abs(centerOf(portraitStyle('kai', 'detail')).center - 54)).toBeLessThan(0.6);
     expect(Math.abs(centerOf(portraitStyle('kai', 'bust')).center - 54)).toBeLessThan(0.6);
-    expect(portraitStyle('kai', 'cutin')).toContain('--ci-x:50.5%');
+    expect(portraitStyle('kai', 'cutin')).toContain('--ci-x:54%');
   });
   it('僅kai有faceX，其他11人參數與#23-G完全一致', () => {
     const others = Object.entries(CHARACTER_PORTRAIT_ANCHOR).filter(([id]) => id !== 'kai');

@@ -113,9 +113,12 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   };
 }
 
-/** boss 死=勝；lord 死=敗（同時發生時敗北優先）。 */
+/** boss 死=勝；敗北角色（chapter.defeat.charIds，#24-C Ch.1 蒼真或澪）HP歸零重傷撤退=敗；未定義時 lord 倒下=敗（同時發生時敗北優先）。 */
 export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
-  if (state.units.some((u) => u.isLord && !u.alive)) return 'defeat';
+  const defeatIds = state.data.chapter.defeat?.charIds as string[] | undefined;
+  if (defeatIds?.length
+    ? state.units.some((u) => defeatIds.includes(u.charId) && !u.alive)
+    : state.units.some((u) => u.isLord && !u.alive)) return 'defeat';
   const bosses = state.units.filter((u) => u.isBoss);
   if (bosses.length > 0 && bosses.every((u) => !u.alive)) return 'victory';
   if (state.data.chapter.victory?.type === 'rout'

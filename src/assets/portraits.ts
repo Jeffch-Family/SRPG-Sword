@@ -97,7 +97,8 @@ export function portraitStyle(charId: string, view: PortraitView): string {
       return `object-fit:cover;object-position:50% 50%;object-view-box:inset(${fmt(Math.max(0, y - 11))}% ${fmt(right)}% ${fmt(Math.max(0, 100 - (y + 27)))}% ${fmt(left)}%)`;
     }
     case 'cutin':
-      return `--ci-x:${fmt(x)}%;--ci-y:${a.cutInPosY}%;--ci-w:min(${a.cutInWidthCqh}cqh,118cqw);object-fit:cover;object-position:${fmt(x)}% ${a.cutInPosY}%`;
+      const cx = a.detailX !== undefined ? a.detailX * 100 : x; // #24-C Cut-in 臉中軸（蒼真 detailX .54，避免偏右）
+      return `--ci-x:${fmt(cx)}%;--ci-y:${a.cutInPosY}%;--ci-w:min(${a.cutInWidthCqh}cqh,118cqw);object-fit:cover;object-position:${fmt(cx)}% ${a.cutInPosY}%`;
     default: {
       const boxH = 38 / a.scale;
       const boxW = boxH * 1.15;
