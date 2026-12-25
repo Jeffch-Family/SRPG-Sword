@@ -234,6 +234,34 @@ export function rangedArcParams(distance: number) {
   if (distance >= 3) return { launchAngleDeg: 35, enterAngleDeg: 38, extraFlightMs: 140, highArc: true };
   return { launchAngleDeg: 8, enterAngleDeg: 8, extraFlightMs: 0, highArc: false };
 }
+/**
+ * 投射軌跡單一來源（2026-12-26 弓變平射根因：舊制距2弧高僅26px、
+ * dualBg 入畫段 y0=y1-8 幾乎水平、箭身角度全程固定不跟軌跡）。
+ * 弓=斜上拋射大弧；飛投槍=拋物線槍尖跟切線；手斧=拋物線+旋轉；
+ * 魔法=近直線小弧；月牙劍氣=小弧。arcHeight 為全程拋物線峰高（邏輯px），
+ * dualBg 射出/入畫段以 risePx 上升/下降銜接同一條弧。
+ */
+export type ProjectileKind = 'bow' | 'magic' | 'lance' | 'axe' | 'crescent' | 'other';
+export function projectileTrajectory(kind: ProjectileKind, distance: number) {
+  const far = distance >= 3;
+  switch (kind) {
+    case 'bow': return { arcHeight: far ? 175 : 115, risePx: far ? 175 : 105, spinTurns: 0 };
+    case 'lance': return { arcHeight: far ? 120 : 82, risePx: far ? 120 : 76, spinTurns: 0 };
+    case 'axe': return { arcHeight: far ? 105 : 70, risePx: far ? 105 : 64, spinTurns: 2.5 };
+    case 'magic': return { arcHeight: far ? 18 : 12, risePx: far ? 18 : 10, spinTurns: 0 };
+    case 'crescent': return { arcHeight: 36, risePx: 32, spinTurns: 0 };
+    default: return { arcHeight: 24, risePx: 20, spinTurns: 0 };
+  }
+}
+/** 拋物線取點：y=線性-4*h*k*(1-k)；angle 為前進方向切線角（弧度，上射為負），
+ *  顯示 rotation = facing * angle（圖形朝 +x、scale.x=facing）。 */
+export function projectilePoint(x0: number, y0: number, x1: number, y1: number, t: number, arcHeight: number) {
+  const k = Math.max(0, Math.min(1, t));
+  const x = x0 + (x1 - x0) * k;
+  const y = y0 + (y1 - y0) * k - 4 * arcHeight * k * (1 - k);
+  const angle = Math.atan2((y1 - y0) - 4 * arcHeight * (1 - 2 * k), Math.abs(x1 - x0) || 1);
+  return { x, y, angle };
+}
 /** #15-v2 HP滾動：傷220~280ms、治療380~450ms，單調且終值精準=targetHpAfter。 */
 export const HP_ROLL_MS = { damage: 250, heal: 420 } as const;
 export function hpRollValue(from: number, to: number, t: number): number {
