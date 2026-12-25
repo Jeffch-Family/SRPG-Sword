@@ -20,7 +20,8 @@ describe('#23-F', () => {
       const st = portraitStyle(id, 'detail');
       const m = st.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
       const center = +m[4] + (100 - +m[4] - +m[2]) / 2;
-      expect(Math.abs(center - CHARACTER_PORTRAIT_ANCHOR[id].x * 100)).toBeLessThan(0.6);
+      const a = CHARACTER_PORTRAIT_ANCHOR[id];
+      expect(Math.abs(center - (a.detailX ?? a.x) * 100)).toBeLessThan(0.6); // #23-H2 kai detailX
     }
   });
   it('Cut-in刀光速度線在立繪下方', () => {

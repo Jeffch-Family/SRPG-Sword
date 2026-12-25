@@ -8,13 +8,14 @@ const centerOf = (st: string) => {
   return { center: +m[4] + (100 - +m[4] - +m[2]) / 2, left: +m[4], right: +m[2] };
 };
 describe('#23-H 僅蒼真小頭像左拉置中', () => {
-  it('kai faceX=0.54（鼻樑實測54%），face裁窗中心=54、detail錨點x不變0.505', () => {
+  it('kai faceX=0.54（鼻樑實測54%），face裁窗中心=54、錨點x不變0.505', () => {
     const kai = CHARACTER_PORTRAIT_ANCHOR.kai;
     expect(kai.faceX).toBe(0.54);
-    expect(kai.x).toBe(0.505); // detail 已驗收不可動
+    expect(kai.x).toBe(0.505); // cutin 錨點不動
     expect(Math.abs(centerOf(portraitStyle('kai', 'face')).center - 54)).toBeLessThan(0.6);
-    expect(Math.abs(centerOf(portraitStyle('kai', 'detail')).center - 50.5)).toBeLessThan(0.6);
-    expect(Math.abs(centerOf(portraitStyle('kai', 'bust')).center - 50.5)).toBeLessThan(0.6);
+    // #23-H2 實機截圖 detail/bust 臉仍偏右，裁窗中心改鼻樑54
+    expect(Math.abs(centerOf(portraitStyle('kai', 'detail')).center - 54)).toBeLessThan(0.6);
+    expect(Math.abs(centerOf(portraitStyle('kai', 'bust')).center - 54)).toBeLessThan(0.6);
     expect(portraitStyle('kai', 'cutin')).toContain('--ci-x:50.5%');
   });
   it('僅kai有faceX，其他11人參數與#23-G完全一致', () => {

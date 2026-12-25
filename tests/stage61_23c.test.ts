@@ -27,7 +27,7 @@ describe('#23-C', () => {
       const m = st.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
       expect(+m[1], `${id}頭頂留白`).toBeLessThanOrEqual(a.y * 100 - 4);
       const center = +m[4] + (100 - +m[4] - +m[2]) / 2; // 裁切窗中心=本人臉中軸
-      expect(Math.abs(center - a.x * 100), `${id}臉置中`).toBeLessThan(0.6);
+      expect(Math.abs(center - (a.detailX ?? a.x) * 100), `${id}臉置中`).toBeLessThan(0.6); // #23-H2 kai detailX
     }
   });
   it('澪Cut-in切片五官完整（眼鼻嘴下巴入帶）＋專屬台詞', () => {

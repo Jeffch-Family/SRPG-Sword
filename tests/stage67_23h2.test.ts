@@ -1,0 +1,44 @@
+import { describe, it, expect } from 'vitest';
+// @ts-expect-error 無 @types/node
+import { readFileSync } from 'node:fs';
+import { CHARACTER_PORTRAIT_ANCHOR, portraitStyle } from '../src/assets/portraits';
+const html = readFileSync('index.html', 'utf8');
+const centerOf = (st: string) => {
+  const m = st.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
+  return { center: +m[4] + (100 - +m[4] - +m[2]) / 2, left: +m[4], right: +m[2] };
+};
+describe('#23-H2 僅蒼真 detail/bust 左拉置中（截圖兩處仍歪）', () => {
+  it('kai detailX/bustX=0.54=鼻樑實測，兩裁窗中心=54（臉落容器中心），faceX不變、cutin錨點不變', () => {
+    const kai = CHARACTER_PORTRAIT_ANCHOR.kai;
+    expect(kai.detailX).toBe(0.54);
+    expect(kai.bustX).toBe(0.54);
+    expect(kai.faceX).toBe(0.54);
+    expect(kai.x).toBe(0.505);
+    for (const view of ['detail', 'bust', 'face'] as const) {
+      expect(Math.abs(centerOf(portraitStyle('kai', view)).center - 54), view).toBeLessThan(0.6);
+    }
+    expect(portraitStyle('kai', 'cutin')).toContain('--ci-x:50.5%');
+  });
+  it('僅kai有detailX/bustX，其他11人參數與裁窗中心完全不變', () => {
+    const others = Object.entries(CHARACTER_PORTRAIT_ANCHOR).filter(([id]) => id !== 'kai');
+    expect(others).toHaveLength(11);
+    const expectX: Record<string, number> = {
+      mio: 0.52, nia: 0.50, shiori: 0.495, barton: 0.505, sister_mio: 0.50, lise: 0.49,
+      boss_garem: 0.495, soldier: 0.50, enemy_archer: 0.475, brigand: 0.49, enemy_mage: 0.50,
+    };
+    for (const [id, a] of others) {
+      expect(a.detailX, id).toBeUndefined();
+      expect(a.bustX, id).toBeUndefined();
+      expect(a.x, id).toBe(expectX[id]);
+      for (const view of ['detail', 'bust'] as const) {
+        expect(Math.abs(centerOf(portraitStyle(id, view)).center - expectX[id] * 100), `${id}/${view}`).toBeLessThan(0.6);
+      }
+    }
+  });
+  it('戰前武器條#23-G層未動（gap24撐滿）', () => {
+    const g = html.lastIndexOf('#23-G');
+    expect(g).toBeGreaterThan(-1);
+    expect(html.slice(g)).toContain('gap:24px!important');
+    expect(html.slice(g)).toContain('.fc-weapon-btn{max-width:none!important;width:100%!important');
+  });
+});
