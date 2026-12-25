@@ -100,6 +100,23 @@ export const isMountedVisual = (charId: string, classId: string, movType?: strin
 export const MIO_BATTLE_SCALE = 1.08; // #23-B 歷史係數（#25 起改 opaque 正規化，不再單獨放大澪）
 /** #25 身高係數：楓(158cm)0.94 較矮，其餘步兵以 INFANTRY_VISUAL_H 為可視身高基準。 */
 export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94, kai: 1.03, mio: 0.97 }; // 蒼真174肩寬胸厚 vs 澪163修長，舞台高差約6%
+/**
+ * 逐幀體量正規化（2026-12-26 澪閃避突然變大張根因）：
+ * 8 幀切圖時全員 opaque 高被強制拉齊（澪/蒼真全幀312、楓全幀270），
+ * 但 dodge 是屈身跳躍姿勢，同體量本應矮於站姿 idle，拉齊等高＝整體放大。
+ * 量測：dodge opaque 澪357x312/蒼真264x312/楓268x270，alpha 像素
+ * 澪44k vs idle23k、蒼真40k vs 19k、楓32k vs 13k，頭部約 idle 的1.39倍。
+ * 故三人 dodge 顯示縮放 x0.72（頭部與 idle 對齊，屈身高約站姿72%），
+ * anchor(0.5,1) 腳底貼地不變。連帶檢查：三人 hurt 頭部與 idle 一致不縮；
+ * 蕾娜/莉瑟 dodge 頭部與 idle 一致（alpha 30k/28k vs idle24k/23k）不縮；
+ * 巴頓 dodge 與 run 幀體量一致且騎兵閃避實際派發 idle 幀，不縮。
+ */
+export const FRAME_VISUAL_SCALE: Record<string, Partial<Record<string, number>>> = {
+  mio: { dodge: 0.72 }, kai: { dodge: 0.72 }, nia: { dodge: 0.72 },
+};
+export function frameVisualScale(charId: string, frame: string): number {
+  return FRAME_VISUAL_SCALE[charId]?.[frame] ?? 1;
+}
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));

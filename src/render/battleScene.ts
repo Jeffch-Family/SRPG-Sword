@@ -20,7 +20,7 @@ import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBHomeX, modeBOpening, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, rangedArcParams, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBHomeX, modeBOpening, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -87,7 +87,8 @@ export class BattleScene {
     const t = f.frames[name] ?? f.frames.idle;
     if (!t) return;
     f.img.texture = t;
-    const s = f.height / t.height;
+    // 逐幀體量正規化：澪/蒼真/楓 dodge x0.72，避免屈身幀被拉齊等高而突然變大張
+    const s = f.height / t.height * frameVisualScale(f.unit.charId, f.frames[name] ? name : 'idle');
     f.frame = name; f.img.scale.set(s * this.signOf(f), s); // 統一 signOf 派發（含 enemy_mage 左向幀鏡像）
   }
 
