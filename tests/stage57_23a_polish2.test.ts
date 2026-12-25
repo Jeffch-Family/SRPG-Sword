@@ -1,24 +1,24 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
-import { PORTRAIT_FOCUS, battleVisualSign } from '../src/assets/portraits';
+import { CHARACTER_PORTRAIT_ANCHOR, battleVisualSign } from '../src/assets/portraits';
 import { shouldDualBackground } from '../src/core/advanced';
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('#23-A-Polish2 Cut-in 五官完整', () => {
   it('8 人倍率 1.9–2.1x、眼/鼻/嘴/下巴全入帶（楓為驗收例）', () => {
-    for (const [id, f] of Object.entries(PORTRAIT_FOCUS)) {
+    for (const [id, f] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)) {
       expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(['mio','soldier','enemy_archer','brigand','enemy_mage','boss_garem'].includes(id) ? 1.4 : 1.9); // #23-C澪降倍率露五官
       expect(f.cutInWidthCqh / 112, id).toBeLessThanOrEqual(2.1);
       const slice = 42 / (f.cutInWidthCqh * 4 / 3); // 橫帶42cqh / 立繪渲染高
       const top = (1 - slice) * f.cutInPosY / 100;
       const at = (y: number) => (y - top) / slice;
-      expect(at(f.eyeY), `${id} 眼`).toBeGreaterThan(0.24) // #23-E 敵軍臉上移;
-      expect(at(f.eyeY), `${id} 眼`).toBeLessThan(0.42);
-      expect(at(f.eyeY + 0.035), `${id} 鼻`).toBeLessThan(0.72);
-      expect(at(f.eyeY + 0.055), `${id} 嘴`).toBeLessThan(0.85);
-      expect(at(f.eyeY + 0.07), `${id} 下巴`).toBeLessThan(0.92); // 斜切底線之上
-      expect(at(f.eyeY - 0.045), `${id} 額頭`).toBeGreaterThan(0);
+      expect(at(f.y), `${id} 眼`).toBeGreaterThan(0.24) // #23-E 敵軍臉上移;
+      expect(at(f.y), `${id} 眼`).toBeLessThan(0.42);
+      expect(at(f.y + 0.035), `${id} 鼻`).toBeLessThan(0.72);
+      expect(at(f.y + 0.055), `${id} 嘴`).toBeLessThan(0.85);
+      expect(at(f.y + 0.07), `${id} 下巴`).toBeLessThan(0.92); // 斜切底線之上
+      expect(at(f.y - 0.045), `${id} 額頭`).toBeGreaterThan(0);
     }
   });
   it('Cut-in 期間底層戰鬥小人殘影全遮', () => {

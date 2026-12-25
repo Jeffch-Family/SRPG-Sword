@@ -1820,7 +1820,7 @@ button{font-family:inherit}
   #forecast .fc-compare-strip{font-size:clamp(10px,1.8dvh,15px)!important}
 }
 /* 2 澪 Cut-in 專屬鎖定：降寬164cqh+posY11.5%（臉上移置中），高特異度防舊層蓋掉 */
-#cutin .ci-band img.ci-img-mio{width:min(164cqh,100cqw)!important;object-position:47% 11.5%!important}
+#cutin .ci-band img.ci-img-mio{width:min(164cqh,100cqw)!important} /* #23-G object-position改錨點--ci-x接管 */
 /* 3 武器圖示 svg 在預測/HUD 內對齊文字 */
 .fc-weapon-name .wpn-svg,.bh-meta .wpn-svg{width:1.1em;height:1.1em;vertical-align:-.18em}
 </style>
@@ -1854,4 +1854,16 @@ button{font-family:inherit}
 #cutin .ci-band .ci-speed,#cutin .ci-band .ci-mio-slash{z-index:0!important}
 #cutin .ci-band img.ci-img{position:absolute!important;z-index:1!important}
 #cutin .ci-band .ci-tint,#cutin .ci-band .ci-edge{z-index:2!important;pointer-events:none!important}
+</style>
+<style>
+/* ===== #23-G 最終覆寫層：頭像錨點架構＋武器條撐滿 ===== */
+/* 1 共用水平偏移歸零：所有頭像容器 object-position 50% 50%，置中全靠本人錨點裁切窗 */
+#unit-detail .ud-hero-col .ud-portrait2,#unit-card .uc-portrait,#battle-hud .bh-dia img,
+.party-row img,.prep-member-card img,.prep-items-member img{object-position:50% 50%!important}
+/* 2 黃武器條撐滿左欄：移除max-width上限，gap24，單把填滿、多把等寬，永不碰右按鈕 */
+#forecast #fc-dock{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:24px!important}
+#forecast .fc-dock-main{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important}
+#forecast .fc-dock-weapons{display:grid!important;grid-template-columns:repeat(var(--fc-count),minmax(0,1fr))!important;width:100%!important;max-width:100%!important}
+#forecast .fc-weapon-btn{max-width:none!important;width:100%!important;justify-self:stretch!important;margin:0!important}
+#forecast #fc-actions{position:static!important;transform:none!important;flex:0 0 auto!important;flex-shrink:0!important;margin:0!important}
 </style>

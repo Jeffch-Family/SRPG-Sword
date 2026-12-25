@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync, existsSync } from 'node:fs';
 import { BACKGROUNDS, battleBgForTerrainGroup } from '../src/assets/backgrounds';
-import { PORTRAIT_FOCUS, portraitStyle } from '../src/assets/portraits';
+import { CHARACTER_PORTRAIT_ANCHOR, portraitStyle } from '../src/assets/portraits';
 import { groundYsForTerrain, groundYForTerrain, battleBgGrade, battleCanvasHeight, INFANTRY_VISUAL_H } from '../src/core/viewport';
 import { rangedStrikeKind, CRESCENT_WAVE } from '../src/core/advanced';
 import { loadGameData } from '../src/data/loader';
@@ -42,8 +42,8 @@ describe('#23-A-Fix 背景實裝', () => {
 
 describe('#23-A-Fix 立繪裁切', () => {
   it('Cut-in 8 人鎖眼：變數接管、切片含頭頂到胸口（巴頓不斷頭）', () => {
-    for (const id of Object.keys(PORTRAIT_FOCUS)) {
-      const f = PORTRAIT_FOCUS[id];
+    for (const id of Object.keys(CHARACTER_PORTRAIT_ANCHOR)) {
+      const f = CHARACTER_PORTRAIT_ANCHOR[id];
       const style = portraitStyle(id, 'cutin');
       expect(style, id).toContain(`--ci-y:${f.cutInPosY}%`);
       expect(f.cutInPosY, id).toBeLessThanOrEqual(13); // 舊 38% 切到胸腰為斷頭根因；Polish滿版依eyeY換算
@@ -52,7 +52,7 @@ describe('#23-A-Fix 立繪裁切', () => {
       const top = (1 - slice) * f.cutInPosY / 100;
       expect(top, `${id} 頭頂`).toBeLessThan(0.11); // 滿版特寫髮梢可裁、雙眼/下巴完整（澪眼位低）
       expect(top + slice, `${id} 下巴肩線`).toBeGreaterThan(0.17);
-      const eyeInBand = (f.eyeY - top) / slice;
+      const eyeInBand = (f.y - top) / slice;
       expect(eyeInBand, `${id} 眼線`).toBeGreaterThan(0.2) // #23-E 敵軍降寬五官完整;
       expect(eyeInBand, `${id} 眼線`).toBeLessThan(0.75);
     }
@@ -61,10 +61,10 @@ describe('#23-A-Fix 立繪裁切', () => {
     expect(html).toContain('width:var(--ci-w,min(224cqh,118cqw))!important'); // Polish2五官完整
   });
   it('小頭像大頭特寫、對話膝上裁切、詳細半身特寫', () => {
-    for (const id of Object.keys(PORTRAIT_FOCUS)) {
+    for (const id of Object.keys(CHARACTER_PORTRAIT_ANCHOR)) {
       expect(portraitStyle(id, 'face'), id).toContain('object-view-box:inset(');
       expect(portraitStyle(id, 'dialogue'), id).toContain('object-view-box:inset(0% 0% 36% 0%)');
-      expect(portraitStyle(id, 'detail'), id).toMatch(/object-view-box:inset\(\d+% \d+% \d+% \d+%\)/); // #23-C逐人焦點
+      expect(portraitStyle(id, 'detail'), id).toMatch(/object-view-box:inset\([\d.]+% [\d.]+% [\d.]+% [\d.]+%\)/); // #23-C逐人焦點
     }
     const html = read('index.html');
     expect(html).toContain('.ud-portrait-wrap{padding:0!important}'); // Final 半身滿版
@@ -74,7 +74,7 @@ describe('#23-A-Fix 立繪裁切', () => {
   it('據點栞半身立繪實際 DOM＋成員卡壓縮＋敗北條件不截', () => {
     const html = prepHallAsideHtml(portraitFor('shiori')!, shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));
     expect(html).toContain('prep-hall-portrait');
-    expect(html).toContain('object-view-box:inset(2% 18% 60% 18%)'); // #23-A-Hotfix 胸上特寫
+    expect(html).toContain('object-view-box:inset(2% 18.5% 60% 17.5%)') // #23-G錨點x49.5; // #23-A-Hotfix 胸上特寫
     const css = read('index.html');
     expect(css).toContain('.prep-hall-portrait{flex:0 0 52%!important');
     expect(css).toContain('.prep-member-card{padding:3px 8px!important');

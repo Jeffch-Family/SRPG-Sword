@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import { createGame } from '../src/core/state';
 import { resolveCombat } from '../src/core/combat';
-import { PORTRAIT_FOCUS, portraitStyle } from '../src/assets/portraits';
+import { CHARACTER_PORTRAIT_ANCHOR, portraitStyle } from '../src/assets/portraits';
 import { MAGIC_FLASH, MIO_BATTLE_SCALE, battleCanvasHeight } from '../src/core/viewport';
 const read=(p:string)=>readFileSync(p,'utf8');
 describe('#23-B-Complete',()=>{
@@ -25,11 +25,11 @@ describe('#23-B-Complete',()=>{
     const html=read('index.html');
     expect(html).toContain('width:122%!important'); expect(html).toContain('object-position:50% 8%!important');
     expect(html).toContain('transform:none!important;margin:0 auto!important');
-    for(const [id,f] of Object.entries(PORTRAIT_FOCUS)){
-      const m=portraitStyle(id,'face').match(/inset\((\d+)% (\d+)% (\d+)% (\d+)%\)/)!;
+    for(const [id,f] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)){
+      const m=portraitStyle(id,'face').match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
       const top=+m[1], bottom=100-+m[3];
-      expect(top,`${id}頭頂`).toBeLessThanOrEqual(f.eyeY*100);
-      expect(bottom,`${id}胸口`).toBeGreaterThanOrEqual(f.eyeY*100+18);
+      expect(top,`${id}頭頂`).toBeLessThanOrEqual(f.y*100);
+      expect(bottom,`${id}胸口`).toBeGreaterThanOrEqual(f.y*100+18);
       expect(bottom-top,`${id}裁高`).toBeGreaterThanOrEqual(28);
       expect(bottom-top).toBeLessThanOrEqual(40);
     }

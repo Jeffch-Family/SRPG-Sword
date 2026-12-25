@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import { normalizeCampaign, newCampaign } from '../src/core/campaign';
 import { prepHallAsideHtml, shioriBriefing, promotionEntryHtml } from '../src/core/prepHall';
-import { PORTRAIT_FOCUS, portraitStyle, dialogueFlipStyle } from '../src/assets/portraits';
+import { CHARACTER_PORTRAIT_ANCHOR, portraitStyle, dialogueFlipStyle } from '../src/assets/portraits';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -35,7 +35,7 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(main.indexOf('prepHallAsideHtml(')).toBeLessThan(main.indexOf('id="prep-body"'));
     expect(html).toContain('#prep-hall-aside{align-self:stretch!important;flex:0 0 21cqw!important');
     expect(main).not.toContain("portraitStyle('shiori', 'bust')"); // #23-C
-    expect(portraitStyle('shiori', 'bust')).toContain('inset(2% 18% 60% 18%)'); // 胸上裁切
+    expect(portraitStyle('shiori', 'bust')).toContain('inset(2% 18.5% 60% 17.5%)'); // 胸上裁切
     const aside = prepHallAsideHtml('shiori.webp', shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));
     expect(aside).toContain('id="prep-hall-aside"');
     expect(aside).toContain('佐倉 栞');
@@ -64,8 +64,8 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(start.indexOf('playDialogue')).toBeLessThan(start.indexOf('showPhaseBanner'));
   });
   it('defaultFacing 面對面翻轉派發', () => {
-    expect(PORTRAIT_FOCUS.mio.defaultFacing).toBe('left');
-    expect(PORTRAIT_FOCUS.barton.defaultFacing).toBe('left');
+    expect(CHARACTER_PORTRAIT_ANCHOR.mio.defaultFacing).toBe('left');
+    expect(CHARACTER_PORTRAIT_ANCHOR.barton.defaultFacing).toBe('left');
     expect(dialogueFlipStyle('mio', 'left')).toContain('scaleX(-1)'); // 左側朝左→翻向右
     expect(dialogueFlipStyle('mio', 'right')).toBe('');
     expect(dialogueFlipStyle('barton', 'left')).toContain('scaleX(-1)');
@@ -74,9 +74,9 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(read('index.html')).toContain('.dlg-portrait[style*="scaleX(-1)"]{transform:scaleX(-1)!important}');
   });
   it('小頭像臉大小一致：澪/楓放大、巴頓下移', () => {
-    expect(PORTRAIT_FOCUS.mio.faceScale).toBeGreaterThanOrEqual(1.15);
-    expect(PORTRAIT_FOCUS.nia.faceScale).toBeGreaterThanOrEqual(1.15);
-    expect(PORTRAIT_FOCUS.barton.faceShiftY).toBeGreaterThanOrEqual(2);
+    expect(CHARACTER_PORTRAIT_ANCHOR.mio.scale).toBeGreaterThanOrEqual(1.15);
+    expect(CHARACTER_PORTRAIT_ANCHOR.nia.scale).toBeGreaterThanOrEqual(1.15);
+    expect(CHARACTER_PORTRAIT_ANCHOR.barton.shiftY).toBeGreaterThanOrEqual(2);
     // 澪裁切框比基準 32% 小（臉放大）；巴頓框頂比無位移時下移
     expect(portraitStyle('mio', 'face')).toContain('inset(');
     const boxOf = (s: string) => { const m = s.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!; return { top: +m[1], box: 100 - +m[2] - +m[4] }; };

@@ -5,7 +5,7 @@ import { loadGameData } from '../src/data/loader';
 import { createGame } from '../src/core/state';
 import { forecast } from '../src/core/combat';
 import { quickCardHtml, epithetForUnit } from '../src/core/detail';
-import { NEW_PORTRAITS, PORTRAIT_FOCUS, portraitFor, portraitStyle } from '../src/assets/portraits';
+import { NEW_PORTRAITS, CHARACTER_PORTRAIT_ANCHOR, portraitFor, portraitStyle } from '../src/assets/portraits';
 import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml } from '../src/core/prepHall';
 import { deathQuoteFor } from '../src/core/deathQuotes';
 
@@ -16,13 +16,13 @@ describe('#23-A 新立繪資產與焦點', () => {
     for (const id of ['kai', 'mio', 'nia', 'shiori', 'barton', 'sister_mio', 'lise', 'boss_garem']) {
       expect(portraitFor(id), id).toBeTruthy();
       expect(String(NEW_PORTRAITS[id])).toContain('.webp');
-      const f = PORTRAIT_FOCUS[id];
-      expect(f.faceX).toBeGreaterThan(0.3); expect(f.faceX).toBeLessThan(0.7);
-      expect(f.eyeY).toBeGreaterThan(0.03); expect(f.eyeY).toBeLessThan(0.25);
+      const f = CHARACTER_PORTRAIT_ANCHOR[id];
+      expect(f.x).toBeGreaterThan(0.3); expect(f.x).toBeLessThan(0.7);
+      expect(f.y).toBeGreaterThan(0.03); expect(f.y).toBeLessThan(0.25);
     }
   });
   it('四視圖 style：詳細半身特寫、頭像/Cut-in 鎖眼線、對話放大', () => {
-    expect(portraitStyle('mio', 'detail')).toContain('object-position:50% 16%'); // #23-C DETAIL焦點
+    expect(portraitStyle('mio', 'detail')).toContain('object-position:50% 50%') // #23-G歸零; // #23-C DETAIL焦點
     expect(portraitStyle('barton', 'face')).toContain('object-view-box:inset('); // #23-E 放大
     expect(portraitStyle('boss_garem', 'cutin')).toContain('--ci-y:11%'); // #23-A-Polish 滿版特寫鎖眼
     expect(portraitStyle('kai', 'dialogue')).toContain('--dlg-scale:1.12');

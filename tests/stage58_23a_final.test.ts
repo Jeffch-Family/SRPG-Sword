@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync, existsSync } from 'node:fs';
-import { NEW_PORTRAITS, PORTRAIT_FOCUS, portraitFor, portraitStyle, battleVisualSign } from '../src/assets/portraits';
+import { NEW_PORTRAITS, CHARACTER_PORTRAIT_ANCHOR, portraitFor, portraitStyle, battleVisualSign } from '../src/assets/portraits';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from '../src/assets/backgrounds';
 import { MIO_ANIM, MIO_MAP_SPRITE } from '../src/assets/mioAnim';
 import { battleCanvasHeight, INFANTRY_VISUAL_H } from '../src/core/viewport';
@@ -16,9 +16,9 @@ describe('#23-A-Final 雜兵立繪與12人半身詳細頁', () => {
     expect(String(NEW_PORTRAITS.enemy_mage)).toContain('imperial_mage');
     for (const id of ALL12) {
       expect(portraitFor(id), id).toBeTruthy();
-      expect(PORTRAIT_FOCUS[id], id).toBeTruthy();
+      expect(CHARACTER_PORTRAIT_ANCHOR[id], id).toBeTruthy();
       // 半身胸上特寫：裁上60%約1.5x，臉焦點
-      expect(portraitStyle(id, 'detail'), id).toMatch(/object-view-box:inset\(\d+% \d+% \d+% \d+%\)/); // #23-C逐人焦點
+      expect(portraitStyle(id, 'detail'), id).toMatch(/object-view-box:inset\([\d.]+% [\d.]+% [\d.]+% [\d.]+%\)/); // #23-C逐人焦點
       expect(portraitStyle(id, 'face'), id).toContain('object-view-box:inset(');
     }
   });
@@ -76,11 +76,11 @@ describe('#23-A-Final 據點與清理', () => {
     expect(html).toContain('#cutin .ci-dark{background:rgba(2,6,18,.94)!important}'); // 無底層殘影
     // 蒼真/楓/巴頓 Cut-in 五官切片（同 stage57 數學）
     for (const id of ['kai','nia','barton']) {
-      const f = PORTRAIT_FOCUS[id];
+      const f = CHARACTER_PORTRAIT_ANCHOR[id];
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
-      expect((f.eyeY + 0.07 - top) / slice, `${id}下巴`).toBeLessThan(0.92);
-      expect((f.eyeY - 0.045 - top) / slice, `${id}額頭`).toBeGreaterThan(0);
+      expect((f.y + 0.07 - top) / slice, `${id}下巴`).toBeLessThan(0.92);
+      expect((f.y - 0.045 - top) / slice, `${id}額頭`).toBeGreaterThan(0);
     }
   });
 });

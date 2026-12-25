@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import { groundYsForTerrain, groundYForTerrain, groundYForSide } from '../src/core/viewport';
 import { shouldDualBackground, shouldDualBackgroundPresentation, battlePresentation, rangedStrikeKind } from '../src/core/advanced';
-import { PORTRAIT_FOCUS, portraitStyle, dialogueFlipStyle } from '../src/assets/portraits';
+import { CHARACTER_PORTRAIT_ANCHOR, portraitStyle, dialogueFlipStyle } from '../src/assets/portraits';
 import { shioriBriefing } from '../src/core/prepHall';
 
 const read = (p: string) => readFileSync(p, 'utf8');
@@ -21,12 +21,12 @@ describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
     expect(bs).toContain('const groundY = groundYForSide(terrainId, side)'); // 陰影/腳底/跑步同錨
   });
   it('Cut-in 8 人放大 1.9–2.1 倍填滿橫帶、眼線約帶高 35%（Polish2 五官完整）、漸層+速度線', () => {
-    for (const [id, f] of Object.entries(PORTRAIT_FOCUS)) {
+    for (const [id, f] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)) {
       expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(['mio','soldier','enemy_archer','brigand','enemy_mage','boss_garem'].includes(id) ? 1.4 : 1.9); // #23-C澪降倍率露五官
       expect(f.cutInWidthCqh / 112, id).toBeLessThanOrEqual(2.1);
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
-      const eyeInBand = (f.eyeY - top) / slice;
+      const eyeInBand = (f.y - top) / slice;
       expect(eyeInBand, `${id} 眼線`).toBeGreaterThan(0.24) // #23-E 敵軍臉上移;
       expect(eyeInBand, `${id} 眼線`).toBeLessThan(0.55);
       expect(portraitStyle(id, 'cutin')).toContain('118cqw');

@@ -7,7 +7,7 @@ import { mapViewportFit, clampMapPan, screenToTileCoords } from '../core/viewpor
 import { SPRITES } from '../assets/sprites';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { MIO_MAP_SPRITE } from '../assets/mioAnim';
-import { portraitFor, focusFor } from '../assets/portraits';
+import { portraitFor, anchorFor } from '../assets/portraits';
 
 export const TILE = 60;
 export let MAP_X = 160;
@@ -938,7 +938,7 @@ export class MapScene {
         if (spr.destroyed) return;
         spr.texture = tex;
         const tw = tex.width, th = tex.height;
-        if (tw > 1 && th > 1) { const f = focusFor(u.charId); spr.width = 122; spr.height = 122 * th / tw; spr.x = (0.5 - f.faceX) * spr.width; spr.y = -27 - Math.max(0, f.eyeY * spr.height - 24); spr.visible = true; } // #23-A-Fix 菱形徽章臉部大頭特寫
+        if (tw > 1 && th > 1) { const f = anchorFor(u.charId); spr.width = 122; spr.height = 122 * th / tw; spr.x = (0.5 - f.x) * spr.width; spr.y = -27 - Math.max(0, f.y * spr.height - 24); spr.visible = true; } // #23-A-Fix 菱形徽章臉部大頭特寫
       }).catch(() => {});
     } else {
       const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);
