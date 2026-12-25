@@ -91,11 +91,11 @@ describe('#23-A-Fix 立繪裁切', () => {
 });
 
 describe('#23-A-Fix 澪戰鬥演出', () => {
-  it('薙刀2格派發劍氣、弓/投擲/魔法維持投射物', () => {
+  it('薙刀射程1不派發2格劍氣、弓/投擲/魔法維持投射物', () => {
     const data = loadGameData('chapter01');
     const naginata = data.weapons.get('naginata')!;
-    expect(naginata.range).toEqual([1, 2]);
-    expect(rangedStrikeKind(naginata, null)).toBe('crescent');
+    expect(naginata.range).toEqual([1, 1]); expect(naginata.type).toBe('lance');
+    expect(rangedStrikeKind(naginata, null)).toBe('projectile');
     expect(rangedStrikeKind(data.weapons.get('javelin') ?? { type: 'lance' }, 'lance')).toBe('projectile');
     expect(rangedStrikeKind({ type: 'bow' }, null)).toBe('projectile');
     expect(rangedStrikeKind({ type: 'fire', magic: true }, null)).toBe('projectile');
@@ -106,8 +106,8 @@ describe('#23-A-Fix 澪戰鬥演出', () => {
     expect(battle).toContain('keepBothVisible = !this.dualBg'); // 同地形同框不消失、異地形切鏡
     expect(battle).toContain('actor.img.rotation = actor.facing * 0.16'); // 揮斬前傾
   });
-  it('澪戰鬥身高與步兵一致（Final 8幀精靈畫布回274）', () => {
-    expect(battleCanvasHeight('mio', false)).toBe(INFANTRY_VISUAL_H);
+  it('澪戰鬥畫布放大1.27x對齊身高（AllInOne）', () => {
+    expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*1.27));
     expect(battleCanvasHeight('soldier', false)).toBe(INFANTRY_VISUAL_H);
   });
 });

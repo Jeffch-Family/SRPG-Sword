@@ -94,11 +94,13 @@ export const BOSS_VISUAL_H = 323; // 站立Boss約1.18x步兵
 export const isMountedVisual = (charId: string, classId: string, movType?: string) =>
   charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
-/** #23-A-Final 澪已走8幀精靈，畫布高回步兵標準274（舊立繪替代348補丁移除）。 */
+/** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
+export const MIO_BATTLE_SCALE = 1.27;
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
   if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);
+  if (charId === 'mio') return Math.round(INFANTRY_CANVAS_H * MIO_BATTLE_SCALE);
   return INFANTRY_CANVAS_H;
 }
 /** 含武器尖端的總可視高度。 */

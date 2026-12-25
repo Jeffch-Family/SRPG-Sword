@@ -497,7 +497,7 @@
     "weight": 5,
     "range": [
       1,
-      2
+      1
     ],
     "uses": 35,
     "rankReq": "C",
@@ -507,6 +507,6 @@
     "effectiveAgainst": [
       "mounted"
     ],
-    "note": "均衡攻速、射程1-2中前排反擊壓制；特效：對騎兵（mounted）威力×2"
+    "note": "槍類近戰專用、射程1格；槍剋劍、被斧剋；特效：對騎兵（mounted）威力×2"
   }
 ]

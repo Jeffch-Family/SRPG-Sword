@@ -50,7 +50,7 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(shop.armory).toContain('javelin'); // 飛投槍仍在、可捲動購買
     const nag = data.weapons.get('naginata')!;
     expect(nag.name).toBe('鐵薙刀');
-    expect(nag.range).toEqual([1, 2]);
+    expect(nag.range).toEqual([1, 1]); expect(nag.type).toBe('lance');
     expect(nag.price).toBeGreaterThan(0);
   });
   it('開場時序：進據點前提醒整備、出陣台詞在 startBattle 後', () => {

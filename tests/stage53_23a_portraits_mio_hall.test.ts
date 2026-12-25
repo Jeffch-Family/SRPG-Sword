@@ -46,12 +46,12 @@ describe('#23-A 新立繪資產與焦點', () => {
 });
 
 describe('#23-A 月見里澪入隊', () => {
-  it('第一章出擊 5 人含澪、薙刀射程1-2對騎兵特效、預測實際生效', () => {
+  it('第一章出擊 5 人含澪、薙刀槍類射程1對騎兵特效、預測實際生效', () => {
     const data = loadGameData('chapter01');
     expect(data.chapter.maxDeploy).toBe(5);
     expect(data.chapter.playerDeploy.map((d) => d.characterId)).toContain('mio');
     const naginata = data.weapons.get('naginata')!;
-    expect(naginata.range).toEqual([1, 2]);
+    expect(naginata.range).toEqual([1, 1]); expect(naginata.type).toBe('lance');
     expect(naginata.effectiveAgainst).toContain('mounted');
     const state = createGame(data, 5);
     const mio = state.units.find((u) => u.charId === 'mio')!;

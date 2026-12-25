@@ -205,11 +205,12 @@ export function forecastDockModel(options: ForecastWeaponOption[], compareRows?:
   };
 }
 
-/** #23-A-Fix 遠距斬擊波派發：薙刀等射程1-2近戰武器在2格不射白箭，改銀藍月牙劍氣。
+/** 遠距斬擊波派發：射程含2的近戰武器在2格改銀藍月牙劍氣（薙刀已改射程1，不觸發）。
  * 弓/投擲/魔法維持原投射物；僅非弓非魔法非投擲的近戰武器走劍氣。 */
-export function rangedStrikeKind(weapon: { id?: string; type?: string; magic?: unknown } | null | undefined,
+export function rangedStrikeKind(weapon: { id?: string; type?: string; magic?: unknown; range?: number[] } | null | undefined,
   thrown: unknown): 'crescent' | 'projectile' {
   if (!weapon || thrown) return 'projectile';
+  if (weapon.range && Math.max(...weapon.range) < 2) return 'projectile'; // #23-A-AllInOne 薙刀射程1，無2格劍氣
   if (weapon.type === 'bow' || weapon.type === 'staff' || weapon.magic) return 'projectile';
   return 'crescent';
 }

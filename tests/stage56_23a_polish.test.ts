@@ -49,7 +49,7 @@ describe('#23-A-Polish 澪動作與 2 格不閃現', () => {
     const w = (id: string) => data.weapons.get(id)!;
     expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-single');
     expect(battlePresentation(2, w('hand_axe'), 'bridge', 'plain')).toBe('ranged-dual');
-    expect(rangedStrikeKind(w('naginata'), null)).toBe('crescent');
+    expect(rangedStrikeKind(w('naginata'), null)).toBe('projectile');
   });
   it('澪近戰蓄力後拉/前傾/銀藍弧光/殘影派發，月牙揮刀殘影', () => {
     const bs = read('src/render/battleScene.ts');

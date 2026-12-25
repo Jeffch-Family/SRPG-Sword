@@ -8,7 +8,7 @@ export function shioriBriefing(chapterTitle: string, deployCount: number, maxDep
     speaker: '佐倉 栞',
     lines: [
       `${chapterTitle}：擊敗葛雷姆，奪回要塞。`,
-      `編成 ${deployCount}/${maxDeploy}。澪薙刀剋騎兵、站中前排反擊；蕾娜勿離前線太遠。`,
+      `編成 ${deployCount}/${maxDeploy}。澪鐵薙刀為槍類近戰（射程1、剋騎兵）、站中前排反擊；蕾娜勿離前線太遠。`,
       '裝備確認好就出發，老師等你們回來。',
     ],
   };
