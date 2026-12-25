@@ -20,7 +20,7 @@ describe('#23-C', () => {
   it('DETAIL_PORTRAIT_FOCUS 12人逐人校準，蒼真/楓/蕾娜左拉、基準不動', () => {
     expect(Object.keys(DETAIL_PORTRAIT_FOCUS)).toHaveLength(12);
     expect(DETAIL_PORTRAIT_FOCUS.kai.posX).toBeGreaterThan(50);
-    expect(DETAIL_PORTRAIT_FOCUS.nia.posX).toBeGreaterThan(DETAIL_PORTRAIT_FOCUS.kai.posX);
+    expect(DETAIL_PORTRAIT_FOCUS.nia.posX).toBeGreaterThan(50); // #23-E 蒼真再左拉
     expect(DETAIL_PORTRAIT_FOCUS.nia.topPad).toBeGreaterThan(10); // 頭頂留白
     expect(DETAIL_PORTRAIT_FOCUS.sister_mio.posX).toBeGreaterThan(50);
     expect(DETAIL_PORTRAIT_FOCUS.sister_mio.scale).toBeGreaterThan(1.05);

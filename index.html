@@ -1824,3 +1824,20 @@ button{font-family:inherit}
 /* 3 武器圖示 svg 在預測/HUD 內對齊文字 */
 .fc-weapon-name .wpn-svg,.bh-meta .wpn-svg{width:1.1em;height:1.1em;vertical-align:-.18em}
 </style>
+<style>
+/* ===== #23-E 最終覆寫層 ===== */
+/* 1 戰前 dock 嚴格左右 Flex：左武器 flex:1 min-width:0 overflow:hidden，右按鈕 flex-shrink:0，永不重疊 */
+#forecast #fc-dock{display:flex!important;align-items:center!important;gap:16px!important}
+#forecast .fc-dock-main{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important}
+#forecast .fc-dock-weapons{width:100%!important;min-width:0!important;overflow:hidden!important}
+#forecast .fc-weapon-btn{min-width:0!important;overflow:hidden!important}
+#forecast .fc-wname{max-width:100%!important;overflow:hidden!important;text-overflow:ellipsis!important}
+#forecast #fc-actions{position:static!important;flex:0 0 auto!important;flex-shrink:0!important}
+#forecast .fc-compare-strip{max-width:100%!important;overflow:hidden!important;flex-wrap:wrap!important}
+/* 2 膠囊文字全入框＋黃膠囊圖示深棕黑 */
+#forecast .fc-weapon-name,#forecast .fc-mod{font-size:clamp(9px,2.9cqh,15px)!important;padding:.3cqh .55cqw!important;letter-spacing:0!important;max-width:96%!important;box-sizing:border-box!important;white-space:nowrap!important;overflow:hidden!important}
+#forecast .fc-weapon-name .wpn-svg{color:#3a2405!important;stroke:#3a2405!important;fill:#3a2405!important}
+/* 3 頭像：地圖右上速查放大、戰鬥 HUD 右上我方放大與左敵一致 */
+#unit-card .uc-portrait{flex:0 0 60px!important;width:60px!important;height:60px!important}
+#battle-hud .bh-side.right .bh-dia{width:9.2cqw!important;height:9.2cqw!important}
+</style>

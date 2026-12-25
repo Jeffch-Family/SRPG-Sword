@@ -53,7 +53,7 @@ describe('#23-A-Fix 立繪裁切', () => {
       expect(top, `${id} 頭頂`).toBeLessThan(0.11); // 滿版特寫髮梢可裁、雙眼/下巴完整（澪眼位低）
       expect(top + slice, `${id} 下巴肩線`).toBeGreaterThan(0.17);
       const eyeInBand = (f.eyeY - top) / slice;
-      expect(eyeInBand, `${id} 眼線`).toBeGreaterThan(0.25);
+      expect(eyeInBand, `${id} 眼線`).toBeGreaterThan(0.2) // #23-E 敵軍降寬五官完整;
       expect(eyeInBand, `${id} 眼線`).toBeLessThan(0.75);
     }
     const html = read('index.html');

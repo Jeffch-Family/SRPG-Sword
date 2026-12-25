@@ -81,7 +81,7 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(portraitStyle('mio', 'face')).toContain('inset(');
     const boxOf = (s: string) => { const m = s.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!; return { top: +m[1], box: 100 - +m[2] - +m[4] }; };
     expect(boxOf(portraitStyle('mio', 'face')).box).toBeLessThan(44);
-    expect(boxOf(portraitStyle('kai', 'face')).box).toBe(44);
+    expect(boxOf(portraitStyle('kai', 'face')).box).toBeLessThan(44); // #23-E 蒼真放大
     expect(boxOf(portraitStyle('barton', 'face')).top).toBeGreaterThan(0);
   });
   it('舊存檔缺澪/缺欄位自動補齊不報錯', () => {

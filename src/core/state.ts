@@ -197,7 +197,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
         return { weapons: b.weapons, items: b.items, inventory: [...b.weapons, ...b.items] }; })(),
       equippedWeaponIndex: su.equippedWeaponIndex ?? 0,
       wlv: su.wlv ?? def.wlv ?? 3, wlvGrowth: def.wlvGrowth ?? 35, winPoints: su.winPoints ?? 0,
-      traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])],
+      traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])].filter((t) => su.faction !== 'enemy' || !['undead','demon','flying'].includes(t)), // #23-E 舊存檔人類敵兵去魔物/飛行誤標
       weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
       promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
       goldDrop: su.goldDrop,

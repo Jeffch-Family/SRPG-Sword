@@ -2322,7 +2322,7 @@ async function init() {
   $('phase-banner').onclick = () => { if (phaseBannerSkipAllowed(phaseBannerShownAt, performance.now())) hidePhaseBanner(); }; // 寬限後點擊略過
   $('dbg-grant22').onclick = () => {
     unlockAudio();
-    // #22一鍵驗收包：配給全套新裝備（依武器種分配、補足Wlv至8）、敵兵加魔物/飛行測試標籤
+    // #22一鍵驗收包：配給全套新裝備（依武器種分配、補足Wlv至8）；#23-E 不再給人類敵兵加魔物/飛行標籤
     const give = (charId: string, ids: string[]) => {
       const u = (state.units.find((x) => x.charId === charId && x.faction === 'player')
         ?? campaign.party.find((m) => m.charId === charId)) as Unit | undefined;
@@ -2338,13 +2338,11 @@ async function init() {
     give('lise', ['thunder_bolt']);
     give('sister_mio', ['flash_light', 'holy_radiance', 'physic_staff']);
     // 蕾娜預設裝備閃光驗光魔法；遠癒在武器欄可切換（治療目標距>=2觸發ranged）
-    const foes = state.units.filter((x) => x.faction === 'enemy' && x.alive && !x.isBoss);
-    if (foes[0]) { foes[0].traits = [...new Set([...(foes[0].traits ?? []), 'undead' as const, 'demon' as const])]; foes[0].debugTags = [...new Set([...(foes[0].debugTags ?? []), 'undead', 'demon'])]; }
-    if (foes[1]) { foes[1].traits = [...new Set([...(foes[1].traits ?? []), 'flying' as const])]; foes[1].debugTags = [...new Set([...(foes[1].debugTags ?? []), 'flying'])]; }
+    for (const x of state.units) if (x.faction === 'enemy') { x.debugTags = []; x.traits = (x.traits ?? []).filter((t) => !['undead','demon','flying'].includes(t)); } // #23-E 清除舊測試標籤，人類敵兵不誤觸特效
     for (const u of state.units) if (u.faction === 'player') u.wlv = Math.max(u.wlv ?? 1, 8);
     sfx.confirm(); refreshHud();
     if (inspectedUnit) showUnitCard(inspectedUnit); else if (selected) showUnitCard(selected);
-    toast('#22測試裝備已發放：蒼真星鋼/☆初陽、巴頓銀槍、楓長弓(2~3)、莉瑟落雷、蕾娜閃光/聖輝/遠癒；敵兵已標undead/demon與flying', 4200);
+    toast('#22測試裝備已發放：蒼真星鋼/☆初陽、巴頓銀槍、楓長弓(2~3)、莉瑟落雷、蕾娜閃光/聖輝/遠癒', 4200);
   };
   $('dbg-onehp').onclick = () => {
     unlockAudio();

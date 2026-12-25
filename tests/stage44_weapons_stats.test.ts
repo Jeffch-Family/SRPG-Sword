@@ -198,6 +198,6 @@ describe('#22 護身符/遠癒/長弓/新武器', () => {
     expect(html).toContain('top:calc(15.5cqh + 11px)'); // 咒文下移11px
     expect(html).toContain('#party-list{top:41.5cqh'); // 隊伍欄避地形條
     expect(main).toContain("give('nia', ['long_bow'])");
-    expect(main).toContain("'undead' as const, 'demon' as const");
+    expect(main).not.toContain("'undead' as const"); // #23-E 人類敵兵不誤標
   });
 });
