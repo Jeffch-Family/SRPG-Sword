@@ -11,7 +11,7 @@ describe('蒼真肩寬胸厚/澪修長重設計',()=>{
   const c=read('docs/CHARACTERS_43.md');
   expect(c).toContain('肩寬胸厚的結實少年');
   expect(c).toContain('163 cm，修長纖細');
-  expect(read('docs/STYLE_LOCK.md')).toContain('art-src-27');
+  expect(read('docs/STYLE_LOCK.md')).toContain('art-src-29');
  });
  it('立繪8幀小人內嵌、錨點重校',()=>{
   for(const id of ['kai','mio']){

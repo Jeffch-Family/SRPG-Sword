@@ -124,7 +124,7 @@ export function frameVisualScale(charId: string, frame: string): number {
  * 填滿畫布後，顯示高回歸敵軍基準94，僅依身高微調（楓158矮、巴頓騎馬高）。
  */
 export const MAP_SPRITE_H: Record<string, number> = {
-  kai: 96, mio: 92, nia: 89, sister_mio: 95, lise: 94, barton: 112, // 巴頓騎馬整體高於步兵約18%，寬88.7<1.5格
+  kai: 96, mio: 95, nia: 89, sister_mio: 95, lise: 94, barton: 112, // 巴頓騎馬整體高於步兵約18%，寬88.7<1.5格
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false): number {
   const base = MAP_SPRITE_H[charId] ?? (classId === 'cavalier' ? 102 : 94);

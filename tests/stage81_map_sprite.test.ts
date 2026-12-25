@@ -11,7 +11,7 @@ describe('地圖小人敵我統一', () => {
   it('顯示高：敵軍94基準、我方依身高微調、巴頓騎馬112、Boss x1.18', () => {
     expect(mapSpriteHeight('soldier')).toBe(94);
     expect(mapSpriteHeight('brigand')).toBe(94);
-    expect(MAP_SPRITE_H).toEqual({ kai: 96, mio: 92, nia: 89, sister_mio: 95, lise: 94, barton: 112 });
+    expect(MAP_SPRITE_H).toEqual({ kai: 96, mio: 95, nia: 89, sister_mio: 95, lise: 94, barton: 112 });
     expect(mapSpriteHeight('boss_garem', undefined, true)).toBeCloseTo(94 * 1.18, 5);
     for (const id of ['kai', 'mio', 'nia', 'sister_mio', 'lise'])
       expect(Math.abs(mapSpriteHeight(id) - 94), id).toBeLessThanOrEqual(5);
