@@ -6,7 +6,7 @@ import { terrainAt } from '../core/grid';
 import { mapViewportFit, clampMapPan, screenToTileCoords } from '../core/viewport';
 import { SPRITES } from '../assets/sprites';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
-import { PORTRAITS_CUT } from '../assets/portraitsCut';
+import { MIO_MAP_SPRITE } from '../assets/mioAnim';
 import { portraitFor, focusFor } from '../assets/portraits';
 
 export const TILE = 60;
@@ -881,7 +881,7 @@ export class MapScene {
     shadow.ellipse(0, 23, 20 * s, 6.5).fill({ color: 0x000000, alpha: .42 });
     c.addChild(shadow);
     const body = new Container(); body.label = 'body';
-    const url = SPRITES[u.charId];
+    const url = SPRITES[u.charId] ?? (u.charId === 'mio' ? MIO_MAP_SPRITE : undefined); // #23-A-Final 澪地圖小人
     if (url) {
       // PixiJS v8: Texture.from(dataURL) 只查快取、不會載入，會得到空貼圖（單位只剩影子）。
       // 必須用 Assets.load 非同步載入；載入前先顯示後備小人，避免單位消失。
@@ -924,7 +924,7 @@ export class MapScene {
     const bg = new Graphics();
     bg.poly([0, -30, 24, 0, 0, 30, -24, 0]).fill({color: 0x0d2138, alpha: .94});
     badge.addChild(bg);
-    const url = portraitFor(u.charId) ?? PORTRAITS_CUT[u.charId]; // #23-A 新立繪徽章
+    const url = portraitFor(u.charId); // #23-A-Final 12人新立繪徽章
     if (url) {
       const spr = new Sprite(Texture.EMPTY);
       spr.anchor.set(.5, 0);

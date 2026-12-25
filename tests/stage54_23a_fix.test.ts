@@ -24,13 +24,11 @@ describe('#23-A-Fix 背景實裝', () => {
     expect(battleBgForTerrainGroup('plain')).toBe(BACKGROUNDS.plainFortress);
     expect(battleBgForTerrainGroup('fort')).toBe(BACKGROUNDS.plainFortress);
   });
-  it('舊背景 base64 已清、泛用敵人保留；據點遮罩與對話背景接線', () => {
-    const images = read('src/assets/images.ts');
-    for (const k of ['bg_plain', 'bg_forest', 'bg_bridge', 'bg_fort']) expect(images).not.toContain(`"${k}"`);
-    for (const k of ['soldier', 'brigand', 'enemy_archer', 'enemy_mage']) expect(images).toContain(`"${k}"`);
+  it('舊背景/泛用敵人 base64 全清；據點遮罩與對話背景接線', () => {
     const main = read('src/main.ts'), html = read('index.html'), battle = read('src/render/battleScene.ts');
+    expect(main).not.toContain('assets/images');
     expect(main).toContain('BACKGROUNDS.plainFortress'); // 開場對話＋標題
-    expect(main).toContain('BACKGROUNDS.campHall'); // 軍議據點
+    expect(main).toContain('BACKGROUNDS.sortieMarch'); // #23-A-Final 出擊整備底圖
     expect(html).toContain('background:rgba(10,14,22,0.45)');
     expect(battle).toContain('battleBgForTerrainGroup(terrainBgGroup(terrainId))');
   });
@@ -62,14 +60,14 @@ describe('#23-A-Fix 立繪裁切', () => {
     expect(html).toContain('object-position:var(--ci-x,50%) var(--ci-y,5%)!important');
     expect(html).toContain('width:var(--ci-w,min(224cqh,118cqw))!important'); // Polish2五官完整
   });
-  it('小頭像大頭特寫、對話膝上裁切、詳細 contain 內距', () => {
+  it('小頭像大頭特寫、對話膝上裁切、詳細半身特寫', () => {
     for (const id of Object.keys(PORTRAIT_FOCUS)) {
       expect(portraitStyle(id, 'face'), id).toContain('object-view-box:inset(');
       expect(portraitStyle(id, 'dialogue'), id).toContain('object-view-box:inset(0% 0% 36% 0%)');
-      expect(portraitStyle(id, 'detail'), id).toContain('object-fit:contain');
+      expect(portraitStyle(id, 'detail'), id).toContain('object-view-box:inset(0% 6% 40% 6%)');
     }
     const html = read('index.html');
-    expect(html).toContain('.ud-portrait-wrap{padding:2.2cqh 1.2cqw 9cqh!important');
+    expect(html).toContain('.ud-portrait-wrap{padding:0!important}'); // Final 半身滿版
     expect(html).toContain('#dialogue .dlg-portrait{height:86cqh!important');
     expect(read('src/render/mapScene.ts')).toContain('spr.width = 122'); // 菱形徽章大頭
   });
@@ -108,10 +106,8 @@ describe('#23-A-Fix 澪戰鬥演出', () => {
     expect(battle).toContain('keepBothVisible = !this.dualBg'); // 同地形同框不消失、異地形切鏡
     expect(battle).toContain('actor.img.rotation = actor.facing * 0.16'); // 揮斬前傾
   });
-  it('澪戰鬥身高與步兵一致（立繪畫布放大補武器尖佔比）', () => {
-    expect(battleCanvasHeight('mio', false)).toBe(348);
+  it('澪戰鬥身高與步兵一致（Final 8幀精靈畫布回274）', () => {
+    expect(battleCanvasHeight('mio', false)).toBe(INFANTRY_VISUAL_H);
     expect(battleCanvasHeight('soldier', false)).toBe(INFANTRY_VISUAL_H);
-    // 澪人體約佔立繪高 74%（薙刀尖在上）→ 348*0.74≈258，接近士兵可視 309/320*274≈265
-    expect(Math.abs(348 * 0.74 - 265)).toBeLessThan(12);
   });
 });

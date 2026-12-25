@@ -1750,3 +1750,15 @@ button{font-family:inherit}
 #cutin .ci-dark{background:rgba(2,6,18,.94)!important}
 #cutin .ci-band img.ci-img{width:var(--ci-w,min(224cqh,118cqw))!important}
 </style>
+<style>
+/* ===== #23-A-Final 半身詳細頁＋三國陣營背景＋據點透明左欄（最終覆寫層） ===== */
+/* 詳細頁左欄：陣營背景墊底（main inline 漸層遮罩35%+），立繪半身胸上特寫約1.5x＋四周暗角 */
+.ud-hero-col{background-size:cover!important;background-position:center!important}
+.ud-portrait-wrap{padding:0!important}
+.ud-portrait-wrap:after{background:radial-gradient(ellipse at 50% 38%,transparent 52%,rgba(3,5,12,.55) 100%)!important}
+.ud-hero-col .ud-portrait2{width:100%!important;height:100%!important;object-fit:cover!important;background:none!important}
+/* 據點：出擊整備底圖（main 已換 bg_sortie_march），左欄去實心黑框、栞透明融入，台詞淡黑漸層托字 */
+#prep-hall-aside{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.prep-hall-portrait img{filter:drop-shadow(0 10px 22px rgba(0,0,0,.65))!important}
+.prep-hall-briefing{background:linear-gradient(180deg,rgba(8,10,18,.28),rgba(8,10,18,.72))!important;border-color:rgba(212,175,55,.28)!important}
+</style>

@@ -3,7 +3,7 @@ import type { GameData, Unit } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
-import { IMAGES } from '../assets/images';
+import { MIO_ANIM } from '../assets/mioAnim';
 import { portraitFor, battleVisualSign } from '../assets/portraits';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
@@ -274,11 +274,11 @@ export class BattleScene {
       .ellipse(0, 1, mounted ? 145 : 58, mounted ? 17 : 10).fill({ color: 0x05070a, alpha: .42 });
     shadow.label = 'shadow'; root.addChild(shadow);
     const frames: Partial<Record<AnimFrame, Texture>> = {};
-    const sheet = ANIM[unit.charId];
+    const sheet = ANIM[unit.charId] ?? (unit.charId === 'mio' ? MIO_ANIM : undefined); // #23-A-Final ANIM.mio 8幀
     if (sheet) {
       for (const [k, url] of Object.entries(sheet)) frames[k as AnimFrame] = await this.tex(url!);
     } else {
-      frames.idle = await this.tex(SPRITES[unit.charId] ?? portraitFor(unit.charId) ?? IMAGES[unit.charId]); // #23-A 澪無戰鬥精靈時用新立繪
+      frames.idle = await this.tex(SPRITES[unit.charId] ?? portraitFor(unit.charId)); // 無精靈者後備（澪已走 ANIM.mio）
     }
     const img = new Sprite(frames.idle);
     img.anchor.set(0.5, 1); img.y = footOffsetY;
@@ -607,7 +607,7 @@ export class BattleScene {
       if (actor.mounted) this.setFrame(actor, 'idle');
       else if (!quickPre) this.setState(actor, 'charge');
       const isSword = weapon?.type === 'sword' && !actor.mounted;
-      const isMio = actor.unit.charId === 'mio'; // #23-A-Polish 澪無精靈幀，近戰以蓄力/前傾/殘影/銀藍弧光補動作
+      const isMio = actor.unit.charId === 'mio'; // #23-A-Final 澪已走8幀精靈，保留銀藍弧光與擊殺歸位
       // #19 普攻完全移除起手閃光（誤認必殺），直接俐落起跑月牙；閃光/戰氣只保留必殺
       await tween(quickPre ? 1 : 150, (t) => {
         const k = easeOut(t);
@@ -642,11 +642,9 @@ export class BattleScene {
         await wait(90);
       }
       this.setFrame(actor, mountedStrikeFrame(actor.mounted, target.mounted, !!actor.frames.strike_low)); // #14 對步兵俯刺/對騎乘水平
-      if (isMio) actor.img.rotation = actor.facing * .18; // 薙刀揮斬前傾定格（立繪型補動作）
       sfx.weapon(weapon?.type, !!weapon?.magic);
       this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big || isMio,
         isMio ? CRESCENT_WAVE.color : undefined); // 接觸點：受擊框邊緣；澪銀藍薙刀弧光
-      if (isMio) this.slashArc(target.root.x - actor.facing * 42, this.chestY(target) + 22, actor.facing, true, 0xffffff, actor.facing * .7);
       if (ev.hit) {
         await wait(modeBStrike ? MODE_B_HITSTOP_MS : 80); // B頓幀65~80ms
         this.onHit(actor, target, ev, big, onHp);
@@ -657,7 +655,12 @@ export class BattleScene {
       await wait(STRIKE_LOCK_MS); // #16 鎖定貫穿幀：火花/hitstop/傷害數字/受擊後才收槍，禁提早舉槍
       await wait(big ? 265 : 195);
       if (modeBStrike) this.settleModeBClose(actor, target); // 留近中距接反擊/追擊，不倒車
-      if (!shouldRetreatAfterStrike(ev.targetHpAfter)) {
+      if (!shouldRetreatAfterStrike(ev.targetHpAfter) && isMio) {
+        // #23-A-Final 澪擊殺後先退回待機位再領EXP，禁停橋中央
+        this.setFrame(actor, 'recovery'); actor.img.rotation = 0;
+        await wait(130);
+        await this.hopBack(actor, 220);
+      } else if (!shouldRetreatAfterStrike(ev.targetHpAfter)) {
         if (actor.mounted) await this.mountedBrake(actor); // #17 四蹄煞滑收招，禁人立
         actor.homeX = actor.root.x; // 擊殺原地煞停收槍idle領EXP，不倒車回原點
         this.setFrame(actor, 'idle'); actor.img.rotation = 0;

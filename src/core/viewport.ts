@@ -81,7 +81,7 @@ export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; ac
 /** #12 idle 幀 alpha bbox 真實可視高度（512x320 畫布，2026-12-22 量測）。 */
 export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   kai: 320, barton: 306, nia: 283, sister_mio: 295, lise: 294,
-  soldier: 309, brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313,
+  soldier: 309, brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 281,
 };
 /** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
 export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 203 };
@@ -94,10 +94,8 @@ export const BOSS_VISUAL_H = 323; // 站立Boss約1.18x步兵
 export const isMountedVisual = (charId: string, classId: string, movType?: string) =>
   charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
-/** #23-A-Fix 無戰鬥精靈、用全身立繪者：立繪含武器尖，畫布高放大使人體與步兵精靈等高（澪薙刀尖佔上段）。 */
-export const PORTRAIT_FIGHTER_CANVAS_H: Record<string, number> = { mio: 348 };
+/** #23-A-Final 澪已走8幀精靈，畫布高回步兵標準274（舊立繪替代348補丁移除）。 */
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
-  if (!mounted && !isBoss && PORTRAIT_FIGHTER_CANVAS_H[charId]) return PORTRAIT_FIGHTER_CANVAS_H[charId];
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
   if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);

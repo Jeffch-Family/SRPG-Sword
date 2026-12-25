@@ -21,8 +21,8 @@ describe('#23-A 新立繪資產與焦點', () => {
       expect(f.eyeY).toBeGreaterThan(0.03); expect(f.eyeY).toBeLessThan(0.25);
     }
   });
-  it('四視圖 style：詳細 contain 全身、頭像/Cut-in 鎖眼線、對話放大', () => {
-    expect(portraitStyle('mio', 'detail')).toContain('object-fit:contain');
+  it('四視圖 style：詳細半身特寫、頭像/Cut-in 鎖眼線、對話放大', () => {
+    expect(portraitStyle('mio', 'detail')).toContain('object-view-box:inset(0% 6% 40% 6%)'); // #23-A-Final 半身1.5x
     expect(portraitStyle('barton', 'face')).toContain('object-view-box:inset(6% 34% 62% 34%)'); // #23-A-Fix 大頭裁切
     expect(portraitStyle('boss_garem', 'cutin')).toContain('--ci-y:11.9%'); // #23-A-Polish 滿版特寫鎖眼
     expect(portraitStyle('kai', 'dialogue')).toContain('--dlg-scale:1.12');
@@ -36,15 +36,12 @@ describe('#23-A 新立繪資產與焦點', () => {
     expect(html).toContain(epithetForUnit(data, mio));
     expect(html).toContain('異鄉義軍');
   });
-  it('資產瘦身：assetsInlineLimit=4096、舊具名立繪 base64 已清除、泛用敵人保留', () => {
+  it('資產瘦身：assetsInlineLimit=4096、舊立繪 base64 全清除（Final 雜兵亦走 import）', () => {
     expect(read('vite.config.ts')).toContain('assetsInlineLimit: 4096');
-    for (const f of ['src/assets/images.ts', 'src/assets/portraitsCut.ts']) {
-      const s = read(f);
-      for (const k of ['"kai":', '"nia":', '"barton":', '"sister_mio":', '"lise":', '"boss_garem":'])
-        expect(s, `${f} ${k}`).not.toContain(k);
-      expect(s).toContain('"soldier":');
-    }
-    expect(read('src/main.ts')).not.toContain('BARTON_CUTIN');
+    const main = read('src/main.ts');
+    expect(main).not.toContain('assets/images');
+    expect(main).not.toContain('portraitsCut');
+    expect(main).not.toContain('BARTON_CUTIN');
   });
 });
 

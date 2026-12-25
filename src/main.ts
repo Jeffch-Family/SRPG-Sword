@@ -24,11 +24,9 @@ import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
 import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
-import { PORTRAITS_CUT } from './assets/portraitsCut';
-import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
 import { portraitFor, portraitStyle, dialogueFlipStyle } from './assets/portraits';
-import { BACKGROUNDS } from './assets/backgrounds';
+import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml } from './core/prepHall';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -68,8 +66,8 @@ let minimapCollapsed = false; // #22-v7 小地圖可收合成 [地圖] 膠囊
 let lastFocusedUid: string | null = null;
 
 const unitAt = (x: number, y: number) => state.units.find((u) => u.alive && u.x === x && u.y === y);
-const portraitUrl = (u: Unit) => portraitFor(u.charId) ?? IMAGES[u.charId]; // #23-A 新立繪優先，泛用敵人走舊圖
-const portraitUrlById = (charId: string) => portraitFor(charId) ?? IMAGES[charId] ?? PORTRAITS_CUT[charId];
+const portraitUrl = (u: Unit) => portraitFor(u.charId) ?? ''; // #23-A-Final 12人全走新版立繪 import，舊泛用 base64 已清
+const portraitUrlById = (charId: string) => portraitFor(charId);
 const statNames: Record<string, string> = { hp: 'HP', str: '力量', mag: '魔力', skl: '技巧', spd: '速度', lck: '幸運', def: '防禦', res: '魔防', cha: '魅力', con: '體格' };
 
 let toastTimer = 0;
@@ -322,7 +320,7 @@ function showUnitDetail(u: Unit) {
   <div class="ud-quad ud-hero-page ${u.faction}">
     <span class="ud-corner tl">${corner}</span><span class="ud-corner tr">${corner}</span>
     <span class="ud-corner bl">${corner}</span><span class="ud-corner br">${corner}</span>
-    <aside class="ud-hero-col">
+    <aside class="ud-hero-col" data-faction-bg="${factionBgKeyFor(u.charId, u.faction)}" style="background-image:linear-gradient(180deg,rgba(6,10,20,.35),rgba(6,10,20,.55) 72%,rgba(4,6,14,.88)),url(${factionBgFor(u.charId, u.faction)});background-size:cover;background-position:center">
       <div class="ud-portrait-wrap"><img class="ud-portrait2" src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'detail')}"></div>
       <div class="ud-nameplate">
         <div class="ud-navrow"><button class="ud-nav" id="ud-prev">◀</button><span class="ud-mv-badge">MV ${unitMov(u)}</span><button class="ud-nav" id="ud-next">▶</button></div>
@@ -1747,7 +1745,7 @@ function renderPrep() {
   const el = $('prep');
   const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '軍需商店'], ['save', '戰況存檔']];
   el.innerHTML = `
-    <div id="prep-hall-bg" style="background-image:url(${BACKGROUNDS.campHall})"></div>
+    <div id="prep-hall-bg" style="background-image:url(${BACKGROUNDS.sortieMarch})"></div>
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>

@@ -8,6 +8,10 @@ import barton from './portraits/barton.webp';
 import rena from './portraits/rena.webp';
 import lise from './portraits/lise.webp';
 import graham from './portraits/graham.webp';
+import imperialSpearman from './portraits/imperial_spearman.webp';
+import imperialArcher from './portraits/imperial_archer.webp';
+import banditAxe from './portraits/bandit_axe.webp';
+import imperialMage from './portraits/imperial_mage.webp';
 
 /** charId → 新版立繪 URL（內部 id 不變：kai=蒼真、nia=楓、sister_mio=蕾娜、boss_garem=葛雷姆）。 */
 export const NEW_PORTRAITS: Record<string, string> = {
@@ -19,6 +23,10 @@ export const NEW_PORTRAITS: Record<string, string> = {
   sister_mio: rena,
   lise,
   boss_garem: graham,
+  soldier: imperialSpearman, // 帝國槍兵
+  enemy_archer: imperialArcher,
+  brigand: banditAxe,
+  enemy_mage: imperialMage,
 };
 
 export interface PortraitFocus {
@@ -51,6 +59,10 @@ export const PORTRAIT_FOCUS: Record<string, PortraitFocus> = {
   sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'right' },
   lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'left' },
   boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 11.9, defaultFacing: 'left' },
+  soldier:      { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
+  enemy_archer: { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 8.2, defaultFacing: 'right' },
+  brigand:      { faceX: 0.50, eyeY: 0.110, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 7.1, defaultFacing: 'right' },
+  enemy_mage:   { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];
@@ -69,7 +81,8 @@ export function portraitStyle(charId: string, view: PortraitView): string {
   const y = Math.round(f.eyeY * 100);
   switch (view) {
     case 'detail':
-      return 'object-fit:contain;object-position:50% 50%';
+      // #23-A-Final 半身/胸上特寫約1.5x：裁源圖上60%（inset下40%）放大，焦點鎖臉與上半身
+      return `object-fit:cover;object-position:${x}% ${y}%;object-view-box:inset(0% 6% 40% 6%)`;
     case 'dialogue':
       // 膝上裁切：保留源圖上 64%（頭頂/武器尖不切、臉放大），下緣藏進對話框後
       return `object-fit:contain;object-position:50% 100%;object-view-box:inset(0% 0% 36% 0%);--dlg-scale:${f.dialogueScale}`;

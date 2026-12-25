@@ -57,7 +57,7 @@ describe('#23-A-Polish 澪動作與 2 格不閃現', () => {
     expect(bs).toContain('isMio ? 42 : 24');
     expect(bs).toContain('isMio ? .15 : .09');
     expect(bs).toContain('isSword || isMio ? CRESCENT_WAVE.color');
-    expect(bs).toContain('actor.img.rotation = actor.facing * .18');
+    expect(bs).not.toContain('actor.img.rotation = actor.facing * .18'); // Final 精靈 strike 幀自帶弧光，移除立繪前傾補丁
     expect(bs).toContain('this.afterimage(actor, CRESCENT_WAVE.color, .4, 320)');
     expect(bs).toContain('keepBothVisible = !this.dualBg');
   });
