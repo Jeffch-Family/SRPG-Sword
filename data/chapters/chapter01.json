@@ -50,6 +50,11 @@
       "characterId": "sister_mio",
       "x": 2,
       "y": 11
+    },
+    {
+      "characterId": "mio",
+      "x": 1,
+      "y": 9
     }
   ],
   "enemies": [
@@ -198,9 +203,13 @@
     {
       "x": 2,
       "y": 11
+    },
+    {
+      "x": 1,
+      "y": 9
     }
   ],
-  "maxDeploy": 4,
+  "maxDeploy": 5,
   "clearGold": 2000,
   "dialogues": {
     "opening": "ch01_opening",

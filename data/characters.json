@@ -45,7 +45,7 @@
     "portrait": "assets/portraits/kai.png",
     "mapSprite": "assets/sprites/kai.png",
     "battleSprite": "assets/battle/kai/",
-    "colorTheme": "#3fa9f5",
+    "colorTheme": "#1d2f52",
     "isLord": true,
     "fullName": "神城 蒼真",
     "wlv": 5,
@@ -175,7 +175,7 @@
     "portrait": "assets/portraits/nia.png",
     "mapSprite": "assets/sprites/nia.png",
     "battleSprite": "assets/battle/nia/",
-    "colorTheme": "#5fd68a",
+    "colorTheme": "#1d2f52",
     "fullName": "早乙女 楓",
     "wlv": 5,
     "wlvGrowth": 50,
@@ -192,6 +192,70 @@
       "蒼穹神射手"
     ],
     "promotionRoute": "bow"
+  },
+  {
+    "id": "mio",
+    "name": "澪",
+    "title": "祈願薙士",
+    "classId": "soldier",
+    "faction": "player",
+    "level": 3,
+    "baseStats": {
+      "hp": 23,
+      "str": 8,
+      "mag": 4,
+      "skl": 10,
+      "spd": 10,
+      "lck": 8,
+      "def": 6,
+      "res": 6,
+      "mov": 5,
+      "cha": 9,
+      "con": 6
+    },
+    "growthRates": {
+      "hp": 75,
+      "str": 50,
+      "mag": 35,
+      "skl": 60,
+      "spd": 60,
+      "lck": 55,
+      "def": 40,
+      "res": 45,
+      "cha": 50,
+      "con": 10
+    },
+    "weaponRanks": {
+      "lance": "C"
+    },
+    "skillIds": [
+      "vantage"
+    ],
+    "inventory": [
+      "naginata",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/mio.webp",
+    "mapSprite": "assets/sprites/mio.png",
+    "battleSprite": "assets/battle/mio/",
+    "colorTheme": "#1d2f52",
+    "fullName": "月見里 澪",
+    "wlv": 5,
+    "wlvGrowth": 55,
+    "weaponTypes": [
+      "lance",
+      "staff"
+    ],
+    "traits": [],
+    "promotionStage": 0,
+    "promotionLine": [
+      "異界學生",
+      "祈願薙士",
+      "戰地巫女",
+      "黎明女武神",
+      "蒼穹聖女"
+    ],
+    "promotionRoute": "mio"
   },
   {
     "id": "sister_mio",
@@ -621,5 +685,59 @@
       "鐵壁將軍",
       "鋼鐵霸鎧"
     ]
+  },
+  {
+    "id": "shiori",
+    "name": "佐倉栞",
+    "title": "導師",
+    "classId": "mentor",
+    "faction": "player",
+    "level": 1,
+    "baseStats": {
+      "hp": 18,
+      "str": 1,
+      "mag": 5,
+      "skl": 6,
+      "spd": 6,
+      "lck": 9,
+      "def": 3,
+      "res": 8,
+      "mov": 5,
+      "cha": 12,
+      "con": 4
+    },
+    "growthRates": {
+      "hp": 50,
+      "str": 10,
+      "mag": 40,
+      "skl": 40,
+      "spd": 40,
+      "lck": 60,
+      "def": 20,
+      "res": 50,
+      "cha": 70,
+      "con": 5
+    },
+    "weaponRanks": {},
+    "skillIds": [],
+    "inventory": [],
+    "portrait": "assets/portraits/shiori.webp",
+    "mapSprite": "assets/sprites/shiori.png",
+    "battleSprite": "assets/battle/shiori/",
+    "colorTheme": "#e8a0b4",
+    "fullName": "佐倉 栞",
+    "wlv": 1,
+    "wlvGrowth": 30,
+    "weaponTypes": [],
+    "traits": [],
+    "promotionStage": 0,
+    "promotionLine": [
+      "導師",
+      "軍議參謀",
+      "據點總管",
+      "王國宰輔",
+      "曉之賢者"
+    ],
+    "promotionRoute": "mentor"
   }
 ]

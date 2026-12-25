@@ -4,6 +4,7 @@ import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
 import { IMAGES } from '../assets/images';
+import { portraitFor } from '../assets/portraits';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
@@ -263,7 +264,7 @@ export class BattleScene {
     if (sheet) {
       for (const [k, url] of Object.entries(sheet)) frames[k as AnimFrame] = await this.tex(url!);
     } else {
-      frames.idle = await this.tex(SPRITES[unit.charId] ?? IMAGES[unit.charId]);
+      frames.idle = await this.tex(SPRITES[unit.charId] ?? portraitFor(unit.charId) ?? IMAGES[unit.charId]); // #23-A 澪無戰鬥精靈時用新立繪
     }
     const img = new Sprite(frames.idle);
     img.anchor.set(0.5, 1); img.y = footOffsetY;

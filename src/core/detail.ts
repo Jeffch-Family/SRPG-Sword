@@ -131,6 +131,7 @@ export const PROMOTION_ROUTES = {
   magic_lise: ['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者'], // 莉瑟專屬
   healer_student: ['異界學生', '巡禮修女', '祭司', '主教', '大聖司'],
   healer_native: ['見習修女', '巡禮修女', '祭司', '主教', '大聖司'],
+  mentor: ['導師', '軍議參謀', '據點總管', '王國宰輔', '曉之賢者'],
 } as const;
 export type PromotionRouteId = keyof typeof PROMOTION_ROUTES;
 const PROMOTION_PLACEHOLDERS = new Set(['學生', '初級', '中級', '高級', '菁英']);
@@ -184,6 +185,7 @@ export function factionLabelForUnit(unit: Pick<Unit, 'charId' | 'faction'>): str
   if (unit.charId === 'barton') return '同盟騎士';
   if (unit.charId === 'sister_mio') return '同盟修女';
   if (unit.charId === 'lise') return '同盟法師';
+  if (unit.charId === 'shiori') return '軍議據點';
   return '異鄉義軍';
 }
 /** #22-v2 DEBUG標記徽章（只認debugTags，不誤標天生飛行/魔物）。 */
@@ -360,7 +362,7 @@ export function quickCardTerrainName(name: string): string {
 /** #22-v11 速查卡實際渲染 HTML（main 直接使用；測試驗 DOM 字串而非只驗 helper）。
  * 根因：舊版稱號與陣營膠囊同列 nowrap，稱號被 overflow 擠掉只剩陣營；底行又被右下
  * [詳細] 鈕壓住右端。現稱號獨占一行、陣營獨立膠囊、底行精簡且 CSS 預留按鈕寬。 */
-export function quickCardHtml(data: GameData, u: Unit, portrait: string): string {
+export function quickCardHtml(data: GameData, u: Unit, portrait: string, portraitStyleAttr = ''): string {
   const w = equippedWeapon(data, u);
   const cls = data.classes.get(u.classId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
@@ -376,7 +378,7 @@ export function quickCardHtml(data: GameData, u: Unit, portrait: string): string
       ${epithet ? `<div class="uc-title">稱號「${epithet}」</div>` : ''}
       <div class="uc-faction-row"><span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
       <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
-    </div><img class="uc-portrait" src="${portrait}" alt=""></div>
+    </div><img class="uc-portrait" src="${portrait}" alt="" style="${portraitStyleAttr}"></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
     <div class="uc-core">
       <div><span>${w?.magic ? '魔攻' : '物攻'}</span><b>${w?.magic ? d.magAtk : d.physAtk}</b></div><div><span>${w?.type === 'staff' ? '回復' : '命中'}</span><b>${w?.type === 'staff' ? `+${healAmountForWeapon(u, w)}` : d.hit}</b></div>

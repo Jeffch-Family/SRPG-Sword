@@ -127,13 +127,13 @@ describe('#22-v5 落雷必殺上限', () => {
 });
 
 describe('#22-v5 槍兵/編成/蕾娜/商店', () => {
-  it('帝國槍兵顯示非見習戰士、第一章編成4/4', () => {
+  it('帝國槍兵顯示非見習戰士、第一章編成5/5（#23-A 澪加入）', () => {
     const { data, state } = setup();
     const soldier = state.units.find((u) => u.charId === 'soldier')!;
     expect(currentClassLabel(soldier, data.classes.get(soldier.classId)?.name, data.classes.get(soldier.classId))).toBe('帝國槍兵');
     expect(resolvePromotionLine(soldier, data.classes.get(soldier.classId))[0]).toBe('帝國槍兵');
-    expect(data.chapter.maxDeploy).toBe(4);
-    expect(data.chapter.deploySlots).toHaveLength(4);
+    expect(data.chapter.maxDeploy).toBe(5);
+    expect(data.chapter.deploySlots).toHaveLength(5);
   });
 
   it('蕾娜稱號聖光祈禱者、杖膠囊治療/迴避', () => {

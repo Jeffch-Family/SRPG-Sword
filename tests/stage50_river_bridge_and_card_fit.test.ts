@@ -27,7 +27,7 @@ describe('#22-v9 具名速查卡底排不裁切', () => {
     // DOM 六格：攻擊/命中/耐物/耐魔/攻速/射程
     const detail = read('src/core/detail.ts');
     for (const label of ['耐物', '耐魔', '攻速', '射程']) expect(detail).toContain(`<span>${label}</span>`);
-    expect(main).toContain('quickCardHtml(data, u, portraitUrl(u))');
+    expect(main).toContain(`quickCardHtml(data, u, portraitUrl(u), portraitStyle(u.charId, 'face'))`);
   });
 });
 

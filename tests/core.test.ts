@@ -32,7 +32,7 @@ describe('loader / createGame', () => {
     expect(byUid('boss_garem').isBoss).toBe(true);
     const uids = state.units.map((u) => u.uid);
     expect(new Set(uids).size).toBe(uids.length);
-    expect(state.units.filter((u) => u.faction === 'player')).toHaveLength(4);
+    expect(state.units.filter((u) => u.faction === 'player')).toHaveLength(5); // #23-A 澪加入第一章
     expect(state.units.filter((u) => u.faction === 'enemy')).toHaveLength(10);
   });
   it('rng is deterministic with seed', () => {

@@ -61,14 +61,14 @@ describe('#19 騎士貼身/閃避/盾標籤', () => {
 });
 
 describe('#19 陣亡遺言', () => {
-  it('5主角+Boss有遺言，雜兵null，實際ID對齊', () => {
-    for (const id of ['kai', 'barton', 'nia', 'sister_mio', 'lise', 'boss_garem'])
+  it('6主角+Boss有遺言（#23-A 澪），雜兵null，實際ID對齊', () => {
+    for (const id of ['kai', 'barton', 'nia', 'sister_mio', 'lise', 'mio', 'boss_garem'])
       expect(deathQuoteFor(id)?.lines.length, id).toBeGreaterThan(0);
     expect(deathQuoteFor('sister_mio')?.name).toBe('蕾娜');
     expect(deathQuoteFor('boss_garem')?.name).toBe('葛雷姆');
     for (const id of ['soldier', 'brigand', 'enemy_archer', 'enemy_mage'])
       expect(deathQuoteFor(id), id).toBeNull();
-    expect(Object.keys(DEATH_QUOTES)).toHaveLength(6);
+    expect(Object.keys(DEATH_QUOTES)).toHaveLength(7);
     const chars = JSON.parse(read('data/characters.json')) as { id: string }[];
     for (const id of Object.keys(DEATH_QUOTES)) expect(chars.some((c) => c.id === id), id).toBe(true);
   });

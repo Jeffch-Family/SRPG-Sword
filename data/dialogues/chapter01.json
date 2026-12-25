@@ -6,6 +6,12 @@
       "text": "黎明時分，異鄉人一行抵達邊境要塞。"
     },
     {
+      "speaker": "shiori",
+      "expression": "normal",
+      "text": "出發前最後確認：編成與裝備都在軍議據點檢查過了。活著回來，這是老師的命令。",
+      "side": "right"
+    },
+    {
       "speaker": "kai",
       "expression": "normal",
       "text": "要塞就在前方。巴頓，村民的避難完成了嗎？",
@@ -16,6 +22,12 @@
       "expression": "normal",
       "text": "完成了。剩下的，就是把守將葛雷姆趕出去。",
       "side": "right"
+    },
+    {
+      "speaker": "mio",
+      "expression": "normal",
+      "text": "蒼真，我守中路。帝國騎兵敢衝過來，薙刀會把他們攔在橋前。",
+      "side": "left"
     },
     {
       "speaker": "nia",

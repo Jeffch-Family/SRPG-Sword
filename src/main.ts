@@ -25,9 +25,10 @@ import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDial
 import { expBarPlan, expFillPercent } from './core/expBar';
 import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
 import { PORTRAITS_CUT } from './assets/portraitsCut';
-import { BARTON_CUTIN } from './assets/cutinBarton';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
+import { portraitFor, portraitStyle } from './assets/portraits';
+import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml } from './core/prepHall';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -66,7 +67,8 @@ let minimapCollapsed = false; // #22-v7 小地圖可收合成 [地圖] 膠囊
 let lastFocusedUid: string | null = null;
 
 const unitAt = (x: number, y: number) => state.units.find((u) => u.alive && u.x === x && u.y === y);
-const portraitUrl = (u: Unit) => IMAGES[u.charId];
+const portraitUrl = (u: Unit) => portraitFor(u.charId) ?? IMAGES[u.charId]; // #23-A 新立繪優先，泛用敵人走舊圖
+const portraitUrlById = (charId: string) => portraitFor(charId) ?? IMAGES[charId] ?? PORTRAITS_CUT[charId];
 const statNames: Record<string, string> = { hp: 'HP', str: '力量', mag: '魔力', skl: '技巧', spd: '速度', lck: '幸運', def: '防禦', res: '魔防', cha: '魅力', con: '體格' };
 
 let toastTimer = 0;
@@ -179,7 +181,7 @@ function refreshHud() {
   if (scrim) scrim.style.display = drawer.classList.contains('open') ? 'block' : 'none';
   drawer.innerHTML = partySorted.map((u) => `
     <div class="party-row ${u.acted && u.alive ? 'acted' : ''} ${!u.alive ? 'dead' : ''}" data-party-uid="${u.uid}" ${!u.alive ? 'aria-disabled="true"' : ''}>
-      <img src="${portraitUrl(u)}" alt="">
+      <img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}">
       <div class="party-main">
       <div class="party-line1"><span class="pname">${u.name}${!u.alive ? '<span class="dead-badge">陣亡</span>' : ''}</span><span class="plv">Lv.${u.level}</span></div>
       <div class="party-line2"><span class="php">HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</span><span class="pstate">${!u.alive ? '陣亡' : u.acted ? '已行動' : '待行'}</span></div>
@@ -256,7 +258,7 @@ function showUnitCard(u: Unit | null) {
   card.classList.add(`uc-side-${quickCardSide(u.x, data.chapter.map.width)}`); // #22-v3 左半停右避小地圖、右半停左避隊伍
   const w = equippedWeapon(data, u);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
-  card.innerHTML = quickCardHtml(data, u, portraitUrl(u)); // #22-v11 實際渲染模型（稱號獨行/陣營獨立/底行精簡）
+  card.innerHTML = quickCardHtml(data, u, portraitUrl(u), portraitStyle(u.charId, 'face')); // #22-v11 實際渲染模型（稱號獨行/陣營獨立/底行精簡）
   card.style.display = battleOverlayHidden ? 'none' : 'block';
   const db = document.getElementById('uc-detail-btn');
   if (db) db.onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.cursor(); showUnitDetail(u); };
@@ -320,7 +322,7 @@ function showUnitDetail(u: Unit) {
     <span class="ud-corner tl">${corner}</span><span class="ud-corner tr">${corner}</span>
     <span class="ud-corner bl">${corner}</span><span class="ud-corner br">${corner}</span>
     <aside class="ud-hero-col">
-      <div class="ud-portrait-wrap"><img class="ud-portrait2" src="${portraitUrl(u)}" alt=""></div>
+      <div class="ud-portrait-wrap"><img class="ud-portrait2" src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'detail')}"></div>
       <div class="ud-nameplate">
         <div class="ud-navrow"><button class="ud-nav" id="ud-prev">◀</button><span class="ud-mv-badge">MV ${unitMov(u)}</span><button class="ud-nav" id="ud-next">▶</button></div>
         <div class="ud-name">${u.fullName ?? u.name}</div>
@@ -711,7 +713,7 @@ function showForecast(target: Unit) {
       : `<div class="fc-mod fc-mod-none">不能反擊</div>${terrainDiv}`;
     return `
     <div class="fc-panel ${cls}">
-      <img src="${portraitUrl(u)}" alt="">
+      <img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}">
       <div class="fc-band">Lv.${u.level}　${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
       ${forecastStatsHtml({ hp: u.hp, hpAfter: side ? side.hpAfter : (hpAfterOverride ?? u.hp),
         damage: side ? side.damage : null, strikes: side?.strikes,
@@ -805,7 +807,7 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
     const uw = equippedWeapon(data, u);
     return `
     <div class="bh-side ${cls}">
-      <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
+      <div class="bh-dia"><img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}"></div>
       <div>
         <div class="bh-name">${u.name}・${classLabelForUnit(u, data.classes.get(u.classId)?.name ?? '', data.classes.get(u.classId))}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
         <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, u.hp)}</span>/${u.maxHp}</div>
@@ -844,7 +846,7 @@ async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: str
     ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
     : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
-    <div class="ci-band"><img class="ci-img-${unit.charId}" src="${unit.charId === 'barton' ? BARTON_CUTIN : portraitUrl(unit)}" alt=""><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
+    <div class="ci-band"><img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
     <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
@@ -1201,7 +1203,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const hud = $('battle-hud');
   const side = (u: Unit, cls: string, hp: number, label: string) => `
     <div class="bh-side ${cls}">
-      <div class="bh-dia"><img src="${portraitUrl(u)}" alt=""></div>
+      <div class="bh-dia"><img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}"></div>
       <div><div class="bh-name">${u.name}・${classLabelForUnit(u, data.classes.get(u.classId)?.name ?? '', data.classes.get(u.classId))}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
       <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
       <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${hp / u.maxHp * 100}%"></b><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
@@ -1456,10 +1458,10 @@ function renderDialogueLine() {
     if (side === 'left') dlg.left = line.speaker; else dlg.right = line.speaker;
   }
   const portrait = (charId: string | null, side: string) => {
-    if (!charId || !PORTRAITS_CUT[charId]) return '';
+    if (!charId || !portraitUrlById(charId)) return '';
     const speaking = line.speaker === charId;
     const expr = speaking && line.expression && line.expression !== 'normal' ? ` expr-${line.expression}` : '';
-    return `<img class="dlg-portrait ${side}${speaking ? ' speaking' : ' dim'}${expr}" src="${PORTRAITS_CUT[charId]}" alt="">`;
+    return `<img class="dlg-portrait ${side}${speaking ? ' speaking' : ' dim'}${expr}" src="${portraitUrlById(charId)}" alt="" style="${portraitStyle(charId, 'dialogue')}">`;
   };
   el.innerHTML = `
     ${dlg.kind === 'story'
@@ -1737,11 +1739,11 @@ function renderPrep() {
   const el = $('prep');
   const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '軍需商店'], ['save', '戰況存檔']];
   el.innerHTML = `
-    <div id="prep-head"><h2>出擊準備　｜　${data.chapter.title}</h2>
+    <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div id="prep-body">${prepTabHtml()}</div>
-    <div id="prep-foot"><button class="prep-start-btn" id="prep-start">${weaponTypeSvg('sword')}<span>出擊</span></button></div>`;
+    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), portraitStyle('shiori', 'detail'))}<div id="prep-body">${prepTabHtml()}</div></div>
+    <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">${weaponTypeSvg('sword')}<span>出擊</span></button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
   });
@@ -1763,7 +1765,7 @@ function prepDeployHtml(): string {
     const dep = deployment.find((d) => d.charId === m.charId);
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-member-card ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img src="${IMAGES[m.charId] ?? ''}" alt="">
+      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'face')}">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right">${dep ? `${deploymentStatusLabel(true)}（${dep.x},${dep.y}）` : deploymentStatusLabel(false)}<br>
@@ -1787,7 +1789,7 @@ function prepItemsHtml(): string {
   const members = campaign.party.map((m) => {
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img src="${IMAGES[m.charId] ?? ''}" alt="">
+      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'face')}">
       <div><b>${def.name}</b><div class="sub">${prepClassLabel(m)} Lv.${m.level}　武器 ${m.weapons?.length ?? 0}/4 道具 ${m.items?.length ?? 0}/4</div></div></div>`;
   }).join('');
   const unitLike = prepMemberUnitLike(sel);

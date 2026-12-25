@@ -7,6 +7,7 @@ import { mapViewportFit, clampMapPan, screenToTileCoords } from '../core/viewpor
 import { SPRITES } from '../assets/sprites';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { PORTRAITS_CUT } from '../assets/portraitsCut';
+import { portraitFor, focusFor } from '../assets/portraits';
 
 export const TILE = 60;
 export let MAP_X = 160;
@@ -833,7 +834,7 @@ export class MapScene {
       const acted = u.acted && u.faction === 'player';
       c.alpha = acted ? 0.82 : 1;
       const spr = (c.getChildByLabel('body') as Container | null)?.getChildByLabel('sprite') as Sprite | null;
-      if (spr) spr.tint = acted ? 0x8d939e : 0xffffff;
+      if (spr) spr.tint = acted ? 0x8d939e : (['kai', 'mio', 'nia'].includes(u.charId) ? 0xb9c8e8 : 0xffffff); // #23-A 校服深藏青傾向
       // 腳下弧形 HP（青=我方 / 粉紅=敵方，依比例掃過下半弧）
       const hp = c.getChildByLabel('hp') as Graphics;
       hp.clear();
@@ -923,7 +924,7 @@ export class MapScene {
     const bg = new Graphics();
     bg.poly([0, -30, 24, 0, 0, 30, -24, 0]).fill({color: 0x0d2138, alpha: .94});
     badge.addChild(bg);
-    const url = PORTRAITS_CUT[u.charId];
+    const url = portraitFor(u.charId) ?? PORTRAITS_CUT[u.charId]; // #23-A 新立繪徽章
     if (url) {
       const spr = new Sprite(Texture.EMPTY);
       spr.anchor.set(.5, 0);
@@ -937,7 +938,7 @@ export class MapScene {
         if (spr.destroyed) return;
         spr.texture = tex;
         const tw = tex.width, th = tex.height;
-        if (tw > 1 && th > 1) { spr.width = 62; spr.height = 62 * th / tw; spr.visible = true; }
+        if (tw > 1 && th > 1) { const f = focusFor(u.charId); spr.width = 62; spr.height = 62 * th / tw; spr.x = (0.5 - f.faceX) * spr.width; spr.y = -27 - Math.max(0, f.eyeY - 0.10) * spr.height; spr.visible = true; } // #23-A 徽章對焦臉部
       }).catch(() => {});
     } else {
       const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);
@@ -995,7 +996,7 @@ export class MapScene {
   }
 
   private fallbackFigure(u: Unit): Graphics {
-    const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);
+    const theme = ['kai', 'mio', 'nia'].includes(u.charId) ? 0x1d2f52 : parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16); // #23-A 日本學生深藏青校服色
     const g = new Graphics();
     g.poly([-13, 24, -9, -4, 9, -4, 13, 24]).fill(theme);
     g.circle(0, -13, 9.5).fill(0xf6cfb2);

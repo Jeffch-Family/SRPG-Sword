@@ -94,7 +94,7 @@ describe('#22-v10 稱號/治療/攻速一致性', () => {
       // 即使舊存檔 title 被陣營污染，定義來源仍導正
       expect(epithetForUnit(data, { ...u, title: '異鄉義軍' })).toBe(title);
     }
-    expect(read('src/main.ts')).toContain('quickCardHtml(data, u, portraitUrl(u))');
+    expect(read('src/main.ts')).toContain(`quickCardHtml(data, u, portraitUrl(u), portraitStyle(u.charId, 'face'))`);
     expect(read('src/core/detail.ts')).toContain('稱號「${epithet}」');
   });
 

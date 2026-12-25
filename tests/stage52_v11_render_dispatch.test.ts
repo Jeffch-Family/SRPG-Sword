@@ -31,7 +31,7 @@ describe('#22-v11 實際渲染 DOM 與派發快照（防測試過、實機漏）
     }
     const css = read('index.html');
     expect(css).toContain('#unit-card .uc-terrain-line{box-sizing:border-box!important;width:100%!important;padding-right:64px!important');
-    expect(read('src/main.ts')).toContain('card.innerHTML = quickCardHtml(data, u, portraitUrl(u))');
+    expect(read('src/main.ts')).toContain(`card.innerHTML = quickCardHtml(data, u, portraitUrl(u), portraitStyle(u.charId, 'face'))`);
   });
 
   it('蕾娜距2遠癒之杖：速查/HUD 派發同為 18 且 healTier ranged', () => {

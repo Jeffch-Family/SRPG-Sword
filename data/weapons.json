@@ -486,5 +486,27 @@
     "price": 0,
     "damageType": "magic",
     "element": "dark"
+  },
+  {
+    "id": "naginata",
+    "name": "薙刀",
+    "type": "lance",
+    "might": 8,
+    "hit": 85,
+    "crit": 10,
+    "weight": 5,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "rankReq": "C",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 1200,
+    "effectiveAgainst": [
+      "mounted"
+    ],
+    "note": "均衡攻速、射程1-2中前排反擊壓制；特效：對騎兵（mounted）威力×2"
   }
 ]

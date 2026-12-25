@@ -23,7 +23,7 @@ describe('campaign / shop', () => {
     const data = loadGameData();
     const c = newCampaign(data);
     expect(c.chapterId).toBe('chapter01');
-    expect(c.party.map((m) => m.charId)).toEqual(['kai', 'barton', 'nia', 'sister_mio']);
+    expect(c.party.map((m) => m.charId)).toEqual(['kai', 'barton', 'nia', 'sister_mio', 'mio']);
     expect(c.gold).toBeGreaterThan(0);
     expect(nextChapterId('chapter01')).toBe('chapter02');
     expect(nextChapterId('chapter02')).toBeNull();
@@ -163,16 +163,16 @@ describe('save / suspend', () => {
 });
 
 describe('chapter01 deployment (regression: 4th member visible)', () => {
-  it('deploys all 4 player units incl. sister_mio at unique in-bounds tiles', () => {
+  it('deploys all 5 player units incl. sister_mio at unique in-bounds tiles', () => {
     const data = loadGameData('chapter01');
     const c = newCampaign(data);
     const slots = data.chapter.deploySlots ?? [];
     const deployment = c.party.map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
     const state = createGame(data, 5, { deployment, party: c.party });
     const players = state.units.filter((u) => u.faction === 'player' && u.alive);
-    expect(players.map((u) => u.charId).sort()).toEqual(['barton', 'kai', 'nia', 'sister_mio']);
+    expect(players.map((u) => u.charId).sort()).toEqual(['barton', 'kai', 'mio', 'nia', 'sister_mio']);
     const tiles = new Set(players.map((u) => `${u.x},${u.y}`));
-    expect(tiles.size).toBe(4);
+    expect(tiles.size).toBe(5);
     for (const u of players) {
       expect(u.x).toBeGreaterThanOrEqual(0); expect(u.x).toBeLessThan(data.chapter.map.width);
       expect(u.y).toBeGreaterThanOrEqual(0); expect(u.y).toBeLessThan(data.chapter.map.height);

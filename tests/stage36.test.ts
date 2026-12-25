@@ -241,7 +241,7 @@ describe('#14 去旗/俯刺/升級刷新/穿幫精修', () => {
     const main = read('src/main.ts');
     const after = main.slice(main.indexOf('async function afterAction'), main.indexOf('function finishUnit'));
     expect(after).toContain('showUnitCard(unit)'); // 再移動入口重繪（根因修復）
-    expect(main).toContain('BARTON_CUTIN');
+    expect(main).toContain("portraitStyle(unit.charId, 'cutin')"); // #23-A 巴頓改用新立繪 Cut-in
   });
   it('騎兵傷害飄字Y不越HUD安全線、步兵standoff下限', () => {
     expect(damageFloatY(616, 596)).toBeGreaterThanOrEqual(DAMAGE_FLOAT_MIN_Y);

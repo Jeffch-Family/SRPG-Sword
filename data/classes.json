@@ -258,5 +258,33 @@
     "traits": [
       "armored"
     ]
+  },
+  {
+    "id": "mentor",
+    "name": "導師",
+    "movType": "foot",
+    "baseMov": 5,
+    "usableWeapons": [],
+    "statCaps": {
+      "hp": 50,
+      "str": 18,
+      "mag": 24,
+      "skl": 24,
+      "spd": 24,
+      "lck": 30,
+      "def": 20,
+      "res": 26,
+      "cha": 30,
+      "con": 20
+    },
+    "growthBonuses": {
+      "hp": 15,
+      "mag": 15,
+      "res": 20,
+      "lck": 15,
+      "cha": 25,
+      "con": 0
+    },
+    "traits": []
   }
 ]
