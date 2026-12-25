@@ -1,4 +1,4 @@
-import { Application, Sprite } from 'pixi.js';
+import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
@@ -39,6 +39,7 @@ let titleBg: Sprite;
 
 type Mode = 'title' | 'prep' | 'dialogue' | 'idle' | 'move' | 'command' | 'target' | 'forecast' | 'battle' | 'enemy' | 'removing' | 'over';
 let mode: Mode = 'title';
+let initReady = false; let pendingStart = false; // 首頁防卡：按鈕先綁，init未完成先排隊
 let selected: Unit | null = null;
 let inspectedUnit: Unit | null = null; // 速查卡目前查看單位（DEBUG升級優先，含已行動）
 let origin: Pos | null = null;
@@ -2096,6 +2097,13 @@ function refreshInteractionOverlays() {
   mapScene.redrawOverlays();
 }
 async function init() {
+  // 首頁防卡：標題按鈕在任何 await（WebGL/預載）之前先綁定，init未完成點擊排隊自動開始
+  $('start-btn').onclick = async () => {
+    unlockAudio(); sfx.confirm();
+    if (!initReady) { pendingStart = true; $('start-btn').textContent = '載入中…'; toast('載入中，完成後自動開始', 3000); return; }
+    campaign = newCampaign(data);
+    await chapterFlow(false);
+  };
   const vb = document.createElement('div');
   vb.id = 'version-badge';
   vb.textContent = 'v ' + __BUILD_TIME__.slice(0, 16).replace('T', ' ');
@@ -2148,8 +2156,8 @@ async function init() {
   $('fullscreen-btn').onclick = () => void toggleFullscreen();
   $('fullscreen-btn-title').onclick = (e) => { e.stopPropagation(); void toggleFullscreen(); };
 
-  await Promise.all(Object.values(SPRITES).map((u) => loadTexture(u).catch(() => null))); // 預載地圖 sprite，避免單位先只剩影子
-  titleBg = new Sprite(await loadTexture(BACKGROUNDS.plainFortress));
+  await Promise.race([Promise.all(Object.values(SPRITES).map((u) => loadTexture(u).catch(() => null))), wait(4000)]); // 預載逾時保底，禁首頁卡死
+  titleBg = new Sprite(await Promise.race([loadTexture(BACKGROUNDS.plainFortress), wait(4000).then(() => Texture.EMPTY)]));
   titleBg.width = W * 1.04; titleBg.height = H * 1.04; titleBg.position.set(-W * .02, -H * .02);
   app.stage.addChild(titleBg);
 
@@ -2376,12 +2384,8 @@ async function init() {
     ($('suspend-btn-title') as HTMLElement).style.display = loadSuspend(storage) ? 'block' : 'none';
   };
   refreshTitle();
-  $('start-btn').onclick = async () => {
-    unlockAudio();
-    sfx.confirm();
-    campaign = newCampaign(data);
-    await chapterFlow(false);
-  };
+  initReady = true;
+  if (pendingStart) { pendingStart = false; $('start-btn').textContent = '開始新遊戲'; campaign = newCampaign(data); void chapterFlow(false); }
   $('continue-btn').onclick = () => {
     unlockAudio();
     // 直接開存檔選擇（整備存檔頁籤的讀檔介面複用：先載入第一個有資料的格，整備中可再換）

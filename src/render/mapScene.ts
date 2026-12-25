@@ -1161,6 +1161,7 @@ export function loadTexture(url: string): Promise<Texture> {
       const img = new Image();
       img.onload = () => { const done=()=>resolve(Texture.from(img)); if (img.decode) img.decode().then(done).catch(done); else done(); }; // #23-B 預載階段decode快取，攻擊瞬間不解碼
       img.onerror = () => reject(new Error('image load failed'));
+      setTimeout(() => reject(new Error('image load timeout')), 6000); // 逾時保底禁預載卡死首頁
       img.src = url;
     });
     texCache.set(url, p);
