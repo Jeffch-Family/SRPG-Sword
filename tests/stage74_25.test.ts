@@ -6,9 +6,9 @@ import { battleCanvasHeight, battleVisualHeight, HEIGHT_FACTOR, SPRITE_OPAQUE_HE
 import { ANIM } from '../src/assets/anim';
 const read=(p:string)=>readFileSync(p,'utf8');
 describe('#25 地圖小人放大/遠程投射物可見/身高正規化/新槍兵',()=>{
-  it('地圖小人 targetH 94/騎兵102',()=>{
+  it('地圖小人 targetH 94/騎兵102（2026-12-26 改 mapSpriteHeight 單一來源）',()=>{
     const ms=read('src/render/mapScene.ts');
-    expect(ms).toContain("u.classId === 'cavalier' ? 102 : 94");
+    expect(ms).toContain('mapSpriteHeight(u.charId, u.classId, u.isBoss)');
     expect(ms).not.toContain("? 86 : 80");
   });
   it('2格+弓投射物加大加亮放慢、深描邊禁add、入畫段確保可見',()=>{

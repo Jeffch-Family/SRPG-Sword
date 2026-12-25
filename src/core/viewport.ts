@@ -117,6 +117,19 @@ export const FRAME_VISUAL_SCALE: Record<string, Partial<Record<string, number>>>
 export function frameVisualScale(charId: string, frame: string): number {
   return FRAME_VISUAL_SCALE[charId]?.[frame] ?? 1;
 }
+/**
+ * 地圖小人顯示高度（2026-12-26 敵我統一）：敵軍像素小人約3.5頭身、
+ * opaque 填滿畫布（204-246x240），顯示高94。我方舊小人厚塗細身約4頭身、
+ * opaque 寬僅108-183，同高顯示體寬約敵軍一半。重繪我方為同像素風3.5頭身
+ * 填滿畫布後，顯示高回歸敵軍基準94，僅依身高微調（楓158矮、巴頓騎馬高）。
+ */
+export const MAP_SPRITE_H: Record<string, number> = {
+  kai: 96, mio: 92, nia: 89, sister_mio: 95, lise: 94, barton: 112, // 巴頓騎馬整體高於步兵約18%，寬88.7<1.5格
+};
+export function mapSpriteHeight(charId: string, classId?: string, isBoss = false): number {
+  const base = MAP_SPRITE_H[charId] ?? (classId === 'cavalier' ? 102 : 94);
+  return base * (isBoss ? 1.18 : 1);
+}
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));

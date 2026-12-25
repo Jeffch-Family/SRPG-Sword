@@ -10,9 +10,9 @@ describe('#24-F 弓兵對齊立繪/莉瑟降飽和/我方小人放大', () => {
       expect(ANIM.enemy_archer[f]!.length, f).toBeGreaterThan(10000);
     }
   });
-  it('我方小人逐人顯示高度大於敵軍94、巴頓最大', () => {
+  it('我方小人顯示高度（2026-12-26 重繪統一後回歸敵軍94基準，見stage81）', () => {
     const ms = read('src/render/mapScene.ts');
-    expect(ms).toContain('kai: 108'); expect(ms).toContain('barton: 118');
-    expect(ms).toContain('nia: 102'); expect(ms).toContain('lise: 106');
+    expect(ms).toContain('mapSpriteHeight(u.charId, u.classId, u.isBoss)');
+    expect(ms).not.toContain('kai: 108');
   });
 });

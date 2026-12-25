@@ -69,7 +69,7 @@ describe('#23-A-Fix 立繪裁切', () => {
     const html = read('index.html');
     expect(html).toContain('.ud-portrait-wrap{padding:0!important}'); // Final 半身滿版
     expect(html).toContain('#dialogue .dlg-portrait{height:86cqh!important');
-    expect(read('src/render/mapScene.ts')).toContain('spr.width = 122'); // 菱形徽章大頭
+    expect(read('src/render/mapScene.ts')).not.toContain('spr.width = 122'); // 菱形立繪徽章已移除（2026-12-26）
   });
   it('據點栞半身立繪實際 DOM＋成員卡壓縮＋敗北條件不截', () => {
     const html = prepHallAsideHtml(portraitFor('shiori')!, shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));

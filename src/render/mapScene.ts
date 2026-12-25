@@ -3,11 +3,10 @@ import type { GameData, Unit, WeaponDef } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
-import { mapViewportFit, clampMapPan, screenToTileCoords } from '../core/viewport';
+import { mapViewportFit, clampMapPan, screenToTileCoords, mapSpriteHeight } from '../core/viewport';
 import { SPRITES } from '../assets/sprites';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { MIO_MAP_SPRITE } from '../assets/mioAnim';
-import { portraitFor, anchorFor } from '../assets/portraits';
 
 export const TILE = 60;
 export let MAP_X = 160;
@@ -834,7 +833,7 @@ export class MapScene {
       const acted = u.acted && u.faction === 'player';
       c.alpha = acted ? 0.82 : 1;
       const spr = (c.getChildByLabel('body') as Container | null)?.getChildByLabel('sprite') as Sprite | null;
-      if (spr) spr.tint = acted ? 0x8d939e : (['kai', 'mio', 'nia'].includes(u.charId) ? 0xb9c8e8 : 0xffffff); // #23-A 校服深藏青傾向
+      if (spr) spr.tint = acted ? 0x8d939e : 0xffffff; // 新像素小人原色，禁藍灰染色降低辨識度
       // 腳下弧形 HP（青=我方 / 粉紅=敵方，依比例掃過下半弧）
       const hp = c.getChildByLabel('hp') as Graphics;
       hp.clear();
@@ -844,13 +843,11 @@ export class MapScene {
       if (frac > 0)
         hp.arc(0, 0, 23, a0, a0 + (a1 - a0) * frac)
           .stroke({width: 5, color: u.faction === 'player' ? 0x2ee6ff : 0xff5a7a, alpha: .98, cap: 'round'});
-      // 懸浮徽章：我方/Boss 常駐，敵方選中時顯示；選中放大
+      // 小型菱形標記：僅 Boss/選中顯示，不遮小人頭部（舊菱形立繪徽章已移除）
       const badge = c.getChildByLabel('badge') as Container | null;
       if (badge) {
-        const show = u.faction === 'player' || u.isBoss || u.uid === selectedUid;
-        badge.visible = show;
-        const bs = u.uid === selectedUid ? 0.88 : 0.72; // 徽章收斂單格寬內
-        badge.scale.set(bs);
+        badge.visible = u.isBoss || u.uid === selectedUid;
+        badge.scale.set(u.uid === selectedUid ? 1.15 : 1);
         badge.alpha = acted ? .75 : 1;
       }
       const wg = c.getChildByLabel('weapon') as Graphics | null;
@@ -878,7 +875,7 @@ export class MapScene {
     const c = new Container();
     const s = u.isBoss ? 1.18 : 1;
     const shadow = new Graphics();
-    shadow.ellipse(0, 23, 20 * s, 6.5).fill({ color: 0x000000, alpha: .42 });
+    shadow.ellipse(0, 24, 24 * s, 7).fill({ color: 0x000000, alpha: .5 }).ellipse(0, 24, 15 * s, 4.5).fill({ color: 0x000000, alpha: .45 }); // 接觸陰影貼腳底，禁飄
     c.addChild(shadow);
     const body = new Container(); body.label = 'body';
     const url = SPRITES[u.charId] ?? (u.charId === 'mio' ? MIO_MAP_SPRITE : undefined); // #23-A-Final 澪地圖小人
@@ -889,9 +886,8 @@ export class MapScene {
       spr.label = 'sprite';
       spr.anchor.set(0.5, 0.88); // 底部置中錨點，雙腳/馬蹄落格中下緣
       spr.visible = false;
-      // #24-F 我方小人畫布不透明寬度遠窄於敵軍(86-159 vs 191-246)，同高顯示顯小；逐人放大至敵軍同級，寬度仍<1.5格
-      const MAP_H: Record<string, number> = { kai: 108, mio: 108, nia: 102, sister_mio: 110, lise: 106, barton: 118 };
-      const targetH = (MAP_H[u.charId] ?? (u.classId === 'cavalier' ? 102 : 94)) * s;
+      // 敵我小人統一像素風3.5頭身填滿畫布，顯示高以敵軍94為基準依身高微調（mapSpriteHeight）
+      const targetH = mapSpriteHeight(u.charId, u.classId, u.isBoss);
       const applySize = () => {
         const tw = spr.texture.width, th = spr.texture.height;
         if (tw > 1 && th > 1) { spr.height = targetH; spr.width = targetH * tw / th; spr.visible = true; }
@@ -917,45 +913,19 @@ export class MapScene {
     return c;
   }
 
-  /** 斜框（菱形）頭像徽章：去背立繪裁入菱形遮罩，框色分陣營。 */
+  /** 小型菱形標記（Boss/選中）：舊菱形立繪徽章 48x60 遮住小人頭部且畫風不搭，已移除；
+   * 辨識靠新像素小人造型＋武器圖示＋陣營環，選中另有金環與速查卡立繪。 */
   private makeBadge(u: Unit): Container {
     const badge = new Container();
     badge.label = 'badge';
-    badge.position.set(0, -58);
-    const frameCol = u.faction === 'player' ? 0x2ee6ff : 0xff5a7a;
-    const bg = new Graphics();
-    bg.poly([0, -30, 24, 0, 0, 30, -24, 0]).fill({color: 0x0d2138, alpha: .94});
-    badge.addChild(bg);
-    const url = portraitFor(u.charId); // #23-A-Final 12人新立繪徽章
-    if (url) {
-      const spr = new Sprite(Texture.EMPTY);
-      spr.anchor.set(.5, 0);
-      spr.position.set(0, -27);
-      spr.visible = false;
-      const mask = new Graphics();
-      mask.poly([0, -27, 21, 0, 0, 27, -21, 0]).fill(0xffffff);
-      badge.addChild(spr, mask);
-      spr.mask = mask;
-      loadTexture(url).then((tex) => {
-        if (spr.destroyed) return;
-        spr.texture = tex;
-        const tw = tex.width, th = tex.height;
-        if (tw > 1 && th > 1) { const f = anchorFor(u.charId); spr.width = 122; spr.height = 122 * th / tw; spr.x = (0.5 - f.x) * spr.width; spr.y = -27 - Math.max(0, f.y * spr.height - 24); spr.visible = true; } // #23-A-Fix 菱形徽章臉部大頭特寫
-      }).catch(() => {});
-    } else {
-      const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);
-      const g = new Graphics();
-      g.circle(0, -4, 13).fill(theme);
-      badge.addChild(g);
-      const t = makeText(u.name.slice(0, 1), 17, 0xffffff);
-      t.anchor.set(.5); t.position.set(0, 12);
-      badge.addChild(t);
-    }
-    const frame = new Graphics();
-    frame.poly([0, -30, 24, 0, 0, 30, -24, 0]).stroke({width: 3.2, color: frameCol, alpha: .98});
-    frame.poly([0, -25, 19.5, 0, 0, 25, -19.5, 0]).stroke({width: 1.2, color: 0xffffff, alpha: .65});
-    frame.poly([0, 30, 5, 39, -5, 39]).fill(frameCol);
-    badge.addChild(frame);
+    badge.position.set(0, -82);
+    badge.visible = false;
+    const col = u.isBoss ? 0xc06aff : 0xffe27a;
+    const g = new Graphics();
+    g.poly([0, -8, 6, 0, 0, 8, -6, 0]).fill({ color: col, alpha: .98 })
+      .poly([0, -8, 6, 0, 0, 8, -6, 0]).stroke({ width: 1.6, color: 0x0d2138, alpha: .9 })
+      .circle(0, 0, 1.8).fill({ color: 0xffffff, alpha: .95 });
+    badge.addChild(g);
     return badge;
   }
 
@@ -1152,12 +1122,10 @@ export class MapScene {
     if (this.cursorPos) this.drawCursor();
     for (const c of this.unitSprites.values()) {
       const badge = c.getChildByLabel('badge') as Container | null;
-      if (badge && badge.visible) badge.y = -58 + Math.sin(this.time * 2.6 + c.x * 0.04) * 2.2;
+      if (badge && badge.visible) badge.y = -82 + Math.sin(this.time * 2.6 + c.x * 0.04) * 2.2;
       const body = c.getChildByLabel('body') as Container | null;
       if (body) {
-        const ph = this.time * 2.6 + c.x * 0.04 + c.y * 0.03;
-        body.y = Math.sin(ph) * 1.8;
-        body.scale.y = 1 + Math.sin(ph) * 0.012;
+        body.y = 0; body.scale.y = 1; // 腳底貼地，禁呼吸浮動（我方小人飄感根因）
       }
       const ring = c.getChildByLabel('ring') as Graphics | null;
       if (ring) ring.alpha = 0.82 + Math.sin(this.time * 4) * 0.18;

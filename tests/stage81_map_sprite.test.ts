@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest';
+// @ts-expect-error 無 @types/node
+import { readFileSync } from 'node:fs';
+import { mapSpriteHeight, MAP_SPRITE_H } from '../src/core/viewport';
+import { HERO_MAP_SPRITES } from '../src/assets/heroAnim';
+
+// 2026-12-26 量測：敵軍小人像素風約3.5頭身 opaque191-246x240 顯示高94；
+// 我方舊小人厚塗約4頭身 opaque寬108-183，同高體寬約敵軍一半。
+// 重繪後我方 opaque168-188x236-238（art-src-28），顯示高回歸敵軍基準微調。
+describe('地圖小人敵我統一', () => {
+  it('顯示高：敵軍94基準、我方依身高微調、巴頓騎馬112、Boss x1.18', () => {
+    expect(mapSpriteHeight('soldier')).toBe(94);
+    expect(mapSpriteHeight('brigand')).toBe(94);
+    expect(MAP_SPRITE_H).toEqual({ kai: 96, mio: 92, nia: 89, sister_mio: 95, lise: 94, barton: 112 });
+    expect(mapSpriteHeight('boss_garem', undefined, true)).toBeCloseTo(94 * 1.18, 5);
+    for (const id of ['kai', 'mio', 'nia', 'sister_mio', 'lise'])
+      expect(Math.abs(mapSpriteHeight(id) - 94), id).toBeLessThanOrEqual(5);
+  });
+
+  it('我方6人新小人已嵌入（webp data URI）', () => {
+    for (const id of ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise']) {
+      expect(HERO_MAP_SPRITES[id].startsWith('data:image/webp;base64,'), id).toBe(true);
+      expect(HERO_MAP_SPRITES[id].length, id).toBeGreaterThan(10000);
+    }
+  });
+
+  it('mapScene 實際派發 mapSpriteHeight，STYLE_LOCK 規格同步', () => {
+    const src = readFileSync('src/render/mapScene.ts', 'utf8');
+    expect(src).toContain('mapSpriteHeight(u.charId, u.classId, u.isBoss)');
+    const lock = readFileSync('docs/STYLE_LOCK.md', 'utf8');
+    expect(lock).toContain('敵我統一像素戰棋風');
+    expect(lock).toContain('art-src-28');
+    // 菱形立繪徽章移除：僅Boss/選中小型標記，不遮頭；小人原色無藍灰染色
+    expect(src).not.toContain('spr.width = 122');
+    expect(src).toContain('badge.visible = u.isBoss || u.uid === selectedUid');
+    expect(src).not.toContain('0xb9c8e8');
+    expect(src).toContain('body.y = 0; body.scale.y = 1'); // 腳底貼地禁浮動
+  });
+});
