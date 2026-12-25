@@ -1841,3 +1841,17 @@ button{font-family:inherit}
 #unit-card .uc-portrait{flex:0 0 60px!important;width:60px!important;height:60px!important}
 #battle-hud .bh-side.right .bh-dia{width:9.2cqw!important;height:9.2cqw!important}
 </style>
+<style>
+/* ===== #23-F 最終覆寫層 ===== */
+/* 1 戰前dock重疊根因：#fc-actions基礎層absolute+translateX(-50%)，前批改static但transform殘留使按鈕左移壓武器條 */
+#forecast #fc-dock{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:20px!important}
+#forecast .fc-dock-main{flex:1 1 auto!important;min-width:0!important;overflow:hidden!important}
+#forecast .fc-dock-weapons{display:grid!important;grid-template-columns:repeat(var(--fc-count),minmax(0,1fr))!important;max-width:100%!important}
+#forecast .fc-weapon-btn{max-width:340px!important;justify-self:stretch!important;margin:0!important}
+#forecast .fc-dock-weapons[data-count="1"] .fc-weapon-btn{max-width:300px!important}
+#forecast #fc-actions{position:static!important;transform:none!important;flex:0 0 auto!important;flex-shrink:0!important;margin:0!important}
+/* 3 澪Cut-in刀光/速度線移立繪下方背景層，臉零遮擋 */
+#cutin .ci-band .ci-speed,#cutin .ci-band .ci-mio-slash{z-index:0!important}
+#cutin .ci-band img.ci-img{position:absolute!important;z-index:1!important}
+#cutin .ci-band .ci-tint,#cutin .ci-band .ci-edge{z-index:2!important;pointer-events:none!important}
+</style>

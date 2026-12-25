@@ -21,7 +21,7 @@ describe('#23-E', () => {
   });
   it('頭像放大左調、詳細置中、敵軍Cut-in降寬', () => {
     expect(PORTRAIT_FOCUS.kai.faceScale).toBeGreaterThanOrEqual(1.15);
-    expect(PORTRAIT_FOCUS.kai.faceX).toBeLessThan(0.5);
+    expect(PORTRAIT_FOCUS.kai.faceX).toBe(0.56); // #23-F源圖量測臉中心
     expect(DETAIL_PORTRAIT_FOCUS.kai.posX).toBe(60);
     expect(DETAIL_PORTRAIT_FOCUS.mio.posX).toBe(50);
     for (const id of ['soldier','enemy_archer','brigand','enemy_mage']) expect(PORTRAIT_FOCUS[id].cutInWidthCqh).toBeLessThanOrEqual(196);

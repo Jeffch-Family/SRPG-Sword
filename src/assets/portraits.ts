@@ -51,9 +51,9 @@ export interface PortraitFocus {
 
 /** 每人獨立焦點：四視圖（對話/詳細/頭像/Cut-in）共用同一組校準值，禁裁臉。 */
 export const PORTRAIT_FOCUS: Record<string, PortraitFocus> = {
-  kai:        { faceX: 0.48, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right', faceShiftY: 3.5, faceScale: 1.18 },
+  kai:        { faceX: 0.56, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right', faceShiftY: 3.5, faceScale: 1.30 },
   mio:        { faceX: 0.45, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 164, cutInPosY: 11.5, defaultFacing: 'left', faceScale: 1.32 }, // #23-D Cut-in降寬+posY上移五官置中；小頭像放大12%
-  nia:        { faceX: 0.48, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 8.8, defaultFacing: 'right', faceScale: 1.32 },
+  nia:        { faceX: 0.53, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 8.8, defaultFacing: 'right', faceScale: 1.32 },
   shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
   barton:     { faceX: 0.48, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 8.4, defaultFacing: 'left', faceShiftY: 6, faceScale: 1.18 },
   sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'right' },
@@ -71,11 +71,11 @@ export const focusFor = (charId: string): PortraitFocus =>
 
 /** #23-C 詳細頁逐人焦點：以帝國魔導兵/澪為基準，臉同中心線/高度、頭頂留白5-8%。
  * posX=object-position X（越大圖越左移）、posY=Y、scale=裁切放大、topPad=眼線以上留白% */
-export interface DetailFocus { posX: number; posY: number; scale: number; topPad: number }
+export interface DetailFocus { posX: number; posY: number; scale: number; topPad: number; cropX?: number }
 export const DETAIL_PORTRAIT_FOCUS: Record<string, DetailFocus> = {
-  kai:        { posX: 60, posY: 12, scale: 1.00, topPad: 10 }, // 偏右→左拉
-  mio:        { posX: 50, posY: 16, scale: 1.00, topPad: 10 }, // 基準
-  nia:        { posX: 59, posY: 10, scale: 0.96, topPad: 13 }, // 嚴重偏右+頭貼框→左拉降Y
+  kai:        { posX: 60, posY: 12, scale: 1.00, topPad: 10, cropX: 9 }, // 偏右→左拉
+  mio:        { posX: 50, posY: 16, scale: 1.00, topPad: 10, cropX: 3 }, // 基準
+  nia:        { posX: 59, posY: 10, scale: 0.96, topPad: 13, cropX: 6 }, // 嚴重偏右+頭貼框→左拉降Y
   shiori:     { posX: 50, posY: 13, scale: 1.00, topPad: 10 },
   barton:     { posX: 50, posY: 12, scale: 1.00, topPad: 10 },
   sister_mio: { posX: 56, posY: 14, scale: 1.12, topPad: 10 }, // 偏右偏小→左拉放大
@@ -105,8 +105,8 @@ export function portraitStyle(charId: string, view: PortraitView): string {
       const d = detailFocusFor(charId);
       const boxH = Math.round(58 / d.scale);
       const top = Math.max(0, Math.round(f.eyeY * 100 - d.topPad));
-      const side = Math.round(6 / d.scale);
-      return `object-fit:cover;object-position:${d.posX}% ${d.posY}%;object-view-box:inset(${top}% ${side}% ${Math.max(0, 100 - top - boxH)}% ${side}%)`;
+      const side = Math.round(6 / d.scale); const cx = d.cropX ?? 0; const lft = Math.max(0, side + cx); const rgt = Math.max(0, side - cx);
+      return `object-fit:cover;object-position:${d.posX}% ${d.posY}%;object-view-box:inset(${top}% ${rgt}% ${Math.max(0, 100 - top - boxH)}% ${lft}%)`;
     }
     case 'dialogue':
       // 膝上裁切：保留源圖上 64%（頭頂/武器尖不切、臉放大），下緣藏進對話框後
