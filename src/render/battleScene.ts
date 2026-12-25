@@ -383,30 +383,16 @@ export class BattleScene {
     if (thrown) return this.thrownGraphics(thrown);
     const g = new Graphics();
     if (isBow) {
-      // 精緻箭矢：漸細木桿+鋼製菱形箭頭（高光切面）+三羽翼+綁線+風壓光暈尾，深描邊禁add洗白
-      const L = PROJECTILE_FX.bowLength; // 184
-      g.poly([-L * .78, 0, -L * .30, -17, -L * .42, 0, -L * .30, 17]).fill({ color, alpha: .38 }) // 風壓光暈尾
-        .poly([-L * .66, 0, -L * .32, -9, -L * .40, 0, -L * .32, 9]).fill({ color: 0xffffff, alpha: .45 })
-        // 羽翼（上下紅羽+中央白羽，羽紋線）
-        .poly([-L / 2 + 6, -2, -L / 2 - 40, -27, -L / 2 - 18, -4]).fill({ color: 0xc63b3b, alpha: 1 }).stroke({ width: 2.5, color: 0x4a1414, alpha: .9 })
-        .poly([-L / 2 + 6, 2, -L / 2 - 40, 27, -L / 2 - 18, 4]).fill({ color: 0xc63b3b, alpha: 1 }).stroke({ width: 2.5, color: 0x4a1414, alpha: .9 })
-        .poly([-L / 2 + 2, 0, -L / 2 - 34, -10, -L / 2 - 26, 0, -L / 2 - 34, 10]).fill({ color: 0xf4ead2, alpha: 1 }).stroke({ width: 2, color: 0x6b5636, alpha: .85 })
-        .moveTo(-L / 2 - 4, -3).lineTo(-L / 2 - 34, -22).stroke({ width: 1.6, color: 0x7a1f1f, alpha: .8 })
-        .moveTo(-L / 2 - 4, 3).lineTo(-L / 2 - 34, 22).stroke({ width: 1.6, color: 0x7a1f1f, alpha: .8 })
-        // 漸細木桿（深描邊+木色+高光線）
-        .poly([-L / 2 - 8, -4.5, L * .30, -3, L * .30, 3, -L / 2 - 8, 4.5]).fill({ color: 0x2a1c10, alpha: .95 })
-        .poly([-L / 2 - 6, -3, L * .30, -1.8, L * .30, 1.8, -L / 2 - 6, 3]).fill({ color: 0xb98a52, alpha: 1 })
-        .rect(-L / 2 - 6, -2.6, L * .80, 1.8).fill({ color: 0xe8c88f, alpha: .95 })
-        // 綁線（箭頭/羽翼兩端金紅纏繞）
-        .rect(L * .24, -4.6, 9, 9.2).fill({ color: 0x8c2f2f, alpha: 1 })
-        .rect(L * .24 + 2, -4.6, 2, 9.2).fill({ color: 0xffd76a, alpha: .95 })
-        .rect(-L / 2 + 8, -4.6, 8, 9.2).fill({ color: 0x8c2f2f, alpha: 1 })
-        .rect(-L / 2 + 10, -4.6, 2, 9.2).fill({ color: 0xffd76a, alpha: .95 })
-        // 鋼箭頭（菱形+左右切面高光+尖端星芒）
-        .poly([L / 2 + 22, 0, L * .28, -13, L * .36, 0, L * .28, 13]).fill({ color: 0x9fb4c8, alpha: 1 }).stroke({ width: 3, color: 0x1a2436, alpha: .95 })
-        .poly([L / 2 + 22, 0, L * .28, -13, L * .36, 0]).fill({ color: 0xeef6ff, alpha: 1 })
-        .poly([L / 2 + 22, 0, L * .36, 0, L * .28, 13]).fill({ color: 0x6e8296, alpha: 1 })
-        .circle(L / 2 + 20, 0, 4).fill({ color: 0xffffff, alpha: .95 });
+      // audit6 早期版簡潔箭矢：細直木桿+小型鋼三角箭頭+白色雙羽翼+細光拖尾（禁大菱形頭/紅白大羽/粗光暈）
+      const L = 168;
+      g.poly([-L/2-26, 0, -L/2+4, -3.5, -L/2+4, 3.5]).fill({ color, alpha: .35 }) // 細拖尾
+        .poly([-L/2+2, -2, -L/2-24, -15, -L/2-12, -2]).fill({ color: 0xf6efdd, alpha: 1 }).stroke({ width: 2, color: 0x5a4a30, alpha: .9 })
+        .poly([-L/2+2, 2, -L/2-24, 15, -L/2-12, 2]).fill({ color: 0xe9dfc8, alpha: 1 }).stroke({ width: 2, color: 0x5a4a30, alpha: .9 })
+        .rect(-L/2, -3.2, L*0.82, 6.4).fill({ color: 0x2a1c10, alpha: .95 })
+        .rect(-L/2, -2.2, L*0.82, 4.4).fill({ color: 0xa87c4c, alpha: 1 })
+        .rect(-L/2, -2.2, L*0.82, 1.6).fill({ color: 0xe2c48c, alpha: .95 })
+        .poly([L/2+14, 0, L*0.32, -8, L*0.32, 8]).fill({ color: 0xc7d3de, alpha: 1 }).stroke({ width: 2.5, color: 0x1a2436, alpha: .95 })
+        .poly([L/2+14, 0, L*0.32, -8, L*0.38, 0]).fill({ color: 0xf2f7fc, alpha: 1 });
     } else if (magic) {
       const r = Math.max(PROJECTILE_FX.magicMinRadius, magic.radius);
       g.poly([-r * .4, -r * .7, -r * 4.2, 0, -r * .4, r * .7]).fill({ color, alpha: .6 })

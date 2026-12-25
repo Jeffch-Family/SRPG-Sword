@@ -81,7 +81,7 @@ export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; ac
 /** #12 idle 幀 alpha bbox 真實可視高度（512x320 畫布，2026-12-22 量測）。 */
 export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   // #24-D docs版新幀 idle bbox 高
-  kai: 312, barton: 310, nia: 264, sister_mio: 290, lise: 294,
+  kai: 312, barton: 318, nia: 270, sister_mio: 285, lise: 302, // 2026-12-26 audit6 idle bbox實測
   soldier: 240, // #25 新槍兵本體高（盔頂至腳底，矛尖不計；舊309含紅羽）
   brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 312,
 };
@@ -99,7 +99,7 @@ export const isMountedVisual = (charId: string, classId: string, movType?: strin
 /** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
 export const MIO_BATTLE_SCALE = 1.08; // #23-B 歷史係數（#25 起改 opaque 正規化，不再單獨放大澪）
 /** #25 身高係數：楓(158cm)0.94 較矮，其餘步兵以 INFANTRY_VISUAL_H 為可視身高基準。 */
-export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94, kai: 1.03, mio: 0.97 }; // 蒼真174肩寬胸厚 vs 澪163修長，舞台高差約6%
+export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94, kai: 1.03, mio: 0.97, sister_mio: 1.0 }; // 蒼真174肩寬胸厚 vs 澪163修長，舞台高差約6%
 /**
  * 逐幀體量正規化（2026-12-26 澪閃避突然變大張根因）：
  * 8 幀切圖時全員 opaque 高被強制拉齊（澪/蒼真全幀312、楓全幀270），
@@ -258,7 +258,7 @@ export type ProjectileKind = 'bow' | 'magic' | 'lance' | 'axe' | 'crescent' | 'o
 export function projectileTrajectory(kind: ProjectileKind, distance: number) {
   const far = distance >= 3;
   switch (kind) {
-    case 'bow': return { arcHeight: far ? 175 : 115, risePx: far ? 175 : 105, spinTurns: 0 };
+    case 'bow': return { arcHeight: far ? 205 : 145, risePx: far ? 205 : 132, spinTurns: 0 }; // audit6 拋物線再高一點
     case 'lance': return { arcHeight: far ? 120 : 82, risePx: far ? 120 : 76, spinTurns: 0 };
     case 'axe': return { arcHeight: far ? 105 : 70, risePx: far ? 105 : 64, spinTurns: 2.5 };
     case 'magic': return { arcHeight: far ? 18 : 12, risePx: far ? 18 : 10, spinTurns: 0 };

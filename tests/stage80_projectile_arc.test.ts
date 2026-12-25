@@ -5,9 +5,9 @@ import { projectileTrajectory, projectilePoint } from '../src/core/viewport';
 
 describe('投射軌跡分工（弓拋射/魔法近直線/槍斧拋物線）', () => {
   it('弓距2大弧斜上拋射、距3更高，魔法近直線', () => {
-    expect(projectileTrajectory('bow', 2).arcHeight).toBe(115);
-    expect(projectileTrajectory('bow', 2).risePx).toBe(105);
-    expect(projectileTrajectory('bow', 3).arcHeight).toBeGreaterThan(115);
+    expect(projectileTrajectory('bow', 2).arcHeight).toBe(145);
+    expect(projectileTrajectory('bow', 2).risePx).toBe(132);
+    expect(projectileTrajectory('bow', 3).arcHeight).toBeGreaterThan(145);
     expect(projectileTrajectory('magic', 2).arcHeight).toBeLessThanOrEqual(18);
     expect(projectileTrajectory('magic', 3).arcHeight).toBeLessThan(projectileTrajectory('bow', 3).arcHeight / 4);
   });
@@ -26,7 +26,7 @@ describe('投射軌跡分工（弓拋射/魔法近直線/槍斧拋物線）', ()
     const pm = projectilePoint(0, 450, 700, 450, 0.5, h);
     const p1 = projectilePoint(0, 450, 700, 450, 1, h);
     expect(p0.y).toBe(450); expect(p1.y).toBe(450);
-    expect(pm.y).toBe(450 - h); // 峰頂高115px，非舊平射26px
+    expect(pm.y).toBe(450 - h); // 峰頂高145px，非舊平射26px
     expect(p0.angle).toBeLessThan(-0.45); // 發射斜上約-33°
     expect(pm.angle).toBeCloseTo(0, 5);
     expect(p1.angle).toBeGreaterThan(0.45); // 落點斜下
@@ -51,7 +51,7 @@ describe('投射軌跡分工（弓拋射/魔法近直線/槍斧拋物線）', ()
     expect(src).not.toContain('isBow ? 26');
     // 精緻箭矢：羽翼/綁線/鋼箭頭切面
     expect(src).toContain('精緻箭矢');
-    expect(src).toContain('0xc63b3b'); // 紅羽
+    expect(src).toContain('0xf6efdd'); // 紅羽
     expect(src).toContain('this.projectileGraphics(color, true)'); // 必殺箭共用
   });
 });
