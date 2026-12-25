@@ -1802,3 +1802,25 @@ button{font-family:inherit}
 #battle-hud.bh-fade-in{animation:bh-fade-in .45s ease-out}
 @keyframes bh-fade-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 </style>
+<style>
+/* ===== #23-D 最終覆寫層（檔尾，後寫者勝） ===== */
+/* 1 戰前預覽切換武器 dock：拉高容器、padding安全邊距、標題收面板內、左右分區、多武器不撐爆 */
+#forecast .fc-panel{top:1.5cqh!important;height:59cqh!important}
+#forecast #fc-dock{bottom:max(1.6cqh,var(--safe-b))!important;padding:12px 14px!important;gap:14px!important;align-items:stretch!important;box-sizing:border-box!important}
+#forecast .fc-dock-main{display:flex!important;flex-direction:column!important;justify-content:center!important;gap:.55cqh!important;min-width:0!important}
+#forecast .fc-dock-eyebrow{margin:0!important;text-align:left!important;line-height:1.2!important}
+#forecast .fc-dock-weapons{display:grid!important;grid-template-columns:repeat(var(--fc-count),minmax(0,1fr))!important;gap:.65cqw!important}
+#forecast .fc-weapon-btn{min-height:48px!important;padding:.8cqh .7cqw!important;box-sizing:border-box!important}
+#forecast .fc-compare-strip{margin:0!important;padding:2px 0 1px!important;line-height:1.35!important}
+#forecast #fc-actions{justify-content:center!important;flex:none!important}
+@media (max-height:430px){
+  #forecast .fc-panel{height:56cqh!important}
+  #forecast #fc-dock{padding:10px 12px!important}
+  #forecast .fc-weapon-btn{min-height:42px!important}
+  #forecast .fc-compare-strip{font-size:clamp(10px,1.8dvh,15px)!important}
+}
+/* 2 澪 Cut-in 專屬鎖定：降寬164cqh+posY11.5%（臉上移置中），高特異度防舊層蓋掉 */
+#cutin .ci-band img.ci-img-mio{width:min(164cqh,100cqw)!important;object-position:47% 11.5%!important}
+/* 3 武器圖示 svg 在預測/HUD 內對齊文字 */
+.fc-weapon-name .wpn-svg,.bh-meta .wpn-svg{width:1.1em;height:1.1em;vertical-align:-.18em}
+</style>

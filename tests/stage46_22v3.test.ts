@@ -170,7 +170,7 @@ describe('#22-v3 Forecast Dock', () => {
     const main = read('src/main.ts');
     const css = read('index.html');
     expect(main).toContain('id="fc-dock"');
-    expect(main).toContain('切換武裝');
+    expect(main).toContain('切換武器');
     expect(main).not.toContain('fc-wlabel">武器切換');
     expect(main).toContain('fc-compare-strip');
     expect(main).toContain('>開戰</button>');

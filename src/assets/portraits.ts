@@ -51,11 +51,11 @@ export interface PortraitFocus {
 
 /** 每人獨立焦點：四視圖（對話/詳細/頭像/Cut-in）共用同一組校準值，禁裁臉。 */
 export const PORTRAIT_FOCUS: Record<string, PortraitFocus> = {
-  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right', faceShiftY: 2 },
-  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 196, cutInPosY: 10.5, defaultFacing: 'left', faceScale: 1.18 },
+  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right', faceShiftY: 3.5 },
+  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 164, cutInPosY: 11.5, defaultFacing: 'left', faceScale: 1.32 }, // #23-D Cut-in降寬+posY上移五官置中；小頭像放大12%
   nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 8.8, defaultFacing: 'right', faceScale: 1.18 },
   shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
-  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 8.4, defaultFacing: 'left', faceShiftY: 4.5 },
+  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 8.4, defaultFacing: 'left', faceShiftY: 6 },
   sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'right' },
   lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'left' },
   boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 11.9, defaultFacing: 'left' },

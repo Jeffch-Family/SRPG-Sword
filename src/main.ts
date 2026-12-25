@@ -717,7 +717,7 @@ function showForecast(target: Unit) {
       ${forecastStatsHtml({ hp: u.hp, hpAfter: side ? side.hpAfter : (hpAfterOverride ?? u.hp),
         damage: side ? side.damage : null, strikes: side?.strikes,
         hit: side ? side.hit : null, crit: side ? side.crit : null, spd: getEffectiveSpeed(u, uw) })}
-        <div class="fc-weapon-name">${uw ? `⚔ ${uw.name}　射程 ${uw.range[0]}-${uw.range[1]}` : '無裝備武器'}</div>${mods}
+        <div class="fc-weapon-name">${uw ? `${weaponTypeSvg(uw.type)} ${uw.name}　射程 ${uw.range[0]}-${uw.range[1]}` : '無裝備武器'}</div>${mods}
       </div>
     </div>`;
   };
@@ -741,7 +741,7 @@ function showForecast(target: Unit) {
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right', fc.defenderHpAfter)}
     <div id="fc-dock">
       <div class="fc-dock-main">
-        <div class="fc-dock-eyebrow">切換武裝</div>
+        <div class="fc-dock-eyebrow">切換武器</div>
         <div class="fc-dock-weapons" style="--fc-count:${Math.max(1, dock.count)}">${chips || `<span class="fc-single-weapon">${w ? `${weaponTypeSvg(w.type)}${w.name}` : '攻擊'}</span>`}</div>
         ${compareStrip}
       </div>
@@ -812,7 +812,7 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
         <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, hpInit?.get(u.uid) ?? u.hp)}</span>/${u.maxHp}</div>
         <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${Math.max(0, (hpInit?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></b><i data-bar="${u.uid}" style="width:${Math.max(0, (hpInit?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div>
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
-        <div class="bh-meta">⚔ ${uw ? uw.name : '無裝備'}${noCounter ? '　不可反擊' : ''}</div>
+        <div class="bh-meta">${uw ? weaponTypeSvg(uw.type)+' '+uw.name : '無裝備'}${noCounter ? '　不可反擊' : ''}</div>
       </div>
     </div>`;
   };

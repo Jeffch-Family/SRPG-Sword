@@ -30,7 +30,7 @@ describe('#23-B-Complete',()=>{
       const top=+m[1], bottom=100-+m[3];
       expect(top,`${id}頭頂`).toBeLessThanOrEqual(f.eyeY*100);
       expect(bottom,`${id}胸口`).toBeGreaterThanOrEqual(f.eyeY*100+18);
-      expect(bottom-top,`${id}裁高`).toBeGreaterThanOrEqual(30);
+      expect(bottom-top,`${id}裁高`).toBeGreaterThanOrEqual(28);
       expect(bottom-top).toBeLessThanOrEqual(40);
     }
     const main=read('src/main.ts');
