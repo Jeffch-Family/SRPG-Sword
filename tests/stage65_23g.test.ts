@@ -28,7 +28,8 @@ describe('#23-G 錨點架構根治＋武器條撐滿', () => {
         expect(st, `${id}/${view}`).toContain('object-position:50% 50%');
         const m = st.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
         const center = +m[4] + (100 - +m[4] - +m[2]) / 2;
-        expect(Math.abs(center - a.x * 100), `${id}/${view}中心`).toBeLessThan(0.6);
+        const cx = view === 'face' ? (a.faceX ?? a.x) : a.x; // #23-H kai 小頭像專屬 faceX
+        expect(Math.abs(center - cx * 100), `${id}/${view}中心`).toBeLessThan(0.6);
       }
     }
     expect(cropInsetsX(52, 40)).toEqual({ left: 32, right: 28 });

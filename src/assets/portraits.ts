@@ -37,12 +37,16 @@ export interface CharacterPortraitAnchor {
   x: number; y: number; scale: number;
   /** 小頭像裁切框 Y 下移 %（巴頓/蒼真避免頭頂貼邊，僅影響本人） */
   shiftY?: number;
+  /** #23-H 小頭像（face 視圖）專屬臉部中軸覆寫：僅 kai 使用。
+   * 蒼真 detail 已置中不可動，但小頭像裁窗窄、鼻樑實測在源圖 54%，
+   * 以 x=0.505 裁切臉偏右；faceX=0.54 只移 face 裁窗，detail/bust/cutin 不受影響。 */
+  faceX?: number;
   detailScale: number; topPad: number;
   dialogueScale: number; cutInWidthCqh: number; cutInPosY: number;
   defaultFacing: 'left' | 'right';
 }
 export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> = {
-  kai:        { x: 0.505, y: 0.115, scale: 1.30, shiftY: 3.5, detailScale: 1.00, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right' },
+  kai:        { x: 0.505, faceX: 0.54, y: 0.115, scale: 1.30, shiftY: 3.5, detailScale: 1.00, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right' },
   mio:        { x: 0.52,  y: 0.155, scale: 1.32, detailScale: 1.00, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 164, cutInPosY: 11.5, defaultFacing: 'left' }, // 臉在52%（舊0.45使小頭像偏右）
   nia:        { x: 0.50,  y: 0.125, scale: 1.32, detailScale: 0.96, topPad: 13, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 8.8, defaultFacing: 'right' },
   shiori:     { x: 0.495, y: 0.130, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
@@ -94,7 +98,7 @@ export function portraitStyle(charId: string, view: PortraitView): string {
     default: {
       const boxH = 38 / a.scale;
       const boxW = boxH * 1.15;
-      const { left, right } = cropInsetsX(x, boxW);
+      const { left, right } = cropInsetsX((a.faceX ?? a.x) * 100, boxW); // #23-H 僅 kai faceX 覆寫
       const top = Math.max(0, Math.min(100 - boxH, y - boxH * 0.30 + (a.shiftY ?? 0)));
       return `object-fit:cover;object-position:50% 50%;object-view-box:inset(${fmt(top)}% ${fmt(right)}% ${fmt(100 - top - boxH)}% ${fmt(left)}%)`;
     }
