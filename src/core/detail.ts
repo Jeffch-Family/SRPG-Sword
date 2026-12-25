@@ -106,7 +106,7 @@ export function detailJobSvg(badge: Pick<DetailJobBadge, 'family' | 'iconType'>)
 
 /**
  * #22-v3追加：全職業 5 階轉職表（唯一來源）。
- * 新角色在 characters.json 設定 promotionRoute 即可共用；學生/原住民變體分開，避免原住民顯示異界學生。
+ * 新角色在 characters.json 設定 promotionRoute 即可共用；學生/大陸民變體分開，避免大陸民顯示異界學生。
  */
 export const PROMOTION_ROUTES = {
   souma: ['異界學生', '反抗劍士', '異鄉劍長', '解放將軍', '創國劍王'],
@@ -179,7 +179,7 @@ export function promotionStageForLevel(level: number): number {
 export function promotionStageForUnit(unit: Pick<Unit, 'charId' | 'level'>): number {
   return unit.charId === 'barton' ? Math.max(2, promotionStageForLevel(unit.level)) : promotionStageForLevel(unit.level);
 }
-/** #22-v4 第一章建國前陣營：學生為異鄉義軍，原住民依身分顯示同盟職稱。 */
+/** #22-v4 第一章建國前陣營：學生為異鄉義軍，大陸民依身分顯示同盟職稱。 */
 export function factionLabelForUnit(unit: Pick<Unit, 'charId' | 'faction'>): string {
   if (unit.faction === 'enemy') return '帝國軍';
   if (unit.charId === 'barton') return '同盟騎士';

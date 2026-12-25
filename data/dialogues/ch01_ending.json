@@ -4,12 +4,18 @@
     {
       "speaker": null,
       "expression": "normal",
-      "text": "守將倒下，要塞的旗幟重新升起。"
+      "text": "守將倒下，要塞的旗幟重新升起。戰後在要塞地窖發現小型收魂方尖碑裝置，眾人首次察覺帝國收魂黑幕一角。"
     },
     {
       "speaker": "barton",
       "expression": "smile",
       "text": "村民們可以回家了。",
+      "side": "right"
+    },
+    {
+      "speaker": "shiori",
+      "expression": "normal",
+      "text": "我們一定要把二年 B 班的大家……活著找回來。",
       "side": "right"
     },
     {
