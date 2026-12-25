@@ -31,4 +31,13 @@
 
 鍛冶徹（鍛造）、九條誠（商店）、小鳥遊葵（倉庫）為據點設施 NPC，**不佔 43 人主線群像名額**。43 人結構維持穿越者 22：大陸民 21、可操作／可說得 27＋據點 NPC 1（佐倉 栞）＋敵方專屬 15；莉瑟（C23）與葛雷姆（C36）為現行實裝角色正式編入，取代原菲奧娜與卡爾洛斯。
 
-> 註：舊合集檔 `ch06_ch07_ch09_act2.md`、`ch10_ch11_ch13_act3.md` 已拆解為獨立單章並自索引移除；遠端若仍有殘留屬孤兒檔，以本索引 15 檔為準。
+## 開發文件區
+
+- `docs/GDD.md`：遊戲設計文件（核心玩法與系統總覽）。
+- `docs/DATA_SCHEMA.md`：資料表結構與欄位定義。
+- `docs/ARCHITECTURE.md`：程式架構與模組劃分。
+- `docs/ART_STYLE_GUIDE.md`：美術風格規範與生成提示詞。
+- `docs/BATTLE_ANIM_SPEC.md`：戰鬥動畫幀規格。
+- `docs/MAP_BG_SPEC.md`：地圖與背景規格。
+- `docs/ASSETS_NEEDED.md`／`docs/ASSET_MANIFEST.md`：素材需求與清單。
+- `docs/BGM_TRACKS.md`：音樂曲目與授權紀錄。
