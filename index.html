@@ -775,6 +775,21 @@
   .prep-start-btn{min-height:38px!important;font-size:17px!important}
 }
 </style>
+<style>
+/* ===== #23-B-Complete 最終覆寫層 ===== */
+/* DEBUG根因:#debug移入#sys-bar(.overlay pointer-events:none)後非button的label/input吃不到點擊 */
+#debug,#debug-body,#debug-body label,#debug-body input{pointer-events:auto!important}
+#debug-body label{cursor:pointer!important;min-height:28px}
+#debug-body input[type=checkbox]{width:18px;height:18px;flex:none;cursor:pointer;accent-color:#ffd76a}
+/* 栞1.22x水平置中頭頂留白，禁175%+translateX偏左切頭 */
+.prep-hall-portrait img{width:122%!important;height:122%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:50% 8%!important;transform:none!important;margin:0 auto!important}
+/* 五介面頭像容器統一：臉裁切由PORTRAIT_FOCUS object-view-box負責，容器只定形 */
+.prep-member-card img,.prep-items-member img{border-radius:8px!important;object-fit:cover!important}
+.fc-panel img{object-fit:cover!important}
+.bh-dia{border-radius:50%!important;clip-path:none!important;border:2px solid rgba(212,175,55,.75)!important}
+.bh-dia img{width:100%!important;height:100%!important;object-fit:cover!important;transform:none!important}
+#unit-card .uc-portrait{object-fit:cover!important}
+</style>
 </body>
 </html>
 

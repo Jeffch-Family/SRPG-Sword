@@ -88,15 +88,16 @@ export function portraitStyle(charId: string, view: PortraitView): string {
       return `object-fit:contain;object-position:50% 100%;object-view-box:inset(0% 0% 36% 0%);--dlg-scale:${f.dialogueScale}`;
     case 'bust':
       // 預測面板半身：裁上半身放大，臉不縮小
-      return `object-fit:cover;object-position:${x}% 12%;object-view-box:inset(0% 10% 54% 10%)`;
+      return `object-fit:cover;object-position:${x}% ${y}%;object-view-box:inset(${Math.max(0,y-11)}% 18% ${Math.max(0,100-(y+27))}% 18%)`; // #23-B 預覽頭頂→胸口臉置中
     case 'cutin':
       return `--ci-x:${x}%;--ci-y:${f.cutInPosY}%;--ci-w:min(${f.cutInWidthCqh}cqh,118cqw);object-fit:cover;object-position:${x}% ${f.cutInPosY}%`;
     default: {
-      // 臉區裁切：基準 32% 源圖，faceScale 放大臉（框縮小）、faceShiftY 下移防貼邊
-      const box = Math.round(32 / (f.faceScale ?? 1));
-      const left = Math.round(Math.max(0, Math.min(100 - box, x - box / 2)));
-      const top = Math.round(Math.max(0, Math.min(100 - box, y - box * 0.28 + (f.faceShiftY ?? 0))));
-      return `object-fit:cover;object-position:50% 42%;object-view-box:inset(${top}% ${100 - left - box}% ${100 - top - box}% ${left}%)`;
+      // #23-B 統一臉焦點：裁頭頂→胸口（高38%/faceScale），臉置中佔60–70%，五介面共用
+      const boxH = Math.round(38 / (f.faceScale ?? 1));
+      const boxW = Math.round(boxH * 1.15);
+      const left = Math.round(Math.max(0, Math.min(100 - boxW, x - boxW / 2)));
+      const top = Math.round(Math.max(0, Math.min(100 - boxH, y - boxH * 0.30 + (f.faceShiftY ?? 0))));
+      return `object-fit:cover;object-position:50% 42%;object-view-box:inset(${top}% ${100 - left - boxW}% ${100 - top - boxH}% ${left}%)`;
     }
   }
 }

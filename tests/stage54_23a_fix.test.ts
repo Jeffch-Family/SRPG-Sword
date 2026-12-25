@@ -74,7 +74,7 @@ describe('#23-A-Fix 立繪裁切', () => {
   it('據點栞半身立繪實際 DOM＋成員卡壓縮＋敗北條件不截', () => {
     const html = prepHallAsideHtml(portraitFor('shiori')!, shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));
     expect(html).toContain('prep-hall-portrait');
-    expect(html).toContain('object-view-box:inset(0% 10% 54% 10%)'); // #23-A-Hotfix 胸上特寫
+    expect(html).toContain('object-view-box:inset(2% 18% 60% 18%)'); // #23-A-Hotfix 胸上特寫
     const css = read('index.html');
     expect(css).toContain('.prep-hall-portrait{flex:0 0 52%!important');
     expect(css).toContain('.prep-member-card{padding:3px 8px!important');
@@ -106,8 +106,8 @@ describe('#23-A-Fix 澪戰鬥演出', () => {
     expect(battle).toContain('keepBothVisible = !this.dualBg'); // 同地形同框不消失、異地形切鏡
     expect(battle).toContain('actor.img.rotation = actor.facing * 0.16'); // 揮斬前傾
   });
-  it('澪戰鬥畫布放大1.27x對齊身高（AllInOne）', () => {
-    expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*1.27));
+  it('澪戰鬥畫布放大1.08x對齊身高（AllInOne）', () => {
+    expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*1.08));
     expect(battleCanvasHeight('soldier', false)).toBe(INFANTRY_VISUAL_H);
   });
 });

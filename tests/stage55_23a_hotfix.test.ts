@@ -35,7 +35,7 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     expect(main.indexOf('prepHallAsideHtml(')).toBeLessThan(main.indexOf('id="prep-body"'));
     expect(html).toContain('#prep-hall-aside{align-self:stretch!important;flex:0 0 21cqw!important');
     expect(main).toContain("portraitStyle('shiori', 'bust')");
-    expect(portraitStyle('shiori', 'bust')).toContain('inset(0% 10% 54% 10%)'); // 胸上裁切
+    expect(portraitStyle('shiori', 'bust')).toContain('inset(2% 18% 60% 18%)'); // 胸上裁切
     const aside = prepHallAsideHtml('shiori.webp', shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));
     expect(aside).toContain('id="prep-hall-aside"');
     expect(aside).toContain('佐倉 栞');
@@ -80,8 +80,8 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     // 澪裁切框比基準 32% 小（臉放大）；巴頓框頂比無位移時下移
     expect(portraitStyle('mio', 'face')).toContain('inset(');
     const boxOf = (s: string) => { const m = s.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!; return { top: +m[1], box: 100 - +m[2] - +m[4] }; };
-    expect(boxOf(portraitStyle('mio', 'face')).box).toBeLessThan(32);
-    expect(boxOf(portraitStyle('kai', 'face')).box).toBe(32);
+    expect(boxOf(portraitStyle('mio', 'face')).box).toBeLessThan(44);
+    expect(boxOf(portraitStyle('kai', 'face')).box).toBe(44);
     expect(boxOf(portraitStyle('barton', 'face')).top).toBeGreaterThan(0);
   });
   it('舊存檔缺澪/缺欄位自動補齊不報錯', () => {

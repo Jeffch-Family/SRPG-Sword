@@ -281,7 +281,7 @@ export function resolveCombat(
     let critRate = calc.crit;
     if (skill?.type === 'crit_boost') critRate = clamp100(critRate + skill.value);
 
-    const hit = rng.roll100() < calc.hit;
+    const hit = rng.roll100() < calc.hit; // #23-B DEBUG必殺100%=技能必發+Cut-in（我方/敵方/反擊同），命中/必殺率不改
     const crit = hit && rng.roll100() < critRate;
     let damage = 0;
     let guardSkillId: string | undefined;
@@ -334,7 +334,7 @@ export function resolveCombat(
     const usedItem = equippedItem(data, actor); if (usedItem) usedItem.uses = Math.max(0, usedItem.uses - 1);
     events.push({
       actorUid: actor.uid, targetUid: target.uid, hit, crit, damage,
-      skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
+      skillId: skill?.id, skillName: skill?.name ?? (opts?.forceSkill ? '必殺' : undefined), cutIn: skill?.cutIn ?? !!opts?.forceSkill,
       targetHpBefore, targetHpAfter: target.hp, actorHpAfter: actor.hp,
       attackerWeaponId: weapon.id, attackerWeaponType: weapon.type,
       healed, guardSkillId, guardSkillName, charmTriggered, effective: calc.mods.effective,

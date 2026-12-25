@@ -13,9 +13,9 @@ describe('#23-A-AllInOne',()=>{
     expect(w.note).toContain('槍類'); expect(w.note).toContain('射程1');
     expect(rangedStrikeKind(w,null)).toBe('projectile');
   });
-  it('澪戰鬥縮放1.27x腳底貼地',()=>{
-    expect(MIO_BATTLE_SCALE).toBe(1.27);
-    expect(battleCanvasHeight('mio',false)).toBe(348);
+  it('澪戰鬥縮放1.08x腳底貼地',()=>{
+    expect(MIO_BATTLE_SCALE).toBe(1.08);
+    expect(battleCanvasHeight('mio',false)).toBe(296);
     expect(read('src/render/battleScene.ts')).toContain('img.anchor.set(0.5, 1)');
   });
   it('自產澪地圖小人base64內嵌零破圖',()=>{
@@ -24,7 +24,7 @@ describe('#23-A-AllInOne',()=>{
   });
   it('據點栞放大1.75x漸層浮層、詳細三國背景、battle.ts無引用',()=>{
     const html=read('index.html');
-    expect(html).toContain('width:175%!important');
+    expect(html).toContain('width:122%!important');
     expect(html).toContain('linear-gradient(180deg,rgba(8,10,18,0)');
     expect(html).toContain('#23-A-Final 半身詳細頁');
     expect(read('src/main.ts')).not.toContain('assets/battle');

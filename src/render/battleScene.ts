@@ -44,6 +44,7 @@ export class BattleScene {
   private fx = new Container();
   private bgLayer = new Container();
   private textures = new Map<string, Texture>();
+  private texPromises = new Map<string, Promise<Texture>>(); // #23-B 防並行重複載入/解碼
   private time = 0;
   private busy = false;
   private pendingMiss: Promise<void> | null = null; // #22-v3 MISS閃避tween未完前finishStrike不得搶先歸位
@@ -75,9 +76,10 @@ export class BattleScene {
   onDeathQuote: ((unit: Unit) => Promise<void>) | null = null;
   constructor(private data: GameData) { this.root.visible = false; }
 
-  private async tex(url: string): Promise<Texture> {
-    if (!this.textures.has(url)) this.textures.set(url, await loadTexture(url));
-    return this.textures.get(url)!;
+  private tex(url: string): Promise<Texture> {
+    let p = this.texPromises.get(url);
+    if (!p) { p = loadTexture(url).then((t) => { this.textures.set(url, t); return t; }); this.texPromises.set(url, p); }
+    return p;
   }
 
   private setFrame(f: Fighter, name: AnimFrame) {
@@ -123,7 +125,10 @@ export class BattleScene {
 
   /** 預載戰鬥背景，進戰鬥不空白閃屏。 */
   async preload() {
-    for (const tid of ['plain', 'forest', 'bridge', 'fort']) await this.tex(this.bgUrlFor(tid)).catch(() => null);
+    // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
+    const urls = new Set<string>(['plain', 'forest', 'bridge', 'fort'].map((tid) => this.bgUrlFor(tid)));
+    for (const sheet of [...Object.values(ANIM), MIO_ANIM]) for (const u of Object.values(sheet)) if (u) urls.add(u);
+    await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
   }
   /** dualBg背景切換：嚴格1.0W單張visible切換（全黑遮罩下呼叫），絕不並排滑動露縫。 */
   private setBgSide(side: 'attacker' | 'defender') {
@@ -276,7 +281,7 @@ export class BattleScene {
     const frames: Partial<Record<AnimFrame, Texture>> = {};
     const sheet = ANIM[unit.charId] ?? (unit.charId === 'mio' ? MIO_ANIM : undefined); // #23-A-Final ANIM.mio 8幀
     if (sheet) {
-      for (const [k, url] of Object.entries(sheet)) frames[k as AnimFrame] = await this.tex(url!);
+      await Promise.all(Object.entries(sheet).map(async ([k, url]) => { frames[k as AnimFrame] = await this.tex(url!); })); // #23-B 並行（預載後命中快取）
     } else {
       frames.idle = await this.tex(SPRITES[unit.charId] ?? portraitFor(unit.charId)); // 無精靈者後備（澪已走 ANIM.mio）
     }
@@ -322,7 +327,7 @@ export class BattleScene {
       // #15-v2 模式C法術強光閃爆：全屏屬性光芒alpha0→0.92，峰值切背景/角色，再散開
       this.resetCamera();
       this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: flashColor, alpha: 1 })
-        .rect(-W * .2, H * .18, W * 1.4, H * .64).fill({ color: 0xffffff, alpha: .55 });
+        .rect(-W * .2, H * .18, W * 1.4, H * .64).fill({ color: 0xffffff, alpha: .16 }); // #23-B 白帶降曝
       await tween(MAGIC_FLASH.riseMs, (u) => { this.flash.alpha = MAGIC_FLASH.peakAlpha * easeIn(u); });
       this.setBgSide(to);
       this.atmosphere.setTerrain(to === 'attacker' ? this.attackerTerrainId : this.defenderTerrainId, this.bossBattle);

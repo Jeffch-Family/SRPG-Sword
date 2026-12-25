@@ -95,7 +95,7 @@ export const isMountedVisual = (charId: string, classId: string, movType?: strin
   charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
 /** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
-export const MIO_BATTLE_SCALE = 1.27;
+export const MIO_BATTLE_SCALE = 1.08; // #23-B 回調1.05–1.10與蒼真/蕾娜/山賊等高
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
@@ -203,7 +203,7 @@ export function clampCamera(cameraX: number, zoom: number, viewW: number, viewH:
   };
 }
 /** #15-v2 模式C法術強光閃爆：alpha0→0.92峰值切鏡→0散開（取代普通黑幕dip）。 */
-export const MAGIC_FLASH = { peakAlpha: 0.92, riseMs: 140, fallMs: 190 } as const;
+export const MAGIC_FLASH = { peakAlpha: 0.32, riseMs: 140, fallMs: 190 } as const; // #23-B 降曝0.25–0.35，角色背景可見
 export function magicFlashTransition(distance: number, isMagic: boolean): boolean {
   return isMagic && distance >= 2;
 }

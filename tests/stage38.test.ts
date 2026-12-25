@@ -76,7 +76,7 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     expect(magicFlashTransition(3, true)).toBe(true);
     expect(magicFlashTransition(1, true)).toBe(false); // 貼臉不閃爆
     expect(magicFlashTransition(2, false)).toBe(false); // 弓箭dip
-    expect(MAGIC_FLASH.peakAlpha).toBe(0.92);
+    expect(MAGIC_FLASH.peakAlpha).toBe(0.32);
     const a3 = rangedArcParams(3);
     expect(a3.launchAngleDeg).toBeGreaterThanOrEqual(32);
     expect(a3.launchAngleDeg).toBeLessThanOrEqual(38);

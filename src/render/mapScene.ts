@@ -1189,7 +1189,7 @@ export function loadTexture(url: string): Promise<Texture> {
   if (!p) {
     p = new Promise<Texture>((resolve, reject) => {
       const img = new Image();
-      img.onload = () => resolve(Texture.from(img));
+      img.onload = () => { const done=()=>resolve(Texture.from(img)); if (img.decode) img.decode().then(done).catch(done); else done(); }; // #23-B 預載階段decode快取，攻擊瞬間不解碼
       img.onerror = () => reject(new Error('image load failed'));
       img.src = url;
     });

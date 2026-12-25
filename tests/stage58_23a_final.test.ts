@@ -46,7 +46,7 @@ describe('#23-A-Final 澪8幀精靈與地圖小人', () => {
     expect(String(MIO_MAP_SPRITE).startsWith('data:image/png;base64,')).toBe(true); // AllInOne自產小人內嵌
     expect(battleVisualSign('mio', 'right', true)).toBe(-1); // 精靈朝右，右位鏡像
     expect(battleVisualSign('mio', 'left', true)).toBe(1);
-    expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*1.27));
+    expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*1.08));
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain("unit.charId === 'mio' ? MIO_ANIM : undefined");
     expect(bs).toContain('澪擊殺後先退回待機位再領EXP');
