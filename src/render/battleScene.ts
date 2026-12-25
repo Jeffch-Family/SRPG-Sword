@@ -4,7 +4,7 @@ import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
 import { IMAGES } from '../assets/images';
-import { portraitFor } from '../assets/portraits';
+import { portraitFor, battleVisualSign } from '../assets/portraits';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
@@ -31,7 +31,7 @@ export type FighterState = 'idle' | 'charge' | 'dash' | 'attack' | 'skill' | 'hu
 interface Fighter {
   unit: Unit; root: Container; img: Sprite; homeX: number; facing: 1 | -1; state: FighterState; terrainId: string;
   height: number; dead: boolean; groundY: number; mounted: boolean; side: BattleSide; footOffsetY: number; frames: Partial<Record<AnimFrame, Texture>>;
-  frame: AnimFrame; runClock: number;
+  frame: AnimFrame; runClock: number; visualSign: 1 | -1;
 }
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
@@ -86,7 +86,7 @@ export class BattleScene {
     f.frame = name;
     f.img.texture = t;
     const s = f.height / t.height;
-    f.img.scale.set(s * f.facing, s);
+    f.img.scale.set(s * f.visualSign, s); // Polish2 立繪替代者依原圖朝向，澪站右不翻
   }
 
   private fighterWidth(f: Fighter) { const t = f.img.texture; return t.height > 0 ? f.height * t.width / t.height : 150; }
@@ -109,14 +109,15 @@ export class BattleScene {
   /** #23-A-Fix 銀藍月牙劍氣圖形（薙刀2格反擊）：雙弧月牙＋白芯，禁白箭。 */
   private crescentGraphics(): Graphics {
     const pts: number[] = [];
-    for (let i = 0; i <= 20; i++) { const a = -1.25 + (i / 20) * 2.5; pts.push(Math.cos(a) * 58, Math.sin(a) * 72); }
-    for (let i = 20; i >= 0; i--) { const a = -1.25 + (i / 20) * 2.5; pts.push(Math.cos(a) * 58 - 30, Math.sin(a) * 60); }
+    for (let i = 0; i <= 20; i++) { const a = -1.25 + (i / 20) * 2.5; pts.push(Math.cos(a) * 74, Math.sin(a) * 92); }
+    for (let i = 20; i >= 0; i--) { const a = -1.25 + (i / 20) * 2.5; pts.push(Math.cos(a) * 74 - 44, Math.sin(a) * 76); }
     const g = new Graphics();
-    g.poly(pts).fill({ color: CRESCENT_WAVE.color, alpha: .92 });
+    g.poly(pts).fill({ color: CRESCENT_WAVE.color, alpha: 1 });
+    g.poly(pts).stroke({ width: 6, color: 0xd8f2ff, alpha: .95 }); // Polish2 月牙加亮加粗描邊
     const core: number[] = [];
-    for (let i = 0; i <= 20; i++) { const a = -1.1 + (i / 20) * 2.2; core.push(Math.cos(a) * 54, Math.sin(a) * 62); }
-    for (let i = 20; i >= 0; i--) { const a = -1.1 + (i / 20) * 2.2; core.push(Math.cos(a) * 54 - 16, Math.sin(a) * 52); }
-    g.poly(core).fill({ color: CRESCENT_WAVE.coreColor, alpha: .95 });
+    for (let i = 0; i <= 20; i++) { const a = -1.1 + (i / 20) * 2.2; core.push(Math.cos(a) * 68, Math.sin(a) * 80); }
+    for (let i = 20; i >= 0; i--) { const a = -1.1 + (i / 20) * 2.2; core.push(Math.cos(a) * 68 - 24, Math.sin(a) * 66); }
+    g.poly(core).fill({ color: CRESCENT_WAVE.coreColor, alpha: 1 });
     return g;
   }
 
@@ -283,7 +284,7 @@ export class BattleScene {
     img.anchor.set(0.5, 1); img.y = footOffsetY;
     root.addChild(img);
     this.root.addChild(root);
-    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: battleCanvasHeight(unit.charId, mounted, unit.isBoss), dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0 };
+    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: battleCanvasHeight(unit.charId, mounted, unit.isBoss), dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0, visualSign: battleVisualSign(unit.charId, side, !!sheet) };
     this.setFrame(f, 'idle');
     this.fighters.set(unit.uid, f);
   }
@@ -529,7 +530,7 @@ export class BattleScene {
       if (f.mounted) { // #17 俯仰±0.03rad+動態拉伸，消除單幀滑行
         f.img.rotation = f.facing * (0.03 + gallop * MODE_B_GALLOP_PITCH_RAD);
         const sc = f.height / f.img.texture.height;
-        f.img.scale.set(sc * f.facing * (1 + 0.025 * gallop), sc * (1 - 0.015 * gallop));
+        f.img.scale.set(sc * f.visualSign * (1 + 0.025 * gallop), sc * (1 - 0.015 * gallop));
       } else f.img.rotation = f.facing * (Object.keys(f.frames).length <= 1 ? 0.13 : 0.05); // #23-A-Fix 立繪型（澪）衝刺前傾加深，非靜態平移
     });
     f.root.x = destX; f.root.y = f.groundY; f.img.rotation = 0;
@@ -613,7 +614,7 @@ export class BattleScene {
         actor.root.x = actor.homeX - actor.facing * (isMio ? 42 : 24) * k; // 澪蓄力後拉加深
         actor.img.rotation = -actor.facing * (isMio ? .15 : .09) * k;
         const sc = actor.height / actor.img.texture.height;
-        actor.img.scale.set(sc * actor.facing * (1 + .06 * k), sc * (1 - .12 * k));
+        actor.img.scale.set(sc * actor.visualSign * (1 + .06 * k), sc * (1 - .12 * k));
         if (t > .55 && t < .62) this.afterimage(actor, 0x9fd8ff);
       });
       actor.img.rotation = actor.facing * .05;
@@ -685,7 +686,7 @@ export class BattleScene {
       await tween(240, (t) => { // 蓄力傾斜壓縮
         actor.img.rotation = -actor.facing * .07 * easeOut(t);
         const sc = actor.height / actor.img.texture.height;
-        actor.img.scale.set(sc * actor.facing * (1 + .04 * t), sc * (1 - .08 * t));
+        actor.img.scale.set(sc * actor.visualSign * (1 + .04 * t), sc * (1 - .08 * t));
       });
       if (isBow) {
         // 拉滿弓弦停頓140ms：風絲匯聚箭頭＋箭尖白金星芒
@@ -716,9 +717,10 @@ export class BattleScene {
       const skyStrike = isSkyStrikeMagic(visual?.element, this.battleDist); // #22-v3 雷/光天降刪水平球
       if (thrown || crescent) sfx.whoosh();
       if (crescent) {
-        // 同屏呈現：攻守雙方都可見，劍氣橫越畫面命中（修人物消失）
-        this.keepBothVisible = true;
-        actor.root.alpha = 1; target.root.alpha = 1;
+        // Polish2 同地形(dualBg=false)同屏雙人；異地形照正常遠程分鏡：攻方地形揮出→切守方地形受擊，
+        // 禁 keepBothVisible 把敵人硬拉進攻方背景憑空閃現一幀
+        this.keepBothVisible = !this.dualBg;
+        actor.root.alpha = 1; if (!this.dualBg) target.root.alpha = 1;
         const ax0 = actor.root.x;
         this.afterimage(actor, CRESCENT_WAVE.color, .4, 320); // 揮刀殘影（起手）
         await tween(170, (t) => { const k = easeOut(t);
@@ -726,10 +728,10 @@ export class BattleScene {
           if (t > .45 && t < .55) this.afterimage(actor, CRESCENT_WAVE.color, .3, 300); });
         this.slashArc(actor.root.x + actor.facing * 66, this.chestY(actor), actor.facing, false, CRESCENT_WAVE.color);
       }
-      if (!skyStrike) await this.projectile(actor, target, projColor, isBow, this.dualBg && !crescent, mStyle0, magicClose, visual, thrown ?? undefined, crescent);
+      if (!skyStrike) await this.projectile(actor, target, projColor, isBow, this.dualBg, mStyle0, magicClose, visual, thrown ?? undefined, crescent);
       // 光魔法：施法後直接白金稜鏡閃爆切守方，不飛水平白球
-      if (!crescent) await this.transitionToTarget(actor, target, flashColor); // 光魔法flashColor=白金稜鏡閃爆；劍氣同屏不切鏡
-      if (!skyStrike && !crescent) await this.projectileEnter(actor, target, projColor, isBow, mStyle0,
+      if (!crescent || this.dualBg) await this.transitionToTarget(actor, target, flashColor); // 光魔法flashColor=白金稜鏡閃爆；劍氣同地形同屏不切、異地形切守方
+      if (!skyStrike && (!crescent || this.dualBg)) await this.projectileEnter(actor, target, projColor, isBow, mStyle0,
         { weaponId: weapon?.id, weaponType: weapon?.type, hit: ev.hit, element: visual?.element, crescent });
       if (isHeal) {
         this.sparks(actor.root.x, chestY, 0x7dff9a, 12);
@@ -902,7 +904,7 @@ export class BattleScene {
     void tween(HEAL_FX.whiteEdgeMs + 320, (t) => {
       edge.alpha = 0.62 * Math.sin(Math.min(1, t * 1.1) * Math.PI);
       const sc = target.height / target.img.texture.height;
-      edge.scale.set(sc * target.facing * (1 + t * 0.035), sc * (1 + t * 0.035));
+      edge.scale.set(sc * target.visualSign * (1 + t * 0.035), sc * (1 + t * 0.035));
     }).then(() => edge.destroy());
     await wait(430);
     onHp(); // 滾動回血條（420ms）與光柱高潮同步
@@ -1174,18 +1176,18 @@ export class BattleScene {
       } else if (kind === 'sword') { // 壓低蓄力
         actor.root.x = cx - actor.facing * 26 * k;
         const s = actor.height / actor.img.texture.height;
-        actor.img.scale.set(s * actor.facing * (1 + .05 * k), s * (1 - .13 * k));
+        actor.img.scale.set(s * actor.visualSign * (1 + .05 * k), s * (1 - .13 * k));
         actor.img.rotation = actor.facing * .06 * k;
       } else if (kind === 'knight' && closeRange) { // #19 貼身四蹄壓身蓄力，不後撤不抬蹄
         actor.root.x = cx - actor.facing * 8 * k; actor.root.y = actor.groundY;
         actor.img.rotation = actor.facing * .05 * k;
         const s = actor.height / actor.img.texture.height;
-        actor.img.scale.set(s * actor.facing * (1 + .03 * k), s * (1 - .05 * k));
+        actor.img.scale.set(s * actor.visualSign * (1 + .03 * k), s * (1 - .05 * k));
       } else if (kind === 'knight') { // #20 四蹄壓低前傾蓄勢（不後撤抬蹄人立）
         actor.root.x = cx - actor.facing * 18 * k; actor.root.y = actor.groundY;
         actor.img.rotation = actor.facing * .06 * k;
         const s = actor.height / actor.img.texture.height;
-        actor.img.scale.set(s * actor.facing * (1 + .04 * k), s * (1 - .06 * k));
+        actor.img.scale.set(s * actor.visualSign * (1 + .04 * k), s * (1 - .06 * k));
       } else { // 法師高舉法杖浮起
         actor.root.y = actor.groundY - 26 * k; actor.img.rotation = actor.facing * .04 * k;
       }
@@ -1603,7 +1605,7 @@ export class BattleScene {
         const ph = this.time * 2.6 + f.homeX * 0.01;
         f.img.y = Math.sin(ph) * 2.5;
         const s = f.height / f.img.texture.height;
-        f.img.scale.set(s * f.facing * (1 - Math.sin(ph) * 0.006), s * (1 + Math.sin(ph) * 0.01));
+        f.img.scale.set(s * f.visualSign * (1 - Math.sin(ph) * 0.006), s * (1 + Math.sin(ph) * 0.01));
       }
     }
   }

@@ -48,7 +48,7 @@ describe('#23-A-Fix 立繪裁切', () => {
       const f = PORTRAIT_FOCUS[id];
       const style = portraitStyle(id, 'cutin');
       expect(style, id).toContain(`--ci-y:${f.cutInPosY}%`);
-      expect(f.cutInPosY, id).toBeLessThanOrEqual(12); // 舊 38% 切到胸腰為斷頭根因；Polish滿版依eyeY換算
+      expect(f.cutInPosY, id).toBeLessThanOrEqual(13); // 舊 38% 切到胸腰為斷頭根因；Polish滿版依eyeY換算
       // cover 切片數學（#23-A-Polish）：圖寬252–276cqh、帶高42cqh、源圖3:4 → 可視高佔源圖比例
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
@@ -60,7 +60,7 @@ describe('#23-A-Fix 立繪裁切', () => {
     }
     const html = read('index.html');
     expect(html).toContain('object-position:var(--ci-x,50%) var(--ci-y,5%)!important');
-    expect(html).toContain('width:var(--ci-w,min(264cqh,118cqw))!important'); // Polish滿版
+    expect(html).toContain('width:var(--ci-w,min(224cqh,118cqw))!important'); // Polish2五官完整
   });
   it('小頭像大頭特寫、對話膝上裁切、詳細 contain 內距', () => {
     for (const id of Object.keys(PORTRAIT_FOCUS)) {
@@ -105,7 +105,7 @@ describe('#23-A-Fix 澪戰鬥演出', () => {
     expect(CRESCENT_WAVE.color).toBe(0x9fd0ff); // 銀藍
     const battle = read('src/render/battleScene.ts');
     expect(battle).toContain('crescentGraphics()');
-    expect(battle).toContain('keepBothVisible = true'); // 人物不消失
+    expect(battle).toContain('keepBothVisible = !this.dualBg'); // 同地形同框不消失、異地形切鏡
     expect(battle).toContain('actor.img.rotation = actor.facing * 0.16'); // 揮斬前傾
   });
   it('澪戰鬥身高與步兵一致（立繪畫布放大補武器尖佔比）', () => {

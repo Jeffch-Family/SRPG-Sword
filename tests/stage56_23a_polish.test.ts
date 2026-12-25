@@ -20,10 +20,10 @@ describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('const groundY = groundYForSide(terrainId, side)'); // 陰影/腳底/跑步同錨
   });
-  it('Cut-in 8 人放大 2.2–2.6 倍填滿橫帶、眼線約帶高 42%、漸層+速度線', () => {
+  it('Cut-in 8 人放大 1.9–2.1 倍填滿橫帶、眼線約帶高 35%（Polish2 五官完整）、漸層+速度線', () => {
     for (const [id, f] of Object.entries(PORTRAIT_FOCUS)) {
-      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(2.2);
-      expect(f.cutInWidthCqh / 112, id).toBeLessThanOrEqual(2.6);
+      expect(f.cutInWidthCqh / 112, id).toBeGreaterThanOrEqual(1.9);
+      expect(f.cutInWidthCqh / 112, id).toBeLessThanOrEqual(2.1);
       const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
       const eyeInBand = (f.eyeY - top) / slice;
@@ -59,7 +59,7 @@ describe('#23-A-Polish 澪動作與 2 格不閃現', () => {
     expect(bs).toContain('isSword || isMio ? CRESCENT_WAVE.color');
     expect(bs).toContain('actor.img.rotation = actor.facing * .18');
     expect(bs).toContain('this.afterimage(actor, CRESCENT_WAVE.color, .4, 320)');
-    expect(bs).toContain('keepBothVisible = true');
+    expect(bs).toContain('keepBothVisible = !this.dualBg');
   });
 });
 

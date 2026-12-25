@@ -30,8 +30,8 @@ export interface PortraitFocus {
   dialogueScale: number;
   /** Cut-in 橫幅圖寬（cqh）：圖寬越大臉越大，配合 cutInPosY 鎖眼線 */
   cutInWidthCqh: number;
-  /** Cut-in object-position y%（#23-A-Polish 滿版特寫）：圖寬252–276cqh（舊112的2.25–2.46倍）填滿橫帶，
-   * 切片約源圖高12%，posY依eyeY換算使雙眼約在帶高42%、下巴/肩線入帶，禁小頭浮黑帶 */
+  /** Cut-in object-position y%（#23-A-Polish 滿版特寫）：圖寬224–232cqh（舊112的2.0–2.07倍，Polish2微降）填滿橫帶，
+   * 切片約源圖高14%，posY依eyeY換算使雙眼約在帶高35%、鼻嘴下巴（eyeY+7%）約85%完整入帶 */
   cutInPosY: number;
   /** 原圖面朝方向（#23-A-Hotfix 對話面對面翻轉） */
   defaultFacing: 'left' | 'right';
@@ -43,14 +43,14 @@ export interface PortraitFocus {
 
 /** 每人獨立焦點：四視圖（對話/詳細/頭像/Cut-in）共用同一組校準值，禁裁臉。 */
 export const PORTRAIT_FOCUS: Record<string, PortraitFocus> = {
-  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 264, cutInPosY: 7, defaultFacing: 'right' },
-  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 264, cutInPosY: 12, defaultFacing: 'left', faceScale: 1.18 },
-  nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 264, cutInPosY: 9, defaultFacing: 'right', faceScale: 1.18 },
-  shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 252, cutInPosY: 9, defaultFacing: 'right' },
-  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 276, cutInPosY: 8, defaultFacing: 'left', faceShiftY: 2.5 },
-  sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 252, cutInPosY: 10, defaultFacing: 'right' },
-  lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 252, cutInPosY: 10, defaultFacing: 'left' },
-  boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 276, cutInPosY: 11, defaultFacing: 'left' },
+  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 7.7, defaultFacing: 'right' },
+  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 12.3, defaultFacing: 'left', faceScale: 1.18 },
+  nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 224, cutInPosY: 8.8, defaultFacing: 'right', faceScale: 1.18 },
+  shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
+  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 8.4, defaultFacing: 'left', faceShiftY: 2.5 },
+  sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'right' },
+  lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 10.6, defaultFacing: 'left' },
+  boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 232, cutInPosY: 11.9, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];
@@ -92,4 +92,11 @@ export function portraitStyle(charId: string, view: PortraitView): string {
 export function dialogueFlipStyle(charId: string, side: 'left' | 'right'): string {
   const want = side === 'left' ? 'right' : 'left';
   return focusFor(charId).defaultFacing === want ? '' : 'transform:scaleX(-1);';
+}
+
+/** 戰鬥立繪替代者（無 ANIM 精靈，如澪）的水平縮放符號：ANIM 精靈原圖朝右，左位+1/右位-1；
+ * 立繪依 defaultFacing，方向已對敵時不翻（澪原圖朝左、站右側刀尖指敵，禁多餘翻轉）。 */
+export function battleVisualSign(charId: string, side: 'left' | 'right', hasAnim: boolean): 1 | -1 {
+  if (hasAnim) return side === 'left' ? 1 : -1;
+  return dialogueFlipStyle(charId, side) ? -1 : 1;
 }
