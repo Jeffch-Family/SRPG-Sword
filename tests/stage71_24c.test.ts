@@ -51,7 +51,7 @@ describe('#24-C',()=>{
       expect(at(a.y+0.065),id+'嘴').toBeLessThan(0.9);
       expect(at(a.y+0.085),id+'下巴').toBeLessThan(1);
     }
-    expect(portraitStyle('kai','cutin')).toContain('--ci-x:48%'); // #24-E
+    expect(portraitStyle('kai','cutin')).toContain('--ci-x:53.1%'); // #24-E
     const html=read('index.html');
     expect(html).toContain('#cutin .ci-band .ci-speed,#cutin .ci-band .ci-mio-slash{z-index:0!important}');
     expect(html).toContain('#cutin .ci-band img.ci-img{position:absolute!important;z-index:1!important}');

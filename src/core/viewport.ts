@@ -81,9 +81,9 @@ export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; ac
 /** #12 idle 幀 alpha bbox 真實可視高度（512x320 畫布，2026-12-22 量測）。 */
 export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   // #24-D docs版新幀 idle bbox 高
-  kai: 301, barton: 310, nia: 264, sister_mio: 290, lise: 294,
+  kai: 312, barton: 310, nia: 264, sister_mio: 290, lise: 294,
   soldier: 240, // #25 新槍兵本體高（盔頂至腳底，矛尖不計；舊309含紅羽）
-  brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 272,
+  brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 312,
 };
 /** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
 export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 272 }; // #24-D docs版騎馬幀騎士頭頂至馬蹄（512x320量測）
@@ -99,7 +99,7 @@ export const isMountedVisual = (charId: string, classId: string, movType?: strin
 /** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
 export const MIO_BATTLE_SCALE = 1.08; // #23-B 歷史係數（#25 起改 opaque 正規化，不再單獨放大澪）
 /** #25 身高係數：楓(158cm)0.94 較矮，其餘步兵以 INFANTRY_VISUAL_H 為可視身高基準。 */
-export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94 };
+export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94, kai: 1.03, mio: 0.97 }; // 蒼真174肩寬胸厚 vs 澪163修長，舞台高差約6%
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));

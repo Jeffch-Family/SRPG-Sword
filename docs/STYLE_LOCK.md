@@ -27,6 +27,6 @@
 - 22名穿越者初期一律看得出穿越者：學校衣服＋破破爛爛磨損，異世界裝備外罩/局部換裝；澪巫女束袖外搭破損校服外套領結保留（換裝前破損校服），蒼真學蘭、楓破損學生服＋單側肩甲＋鮮紅圍巾明顯破損；大陸民不適用。
 
 ## 6. 基準 Anchor 圖
-- 角色基準：`art-src-24e/<id>/（kai/mio/barton/sister_mio）；nia/lise 以 art-src-26/<id>/ 為基準（2026-12-26重製）。
+- 角色基準：`art-src-24e/<id>/（barton/sister_mio）；nia/lise 以 art-src-26/<id>/、kai/mio 以 art-src-27/<id>/ 為基準（2026-12-26重製，蒼真肩寬胸厚174、澪修長163）。
 - 敵軍基準：`art-src-25/soldier/contact.png`（帝國槍兵持槍無紅羽）。
 - 製圖指令格式：引用本檔 Style Lock 段＋`CHARACTERS_43.md` 該角色髮色／體型／服裝欄位，逐圖目視三色分離與比例後才實裝。

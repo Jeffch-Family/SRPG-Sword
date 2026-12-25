@@ -15,7 +15,7 @@ describe('#23-A-AllInOne',()=>{
   });
   it('澪戰鬥縮放1.08x腳底貼地',()=>{
     expect(MIO_BATTLE_SCALE).toBe(1.08);
-    expect(battleCanvasHeight('mio',false)).toBe(322); // #25 正規化 274*320/272
+    expect(battleCanvasHeight('mio',false)).toBe(273); // #25 正規化 274*320/272
     expect(read('src/render/battleScene.ts')).toContain('img.anchor.set(0.5, 1)');
   });
   it('自產澪地圖小人base64內嵌零破圖',()=>{

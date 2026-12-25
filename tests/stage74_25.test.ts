@@ -39,7 +39,7 @@ describe('#25 地圖小人放大/遠程投射物可見/身高正規化/新槍兵
     expect(HEIGHT_FACTOR.nia).toBe(0.94);
     expect(battleVisualHeight('nia',false)).toBeCloseTo(274*0.94,0);
     expect(battleCanvasHeight('nia',false)).toBe(Math.round(274*0.94*320/SPRITE_OPAQUE_HEIGHT.nia));
-    for(const id of ['kai','mio','sister_mio','lise','soldier','enemy_archer'])
+    for(const id of ['sister_mio','lise','soldier','enemy_archer'])
       expect(battleVisualHeight(id,false),id).toBeCloseTo(274,0);
     expect(SPRITE_OPAQUE_HEIGHT.soldier).toBe(240); // 新槍兵本體高（矛尖不計）
   });

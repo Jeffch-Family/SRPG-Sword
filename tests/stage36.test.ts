@@ -122,7 +122,7 @@ describe('#12 EXP/騎兵/音景/氛圍重調', () => {
     expect(ratio).toBeGreaterThanOrEqual(1.35);
     expect(ratio).toBeLessThanOrEqual(1.42);
     expect(INFANTRY_VISUAL_H).toBe(274); // 232*1.181
-    expect(battleVisualHeight('kai', false)).toBeCloseTo(274, 0); // #25 opaque正規化後可視身高=274
+    expect(battleVisualHeight('kai', false)).toBeCloseTo(274*1.03, 0); // 蒼真174身高係數1.03
     expect(battleCanvasHeight('barton', true)).toBe(445); // #24-D docs版騎馬幀頭頂至馬蹄272反推
     expect(battleVisualHeight('barton', true)).toBeGreaterThan(battleHeadVisualHeight('barton', true)); // 含槍尖更高
     expect(read('src/render/battleScene.ts')).toContain('root.y = groundY');
