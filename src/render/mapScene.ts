@@ -938,7 +938,7 @@ export class MapScene {
         if (spr.destroyed) return;
         spr.texture = tex;
         const tw = tex.width, th = tex.height;
-        if (tw > 1 && th > 1) { const f = focusFor(u.charId); spr.width = 62; spr.height = 62 * th / tw; spr.x = (0.5 - f.faceX) * spr.width; spr.y = -27 - Math.max(0, f.eyeY - 0.10) * spr.height; spr.visible = true; } // #23-A 徽章對焦臉部
+        if (tw > 1 && th > 1) { const f = focusFor(u.charId); spr.width = 122; spr.height = 122 * th / tw; spr.x = (0.5 - f.faceX) * spr.width; spr.y = -27 - Math.max(0, f.eyeY * spr.height - 24); spr.visible = true; } // #23-A-Fix 菱形徽章臉部大頭特寫
       }).catch(() => {});
     } else {
       const theme = parseInt((u.colorTheme || '#3fa9f5').replace('#', ''), 16);

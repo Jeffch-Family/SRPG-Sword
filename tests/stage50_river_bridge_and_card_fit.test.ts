@@ -20,7 +20,7 @@ describe('#22-v9 具名速查卡底排不裁切', () => {
       expect([d.physAtk, d.hit, d.physDef, d.magDef, d.atkSpeed, d.range]).toHaveLength(6);
     }
     const css = read('index.html'), main = read('src/main.ts');
-    const v9 = css.slice(css.indexOf('#22-v9 具名速查卡'));
+    const v9raw = css.slice(css.indexOf('#22-v9 具名速查卡')); const v9 = v9raw.slice(0, v9raw.indexOf('</style>')); // #23-A-Fix 後續覆寫層不屬v9區塊
     expect(v9).toContain('#unit-card{height:auto!important;max-height:none!important;overflow:visible!important;padding:8px 11px 8px!important}');
     expect(v9).not.toContain('overflow:hidden');
     expect(read('index.html')).toContain('#unit-card .uc-title{display:block!important'); // #22-v11 稱號獨行（取代同列擠壓）

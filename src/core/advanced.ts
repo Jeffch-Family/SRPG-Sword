@@ -201,3 +201,13 @@ export function forecastDockModel(options: ForecastWeaponOption[], compareRows?:
     showCompare: options.length > 1,
   };
 }
+
+/** #23-A-Fix 遠距斬擊波派發：薙刀等射程1-2近戰武器在2格不射白箭，改銀藍月牙劍氣。
+ * 弓/投擲/魔法維持原投射物；僅非弓非魔法非投擲的近戰武器走劍氣。 */
+export function rangedStrikeKind(weapon: { id?: string; type?: string; magic?: unknown } | null | undefined,
+  thrown: unknown): 'crescent' | 'projectile' {
+  if (!weapon || thrown) return 'projectile';
+  if (weapon.type === 'bow' || weapon.type === 'staff' || weapon.magic) return 'projectile';
+  return 'crescent';
+}
+export const CRESCENT_WAVE = { color: 0x9fd0ff, coreColor: 0xffffff, flightMs: 240, enterMs: 210 } as const;

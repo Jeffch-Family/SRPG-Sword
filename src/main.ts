@@ -28,6 +28,7 @@ import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
 import { portraitFor, portraitStyle } from './assets/portraits';
+import { BACKGROUNDS } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml } from './core/prepHall';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -713,7 +714,7 @@ function showForecast(target: Unit) {
       : `<div class="fc-mod fc-mod-none">不能反擊</div>${terrainDiv}`;
     return `
     <div class="fc-panel ${cls}">
-      <img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}">
+      <img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'bust')}">
       <div class="fc-band">Lv.${u.level}　${u.name}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
       ${forecastStatsHtml({ hp: u.hp, hpAfter: side ? side.hpAfter : (hpAfterOverride ?? u.hp),
         damage: side ? side.damage : null, strikes: side?.strikes,
@@ -870,7 +871,7 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
           <span class="lu-val">${after[k] - gain}</span>
           <span class="lu-gain">${gain ? `+${gain}` : ''}</span></div>`;
       }).join('')}</div>
-      <div class="lu-stat ${r.wlvGain ? 'lit' : ''}" data-stat="wlv"><span class="lu-dia"></span>
+      <div class="lu-stat lu-wlv ${r.wlvGain ? 'lit' : ''}" data-stat="wlv"><span class="lu-dia"></span>
         <span class="lu-label">Wlv 武器等級</span><span class="lu-val">${(r.wlvAfter ?? unit.wlv ?? 1) - (r.wlvGain ?? 0)}${r.wlvGain ? ` ▶ ${r.wlvAfter}` : ''}</span>
         <span class="lu-gain">${r.wlvGain ? `+${r.wlvGain}` : ''}</span></div>
       <div style="margin-top:10px;color:#8df3ff">點擊繼續</div></div>`;
@@ -916,8 +917,8 @@ async function playBossTalk() {
   for (const line of def.lines) {
     const speaker = line.speaker ? data.characters.get(line.speaker) : undefined;
     const side = line.side ?? (speaker?.faction === 'enemy' ? 'right' : 'left');
-    el.innerHTML = `${line.speaker && PORTRAITS_CUT[line.speaker]
-      ? `<img class="${side}" src="${PORTRAITS_CUT[line.speaker]}" alt="">` : ''}
+    el.innerHTML = `${line.speaker && portraitUrlById(line.speaker)
+      ? `<img class="${side}" src="${portraitUrlById(line.speaker)}" alt="" style="${portraitStyle(line.speaker, 'dialogue')}">` : ''}
       <div class="bt-box"><div class="bt-name">${speaker?.name ?? ''}</div>
       <div class="bt-text">${line.text}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
     el.style.display = 'block';
@@ -955,8 +956,8 @@ async function playDeathQuote(unit: Unit, opts?: { inBattle?: boolean; force?: b
   const side = quote.faction === 'enemy' ? 'right' : 'left';
   for (const line of quote.lines) {
     el.className = `overlay clickable death-quote ${quote.faction}`;
-    el.innerHTML = `${PORTRAITS_CUT[unit.charId]
-      ? `<img class="${side}" src="${PORTRAITS_CUT[unit.charId]}" alt="">` : ''}
+    el.innerHTML = `${portraitUrlById(unit.charId)
+      ? `<img class="${side}" src="${portraitUrlById(unit.charId)}" alt="" style="${portraitStyle(unit.charId, 'dialogue')}">` : ''}
       <div class="bt-box"><div class="bt-name">${quote.name}</div>
       <div class="bt-text">${line}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
     el.style.display = 'block';
@@ -1465,7 +1466,7 @@ function renderDialogueLine() {
   };
   el.innerHTML = `
     ${dlg.kind === 'story'
-      ? `<img class="dlg-bg" src="${IMAGES['bg_plain']}" alt=""><div class="dlg-vignette"></div>`
+      ? `<img class="dlg-bg" src="${BACKGROUNDS.plainFortress}" alt=""><div class="dlg-vignette"></div>`
       : '<div class="dlg-shade"></div>'}
     ${portrait(dlg.left, 'left')}${portrait(dlg.right, 'right')}
     <div id="dlg-tools">
@@ -1739,10 +1740,11 @@ function renderPrep() {
   const el = $('prep');
   const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '軍需商店'], ['save', '戰況存檔']];
   el.innerHTML = `
+    <div id="prep-hall-bg" style="background-image:url(${BACKGROUNDS.campHall})"></div>
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), portraitStyle('shiori', 'detail'))}<div id="prep-body">${prepTabHtml()}</div></div>
+    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), portraitStyle('shiori', 'dialogue'))}<div id="prep-body">${prepTabHtml()}</div></div>
     <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">${weaponTypeSvg('sword')}<span>出擊</span></button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
@@ -2137,7 +2139,7 @@ async function init() {
   $('fullscreen-btn-title').onclick = (e) => { e.stopPropagation(); void toggleFullscreen(); };
 
   await Promise.all(Object.values(SPRITES).map((u) => loadTexture(u).catch(() => null))); // 預載地圖 sprite，避免單位先只剩影子
-  titleBg = new Sprite(await loadTexture(IMAGES['bg_plain']));
+  titleBg = new Sprite(await loadTexture(BACKGROUNDS.plainFortress));
   titleBg.width = W * 1.04; titleBg.height = H * 1.04; titleBg.position.set(-W * .02, -H * .02);
   app.stage.addChild(titleBg);
 

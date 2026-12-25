@@ -123,13 +123,13 @@ describe('#22-v8 速查底排/Toast/背景色溫', () => {
 
   it('森林與木橋皆輕度暮色、亮度不低於閾值；暗角減40%', () => {
     const bridge = battleBgGrade('bridge'), forest = battleBgGrade('forest'), plain = battleBgGrade('plain');
-    expect(bridge.tint).toBe(0xf2c49b); // #22-v10 暖紫暮霞壓正午天藍
-    expect(forest.tint).toBe(0xd9b8a6); // #22-v10 森林同暮色
+    expect(bridge.tint).toBe(0xffffff); // #23-A-Fix 新暗黑背景停用舊染色
+    expect(forest.tint).toBe(0xffffff);
     expect(bridge.duskAlpha).toBeLessThan(0.20);
     expect(forest.duskAlpha).toBeLessThan(0.20);
     expect(bridge.brightness).toBeGreaterThanOrEqual(0.65);
     expect(forest.brightness).toBeGreaterThanOrEqual(0.65);
-    expect(forest.brightness).toBeLessThan(plain.brightness); // 壓正午亮綠
+    expect(forest.brightness).toBe(plain.brightness); // #23-A-Fix 新背景原色
     expect(VIGNETTE_STRENGTH.normal).toBeCloseTo(0.22 * 0.6, 5);
     expect(VIGNETTE_STRENGTH.boss).toBeCloseTo(0.36 * 0.6, 5);
     const battle = read('src/render/battleScene.ts');

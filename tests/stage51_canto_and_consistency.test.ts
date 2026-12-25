@@ -67,8 +67,8 @@ describe('#22-v10 河道木橋與戰鬥暮色', () => {
 
   it('木橋/森林暖紫暮霞天空漸層夠強且不抹黑，覆層隨背景端切換', () => {
     const bridge = battleBgGrade('bridge'), forest = battleBgGrade('forest');
-    expect(bridge.skyAlpha).toBeGreaterThanOrEqual(0.4);
-    expect(forest.skyAlpha).toBeGreaterThanOrEqual(0.32);
+    expect(bridge.skyAlpha).toBeLessThanOrEqual(0.1); // #23-A-Fix 新背景停用暮霞覆層
+    expect(forest.skyAlpha).toBeLessThanOrEqual(0.1);
     expect(bridge.brightness).toBeGreaterThanOrEqual(0.65);
     expect(forest.brightness).toBeGreaterThanOrEqual(0.65);
     const battle = read('src/render/battleScene.ts');

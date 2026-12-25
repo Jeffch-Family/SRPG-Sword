@@ -14,7 +14,8 @@ import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, H
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
-import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation, dualBgVisible, magicProjectileStyle, DUAL_BG_WIDTH_RATIO } from '../core/advanced';
+import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation, dualBgVisible, magicProjectileStyle, DUAL_BG_WIDTH_RATIO, rangedStrikeKind, CRESCENT_WAVE } from '../core/advanced';
+import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
@@ -69,6 +70,7 @@ export class BattleScene {
   private modeBUsed = false;
   private modeBClose = false; // B首擊後近中交戰距，反擊/追擊不倒車
   private bgSprites: Partial<Record<'attacker' | 'defender', Container>> = {}; // #22-v10 每端背景容器自帶暮霞漸層
+  private keepBothVisible = false; // #23-A-Fix 劍氣反擊同屏雙人可見，結算不藏人
   /** #19 遺言掛點（main注入）：致命傷停瀕死→藏HUD/duck/遺言框，點完才回來消散。 */
   onDeathQuote: ((unit: Unit) => Promise<void>) | null = null;
   constructor(private data: GameData) { this.root.visible = false; }
@@ -101,10 +103,21 @@ export class BattleScene {
     this.setFrame(f, frame ?? map[state]);
   }
   private bgUrlFor(terrainId: string): string {
-    const g = terrainBgGroup(terrainId);
-    return g === 'forest' ? (IMAGES['bg_forest'] ?? IMAGES['bg_plain'])
-      : g === 'bridge' ? (IMAGES['bg_bridge'] ?? IMAGES['bg_plain'])
-      : g === 'fort' ? IMAGES['bg_fort'] : IMAGES['bg_plain'];
+    // #23-A-Fix 新暗黑奇幻背景 import：平地/道路/要塞=要塞平原、森林、橋樑專屬圖
+    return battleBgForTerrainGroup(terrainBgGroup(terrainId));
+  }
+  /** #23-A-Fix 銀藍月牙劍氣圖形（薙刀2格反擊）：雙弧月牙＋白芯，禁白箭。 */
+  private crescentGraphics(): Graphics {
+    const pts: number[] = [];
+    for (let i = 0; i <= 20; i++) { const a = -1.25 + (i / 20) * 2.5; pts.push(Math.cos(a) * 58, Math.sin(a) * 72); }
+    for (let i = 20; i >= 0; i--) { const a = -1.25 + (i / 20) * 2.5; pts.push(Math.cos(a) * 58 - 30, Math.sin(a) * 60); }
+    const g = new Graphics();
+    g.poly(pts).fill({ color: CRESCENT_WAVE.color, alpha: .92 });
+    const core: number[] = [];
+    for (let i = 0; i <= 20; i++) { const a = -1.1 + (i / 20) * 2.2; core.push(Math.cos(a) * 54, Math.sin(a) * 62); }
+    for (let i = 20; i >= 0; i--) { const a = -1.1 + (i / 20) * 2.2; core.push(Math.cos(a) * 54 - 16, Math.sin(a) * 52); }
+    g.poly(core).fill({ color: CRESCENT_WAVE.coreColor, alpha: .95 });
+    return g;
   }
 
   /** 預載戰鬥背景，進戰鬥不空白閃屏。 */
@@ -354,12 +367,13 @@ export class BattleScene {
   /** 投射物自畫面邊緣飛入守方；光魔法距>=2不飛白球（稜鏡閃爆後直接審判），投擲MISS掠過目標。 */
   private async projectileEnter(actor: Fighter, target: Fighter, color: number, isBow: boolean,
     magic?: { radius: number; enterMs: number; color?: number; flightMs?: number; closeMs?: number },
-    opts?: { weaponId?: string; weaponType?: string; hit?: boolean; element?: string }) {
+    opts?: { weaponId?: string; weaponType?: string; hit?: boolean; element?: string; crescent?: boolean }) {
     if (isSkyStrikeMagic(opts?.element, this.battleDist) && LIGHT_FX.noHorizontalBall) return; // #22-v3雷/光刪水平球天降
     if (!this.dualBg) return;
     const thrown = resolveThrownWeapon(opts?.weaponId, opts?.weaponType);
     let g: Graphics;
-    if (thrown) g = this.thrownGraphics(thrown);
+    if (opts?.crescent) g = this.crescentGraphics();
+    else if (thrown) g = this.thrownGraphics(thrown);
     else {
       g = new Graphics();
       if (isBow) g.poly([38, 0, 6, -7, 14, 0, 6, 7]).fill(0xffffff).rect(-72, -3.5, 78, 7).fill({ color: 0xd8ffd0, alpha: .98 })
@@ -516,7 +530,7 @@ export class BattleScene {
         f.img.rotation = f.facing * (0.03 + gallop * MODE_B_GALLOP_PITCH_RAD);
         const sc = f.height / f.img.texture.height;
         f.img.scale.set(sc * f.facing * (1 + 0.025 * gallop), sc * (1 - 0.015 * gallop));
-      } else f.img.rotation = f.facing * 0.05;
+      } else f.img.rotation = f.facing * (Object.keys(f.frames).length <= 1 ? 0.13 : 0.05); // #23-A-Fix 立繪型（澪）衝刺前傾加深，非靜態平移
     });
     f.root.x = destX; f.root.y = f.groundY; f.img.rotation = 0;
     if (Math.abs(destX - from) > 120) this.atmosphere.dustBurst(destX - dir * (f.mounted ? 80 : 24), f.groundY, dir, 5, 0xa89880, 0.45, f.mounted ? 58 : 46); // 急停揚塵
@@ -556,6 +570,7 @@ export class BattleScene {
     const target = this.fighters.get(ev.targetUid);
     if (!actor || !target) return;
     this.busy = true;
+    this.keepBothVisible = false;
     const actorUnit = units.get(ev.actorUid);
     // 武器來源契約：優先事件記錄的實際裝備武器，無傳入退回當前裝備欄位（equippedWeapon），非背包第一項
     const weapon = (ev.attackerWeaponId ? this.data.weapons.get(ev.attackerWeaponId) : undefined)
@@ -690,15 +705,26 @@ export class BattleScene {
         expandRing(this.fx, actor.root.x + actor.facing * 58, actor.groundY - 168, 0xffffff, 30, 52, 340, 0.9);
         starFlare(this.fx, actor.root.x + actor.facing * 52, actor.groundY - 168, 0xbfeaff, 0.5, 220);
       }
-      const projColor = mStyle0 ? mStyle0.color : isHeal ? 0x7dff9a : 0xeaf6ff;
       const thrown = resolveThrownWeapon(weapon?.id, weapon?.type);
+      // #23-A-Fix 薙刀等近戰1-2武器2格：銀藍月牙劍氣＋揮斬前傾，人物保持顯示（禁白箭/消失）
+      const crescent = rangedStrikeKind(weapon, thrown) === 'crescent' && !isHeal;
+      const projColor = mStyle0 ? mStyle0.color : isHeal ? 0x7dff9a : crescent ? CRESCENT_WAVE.color : 0xeaf6ff;
       const skyStrike = isSkyStrikeMagic(visual?.element, this.battleDist); // #22-v3 雷/光天降刪水平球
-      if (thrown) sfx.whoosh();
-      if (!skyStrike) await this.projectile(actor, target, projColor, isBow, this.dualBg, mStyle0, magicClose, visual, thrown ?? undefined);
+      if (thrown || crescent) sfx.whoosh();
+      if (crescent) {
+        // 同屏呈現：攻守雙方都可見，劍氣橫越畫面命中（修人物消失）
+        this.keepBothVisible = true;
+        actor.root.alpha = 1; target.root.alpha = 1;
+        const ax0 = actor.root.x;
+        await tween(170, (t) => { const k = easeOut(t);
+          actor.root.x = ax0 + actor.facing * 52 * k; actor.img.rotation = actor.facing * 0.16 * k; });
+        this.slashArc(actor.root.x + actor.facing * 66, this.chestY(actor), actor.facing, false, CRESCENT_WAVE.color);
+      }
+      if (!skyStrike) await this.projectile(actor, target, projColor, isBow, this.dualBg && !crescent, mStyle0, magicClose, visual, thrown ?? undefined, crescent);
       // 光魔法：施法後直接白金稜鏡閃爆切守方，不飛水平白球
-      await this.transitionToTarget(actor, target, flashColor); // 光魔法flashColor=白金稜鏡閃爆
-      if (!skyStrike) await this.projectileEnter(actor, target, projColor, isBow, mStyle0,
-        { weaponId: weapon?.id, weaponType: weapon?.type, hit: ev.hit, element: visual?.element });
+      if (!crescent) await this.transitionToTarget(actor, target, flashColor); // 光魔法flashColor=白金稜鏡閃爆；劍氣同屏不切鏡
+      if (!skyStrike && !crescent) await this.projectileEnter(actor, target, projColor, isBow, mStyle0,
+        { weaponId: weapon?.id, weaponType: weapon?.type, hit: ev.hit, element: visual?.element, crescent });
       if (isHeal) {
         this.sparks(actor.root.x, chestY, 0x7dff9a, 12);
         if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
@@ -716,7 +742,7 @@ export class BattleScene {
           sfx.arrowPierce(archerTier === 'pierce');
           void this.zoomTo(ARCHER_FX.zoom[archerTier], 160, target.root.x, this.chestY(target) - 20);
           await wait(ARCHER_FX.hitstopMs[archerTier]);
-        } else { await wait(80); if (thrown) this.sparksDir(target.root.x - actor.facing * 22, this.chestY(target), actor.facing, 0xffd76a, 20); }
+        } else { await wait(80); if (crescent) { this.slashArc(target.root.x - actor.facing * 30, this.chestY(target), actor.facing, false, CRESCENT_WAVE.color); this.sparksDir(target.root.x - actor.facing * 22, this.chestY(target), actor.facing, CRESCENT_WAVE.color, 20); } else if (thrown) this.sparksDir(target.root.x - actor.facing * 22, this.chestY(target), actor.facing, 0xffd76a, 20); }
         this.onHit(actor, target, ev, big, onHp);
       } else this.onMiss(target);
       await wait(420);
@@ -741,7 +767,10 @@ export class BattleScene {
     target.root.x = target.homeX; target.root.y = target.groundY;
     // #04 可見度契約：單背景雙方alpha=1；dualBg只當前鏡頭側alpha=1，另一側保持0（禁結算瞬移）
     const applyAlpha = () => {
-      if (!this.dualBg) {
+      if (this.keepBothVisible) {
+        if (!target.dead) target.root.alpha = 1;
+        if (!actor.dead) actor.root.alpha = 1;
+      } else if (!this.dualBg) {
         if (!target.dead) target.root.alpha = 1;
         if (!actor.dead) actor.root.alpha = 1;
       } else {
@@ -1477,9 +1506,9 @@ export class BattleScene {
   }
 
   private async projectile(from: Fighter, to: Fighter, color: number, isBow: boolean, exitScreen = false,
-    magic?: { radius: number; flightMs: number; closeMs: number }, magicClose = false, visual?: MagicVisual, thrown?: ThrownWeaponKind) {
-    const g = thrown ? this.thrownGraphics(thrown) : new Graphics();
-    if (!thrown) {
+    magic?: { radius: number; flightMs: number; closeMs: number }, magicClose = false, visual?: MagicVisual, thrown?: ThrownWeaponKind, crescent = false) {
+    const g = crescent ? this.crescentGraphics() : thrown ? this.thrownGraphics(thrown) : new Graphics();
+    if (!thrown && !crescent) {
     if (isBow) g.poly([26, 0, 4, -4, 10, 0, 4, 4]).fill(0xffffff).rect(-34, -2, 40, 4).fill({ color: 0xd8ffd0, alpha: .95 })
       .poly([-34, 0, -48, -8, -42, 0, -48, 8]).fill({ color: 0xffd76a, alpha: .9 });
     else if (magic) { // 大火球/能量球+焰尾拖影（半徑>=16~18），圖層fx最上層清晰可見

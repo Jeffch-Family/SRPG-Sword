@@ -18,7 +18,7 @@ export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?
 /** 各地形地面高度（邏輯座標）：橋面高於河面，避免角色站進河裡。 */
 export function groundYForTerrain(terrainId: string): number {
   switch (terrainId) {
-    case 'bridge': case 'river': return 472; // 木橋橋面中線（背景橋面約畫面65%高），雙方腳底同Y站在橋板上
+    case 'bridge': case 'river': return 578; // #23-A-Fix 新橋背景水平木甲板面約畫面80%高（578/720），雙方腳底同Y站甲板
     case 'fort': case 'gate': case 'wall': case 'village': return 596;
     case 'forest': return 606;
     default: return 612;
@@ -54,7 +54,7 @@ export const facingForSide = (side: BattleSide): 1 | -1 => side === 'left' ? 1 :
 /** 每張戰鬥背景專屬左右地面線：木橋斜角左高右低貼橋面中線，其餘近水平。 */
 export function groundYsForTerrain(terrainId: string): { leftGroundY: number; rightGroundY: number } {
   switch (terrainId) {
-    case 'bridge': case 'river': return { leftGroundY: 452, rightGroundY: 492 };
+    case 'bridge': case 'river': return { leftGroundY: 578, rightGroundY: 578 }; // #23-A-Fix 水平甲板，左右同高
     case 'fort': case 'gate': case 'wall': case 'village': return { leftGroundY: 592, rightGroundY: 600 };
     case 'forest': return { leftGroundY: 602, rightGroundY: 610 };
     default: return { leftGroundY: 608, rightGroundY: 616 };
@@ -94,7 +94,10 @@ export const BOSS_VISUAL_H = 323; // 站立Boss約1.18x步兵
 export const isMountedVisual = (charId: string, classId: string, movType?: string) =>
   charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
+/** #23-A-Fix 無戰鬥精靈、用全身立繪者：立繪含武器尖，畫布高放大使人體與步兵精靈等高（澪薙刀尖佔上段）。 */
+export const PORTRAIT_FIGHTER_CANVAS_H: Record<string, number> = { mio: 348 };
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
+  if (!mounted && !isBoss && PORTRAIT_FIGHTER_CANVAS_H[charId]) return PORTRAIT_FIGHTER_CANVAS_H[charId];
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
   if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);
@@ -333,12 +336,11 @@ export function screenToTileCoords(px: number, py: number, fitX: number, fitY: n
  */
 export interface BattleBgGrade { tint: number; duskAlpha: number; skyAlpha: number; skyColor: number; brightness: number }
 export function battleBgGrade(terrainId: string): BattleBgGrade {
-  const bridge = terrainId === 'bridge' || terrainId === 'river';
-  const forest = terrainId === 'forest';
-  const tint = bridge ? 0xf2c49b : forest ? 0xd9b8a6 : 0xe8c8b8;
-  const skyAlpha = bridge ? 0.44 : forest ? 0.36 : 0.20;
-  const duskAlpha = bridge ? 0.10 : forest ? 0.12 : 0.08;
-  const skyColor = bridge ? 0x7a3a6e : forest ? 0x5e3468 : 0x6e3a5e;
+  // #23-A-Fix 新暗黑奇幻背景本身已是暮色，停用舊暖紫染色/天空覆層，避免雙重染色看不清
+  const tint = 0xffffff;
+  const skyAlpha = 0.05;
+  const duskAlpha = 0.03;
+  const skyColor = 0x2a2438;
   const brightness = (((tint >> 16) & 255) + ((tint >> 8) & 255) + (tint & 255)) / (3 * 255);
   return { tint, duskAlpha, skyAlpha, skyColor, brightness };
 }
