@@ -847,7 +847,7 @@ async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: str
     ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
     : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
-    <div class="ci-band"><img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
+    <div class="ci-band"><div class="ci-speed"></div><img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
     <div class="ci-user">${unit.name}</div><div class="ci-name">◆ ${skillName}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
@@ -918,7 +918,7 @@ async function playBossTalk() {
     const speaker = line.speaker ? data.characters.get(line.speaker) : undefined;
     const side = line.side ?? (speaker?.faction === 'enemy' ? 'right' : 'left');
     el.innerHTML = `${line.speaker && portraitUrlById(line.speaker)
-      ? `<img class="${side}" src="${portraitUrlById(line.speaker)}" alt="" style="${portraitStyle(line.speaker, 'dialogue')}${dialogueFlipStyle(line.speaker, side as 'left' | 'right')}">` : ''}
+      ? `<span class="bt-portrait-wrap ${side}"><img src="${portraitUrlById(line.speaker)}" alt="" style="${portraitStyle(line.speaker, 'dialogue')}${dialogueFlipStyle(line.speaker, side as 'left' | 'right')}"></span>` : ''}
       <div class="bt-box"><div class="bt-name">${speaker?.name ?? ''}</div>
       <div class="bt-text">${line.text}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
     el.style.display = 'block';
@@ -957,7 +957,7 @@ async function playDeathQuote(unit: Unit, opts?: { inBattle?: boolean; force?: b
   for (const line of quote.lines) {
     el.className = `overlay clickable death-quote ${quote.faction}`;
     el.innerHTML = `${portraitUrlById(unit.charId)
-      ? `<img class="${side}" src="${portraitUrlById(unit.charId)}" alt="" style="${portraitStyle(unit.charId, 'dialogue')}${dialogueFlipStyle(unit.charId, side as 'left' | 'right')}">` : ''}
+      ? `<span class="bt-portrait-wrap ${side}"><img src="${portraitUrlById(unit.charId)}" alt="" style="${portraitStyle(unit.charId, 'dialogue')}${dialogueFlipStyle(unit.charId, side as 'left' | 'right')}"></span>` : ''}
       <div class="bt-box"><div class="bt-name">${quote.name}</div>
       <div class="bt-text">${line}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
     el.style.display = 'block';
@@ -1462,7 +1462,9 @@ function renderDialogueLine() {
     if (!charId || !portraitUrlById(charId)) return '';
     const speaking = line.speaker === charId;
     const expr = speaking && line.expression && line.expression !== 'normal' ? ` expr-${line.expression}` : '';
-    return `<img class="dlg-portrait ${side}${speaking ? ' speaking' : ' dim'}${expr}" src="${portraitUrlById(charId)}" alt="" style="${portraitStyle(charId, 'dialogue')}${dialogueFlipStyle(charId, side as 'left' | 'right')}">`;
+    // #23-A-Polish 內外層拆分：外層管位置/說話縮放，內層img只管scaleX翻轉，
+    // 修舊CSS transform:none!important 蓋掉inline翻轉（說話不翻、待機才翻）。
+    return `<span class="dlg-portrait-wrap ${side}${speaking ? ' speaking' : ' dim'}"><img class="dlg-portrait${expr}" src="${portraitUrlById(charId)}" alt="" style="${portraitStyle(charId, 'dialogue')}${dialogueFlipStyle(charId, side as 'left' | 'right')}"></span>`;
   };
   el.innerHTML = `
     ${dlg.kind === 'story'
@@ -1795,7 +1797,7 @@ function prepItemsHtml(): string {
   prepSelMember = sel.charId;
   const members = campaign.party.map((m) => {
     const def = data.characters.get(m.charId)!;
-    return `<div class="prep-row ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
+    return `<div class="prep-row prep-items-member ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
       <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'face')}">
       <div><b>${def.name}</b><div class="sub">${prepClassLabel(m)} Lv.${m.level}　武器 ${m.weapons?.length ?? 0}/4 道具 ${m.items?.length ?? 0}/4</div></div></div>`;
   }).join('');
@@ -1824,7 +1826,7 @@ function prepItemsHtml(): string {
       <div class="right"><button class="prep-btn" data-withdraw="${i}">給${memberName(sel.charId)}</button></div></div>`;
   }).join('') || '<div class="sub prep-empty">（倉庫是空的）</div>';
   return `<div class="prep-col"><h4>成員（點道具再點其他成員＝交換／給予）</h4>${members}</div>
-    <div class="prep-col prep-bag-col"><h4>${memberName(sel.charId)} 的背包</h4>
+    <div class="prep-col prep-bag-col prep-scroll-hint"><h4>${memberName(sel.charId)} 的背包</h4>
       <section class="prep-bag-section"><h5>武器欄（${sel.weapons?.length ?? 0}/4）</h5>${weaponRows}</section>
       <section class="prep-bag-section"><h5>道具・飾品欄（${sel.items?.length ?? 0}/4）</h5>${itemRows}</section>
       <section class="prep-bag-section prep-convoy"><h5>輸送隊倉庫（${campaign.convoy.length}）</h5>${convoy}</section></div>`;
@@ -1848,10 +1850,10 @@ function prepShopHtml(): string {
     + campaign.party.flatMap((m) => m.inventory.map((item, i) => `
     <div class="prep-row"><div><b>${itemLabel(item)}</b><div class="sub">${memberName(m.charId)} 持有</div></div>
     <div class="right"><button class="prep-btn" data-sell="member:${m.charId}:${i}">賣出</button></div></div>`)).join('');
-  return `<div class="prep-col"><h4>${shopCategoryLabel('weapon')}</h4>${weaponShopIds.map(buyRow).join('')}
+  return `<div class="prep-col prep-scroll-hint"><h4>${shopCategoryLabel('weapon')}</h4>${weaponShopIds.map(buyRow).join('')}
       <h4 style="margin-top:16px">${shopCategoryLabel('item')}</h4>${itemShopIds.map(buyRow).join('')}
       <div class="sub prep-shop-note">購買的道具送入倉庫（可在道具・倉庫頁分配）</div></div>
-    <div class="prep-col"><h4>販賣（依耐久折價）</h4>${sellRows || '<div class="sub">（無可賣道具）</div>'}</div>`;
+    <div class="prep-col prep-scroll-hint"><h4>販賣（依耐久折價）</h4>${sellRows || '<div class="sub">（無可賣道具）</div>'}</div>`;
 }
 
 function slotLabel(slot: number): string {

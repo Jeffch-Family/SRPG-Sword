@@ -31,7 +31,7 @@ describe('戰鬥固定站位/接地',()=>{
  });
  it('每背景left/rightGroundY，木橋水平甲板左右同高',()=>{
   const b=groundYsForTerrain('bridge'); expect(b.leftGroundY).toBe(b.rightGroundY); // #23-A-Fix
-  expect((b.leftGroundY+b.rightGroundY)/2).toBe(578);
+  expect((b.leftGroundY+b.rightGroundY)/2).toBe(492); // #23-A-Polish
   for(const t of ['plain','forest','fort','gate']) { const g=groundYsForTerrain(t); expect(g.leftGroundY).toBeGreaterThan(560); expect(g.rightGroundY).toBeGreaterThan(560); }
   expect(groundYForSide('bridge','left')).toBe(b.leftGroundY);
  });

@@ -11,12 +11,13 @@ const w = (id: string) => data.weapons.get(id)!;
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('總監#04 P0/P1 精準修復', () => {
-  it('補充覆寫:距離>=2一律dualBg兩段分鏡(同地形也切)', () => {
-    expect(battlePresentation(2, w('iron_bow'), 'plain', 'plain')).toBe('ranged-dual');
-    expect(battlePresentation(2, w('fire_tome'), 'forest', 'forest')).toBe('ranged-dual');
-    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-dual');
+  it('#23-A-Polish:距離>=2同地形雙人同框、異地形才dualBg', () => {
+    expect(battlePresentation(2, w('iron_bow'), 'plain', 'plain')).toBe('ranged-single');
+    expect(battlePresentation(2, w('fire_tome'), 'forest', 'forest')).toBe('ranged-single');
+    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-single');
     expect(battlePresentation(1, w('fire_tome'))).toBe('magic-close'); // 貼臉維持單畫面
-    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(true);
+    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(false);
+    expect(shouldDualBackgroundPresentation(2, 'plain', 'bridge')).toBe(true);
     expect(shouldDualBackgroundPresentation(1, 'plain', 'bridge')).toBe(false);
   });
   it('3 dualBg背景不重疊+結算只當前鏡頭側alpha=1', () => {

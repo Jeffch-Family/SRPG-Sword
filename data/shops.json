@@ -3,14 +3,14 @@
     "chapterId": "chapter01",
     "armory": [
       "iron_sword",
+      "naginata",
       "iron_lance",
       "iron_axe",
       "iron_bow",
       "javelin",
       "hand_axe",
       "heal_staff",
-      "fire_tome",
-      "naginata"
+      "fire_tome"
     ],
     "itemShop": [
       "vulnerary",
@@ -22,6 +22,7 @@
     "armory": [
       "steel_sword",
       "steel_lance",
+      "naginata",
       "iron_sword",
       "iron_lance",
       "iron_bow",

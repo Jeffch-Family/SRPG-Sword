@@ -30,7 +30,8 @@ export interface PortraitFocus {
   dialogueScale: number;
   /** Cut-in 橫幅圖寬（cqh）：圖寬越大臉越大，配合 cutInPosY 鎖眼線 */
   cutInWidthCqh: number;
-  /** Cut-in object-position y%：cover 切片起點校準，確保頭頂到胸口完整入帶、雙眼約在帶高 40–50% */
+  /** Cut-in object-position y%（#23-A-Polish 滿版特寫）：圖寬252–276cqh（舊112的2.25–2.46倍）填滿橫帶，
+   * 切片約源圖高12%，posY依eyeY換算使雙眼約在帶高42%、下巴/肩線入帶，禁小頭浮黑帶 */
   cutInPosY: number;
   /** 原圖面朝方向（#23-A-Hotfix 對話面對面翻轉） */
   defaultFacing: 'left' | 'right';
@@ -42,14 +43,14 @@ export interface PortraitFocus {
 
 /** 每人獨立焦點：四視圖（對話/詳細/頭像/Cut-in）共用同一組校準值，禁裁臉。 */
 export const PORTRAIT_FOCUS: Record<string, PortraitFocus> = {
-  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 4, defaultFacing: 'right' },
-  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 6, defaultFacing: 'left', faceScale: 1.18 },
-  nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 5, defaultFacing: 'right', faceScale: 1.18 },
-  shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6, defaultFacing: 'right' },
-  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 116, cutInPosY: 4, defaultFacing: 'left', faceShiftY: 2.5 },
-  sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6, defaultFacing: 'right' },
-  lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6, defaultFacing: 'left' },
-  boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 116, cutInPosY: 7, defaultFacing: 'left' },
+  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 264, cutInPosY: 7, defaultFacing: 'right' },
+  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 264, cutInPosY: 12, defaultFacing: 'left', faceScale: 1.18 },
+  nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 264, cutInPosY: 9, defaultFacing: 'right', faceScale: 1.18 },
+  shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 252, cutInPosY: 9, defaultFacing: 'right' },
+  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 276, cutInPosY: 8, defaultFacing: 'left', faceShiftY: 2.5 },
+  sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 252, cutInPosY: 10, defaultFacing: 'right' },
+  lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 252, cutInPosY: 10, defaultFacing: 'left' },
+  boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 276, cutInPosY: 11, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];
@@ -76,7 +77,7 @@ export function portraitStyle(charId: string, view: PortraitView): string {
       // 預測面板半身：裁上半身放大，臉不縮小
       return `object-fit:cover;object-position:${x}% 12%;object-view-box:inset(0% 10% 54% 10%)`;
     case 'cutin':
-      return `--ci-x:${x}%;--ci-y:${f.cutInPosY}%;--ci-w:min(${f.cutInWidthCqh}cqh,58cqw);object-fit:cover;object-position:${x}% ${f.cutInPosY}%`;
+      return `--ci-x:${x}%;--ci-y:${f.cutInPosY}%;--ci-w:min(${f.cutInWidthCqh}cqh,118cqw);object-fit:cover;object-position:${x}% ${f.cutInPosY}%`;
     default: {
       // 臉區裁切：基準 32% 源圖，faceScale 放大臉（框縮小）、faceShiftY 下移防貼邊
       const box = Math.round(32 / (f.faceScale ?? 1));

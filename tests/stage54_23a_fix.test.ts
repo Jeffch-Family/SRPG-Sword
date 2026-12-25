@@ -34,9 +34,9 @@ describe('#23-A-Fix 背景實裝', () => {
     expect(html).toContain('background:rgba(10,14,22,0.45)');
     expect(battle).toContain('battleBgForTerrainGroup(terrainBgGroup(terrainId))');
   });
-  it('橋甲板水平同高 578、新背景停用舊染色', () => {
-    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 578, rightGroundY: 578 });
-    expect(groundYForTerrain('bridge')).toBe(578);
+  it('橋甲板水平同高 492（#23-A-Polish上抬）、新背景停用舊染色', () => {
+    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 492, rightGroundY: 492 });
+    expect(groundYForTerrain('bridge')).toBe(492);
     expect(battleBgGrade('bridge').tint).toBe(0xffffff);
     expect(battleBgGrade('bridge').skyAlpha).toBeLessThanOrEqual(0.1);
   });
@@ -48,19 +48,19 @@ describe('#23-A-Fix 立繪裁切', () => {
       const f = PORTRAIT_FOCUS[id];
       const style = portraitStyle(id, 'cutin');
       expect(style, id).toContain(`--ci-y:${f.cutInPosY}%`);
-      expect(f.cutInPosY, id).toBeLessThanOrEqual(10); // 舊 38% 切到胸腰為斷頭根因
-      // cover 切片數學：圖寬 W cqh、帶高 30cqh、源圖 3:4 → 可視高佔源圖比例
-      const slice = 30 / (f.cutInWidthCqh * 4 / 3);
+      expect(f.cutInPosY, id).toBeLessThanOrEqual(12); // 舊 38% 切到胸腰為斷頭根因；Polish滿版依eyeY換算
+      // cover 切片數學（#23-A-Polish）：圖寬252–276cqh、帶高42cqh、源圖3:4 → 可視高佔源圖比例
+      const slice = 42 / (f.cutInWidthCqh * 4 / 3);
       const top = (1 - slice) * f.cutInPosY / 100;
-      expect(top, `${id} 頭頂`).toBeLessThan(0.06); // 頭頂入帶
-      expect(top + slice, `${id} 胸口`).toBeGreaterThan(0.2);
+      expect(top, `${id} 頭頂`).toBeLessThan(0.11); // 滿版特寫髮梢可裁、雙眼/下巴完整（澪眼位低）
+      expect(top + slice, `${id} 下巴肩線`).toBeGreaterThan(0.17);
       const eyeInBand = (f.eyeY - top) / slice;
       expect(eyeInBand, `${id} 眼線`).toBeGreaterThan(0.25);
       expect(eyeInBand, `${id} 眼線`).toBeLessThan(0.75);
     }
     const html = read('index.html');
     expect(html).toContain('object-position:var(--ci-x,50%) var(--ci-y,5%)!important');
-    expect(html).toContain('width:var(--ci-w,min(112cqh,58cqw))!important');
+    expect(html).toContain('width:var(--ci-w,min(264cqh,118cqw))!important'); // Polish滿版
   });
   it('小頭像大頭特寫、對話膝上裁切、詳細 contain 內距', () => {
     for (const id of Object.keys(PORTRAIT_FOCUS)) {

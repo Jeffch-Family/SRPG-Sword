@@ -7,9 +7,9 @@ export function shioriBriefing(chapterTitle: string, deployCount: number, maxDep
   return {
     speaker: '佐倉 栞',
     lines: [
-      `同學們，先在這裡把呼吸調整好。${chapterTitle}——我們的目標只有一個：擊敗守將葛雷姆，奪回要塞。`,
-      `出擊編成 ${deployCount}/${maxDeploy}。澪的薙刀對騎兵有特效，站在中前排反擊最能發揮；蕾娜不要離前線太遠。`,
-      '裝備與倉庫都檢查過了嗎？確認好就出發，老師在這裡等你們回來。',
+      `${chapterTitle}：擊敗葛雷姆，奪回要塞。`,
+      `編成 ${deployCount}/${maxDeploy}。澪薙刀剋騎兵、站中前排反擊；蕾娜勿離前線太遠。`,
+      '裝備確認好就出發，老師等你們回來。',
     ],
   };
 }

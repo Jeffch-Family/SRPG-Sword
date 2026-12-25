@@ -18,7 +18,7 @@ export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?
 /** 各地形地面高度（邏輯座標）：橋面高於河面，避免角色站進河裡。 */
 export function groundYForTerrain(terrainId: string): number {
   switch (terrainId) {
-    case 'bridge': case 'river': return 578; // #23-A-Fix 新橋背景水平木甲板面約畫面80%高（578/720），雙方腳底同Y站甲板
+    case 'bridge': case 'river': return 492; // #23-A-Polish 實機校準：578(80%)踩前緣護欄外懸河面，上抬86px≈12%畫面高至492(68.3%)甲板中央
     case 'fort': case 'gate': case 'wall': case 'village': return 596;
     case 'forest': return 606;
     default: return 612;
@@ -54,7 +54,7 @@ export const facingForSide = (side: BattleSide): 1 | -1 => side === 'left' ? 1 :
 /** 每張戰鬥背景專屬左右地面線：木橋斜角左高右低貼橋面中線，其餘近水平。 */
 export function groundYsForTerrain(terrainId: string): { leftGroundY: number; rightGroundY: number } {
   switch (terrainId) {
-    case 'bridge': case 'river': return { leftGroundY: 578, rightGroundY: 578 }; // #23-A-Fix 水平甲板，左右同高
+    case 'bridge': case 'river': return { leftGroundY: 492, rightGroundY: 492 }; // #23-A-Polish 水平甲板左右同高492，含進場跑步共用groundY錨點
     case 'fort': case 'gate': case 'wall': case 'village': return { leftGroundY: 592, rightGroundY: 600 };
     case 'forest': return { leftGroundY: 602, rightGroundY: 610 };
     default: return { leftGroundY: 608, rightGroundY: 616 };

@@ -1699,3 +1699,51 @@ button{font-family:inherit}
   letter-spacing:0!important;padding:.3cqh 1cqw!important;font-size:clamp(10px,3.2cqh,17px)!important;overflow:visible!important}
 .fc-panel{overflow:hidden}
 </style>
+
+<style>
+/* ===== #23-A-Polish（最終覆寫層，必須在所有舊層之後） ===== */
+/* 1 Cut-in 滿版特寫：橫帶加高至42cqh、立繪2.25–2.46倍填滿、左右漸層遮罩＋斜切速度線 */
+#cutin .ci-band{top:27cqh!important;height:42cqh!important;background:linear-gradient(100deg,#040a18,#0a1c38 55%,#040a18)!important}
+#cutin .ci-band img.ci-img{width:var(--ci-w,min(264cqh,118cqw))!important}
+#cutin .ci-band .ci-tint{display:block!important;opacity:.18!important;mix-blend-mode:screen;pointer-events:none}
+#cutin .ci-band .ci-edge{display:block!important;pointer-events:none;
+  background:linear-gradient(90deg,rgba(2,6,18,.92),transparent 16%,transparent 84%,rgba(2,6,18,.92)),
+             linear-gradient(180deg,rgba(2,6,18,.45),transparent 22%,transparent 78%,rgba(2,6,18,.55));
+  box-shadow:inset 0 0 0 2px rgba(190,240,255,.85)!important}
+#cutin .ci-speed{position:absolute;inset:-20% -10%;pointer-events:none;opacity:.5;mix-blend-mode:screen;
+  background:repeating-linear-gradient(105deg,transparent 0 46px,rgba(170,225,255,.35) 46px 49px,transparent 49px 96px);
+  animation:ci-speed-move .55s linear infinite}
+@keyframes ci-speed-move{from{transform:translateX(0)}to{transform:translateX(-96px)}}
+#cutin .ci-user{top:71.5cqh!important}
+#cutin .ci-name{top:76cqh!important}
+/* 2 對話內外層：外層位置＋說話縮放/待機下沉，內層img只翻轉，永不互相蓋 transform */
+#dialogue .dlg-portrait-wrap{position:absolute;bottom:13cqh;height:86cqh;width:44cqw;pointer-events:none;
+  transition:transform .25s,filter .25s;transform-origin:50% 100%}
+#dialogue .dlg-portrait-wrap.left{left:2.5cqw}
+#dialogue .dlg-portrait-wrap.right{right:2.5cqw}
+#dialogue .dlg-portrait-wrap.speaking{transform:scale(1.03)}
+#dialogue .dlg-portrait-wrap.dim{transform:scale(.97) translateY(1.2cqh);filter:brightness(.45) saturate(.6)}
+#dialogue .dlg-portrait-wrap .dlg-portrait{position:absolute;inset:0;width:100%;height:100%;max-width:none!important;
+  object-fit:contain!important;object-position:50% 100%!important;bottom:auto!important}
+#boss-talk .bt-portrait-wrap{position:absolute;bottom:14cqh;height:84cqh;width:44cqw;pointer-events:none}
+#boss-talk .bt-portrait-wrap.left{left:2cqw}
+#boss-talk .bt-portrait-wrap.right{right:2cqw}
+#boss-talk .bt-portrait-wrap img{position:absolute;inset:0;width:100%;height:100%;max-width:none!important;
+  object-fit:contain!important;object-position:50% 100%!important;bottom:auto!important}
+/* 3 據點：倉庫5人免捲動、捲軸提示、簡報免捲動 */
+.prep-items-member{padding:2px 8px!important;margin-bottom:3px!important;gap:7px!important}
+.prep-items-member img{width:30px!important;height:30px!important}
+.prep-items-member .sub{font-size:11px!important;line-height:1.25!important}
+.prep-scroll-hint{scrollbar-width:auto!important;scrollbar-color:rgba(255,215,106,.95) rgba(10,12,28,.75)!important;
+  box-shadow:inset -14px 0 14px -12px rgba(255,215,106,.55)}
+.prep-scroll-hint::-webkit-scrollbar{width:11px!important}
+.prep-scroll-hint::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ffe27a,#b8860b)!important;border-radius:6px;border:2px solid rgba(10,12,28,.8)}
+.prep-scroll-hint::-webkit-scrollbar-track{background:rgba(10,12,28,.75)!important}
+.prep-hall-briefing{overflow:hidden!important}
+.prep-hall-briefing p{margin:2px 0!important}
+@media (max-height:430px){
+  .prep-items-member{padding:1px 7px!important;margin-bottom:2px!important}
+  .prep-items-member img{width:26px!important;height:26px!important}
+  #cutin .ci-name{font-size:clamp(24px,4.4cqw,54px)!important}
+}
+</style>

@@ -606,11 +606,12 @@ export class BattleScene {
       if (actor.mounted) this.setFrame(actor, 'idle');
       else if (!quickPre) this.setState(actor, 'charge');
       const isSword = weapon?.type === 'sword' && !actor.mounted;
+      const isMio = actor.unit.charId === 'mio'; // #23-A-Polish 澪無精靈幀，近戰以蓄力/前傾/殘影/銀藍弧光補動作
       // #19 普攻完全移除起手閃光（誤認必殺），直接俐落起跑月牙；閃光/戰氣只保留必殺
       await tween(quickPre ? 1 : 150, (t) => {
         const k = easeOut(t);
-        actor.root.x = actor.homeX - actor.facing * 24 * k;
-        actor.img.rotation = -actor.facing * .09 * k;
+        actor.root.x = actor.homeX - actor.facing * (isMio ? 42 : 24) * k; // 澪蓄力後拉加深
+        actor.img.rotation = -actor.facing * (isMio ? .15 : .09) * k;
         const sc = actor.height / actor.img.texture.height;
         actor.img.scale.set(sc * actor.facing * (1 + .06 * k), sc * (1 - .12 * k));
         if (t > .55 && t < .62) this.afterimage(actor, 0x9fd8ff);
@@ -635,13 +636,16 @@ export class BattleScene {
         void this.zoomTo(CAMERA_ZOOM.big, 200, mid, this.chestY(target) - 30);
       } else {
         void this.zoomTo(big ? CAMERA_ZOOM.big : CAMERA_ZOOM.normal, 300, (actor.homeX + target.homeX) / 2, this.chestY(target) - 30);
-        await this.runTo(actor, dashX, big ? 300 : 340, true, undefined, isSword ? 0x9fd8ff : undefined); // #18 劍士殘影衝刺
+        await this.runTo(actor, dashX, big ? 300 : 340, true, undefined, isSword || isMio ? CRESCENT_WAVE.color : undefined); // #18 劍士/澪殘影衝刺
         this.setFrame(actor, 'windup');
         await wait(90);
       }
       this.setFrame(actor, mountedStrikeFrame(actor.mounted, target.mounted, !!actor.frames.strike_low)); // #14 對步兵俯刺/對騎乘水平
+      if (isMio) actor.img.rotation = actor.facing * .18; // 薙刀揮斬前傾定格（立繪型補動作）
       sfx.weapon(weapon?.type, !!weapon?.magic);
-      this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big); // 接觸點：受擊框邊緣
+      this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big || isMio,
+        isMio ? CRESCENT_WAVE.color : undefined); // 接觸點：受擊框邊緣；澪銀藍薙刀弧光
+      if (isMio) this.slashArc(target.root.x - actor.facing * 42, this.chestY(target) + 22, actor.facing, true, 0xffffff, actor.facing * .7);
       if (ev.hit) {
         await wait(modeBStrike ? MODE_B_HITSTOP_MS : 80); // B頓幀65~80ms
         this.onHit(actor, target, ev, big, onHp);
@@ -716,8 +720,10 @@ export class BattleScene {
         this.keepBothVisible = true;
         actor.root.alpha = 1; target.root.alpha = 1;
         const ax0 = actor.root.x;
+        this.afterimage(actor, CRESCENT_WAVE.color, .4, 320); // 揮刀殘影（起手）
         await tween(170, (t) => { const k = easeOut(t);
-          actor.root.x = ax0 + actor.facing * 52 * k; actor.img.rotation = actor.facing * 0.16 * k; });
+          actor.root.x = ax0 + actor.facing * 52 * k; actor.img.rotation = actor.facing * 0.16 * k;
+          if (t > .45 && t < .55) this.afterimage(actor, CRESCENT_WAVE.color, .3, 300); });
         this.slashArc(actor.root.x + actor.facing * 66, this.chestY(actor), actor.facing, false, CRESCENT_WAVE.color);
       }
       if (!skyStrike) await this.projectile(actor, target, projColor, isBow, this.dualBg && !crescent, mStyle0, magicClose, visual, thrown ?? undefined, crescent);
