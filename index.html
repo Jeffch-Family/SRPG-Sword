@@ -744,7 +744,17 @@
   </div>
 </div>
 <div id="rotate-hint"><div class="rotate-icon" aria-hidden="true"></div><div>請將手機橫放遊玩</div><small>橫式 16:9</small></div>
-<script type="module" src="/src/main.ts"></script>
+<div id="boot-version" style="position:absolute;right:8px;bottom:6px;z-index:99;font-size:12px;color:#9fd8ff;pointer-events:none;text-shadow:0 1px 3px #000">boot v2026-12-26-title2</div>
+<div id="boot-error" style="display:none;position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:100;max-width:88%;background:rgba(80,8,16,.95);color:#fff;padding:10px 16px;border:1px solid #ff8a8a;border-radius:8px;font-size:14px;pointer-events:auto"></div>
+<script>
+(function(){window.__bootPendingStart=false;function err(m){var e=document.getElementById('boot-error');if(e){e.style.display='block';e.textContent='載入錯誤：'+m+'（請截圖回報）';}}
+window.addEventListener('error',function(ev){err(ev.message||'script error');});
+window.addEventListener('unhandledrejection',function(ev){err(String(ev.reason&&ev.reason.message||ev.reason||'promise error'));});
+var sb=document.getElementById('start-btn');if(sb)sb.onclick=function(){window.__bootPendingStart=true;sb.textContent='載入中…';};
+var fb=document.getElementById('fullscreen-btn-title');if(fb)fb.onclick=function(e){e.stopPropagation();try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(x){err('全螢幕不支援');}};
+})();
+</script>
+<script type="module" src="/src/main.ts?v=20261226title2"></script>
 
 <style>
 /* ===== #23-A-Hotfix 軍議據點卡死根治（最終覆寫層） =====

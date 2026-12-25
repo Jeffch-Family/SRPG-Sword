@@ -2098,6 +2098,7 @@ function refreshInteractionOverlays() {
 }
 async function init() {
   // 首頁防卡：標題按鈕在任何 await（WebGL/預載）之前先綁定，init未完成點擊排隊自動開始
+  if ((window as any).__bootPendingStart) { pendingStart = true; $('start-btn').textContent = '載入中…'; }
   $('start-btn').onclick = async () => {
     unlockAudio(); sfx.confirm();
     if (!initReady) { pendingStart = true; $('start-btn').textContent = '載入中…'; toast('載入中，完成後自動開始', 3000); return; }
