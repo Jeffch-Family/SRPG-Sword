@@ -34,7 +34,7 @@ describe('#23-A-Polish2 澪朝向與跨地形分鏡', () => {
     expect(battleVisualSign('barton', 'left', true)).toBe(1);
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('visualSign: battleVisualSign(unit.charId, side, !!sheet)');
-    expect(bs).toContain('f.img.scale.set(s * f.visualSign, s)');
+    expect(bs).toContain('frameVisualSign(f.unit.charId'); // enemy_mage idle 逐幀鏡像
     expect(bs).not.toContain('img.scale.set(sc * actor.facing');
   });
   it('2格異地形 dualBg 切守方、同地形同框；月牙加亮加粗', () => {

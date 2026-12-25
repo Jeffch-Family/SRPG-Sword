@@ -4,7 +4,7 @@ import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
 import { MIO_ANIM } from '../assets/mioAnim';
-import { portraitFor, battleVisualSign } from '../assets/portraits';
+import { portraitFor, battleVisualSign, frameVisualSign } from '../assets/portraits';
 import { SPRITES } from '../assets/sprites';
 import { ANIM, type AnimFrame } from '../assets/anim';
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
@@ -88,7 +88,7 @@ export class BattleScene {
     f.frame = name;
     f.img.texture = t;
     const s = f.height / t.height;
-    f.img.scale.set(s * f.visualSign, s); // Polish2 立繪替代者依原圖朝向，澪站右不翻
+    f.img.scale.set(s * frameVisualSign(f.unit.charId, f.frames[name] ? name : 'idle', f.visualSign), s); // Polish2 立繪替代者依原圖朝向；enemy_mage idle 源圖朝左逐幀鏡像
   }
 
   private fighterWidth(f: Fighter) { const t = f.img.texture; return t.height > 0 ? f.height * t.width / t.height : 150; }

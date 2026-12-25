@@ -24,7 +24,7 @@ const hitRng = { roll100: () => 0 } as never; // 必中、不必殺(crit率<100�
 describe('#22 故事/美術聖經與人名對齊', () => {
   it('docs存在且含43人/三幕/厚塗禁賽璐璐', () => {
     const story = read('docs/STORY_BIBLE.md');
-    for (const s of ['異界流放戰記', '曉之王國', '43', '神城蒼真', '月見里澪', '佐倉', '馬爾薩斯', 'Lv.1 / 5 / 12 / 22 / 32']) expect(story).toContain(s);
+    for (const s of ['異界流放戰記', '曉之王國', '43', '神城 蒼真', '月見里 澪', '佐倉', '法爾塞利亞', 'Lv.5']) expect(story).toContain(s); // 劇本封版新 canon
     const art = read('docs/ART_STYLE_GUIDE.md');
     for (const s of ['Painterly Dark Fantasy Oil Painting', 'No flat cel-shading', 'Master Prompt', 'Negative Prompt', '佐倉 栞']) expect(art).toContain(s);
   });

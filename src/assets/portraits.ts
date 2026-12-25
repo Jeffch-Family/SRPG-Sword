@@ -120,3 +120,9 @@ export function battleVisualSign(charId: string, side: 'left' | 'right', hasAnim
   if (hasAnim) return side === 'left' ? 1 : -1;
   return dialogueFlipStyle(charId, side) ? -1 : 1;
 }
+
+/** 逐幀朝向修正：enemy_mage 僅 idle 源圖朝左（其餘 run/windup/strike/recovery/hurt/dodge 皆朝右），
+ * 待機時須額外鏡像，否則左位敵法師背對敵人。其他角色/幀維持基準符號。 */
+export function frameVisualSign(charId: string, frame: string, baseSign: 1 | -1): 1 | -1 {
+  return charId === 'enemy_mage' && frame === 'idle' ? (baseSign === 1 ? -1 : 1) : baseSign;
+}
