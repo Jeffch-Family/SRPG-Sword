@@ -17,7 +17,7 @@ export interface CharacterDef {
   wlv?: number; wlvGrowth?: number; weaponTypes?: string[]; traits?: Trait[];
   promotionStage?: number; promotionLine?: string[]; promotionRoute?: string;
   portrait: string; mapSprite?: string; battleSprite?: string;
-  colorTheme: string; isLord?: boolean; isNamed?: boolean;
+  colorTheme: string; isLord?: boolean; isNamed?: boolean; defaultFacing?: 'left' | 'right';
   [key: string]: unknown;
 }
 export interface ClassDef {

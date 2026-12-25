@@ -32,23 +32,29 @@ export interface PortraitFocus {
   cutInWidthCqh: number;
   /** Cut-in object-position y%：cover 切片起點校準，確保頭頂到胸口完整入帶、雙眼約在帶高 40–50% */
   cutInPosY: number;
+  /** 原圖面朝方向（#23-A-Hotfix 對話面對面翻轉） */
+  defaultFacing: 'left' | 'right';
+  /** 小頭像臉部放大倍率（1=基準；澪/楓臉偏小放大 15–20%） */
+  faceScale?: number;
+  /** 小頭像裁切框 Y 下移 %（巴頓避免頭頂貼邊） */
+  faceShiftY?: number;
 }
 
 /** 每人獨立焦點：四視圖（對話/詳細/頭像/Cut-in）共用同一組校準值，禁裁臉。 */
 export const PORTRAIT_FOCUS: Record<string, PortraitFocus> = {
-  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 4 },
-  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 6 },
-  nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 5 },
-  shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6 },
-  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 116, cutInPosY: 4 },
-  sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6 },
-  lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6 },
-  boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 116, cutInPosY: 7 },
+  kai:        { faceX: 0.50, eyeY: 0.115, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 4, defaultFacing: 'right' },
+  mio:        { faceX: 0.47, eyeY: 0.155, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 6, defaultFacing: 'left', faceScale: 1.18 },
+  nia:        { faceX: 0.50, eyeY: 0.125, dialogueScale: 1.12, cutInWidthCqh: 112, cutInPosY: 5, defaultFacing: 'right', faceScale: 1.18 },
+  shiori:     { faceX: 0.50, eyeY: 0.130, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6, defaultFacing: 'right' },
+  barton:     { faceX: 0.50, eyeY: 0.120, dialogueScale: 1.10, cutInWidthCqh: 116, cutInPosY: 4, defaultFacing: 'left', faceShiftY: 2.5 },
+  sister_mio: { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6, defaultFacing: 'right' },
+  lise:       { faceX: 0.50, eyeY: 0.140, dialogueScale: 1.10, cutInWidthCqh: 108, cutInPosY: 6, defaultFacing: 'left' },
+  boss_garem: { faceX: 0.50, eyeY: 0.150, dialogueScale: 1.10, cutInWidthCqh: 116, cutInPosY: 7, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];
 export const focusFor = (charId: string): PortraitFocus =>
-  PORTRAIT_FOCUS[charId] ?? { faceX: 0.5, eyeY: 0.12, dialogueScale: 1.1, cutInWidthCqh: 110, cutInPosY: 5 };
+  PORTRAIT_FOCUS[charId] ?? { faceX: 0.5, eyeY: 0.12, dialogueScale: 1.1, cutInWidthCqh: 110, cutInPosY: 5, defaultFacing: 'right' as const };
 
 export type PortraitView = 'face' | 'detail' | 'dialogue' | 'cutin' | 'bust';
 
@@ -68,14 +74,21 @@ export function portraitStyle(charId: string, view: PortraitView): string {
       return `object-fit:contain;object-position:50% 100%;object-view-box:inset(0% 0% 36% 0%);--dlg-scale:${f.dialogueScale}`;
     case 'bust':
       // 預測面板半身：裁上半身放大，臉不縮小
-      return `object-fit:cover;object-position:${x}% 18%;object-view-box:inset(0% 16% 46% 16%)`;
+      return `object-fit:cover;object-position:${x}% 12%;object-view-box:inset(0% 10% 54% 10%)`;
     case 'cutin':
       return `--ci-x:${x}%;--ci-y:${f.cutInPosY}%;--ci-w:min(${f.cutInWidthCqh}cqh,58cqw);object-fit:cover;object-position:${x}% ${f.cutInPosY}%`;
     default: {
-      // 臉區裁切：寬 38%、高 38% 源圖，中心對齊臉/眼
-      const left = Math.max(0, Math.min(68, x - 16));
-      const top = Math.max(0, Math.min(68, y - 9));
-      return `object-fit:cover;object-position:50% 42%;object-view-box:inset(${top}% ${100 - left - 32}% ${100 - top - 32}% ${left}%)`;
+      // 臉區裁切：基準 32% 源圖，faceScale 放大臉（框縮小）、faceShiftY 下移防貼邊
+      const box = Math.round(32 / (f.faceScale ?? 1));
+      const left = Math.round(Math.max(0, Math.min(100 - box, x - box / 2)));
+      const top = Math.round(Math.max(0, Math.min(100 - box, y - box * 0.28 + (f.faceShiftY ?? 0))));
+      return `object-fit:cover;object-position:50% 42%;object-view-box:inset(${top}% ${100 - left - box}% ${100 - top - box}% ${left}%)`;
     }
   }
+}
+
+/** 對話面對面：左側角色應面朝右、右側應面朝左；原圖方向相反時水平翻轉。 */
+export function dialogueFlipStyle(charId: string, side: 'left' | 'right'): string {
+  const want = side === 'left' ? 'right' : 'left';
+  return focusFor(charId).defaultFacing === want ? '' : 'transform:scaleX(-1);';
 }

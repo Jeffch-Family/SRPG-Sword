@@ -23,7 +23,7 @@ describe('#23-A 新立繪資產與焦點', () => {
   });
   it('四視圖 style：詳細 contain 全身、頭像/Cut-in 鎖眼線、對話放大', () => {
     expect(portraitStyle('mio', 'detail')).toContain('object-fit:contain');
-    expect(portraitStyle('barton', 'face')).toContain('object-view-box:inset(3% 34% 65% 34%)'); // #23-A-Fix 大頭裁切
+    expect(portraitStyle('barton', 'face')).toContain('object-view-box:inset(6% 34% 62% 34%)'); // #23-A-Fix 大頭裁切
     expect(portraitStyle('boss_garem', 'cutin')).toContain('--ci-y:7%'); // #23-A-Fix Cut-in鎖眼
     expect(portraitStyle('kai', 'dialogue')).toContain('--dlg-scale:1.12');
   });
@@ -32,7 +32,7 @@ describe('#23-A 新立繪資產與焦點', () => {
     const state = createGame(data, 5);
     const mio = state.units.find((u) => u.charId === 'mio')!;
     const html = quickCardHtml(data, mio, portraitFor('mio')!, portraitStyle('mio', 'face'));
-    expect(html).toContain('object-view-box:inset(7% 37% 61% 31%)'); // #23-A-Fix 澪大頭裁切
+    expect(html).toContain('object-view-box:inset(8% 39% 65% 34%)'); // #23-A-Fix 澪大頭裁切
     expect(html).toContain(epithetForUnit(data, mio));
     expect(html).toContain('異鄉義軍');
   });

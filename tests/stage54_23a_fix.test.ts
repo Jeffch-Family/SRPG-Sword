@@ -74,14 +74,14 @@ describe('#23-A-Fix 立繪裁切', () => {
     expect(read('src/render/mapScene.ts')).toContain('spr.width = 122'); // 菱形徽章大頭
   });
   it('據點栞半身立繪實際 DOM＋成員卡壓縮＋敗北條件不截', () => {
-    const html = prepHallAsideHtml(portraitFor('shiori')!, shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'dialogue'));
+    const html = prepHallAsideHtml(portraitFor('shiori')!, shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));
     expect(html).toContain('prep-hall-portrait');
-    expect(html).toContain('object-view-box:inset(0% 0% 36% 0%)');
+    expect(html).toContain('object-view-box:inset(0% 10% 54% 10%)'); // #23-A-Hotfix 胸上特寫
     const css = read('index.html');
     expect(css).toContain('.prep-hall-portrait{flex:0 0 52%!important');
     expect(css).toContain('.prep-member-card{padding:3px 8px!important');
     expect(css).toContain('.prep-victory{white-space:normal!important');
-    expect(read('src/main.ts')).toContain("portraitStyle('shiori', 'dialogue')");
+    expect(read('src/main.ts')).toContain("portraitStyle('shiori', 'bust')");
   });
   it('LEVEL UP Wlv 列與預測相剋膠囊防截字（實際渲染標記）', () => {
     const main = read('src/main.ts'), css = read('index.html');

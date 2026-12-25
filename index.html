@@ -745,6 +745,36 @@
 </div>
 <div id="rotate-hint"><div class="rotate-icon" aria-hidden="true"></div><div>請將手機橫放遊玩</div><small>橫式 16:9</small></div>
 <script type="module" src="/src/main.ts"></script>
+
+<style>
+/* ===== #23-A-Hotfix 軍議據點卡死根治（最終覆寫層） =====
+   根因：#prep-body/.prep-col 缺 min-height:0，長清單以內容高撐開 flex，
+   把 #prep-foot 出擊鈕擠出矮螢幕；左欄高度被右欄牽動而位移。 */
+#prep{height:100dvh;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box}
+#prep-head,#prep-tabs{flex-shrink:0}
+#prep-hall{flex:1 1 auto;min-height:0;align-items:stretch;overflow:hidden}
+#prep-hall-aside{align-self:stretch!important;flex:0 0 21cqw!important;min-height:0;height:auto;overflow:hidden}
+.prep-hall-portrait{flex:1 1 auto!important;min-height:0!important}
+.prep-hall-portrait img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:50% 0%!important}
+.prep-hall-briefing{flex:0 1 auto;max-height:48%;overflow-y:auto!important;padding-bottom:10px!important}
+#prep-body{flex:1 1 auto;min-height:0;min-width:0;display:flex;overflow:hidden}
+.prep-col{flex:1 1 0;min-height:0;min-width:0;overflow-y:auto!important;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:rgba(212,175,55,.75) rgba(10,12,28,.6)}
+.prep-col::-webkit-scrollbar,#prep-hall-aside .prep-hall-briefing::-webkit-scrollbar{width:8px}
+.prep-col::-webkit-scrollbar-thumb,.prep-hall-briefing::-webkit-scrollbar-thumb{background:rgba(212,175,55,.75);border-radius:4px}
+.prep-col::-webkit-scrollbar-track,.prep-hall-briefing::-webkit-scrollbar-track{background:rgba(10,12,28,.6)}
+#prep-foot{flex-shrink:0;position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:16px;padding:7px 12px max(8px,var(--safe-b));background:linear-gradient(180deg,rgba(10,12,24,.55),rgba(10,8,6,.92));border-top:1px solid rgba(212,175,55,.5)}
+.prep-start-btn{min-height:42px!important;padding:7px 42px!important;background:linear-gradient(180deg,#d8a723,#9c2b1e 62%,#5e130d)!important;border:1px solid #ffe27a!important;color:#fff8df!important;font-size:19px!important;letter-spacing:.22em!important;box-shadow:0 0 24px rgba(216,167,35,.55),inset 0 1px 0 rgba(255,242,200,.5)!important}
+.prep-promotion-btn{min-height:42px}
+#dialogue .dlg-portrait[style*="scaleX(-1)"]{transform:scaleX(-1)!important}
+#dialogue .dlg-portrait.dim[style*="scaleX(-1)"]{transform:scaleX(-1) translateY(1.2cqh)!important}
+@media (max-height:430px){
+  #prep-head{padding-top:5px!important;padding-bottom:2px!important}
+  #prep-head h2{font-size:19px!important}
+  #prep-tabs button{min-height:32px!important;padding:4px 18px!important}
+  .prep-hall-briefing{font-size:11px!important;line-height:1.4!important}
+  .prep-start-btn{min-height:38px!important;font-size:17px!important}
+}
+</style>
 </body>
 </html>
 

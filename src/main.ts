@@ -3,7 +3,7 @@ declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
-import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, type Campaign, type PartyMember } from './core/campaign';
+import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, normalizeCampaign, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
@@ -27,7 +27,7 @@ import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from
 import { PORTRAITS_CUT } from './assets/portraitsCut';
 import { IMAGES } from './assets/images';
 import { SPRITES } from './assets/sprites';
-import { portraitFor, portraitStyle } from './assets/portraits';
+import { portraitFor, portraitStyle, dialogueFlipStyle } from './assets/portraits';
 import { BACKGROUNDS } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml } from './core/prepHall';
 
@@ -918,7 +918,7 @@ async function playBossTalk() {
     const speaker = line.speaker ? data.characters.get(line.speaker) : undefined;
     const side = line.side ?? (speaker?.faction === 'enemy' ? 'right' : 'left');
     el.innerHTML = `${line.speaker && portraitUrlById(line.speaker)
-      ? `<img class="${side}" src="${portraitUrlById(line.speaker)}" alt="" style="${portraitStyle(line.speaker, 'dialogue')}">` : ''}
+      ? `<img class="${side}" src="${portraitUrlById(line.speaker)}" alt="" style="${portraitStyle(line.speaker, 'dialogue')}${dialogueFlipStyle(line.speaker, side as 'left' | 'right')}">` : ''}
       <div class="bt-box"><div class="bt-name">${speaker?.name ?? ''}</div>
       <div class="bt-text">${line.text}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
     el.style.display = 'block';
@@ -957,7 +957,7 @@ async function playDeathQuote(unit: Unit, opts?: { inBattle?: boolean; force?: b
   for (const line of quote.lines) {
     el.className = `overlay clickable death-quote ${quote.faction}`;
     el.innerHTML = `${portraitUrlById(unit.charId)
-      ? `<img class="${side}" src="${portraitUrlById(unit.charId)}" alt="" style="${portraitStyle(unit.charId, 'dialogue')}">` : ''}
+      ? `<img class="${side}" src="${portraitUrlById(unit.charId)}" alt="" style="${portraitStyle(unit.charId, 'dialogue')}${dialogueFlipStyle(unit.charId, side as 'left' | 'right')}">` : ''}
       <div class="bt-box"><div class="bt-name">${quote.name}</div>
       <div class="bt-text">${line}</div><div class="bt-next">點擊繼續 ▼</div></div>`;
     el.style.display = 'block';
@@ -1462,7 +1462,7 @@ function renderDialogueLine() {
     if (!charId || !portraitUrlById(charId)) return '';
     const speaking = line.speaker === charId;
     const expr = speaking && line.expression && line.expression !== 'normal' ? ` expr-${line.expression}` : '';
-    return `<img class="dlg-portrait ${side}${speaking ? ' speaking' : ' dim'}${expr}" src="${portraitUrlById(charId)}" alt="" style="${portraitStyle(charId, 'dialogue')}">`;
+    return `<img class="dlg-portrait ${side}${speaking ? ' speaking' : ' dim'}${expr}" src="${portraitUrlById(charId)}" alt="" style="${portraitStyle(charId, 'dialogue')}${dialogueFlipStyle(charId, side as 'left' | 'right')}">`;
   };
   el.innerHTML = `
     ${dlg.kind === 'story'
@@ -1689,8 +1689,13 @@ function startBattle() {
   playBgm('map_player');
   refreshHud();
   mapScene.setCursor(cursor.x, cursor.y);
-  void showPhaseBanner('player');
-  toast(`${data.chapter.title}　點選我方角色開始行動`, 2600);
+  void (async () => {
+    await playDialogue([{ speaker: 'shiori', expression: 'normal', side: 'right',
+      text: '出發前最後確認：編成與裝備都在軍議據點檢查過了。活著回來，這是老師的命令。' }], 'field');
+    mode = 'idle'; refreshHud();
+    void showPhaseBanner('player');
+    toast(`${data.chapter.title}　點選我方角色開始行動`, 2600);
+  })();
 }
 
 // ===== 整備畫面 =====
@@ -1744,8 +1749,8 @@ function renderPrep() {
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), portraitStyle('shiori', 'dialogue'))}<div id="prep-body">${prepTabHtml()}</div></div>
-    <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">${weaponTypeSvg('sword')}<span>出擊</span></button></div>`;
+    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), portraitStyle('shiori', 'bust'))}<div id="prep-body">${prepTabHtml()}</div></div>
+    <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
   });
@@ -1771,7 +1776,7 @@ function prepDeployHtml(): string {
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right">${dep ? `${deploymentStatusLabel(true)}（${dep.x},${dep.y}）` : deploymentStatusLabel(false)}<br>
-      <button class="prep-btn" data-toggle="${m.charId}" ${def.isLord ? 'disabled' : ''}>${dep ? '待命' : '出擊'}</button></div></div>`;
+      <button class="prep-btn" data-toggle="${m.charId}" ${def.isLord ? 'disabled' : ''}>${dep ? '✓ 已編入' : '+ 編入'}</button></div></div>`;
   }).join('');
   const slotButtons = slots.map((s) => {
     const who = deployment.find((d) => d.x === s.x && d.y === s.y);
@@ -2061,7 +2066,7 @@ function bindPrepBody() {
       unlockAudio();
       const s = listSlots(storage)[Number((b as HTMLElement).dataset.load)];
       if (!s) return;
-      campaign = s.campaign;
+      campaign = normalizeCampaign(data, s.campaign);
       sfx.confirm(); toast('讀檔完成');
       void chapterFlow(true);
     };
@@ -2380,7 +2385,7 @@ async function init() {
     const slots = listSlots(storage);
     const first = slots.find(Boolean);
     if (!first) return;
-    campaign = first.campaign;
+    campaign = normalizeCampaign(data, first.campaign);
     sfx.confirm();
     toast('已讀取存檔，可在整備「戰況存檔」頁籤換其他存檔格');
     void chapterFlow(true);
@@ -2389,7 +2394,7 @@ async function init() {
     unlockAudio();
     const suspend = loadSuspend(storage);
     if (!suspend) return;
-    campaign = suspend.campaign;
+    campaign = normalizeCampaign(data, suspend.campaign);
     setChapter(data, suspend.chapterId);
     mapScene.setChapter();
     state = restoreSuspend(data, suspend);

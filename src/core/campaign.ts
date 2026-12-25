@@ -86,3 +86,36 @@ export function nextChapterId(chapterId: string): string | null {
 }
 
 export { MAX_CONVOY };
+
+/** #23-A-Hotfix 舊存檔相容：補齊新欄位與新角色（澪），缺欄位不報錯。 */
+export function normalizeCampaign(data: GameData, raw: Partial<Campaign> | null | undefined): Campaign {
+  const base = newCampaign(data);
+  const c: Campaign = {
+    chapterId: raw?.chapterId && data.chapters.has(raw.chapterId) ? raw.chapterId : base.chapterId,
+    gold: typeof raw?.gold === 'number' ? raw.gold : base.gold,
+    party: Array.isArray(raw?.party) ? raw.party : [],
+    convoy: Array.isArray(raw?.convoy) ? raw.convoy : base.convoy,
+    recruited: Array.isArray(raw?.recruited) ? [...raw.recruited] : [],
+  };
+  for (const m of c.party) {
+    const def = data.characters.get(m.charId);
+    m.level ??= def?.level ?? 1; m.exp ??= 0;
+    m.stats = Object.assign({ hp: def?.baseStats.hp ?? 20, str: 0, mag: 0, skl: 0, spd: 0, lck: 0, def: 0, res: 0, cha: 0, con: 5 }, m.stats ?? {});
+    m.maxHp ??= m.stats.hp;
+    if (!Array.isArray(m.weapons) || !Array.isArray(m.items)) {
+      const inv = Array.isArray(m.inventory) ? m.inventory : (def?.inventory.map((id) => makeItem(data, id)) ?? []);
+      const split = splitInventory(data, inv); m.weapons = split.weapons; m.items = split.items;
+    }
+    m.inventory = [...m.weapons, ...m.items];
+    m.equippedWeaponIndex = Math.min(m.equippedWeaponIndex ?? 0, Math.max(0, m.weapons.length - 1));
+    m.wlv ??= def?.wlv ?? 3; m.winPoints ??= 0;
+    if (!c.recruited.includes(m.charId)) c.recruited.push(m.charId);
+  }
+  const chapter = data.chapters.get(c.chapterId);
+  const required = [...(chapter?.playerDeploy.map((d) => d.characterId) ?? []), ...(c.chapterId !== 'chapter01' ? ['mio'] : [])];
+  for (const id of [...new Set(required)]) {
+    if (data.characters.has(id) && !c.party.some((m) => m.charId === id)) c.party.push(memberFromDef(data, id));
+    if (!c.recruited.includes(id)) c.recruited.push(id);
+  }
+  return c;
+}
