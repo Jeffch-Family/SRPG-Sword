@@ -73,7 +73,7 @@ export function resolveMagicVisual(opts: {
     element, tier, ...st,
     dimAlpha: tier === 'basic' ? 0.39 : tier === 'advanced' ? 0.50 : 0.53, // 普.36~.42 / 高階必殺.48~.56
     zoom: tier === 'basic' ? 1.08 : tier === 'advanced' ? 1.10 : 1.14, // #20 必殺強微推鏡1.14
-    radius: tier === 'basic' ? 18 : tier === 'advanced' ? 21 : 24,
+    radius: tier === 'basic' ? 24 : tier === 'advanced' ? 27 : 30, // #25 投射物加大可見（舊18/21/24）
   };
 }
 export const MAGIC_FX = {

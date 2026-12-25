@@ -167,13 +167,22 @@ export function attackLabelForWeapon(weapon: WeaponDef | null | undefined): '魔
   return weapon?.magic ? '魔攻' : '物攻';
 }
 /** 魔法投射物規格：火球半徑>=18、暗/奧術>=16，飛行220~280ms清晰可見。 */
+/** #25 遠程投射物可見度規格：舊箭74x8px/170~280ms+add混亮天幾乎不可見（3803/3805）；
+ * 加大加亮加深色描邊、放慢飛行、拖尾加粗，2格+弓/魔法全程可追蹤。 */
+export const PROJECTILE_FX = {
+  bowLength: 184, bowShaftH: 12, bowHeadH: 30, // 箭全長/桿高/箭頭高（舊74/4/8）
+  flightMs: 460, exitMs: 340, enterMs: 400, // 單背景全程/dualBg射出段/dualBg入畫段（舊280/170/200）
+  trailSize: 48, trailAlpha: 0.85, // 拖尾（舊27~28/0.5）
+  magicMinRadius: 24,
+} as const;
 export function magicProjectileStyle(weaponType: string | undefined, enemy = false):
   { color: number; radius: number; flightMs: number; enterMs: number; closeMs: number } {
-  if (weaponType === 'fire') return { color: 0xff6a1f, radius: 18, flightMs: 260, enterMs: 220, closeMs: 200 }; // 炎之書一律橘紅火球
-  if (enemy) return { color: 0x9a5cff, radius: 16, flightMs: 240, enterMs: 200, closeMs: 200 }; // 帝國魔導兵紫藍能量球
-  if (weaponType === 'thunder') return { color: 0xffe14d, radius: 16, flightMs: 240, enterMs: 200, closeMs: 190 };
-  if (weaponType === 'wind') return { color: 0x6affc4, radius: 16, flightMs: 240, enterMs: 200, closeMs: 190 };
-  return { color: 0xff6a1f, radius: 18, flightMs: 260, enterMs: 220, closeMs: 200 }; // 炎之書橘紅火球
+  // #25 半徑18/16->24/22、飛行260/240->400、入畫220/200->360
+  if (weaponType === 'fire') return { color: 0xff6a1f, radius: 24, flightMs: 400, enterMs: 360, closeMs: 300 }; // 炎之書一律橘紅火球
+  if (enemy) return { color: 0x9a5cff, radius: 22, flightMs: 380, enterMs: 340, closeMs: 300 }; // 帝國魔導兵紫藍能量球
+  if (weaponType === 'thunder') return { color: 0xffe14d, radius: 22, flightMs: 380, enterMs: 340, closeMs: 290 };
+  if (weaponType === 'wind') return { color: 0x6affc4, radius: 22, flightMs: 380, enterMs: 340, closeMs: 290 };
+  return { color: 0xff6a1f, radius: 24, flightMs: 400, enterMs: 360, closeMs: 300 }; // 炎之書橘紅火球
 }
 /** HUD HP 單調防護（純函式）：damage 不可變高、heal 不可變低、init/reset 直接覆寫基準。 */
 export function monotonicHudHp(cur: number | undefined, hp: number, kind: 'init' | 'damage' | 'heal'): number {

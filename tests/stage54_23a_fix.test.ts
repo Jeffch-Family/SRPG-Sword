@@ -107,7 +107,7 @@ describe('#23-A-Fix 澪戰鬥演出', () => {
     expect(battle).toContain('actor.img.rotation = actor.facing * 0.16'); // 揮斬前傾
   });
   it('澪戰鬥畫布放大1.08x對齊身高（AllInOne）', () => {
-    expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*1.08));
-    expect(battleCanvasHeight('soldier', false)).toBe(INFANTRY_VISUAL_H);
+    expect(battleCanvasHeight('mio', false)).toBe(Math.round(INFANTRY_VISUAL_H*320/272)); // #25 正規化
+    expect(battleCanvasHeight('soldier', false)).toBe(Math.round(INFANTRY_VISUAL_H*320/240)); // #25 新槍兵本體240
   });
 });

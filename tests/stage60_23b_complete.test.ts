@@ -39,7 +39,7 @@ describe('#23-B-Complete',()=>{
     expect(main).toContain("portraitStyle(m.charId, 'face')"); // 出擊成員
   });
   it('澪1.08x、8幀並行預載decode快取、火閃光降曝',()=>{
-    expect(MIO_BATTLE_SCALE).toBe(1.08); expect(battleCanvasHeight('mio',false)).toBe(296);
+    expect(MIO_BATTLE_SCALE).toBe(1.08); expect(battleCanvasHeight('mio',false)).toBe(322); // #25 正規化
     const bs=read('src/render/battleScene.ts');
     expect(bs).toContain('Promise.all([...urls]'); expect(bs).toContain('MIO_ANIM');
     expect(bs).toContain('texPromises'); expect(bs).toContain('Object.entries(sheet).map(async');

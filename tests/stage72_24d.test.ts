@@ -38,8 +38,8 @@ describe('#24-D docs版5人8幀＋地圖小人', () => {
   it('巴頓騎乘視覺/Canto不動，身高比例畫布', () => {
     expect(isMountedVisual('barton', 'cavalier', 'mounted')).toBe(true);
     expect(battleCanvasHeight('barton', true)).toBe(445);
-    expect(battleCanvasHeight('kai', false)).toBe(274);
-    expect(battleCanvasHeight('mio', false)).toBe(296);
+    expect(battleCanvasHeight('kai', false)).toBe(291); // #25 正規化 274*320/301
+    expect(battleCanvasHeight('mio', false)).toBe(322); // #25 正規化
     const data = loadGameData(); const state = createGame(data, 72);
     const barton = state.units.find((u) => u.charId === 'barton')!;
     expect(data.classes.get(barton.classId)?.movType).toBe('mounted'); expect(barton.mov).toBe(7);

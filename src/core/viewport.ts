@@ -82,7 +82,8 @@ export function standoffPx(opts: { actorWidth?: number; targetWidth?: number; ac
 export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   // #24-D docs版新幀 idle bbox 高
   kai: 301, barton: 310, nia: 264, sister_mio: 290, lise: 294,
-  soldier: 309, brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 272,
+  soldier: 240, // #25 新槍兵本體高（盔頂至腳底，矛尖不計；舊309含紅羽）
+  brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 272,
 };
 /** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
 export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 272 }; // #24-D docs版騎馬幀騎士頭頂至馬蹄（512x320量測）
@@ -96,13 +97,16 @@ export const isMountedVisual = (charId: string, classId: string, movType?: strin
   charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
 /** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
-export const MIO_BATTLE_SCALE = 1.08; // #23-B 回調1.05–1.10與蒼真/蕾娜/山賊等高
+export const MIO_BATTLE_SCALE = 1.08; // #23-B 歷史係數（#25 起改 opaque 正規化，不再單獨放大澪）
+/** #25 身高係數：楓(158cm)0.94 較矮，其餘步兵以 INFANTRY_VISUAL_H 為可視身高基準。 */
+export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94 };
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
   if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);
-  if (charId === 'mio') return Math.round(INFANTRY_CANVAS_H * MIO_BATTLE_SCALE);
-  return INFANTRY_CANVAS_H;
+  // #25 依 SPRITE_OPAQUE_HEIGHT 正規化：畫布高反推使可視身高=274*身高係數
+  // （舊制全員畫布274，楓 opaque264 可視僅226 偏小；正規化後楓312畫布/可視258）
+  return Math.round(INFANTRY_VISUAL_H * (HEIGHT_FACTOR[charId] ?? 1) * SPRITE_CANVAS_H / opaque);
 }
 /** 含武器尖端的總可視高度。 */
 export function battleVisualHeight(charId: string, mounted: boolean, isBoss = false): number {
