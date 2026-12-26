@@ -7,7 +7,7 @@
 
 ## 一、擴充職業表（`data/classes.json` 完整規格，含新增 8 種高階／特化職業）
 
-> 現行已有 9 種：`lord`、`cavalier`、`archer`、`cleric`、`mage`、`soldier`、`fighter`、`knight`、`mentor`。下方補齊全作 43 人所需之 8 種擴充職業（共 17 種）：
+> 現行已有 9 種：`lord`、`cavalier`、`archer`、`cleric`、`mage`、`soldier`、`fighter`、`knight`、`mentor`。下方補齊全作 43 人所需之 9 種擴充職業（共 18 種）：
 
 | `classId` | 名稱 | `movType` | MV | `usableWeapons` | `traits` | `statCaps`（HP/Str/Mag/Skl/Spd/Lck/Def/Res/Cha/Con） | `growthBonuses`（核心項） |
 | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |

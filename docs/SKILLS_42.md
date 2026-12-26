@@ -8,7 +8,7 @@
 
 1. **雜兵禁專屬**：soldier／brigand／enemy_archer／enemy_mage 等泛用敵軍 `ultStyle.tier=generic`，暴擊僅紅光 150ms＋頓幀 100ms，**無 Cut-in、無專屬技能、無獨立幀**（共用職業模板幀）；僅可配附錄通用被動。
 2. **42 具名每人獨立幀**：`idle／run1／run2／windup／strike／recovery／hurt／dodge` 8 幀（騎乘加 `strike_low`）＋必殺幀分級：S 級（蒼真／澪／4 宿敵／神無月 零／教皇）`ult_windup／ult_strike1／ult_strike2／ult_finish（+ult_pose）` 4–5 幀、A 級其餘具名 2–3 幀、雜魚 0 幀，512×320 透明、朝右、腳底 y=320、6–6.5 頭身（STYLE_LOCK）。禁止以他角幀換色冒充、禁止 Canvas 手繪人形。
-3. **T1／T3／T5 進化**：T1（Lv.1）初始形態、T3（Lv.12）轉職形態、T5（Lv.32）最終形態各一套幀（服裝／武器／特效規模進化，見各列「進化重點」）；T2／T4 沿用前階幀＋武器外觀升級。晚加入者以入隊階級形態入場，敵方以初登場→再戰→最終戰三形態對應。
+3. **T1／T3／T5 進化**：T1（Lv.1）初始形態、T3（Lv.12）轉職形態、T5（Lv.32）最終形態各一套幀（服裝／武器／特效規模進化，見各列「進化重點」）；T2／T4 沿用前階幀＋武器外觀升級。晚加入者以入隊階級形態入場；敵方形態依 BATTLE_ANIM_SPEC／APPEARANCE_EVOLUTION_42／ROSTER_ID_MASTER 定案：僅 C35 神無月 零、C43 教皇塞拉菲姆具初登場＋覺醒 2 形態，其餘 13 名敵方專屬僅 1 套初登場標準形態（表二B「進化重點」之再戰／最終描述為演出強化參考，不另製形態幀）。S 級 8 人必殺幀須補至 4–5 幀姿勢描述，表一B／二B 現行 2–3 幀為待補齊狀態。
 4. **分批製作**：Ch02 首批白石 蓮／賽拉斯／黑羽 司（敵方形態）先行，其後依加入／登場章節順序；現行 6 人（蒼真／澪／楓／巴頓／蕾娜／莉瑟＋葛雷姆）已有 8 幀，補必殺幀與 T3／T5 形態。
 5. **數值欄位對齊 DATA_SCHEMA §4**：`id／name／type／trigger／activation.formula(+bonus/rate)／value／weaponCondition／params／cutIn／description`（`weaponCondition` 技能武器條件、`params` 副效果參數，定義見【需擴充引擎】2／6 與 DATA_SCHEMA §4）；發動率公式 `skl／skl_half／level／lck／fixed`，**正式版實作回歸 ×1.0（移除舊試玩 ×1.5 通膨，見 `src/core/skills.ts`）**。現行 6 人 ID 保留；**數學平衡定案**：蒼真裂空連斬總傷 **×1.6** 三段拆分、莉瑟炎紋倍率 **×2.0**／發動 `skl`、楓鷹眼 `crit+30`（未必殺保底 ×1.25）、澪月影・一閃 `damage_multiplier`／`skl`／×2 取代 `vantage`、葛雷姆鋼鐵重壓 `damage_multiplier`／`skl`／×2。
 6. **Cut-in 分級**：hero／boss 必殺播 Cut-in（台詞見各列；現行 6 人以 `characters.json ultStyle.quote` 為準，BATTLE_QUOTES_27 長版台詞為備選，同步與否待總監裁決）；敵方 15 人台詞 10–16 字。
@@ -74,7 +74,7 @@
 | C21 | 馬庫斯 | 沙棕亂髮銀白羽甲飛馬；run展翼滑翔、windup拉升蓄勢、strike俯衝刺擊；必殺幀2：高空盤旋/俯衝貫穿 | 銀白羽翼光痕+俯衝速度線+雲氣 | `#e8f2ff/#54c8ff` | 90 | whoosh+lance+windChime | T1馭風見習→T3銀翼騎士羽甲→T5銀翼天騎將銀翼全鎧，翼展逐階加大 |
 | C22 | 諾亞 | 暗銀灰亂髮蒙面圍巾開鎖腰帶；run貼牆疾行、windup反握短刃、strike掠奪斬；必殺幀2：暗巷消失/錢袋到手揚手 | 灰銀殘影+金幣光粒飛散 | `#aab4c2/#ffd76a` | 70 | whoosh+coin+swordGlint | T1舊土潛行者圍巾→T3密探夜行裝→T5暗影俠盜影紋斗篷，殘影逐階加深 |
 | C23 | 莉瑟 | 白皙膚色紫紅長髮酒紅魔導袍火焰杖；run袍角翻飛、windup舉杖詠唱、strike揮杖引爆；必殺幀2：炎紋浮現/雙層法陣爆裂 | 雙層炎陣+螺旋炎柱+咒文捲軸（火元素色） | `#ff6a1f/#ffe9a8` | 110 | chant+magicCast+elementHit | T1見習法師→T3炎紋賢者酒紅金邊袍→T5炎紋大賢者炎紋大斗篷，炎柱逐階加粗 |
-| C24 | 羅蘭 | 炭黑低馬尾暗鱗護甲雙足飛龍；run飛龍展翼、windup拉升舉斧、strike俯衝劈砍；必殺幀2：龍翼遮天/重擊落地 | 暗鱗翼影+斧弧+地面衝擊波碎石 | `#5a6a8a/#ffb03c` | 120 | whoosh+heavySlash+impact | T1馭風見習→T3銀翼騎士龍鱗鎧→T5黑鱗龍騎將黑金龍鎧，龍翼逐階加大 |
+| C24 | 羅蘭 | 炭黑低馬尾暗鱗護甲雙足飛龍；run飛龍展翼、windup拉升舉斧、strike俯衝劈砍；必殺幀2：龍翼遮天/重擊落地 | 暗鱗翼影+斧弧+地面衝擊波碎石 | `#5a6a8a/#ffb03c` | 120 | whoosh+heavySlash+impact | T1馭風見習→T3飛龍騎士龍鱗鎧→T5黑鱗龍騎將黑金龍鎧，龍翼逐階加大 |
 | C25 | 凱恩 | 灰白浪人長髮深色長外套無鞘大劍；run沉穩踏步、windup收刀蓄勢、strike居合斬；必殺幀2：靜止蓄勢/一閃收刀 | 單道銳利銀白斬線+瞬間閃光（極簡） | `#e8f2ff/#8aa8c8` | 130 | swordGlint+heavySlash+crit | T1見習劍士→T3決鬥士浪人外套→T5劍聖白髮劍紋羽織，斬線逐階加長 |
 | C26 | 瓦爾哈特 | 獅鬃長髮暗紅戰損披風雙手巨劍；run披風揚起大步、windup巨劍高舉、strike橫掃；必殺幀2：將軍怒吼姿/橫掃千軍 | 暗紅巨劍弧+士氣金光環+塵浪 | `#b03a3a/#ffd76a` | 120 | heavySlash+impact+fanfare | T1見習劍士→T3決鬥士暗紅披風重鎧→T5舊土劍王金紋王鎧，劍弧逐階加大 |
 | C27 | 奧蕾莉亞 | 白金波浪長髮荊棘金冠白金禮服水晶杖；run禮服飄移、windup舉杖詠唱、strike光矛降下；必殺幀2：聖女祈禱/黎明光柱 | 天降審判光矛×3+白金光柱+稜鏡碎片（光元素色） | `#ffe9a8/#ffffff` | 110 | chant+magicCast+holy | T1見習修女→T3祭司白金禮服→T5黎明大聖女翼飾聖冠，光矛逐階增加 |
