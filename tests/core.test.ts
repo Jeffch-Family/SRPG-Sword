@@ -156,7 +156,7 @@ describe('forecast', () => {
     place(kai, 1, 5); place(brigand, 2, 5); // brigand on forest: def+1 avoid+20
     const f = forecast(data, chapter, kai, brigand);
     expect(f.attacker.damage).toBe(11);
-    expect(f.attacker.hit).toBe(100); // 含魅力後113+8-20=101→100
+    expect(f.attacker.hit).toBe(97); // 含魅力/2後 115+15-33=97
     // 明細須與計算一致：劍>斧 相剋+15/+1；目標森林迴避+20 防+1
     expect(f.attacker.mods).toMatchObject({ triangleHit: 15, triangleDmg: 1,
       targetTerrainName: '森林', targetTerrainAvoid: 20, targetTerrainDef: 1 });

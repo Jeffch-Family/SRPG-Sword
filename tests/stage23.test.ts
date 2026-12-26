@@ -12,7 +12,7 @@ describe('stage2.3 詳情/EXP/停步', () => {
     const kai = state.units.find((u) => u.charId === 'kai')!;
     const d = derivedStats(data, kai);
     expect(d.physAtk).toBe(kai.stats.str + 7); // 鐵劍+2
-    expect(d.hit).toBe(90 + kai.stats.skl * 2 + Math.floor(kai.stats.lck / 2) + kai.stats.cha);
+    expect(d.hit).toBe(90 + kai.stats.skl * 2 + Math.floor(kai.stats.lck / 2) + Math.floor(kai.stats.cha / 2));
     expect(d.critAvoid).toBe(kai.stats.lck + Math.floor(kai.stats.cha / 2));
     expect(d.atkSpeed).toBeLessThanOrEqual(kai.stats.spd);
   });
@@ -36,7 +36,7 @@ describe('stage2.3 詳情/EXP/停步', () => {
     };
     const rec = expRecipientFor(enemy, kai, result);
     expect(rec?.unit).toBe(kai);
-    expect(rec?.amount).toBe(30);
+    expect(rec?.amount).toBe(Math.max(5, 30 + (enemy.level - kai.level) * 3));
   });
   it('河/橋地面同高不站河裡；騎兵停步不穿模', () => {
     expect(groundYForTerrain('river')).toBe(groundYForTerrain('bridge'));
