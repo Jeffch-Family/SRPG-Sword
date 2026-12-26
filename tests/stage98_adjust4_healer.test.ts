@@ -3,6 +3,7 @@ import { loadGameData } from '../src/data/loader';
 import { createGame } from '../src/core/state';
 import { resolveCombat } from '../src/core/combat';
 import { decideAi } from '../src/core/ai';
+import { expRecipientFor } from '../src/core/detail';
 
 describe('#26 調整4：葛雷姆魔防/城門resBonus/命中EXP遞減/healer AI', () => {
   it('葛雷姆 res=8，要塞與城門 resBonus=1', () => {
@@ -25,6 +26,9 @@ describe('#26 調整4：葛雷姆魔防/城門resBonus/命中EXP遞減/healer AI
     kai.hp = 10; rena.level = 20;
     const heal = resolveCombat(data, data.chapter, rena, kai, { roll100: () => 99 } as never);
     expect(heal.expGained).toBe(15);
+    // 反擊未擊殺有命中同步遞減：高等級我方反擊低等級敵軍保底 2
+    const counter = { events: [{ actorUid: kai.uid, targetUid: sol.uid, hit: true }], expGained: 0, defenderDied: false, attackerDied: false } as never;
+    expect(expRecipientFor(sol, kai, counter)?.amount).toBe(2); // clamp(10+(2-12)*2,2,15)
   });
   it('healer AI：移動治療傷兵、優先Boss、不治魔物、無傷員跟隨', () => {
     const data = loadGameData('chapter01');

@@ -150,7 +150,7 @@
 {
   "id": "forest", "name": "森林",
   "moveCost": { "foot": 2, "mounted": 3, "flying": 1, "armored": 2, "stealth": 1 },  // 99 = 不可進入（補齊 stealth 與 ford 淺灘地形）
-  "avoidBonus": 20, "defBonus": 1, "resBonus": 0, // defBonus 僅套用於物防，魔防另讀 resBonus（預設 0），確保法師可制裁蹲要塞／城門重甲
+  "avoidBonus": 20, "defBonus": 1, "resBonus": 0, // defBonus 僅套用於物防，魔防另讀 resBonus（預設 0；要塞與城門 resBonus +1），確保法師可制裁蹲要塞／城門重甲
   "healPercent": 0,               // 回合開始回復 %（要塞/村莊 20）
   "tile": "assets/tiles/forest.png"
 }
@@ -201,7 +201,7 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 ```
 攻速 AS      = 速度 − max(0, 武器重量 − 體格Con)
 攻擊力       = 力量(或魔力) + 武器威力 + 相剋傷害修正(±1)   [特效武器威力×2]
-傷害         = max(0, 攻擊力 − 對方防禦(或魔防) − 地形防禦[物理用 defBonus / 魔法用 resBonus 預設 0])
+傷害         = max(0, 攻擊力 − 對方防禦(或魔防) − 地形防禦[物理用 defBonus / 魔法用 resBonus 預設 0，要塞與城門 +1])
 命中%        = 武器命中 + 技巧×2 + 幸運÷2 + 魅力÷2 + 相剋命中修正(±15；魔法三剋同±15/傷害±2)
                − (對方攻速×2 + 幸運 + 魅力÷2 + 地形迴避) → 夾 0–100，2RN判定（#24-A）
 必殺%        = 武器必殺 + 技巧÷2 + 魅力÷2 − (對方幸運 + 魅力÷2) → 夾 0–100，具名必殺傷害×3（雜兵×2，單擲）

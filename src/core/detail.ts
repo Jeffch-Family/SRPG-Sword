@@ -230,7 +230,8 @@ export function expRecipientFor(attacker: Unit, defender: Unit, result: CombatRe
     return {
       unit: defender,
       amount: result.attackerDied ? killExp
-        : result.events.some((e) => e.actorUid === defender.uid && e.hit) ? 10 : 1,
+        : result.events.some((e) => e.actorUid === defender.uid && e.hit)
+          ? Math.max(2, Math.min(15, 10 + (attacker.level - defender.level) * 2)) : 1,
     };
   }
   return null;
