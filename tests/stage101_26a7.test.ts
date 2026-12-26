@@ -35,7 +35,8 @@ describe('#26-A7 卡頓/ReadyGate/葛雷姆精靈/UI收斂', () => {
     expect(layer).toContain('#dlg-text{max-height:none!important;overflow:visible!important');
     expect(layer).toContain('min-height:calc(3*1.6em)');
     const ending = JSON.parse(read('data/dialogues/ch01_ending.json'));
-    expect(ending.lines[0].text).toBe('守將倒下，要塞的旗幟重新升起。');
+    expect(ending.lines[0].text).toBe('重傷的守將被殘部拖離要塞，要塞的旗幟重新升起。');
+    expect(ending.lines[4].text).toBe('但帝國不會就此罷休。整備之後，我們往北方的邊境村落前進。');
     expect(ending.lines[1].text).toContain('小型收魂方尖碑裝置');
     for (const l of ending.lines) expect(l.text.length).toBeLessThanOrEqual(34);
   });

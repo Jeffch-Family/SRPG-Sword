@@ -90,7 +90,7 @@
 | C33 | 鷹宮 沙耶 | `takamiya_soul_whip` | 鎖魂審判 | seal【需擴充引擎】 | on_attack | skl | 1 | 鎖魂鞭封印技能並造成傷害 | `whip` | 「異端啊，在鞭下懺悔吧！」 |
 | C34 | 真田 炎 | `sanada_ash_burst` | 焦土爆炎 | damage_multiplier | on_attack | skl_half | 2.4 | 爆炎傷害×2.4並濺射【範圍需擴充引擎】 | `fire` | 「燒吧，把帝都燒成灰燼！」 |
 | C35 | 神無月 零 | `kannazuki_dark_blade` | 暗黑劍技・終焉一閃 | combo_split | on_attack | skl | **1.5** | 暗黑巨劍3段連斬，**總傷害×1.5** 後依 30/30/40 拆分（修復原×1.0 零增傷缺陷） | `sword` | 「百年的恨，斬斷這偽神！」 |
-| C36 | 葛雷姆 | `garem_crush`（+`aegis_guard`被動） | 鋼鐵重壓 | damage_multiplier | on_attack | skl | 2 | **鋼槍**衝壓傷害**×2**（對齊 `data/characters.json` 與 `WEAPONS_SPEC` 持槍定案）；被動盾之守護受擊減傷保留，必殺演出暗紅霸氣環+踏步突刺震波 | **`lance`** | 「鋼鐵守將在此，要塞一步不退！」 |
+| C36 | 葛雷姆 | `garem_crush`（+`aegis_guard`被動） | 鋼鐵重壓 | damage_multiplier | on_attack | skl | 2 | **鋼槍**衝壓傷害**×2**（對齊 `data/characters.json` 與 `WEAPONS_SPEC` 持槍定案）；被動盾之守護受擊減傷保留，必殺演出暗紅霸氣環+踏步突刺震波 | **`lance`** | 「鋼鐵守將在此，一步不退！」 |
 | C37 | 維克托 | `viktor_iron_whip` | 鐵鞭壓榨 | heal_on_hit | on_attack | skl | 0.3 | 鐵鞭傷害並回復造成傷害30% | `whip` | 「礦坑的奴隸，不許抬頭！」 |
 | C38 | 瑪爾斯 | `mars_siege_lance` | 破城戟擊 | damage_multiplier | on_attack | skl | 2.2 | 破城戟傷害×2.2並擊退【擊退需擴充引擎】 | `halberd` | 「為朔大人，碾碎一切阻礙！」 |
 | C39 | 巴爾托 | `balto_beast_axe` | 獸王巨斧 | damage_multiplier | on_attack | skl | 2.4 | 巨斧傷害×2.4 | `axe` | 「人類的血，祭我族亡魂！」 |

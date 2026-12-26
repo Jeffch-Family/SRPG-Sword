@@ -20,12 +20,12 @@ describe('#24-C',()=>{
     const main=read('src/main.ts');
     expect(main).toContain('蒼真或澪重傷撤退'); expect(main).toContain('強制出擊');
   });
-  it('docs Ch1與實機一致16x12/10敵/無Turn6/鋼槍，結算霧嶺',()=>{
+  it('docs Ch1與實機一致16x12/10敵/無Turn6/鋼槍，結算邊境村落',()=>{
     const doc=read('docs/scripts/ch01_exile_dawn.md');
     expect(doc).toContain('16×12'); expect(doc).toContain('10 敵');
     expect(doc).toContain('無 Turn 6 援軍'); expect(doc).toContain('鋼槍');
     expect(doc).not.toContain('20×14');
-    expect(read('data/dialogues/ch01_ending.json')).toContain('往霧嶺出發');
+    expect(read('data/dialogues/ch01_ending.json')).toContain('往北方的邊境村落前進');
   });
   it('四人必殺澪標準規格與台詞代表色',()=>{
     const lines={kai:'「裂空・連斬！」',nia:'「鷹眼・貫穿！」',barton:'「騎士突擊・破陣！」',sister_mio:'「聖光啊，降下審判！」'};
