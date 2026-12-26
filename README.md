@@ -18,11 +18,16 @@
 
 ## 文件導覽
 
-- [docs/GDD.md](docs/GDD.md)：第一章 Vertical Slice 玩法企劃
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：技術選型、模組劃分、狀態機、美術管線
-- [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md)：JSON 資料結構與戰鬥公式
-- [docs/ASSETS_NEEDED.md](docs/ASSETS_NEEDED.md)：素材需求清單（需要你補的參考圖與設定在這裡）
-- `data/`：範例 JSON（角色/職業/武器/技能/地形/第一章地圖/對話）
+完整企劃與 15 篇主線劇本總索引見 **[docs/README.md](docs/README.md)**；核心文件如下：
+
+- **[docs/ROSTER_ID_MASTER.md](docs/ROSTER_ID_MASTER.md)**：43 人＋3 據點 NPC 唯一權威 `charId`、保護分級、T5 稱號與互稱對照表（SSOT）
+- **[docs/GDD.md](docs/GDD.md)**：全作核心玩法、五階轉職、雙模式與復活藥水、戰鬥與整備系統企劃
+- **[docs/STORY_BIBLE.md](docs/STORY_BIBLE.md)**：世界觀聖經、三幕 14 章主線節奏與 4 條宿敵線
+- **[docs/STORY_FLAGS_AND_ROSTER_CHECK.md](docs/STORY_FLAGS_AND_ROSTER_CHECK.md)**：43 人出場矩陣、宿敵 Flag 與三大結局判定
+- **[docs/CLASSES_27.md](docs/CLASSES_27.md)**／**[docs/SKILLS_42.md](docs/SKILLS_42.md)**／**[docs/WEAPONS_SPEC.md](docs/WEAPONS_SPEC.md)**：職業、技能與武器數值權威表
+- **[docs/STYLE_LOCK.md](docs/STYLE_LOCK.md)**／**[docs/BATTLE_ANIM_SPEC.md](docs/BATTLE_ANIM_SPEC.md)**／**[docs/MAP_BG_SPEC.md](docs/MAP_BG_SPEC.md)**／**[docs/BGM_TRACKS.md](docs/BGM_TRACKS.md)**：畫風鎖定、戰鬥動畫、地圖與音訊規格
+- **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**／**[docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md)**：技術架構、JSON Schema 與戰鬥公式
+- `data/`：現行實裝 JSON（角色／職業／武器／技能／道具／地形／章節／對話）
 
 ## 核心體驗（一句話）
 
@@ -31,12 +36,9 @@
 
 ## 重要備註
 
-- **美術參考**：已收到 9 張參考圖（Aster Tatariqus 風格），觀察整理在
-  [docs/GDD.md](docs/GDD.md) 的「美術與 UI 參考觀察」章節。
-  只參考風格與佈局（菱形頭像、青色發光格線、水晶幾何），角色一律原創，不照抄。
-- **Repo 為 private**：GitHub Pages 免費方案不支援 private repo 發布，
-  試玩部署方式見 ARCHITECTURE.md 的部署章節（改 public / 本機執行 / 之後 Capacitor）。
-- 音樂音效採免費素材並逐一記錄授權，規劃見 ASSETS_NEEDED.md，不使用來路不明檔案。
+- **美術規範**：已由早期 Aster Tatariqus 參考過渡並正式定案為低飽和重度戰記厚塗風格，唯一權威見 [docs/STYLE_LOCK.md](docs/STYLE_LOCK.md)（所有角色與美術皆原創）。
+- **部署與公開試玩**：本專案已公開並透過 GitHub Actions（`.github/workflows/pages.yml`）發布至 GitHub Pages（`https://jeffch-family.github.io/SRPG-Sword/`）；`vite.config.ts` 使用 `base: './'`，亦支援本機 `npm run dev` 與日後 Capacitor 打包。
+- **音樂與音效授權**：現有試玩音檔與授權紀錄見 `public/assets/audio/LICENSES_AUDIO.md`；公倉再配布合規與跨平台格式遷移規劃見 [docs/BGM_TRACKS.md](docs/BGM_TRACKS.md)。
 
 ## 本機試玩
 
@@ -45,8 +47,7 @@ npm install
 npm run dev
 ```
 
-部署以本機優先（private repo 無免費 GitHub Pages），`vite.config.ts` 使用 `base: './'`，
-之後改 public / Capacitor 打包皆可直接沿用。`npm test` 跑 core 單元測試。
+`npm test` 可執行 `tests/` 單元測試驗證核心戰鬥與流程邏輯。
 
 ## 已定案補充
 
