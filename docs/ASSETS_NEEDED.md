@@ -15,6 +15,7 @@
 | **地圖與戰鬥全景** | Ch.02–Ch.14 地圖底圖與 `2560×720` `2W` 全景戰鬥背景 | `MAP_BG_SPEC.md` §6–§7 |
 | **新 BGM／跨平台 SE** | 三幕分幕／宿敵／結局等 8 種新 BGM；現有 43 個 `.ogg` SE 遷移為 `.m4a`/`.mp3`（相容 iOS）＋補 12 個新玩法 SE | `BGM_TRACKS.md` §二–§三 |
 | **UI／圖示／CG** | 17 類武器圖示、42 技能菱形圖示、狀態圖示、勢力紋章、標題主視覺與三大結局 CG | `UI` 規格（Phase 3 建檔） |
+| **敵方女性普通兵與暗黑女性魔物（Ch.04 起分批）** | `demon_shaman`（魔族女暗咒師）、`harpy`（黑翼妖鳥）、`imperial_cleric`（帝國女修女）、`imperial_pegasus`（帝國女天馬騎士）、`banshee`（哀嚎女靈）之立繪、地圖小人與 8 幀（0 必殺幀） | `ENEMY_UNITS_AND_MONSTERS.md`、`STYLE_LOCK.md`、`BATTLE_ANIM_SPEC.md` |
 | **外包基準包** | 將原作者本機 `art-src-24e`～`29` 之代表基準縮圖放入共享參考目錄，供外包畫師對齊畫風與頭部安全框 | `STYLE_LOCK.md` §6 |
 
 ---
