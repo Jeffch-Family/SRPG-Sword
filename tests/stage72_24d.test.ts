@@ -54,7 +54,7 @@ describe('#24-D docs版5人8幀＋地圖小人', () => {
     expect(bs).toContain('...Object.values(HERO_ANIM)');
     expect(bs).toContain('Promise.all([...urls]');
     expect(bs).toContain("this.setFrame(actor, i === 1 ? 'windup' : 'strike')"); // 蒼真
-    expect(bs).toContain("this.setFrame(actor, 'strike');\n    sfx.arrowRelease(true)"); // 楓
+    expect(bs).toContain("this.setFrame(actor, 'strike');\n    this.bowRecoil(actor);"); // 楓
     expect(bs).toContain("mountedStrikeFrame(true, target.mounted, !!actor.frames.strike_low)"); // 巴頓
     expect(bs).toContain("this.setFrame(actor, 'strike'); // 法杖揮下"); // 蕾娜
     expect(bs).toContain("this.setFrame(actor, 'windup'); sfx.charge();"); // 澪月影蓄力

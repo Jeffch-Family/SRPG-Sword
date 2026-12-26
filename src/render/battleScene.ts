@@ -447,6 +447,25 @@ export class BattleScene {
     }
   }
   /** 投射物自畫面邊緣飛入守方；光魔法距>=2不飛白球（稜鏡閃爆後直接審判），投擲MISS掠過目標。 */
+  /** 封板補丁 弓拉弦：箭尖聚光星芒＋120ms弦力抖動（普攻/必殺共用）。 */
+  private async bowDrawTremble(actor: Fighter, tipDy = -168) {
+    const tipX = actor.root.x + actor.facing * 66, tipY = actor.root.y + tipDy;
+    starFlare(this.fx, tipX, tipY, 0xffe9a8, 0.95, 340); // 箭尖聚光
+    expandRing(this.fx, tipX, tipY, 0xfff2c8, 10, 34, 300, 0.8);
+    const x0 = actor.root.x, r0 = actor.img.rotation;
+    await tween(ARCHER_FX.drawTrembleMs, (t) => {
+      const j = Math.sin(t * Math.PI * 9) * ARCHER_FX.drawTremblePx * (1 - t * 0.4);
+      actor.root.x = x0 + actor.facing * j * 0.4; actor.img.rotation = r0 + actor.facing * j * 0.004;
+    });
+    actor.root.x = x0; actor.img.rotation = r0;
+  }
+  /** 封板補丁 放箭後座：上身後挫再回正（不阻塞飛行）。 */
+  private bowRecoil(actor: Fighter) {
+    const x0 = actor.root.x;
+    void tween(ARCHER_FX.recoilMs + 90, (t) => {
+      actor.root.x = x0 - actor.facing * ARCHER_FX.recoilPx * Math.sin(Math.min(1, t) * Math.PI);
+    }).then(() => { actor.root.x = x0; });
+  }
   private async projectileEnter(actor: Fighter, target: Fighter, color: number, isBow: boolean,
     magic?: { radius: number; enterMs: number; color?: number; flightMs?: number; closeMs?: number },
     opts?: { weaponId?: string; weaponType?: string; hit?: boolean; element?: string; crescent?: boolean; bowSkill?: boolean }) {
@@ -628,6 +647,8 @@ export class BattleScene {
     this.setFrame(f, 'idle'); f.img.rotation = 0; f.root.y = f.groundY;
     const fromX = f.root.x;
     this.atmosphere.dustBurst(fromX - f.facing * 90, f.groundY, f.facing, 6, 0xa89880, 0.5, 60);
+    this.atmosphere.dustBurst(fromX + f.facing * 40, f.groundY, f.facing, 8, 0xb8a488, 0.55, 72); // 封板補丁 煞車土煙
+    sonicCone(this.fx, fromX + f.facing * 70, f.groundY - 26, f.facing, 0xd8c8a8); // 錐形衝擊波
     await tween(MODE_B_BRAKE.ms, (t) => {
       f.root.x = fromX + f.facing * MODE_B_BRAKE.slidePx * easeOut(t);
       f.img.rotation = -f.facing * 0.02 * Math.sin(t * Math.PI);
@@ -743,7 +764,11 @@ export class BattleScene {
         isMio ? CRESCENT_WAVE.color : undefined); // 接觸點：受擊框邊緣；澪銀藍薙刀弧光
       if (ev.hit) {
         if (ev.crit && ultStyleOf(this.data.characters.get(actor.unit.charId)).tier === 'generic') await this.genericCritFx(actor); // #25-A 雜魚暴擊無Cut-in
-        await wait(modeBStrike ? MODE_B_HITSTOP_MS : STRIKE_RHYTHM.hitstopMs); // B頓幀65~80ms
+        if (actor.mounted) { // 封板補丁 騎兵命中煙塵煞車+錐形衝擊波+100ms頓幀
+          this.atmosphere.dustBurst(target.root.x - actor.facing * 60, target.groundY, actor.facing, 8, 0xb8a488, 0.55, 72);
+          sonicCone(this.fx, target.root.x - actor.facing * 30, target.groundY - 40, actor.facing, 0xd8c8a8);
+        }
+        await wait(actor.mounted ? 100 : modeBStrike ? MODE_B_HITSTOP_MS : STRIKE_RHYTHM.hitstopMs);
         this.onHit(actor, target, ev, big, onHp);
       } else {
         await wait(60);
@@ -794,8 +819,8 @@ export class BattleScene {
           const a = (i / 10) * Math.PI * 2;
           trailDot(this.fx, tipX + Math.cos(a) * 66, tipY + Math.sin(a) * 44, 0xbfeaff, 20, 0.6);
         }
-        starFlare(this.fx, tipX, tipY, 0xffe9a8, 0.8, 300);
-        await wait(ARCHER_FX.drawHoldMs);
+        await wait(ARCHER_FX.drawHoldMs - ARCHER_FX.drawTrembleMs > 0 ? 20 : 0);
+        await this.bowDrawTremble(actor); // +120ms抖動箭尖聚光
       }
       if (isMagic) { // 紋章震開衝擊光環後釋放
         expandRing(this.fx, staffX, staffY, visual.color, 74, 74, 380, 0.85);
@@ -804,6 +829,7 @@ export class BattleScene {
       this.setFrame(actor, 'strike');
       clearCharge?.();
       if (isBow) {
+        this.bowRecoil(actor);
         sfx.arrowRelease(archerTier === 'pierce');
         // 放箭破風橢圓環＋弦震微光
         expandRing(this.fx, actor.root.x + actor.facing * 58, actor.groundY - 168, ARCHER_FX.sonicRingColor, 30, 52, 340, 0.9); // 放箭破風環銀白
@@ -1381,9 +1407,9 @@ export class BattleScene {
       orb?.position.set(actor.root.x + actor.facing * 58, actor.root.y - 168);
     });
     // 拉滿停頓：箭尖星芒＋準星再放箭
-    starFlare(this.fx, actor.root.x + actor.facing * 66, actor.root.y - 168, 0xffe9a8, 0.9, 320);
-    await wait(ARCHER_FX.drawHoldMs);
+    await this.bowDrawTremble(actor); // 拉弦120ms抖動箭尖聚光
     this.setFrame(actor, 'strike');
+    this.bowRecoil(actor);
     sfx.arrowRelease(true); // 金紅貫穿光束箭
     this.bowSonicRing(actor.root.x + actor.facing * 58, actor.root.y - 168, true); // 弓口金紅雙環
     orb?.destroy();
