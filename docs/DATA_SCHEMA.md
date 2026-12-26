@@ -55,19 +55,34 @@
 ```
 
 ## 3. data/weapons.json — 武器與道具
+武器數值、階級、專武與取得管道權威見 `docs/WEAPONS_SPEC.md`（現行 27 把 ID／數值不動；
+5 階 E／D／B／A／S 對應 reqWlv 1／4／8／11／14，C 階變體 reqWlv 5–6，裝備門檻以 `reqWlv` 為準、`rankReq` 為顯示階級）。
+下例數值為格式示意，非權威值（現行鐵劍 might 7／weight 3，見 WEAPONS_SPEC §1／§8）。
 ```jsonc
 {
-  "id": "iron_sword", "name": "鐵劍", "type": "sword",   // sword|lance|axe|bow|fire|thunder|wind|ice|light|dark|staff|song|whip|hammer|halberd|monster|item（歌/鞭/槌/戟/冰定案見 SKILLS_42【需擴充引擎】4、WEAPON_STYLE §2）
+  "id": "iron_sword", "name": "鐵劍", "type": "sword",   // 共17種：sword|lance|axe|bow|fire|thunder|wind|ice|light|dark|staff|song|whip|hammer|halberd|monster|item（歌/鞭/槌/戟/冰定案見 SKILLS_42【需擴充引擎】4、WEAPON_STYLE §2、WEAPONS_SPEC §0.3）
   "might": 5, "hit": 90, "crit": 0, "weight": 4,
   "range": [1, 1],                // [最小, 最大] 射程
   "uses": 40,                     // 耐久
-  "rankReq": "E",
-  "effectiveAgainst": ["flying"], // 特效對象（可省略）；鞭 whip 定案 []（無對騎兵特效）、槌 hammer ["armored"]、戟 halberd ["mounted"]
-  "tags": [],                     // 武器標籤（可省略），如薙刀 type:"lance" + tags:["naginata"]，供技能 weaponCondition 判定
+  "rankReq": "E",                 // 顯示階級 E/D/C/B/A/S（可省略，入庫時依 reqWlv 補齊，WEAPONS_SPEC §0.1）
+  "reqWlv": 1,                    // 裝備門檻（實際判定欄位，canEquip）
+  "price": 460,                   // 商店售價；專武/敵方具名/魔物為 0 且不上架
+  "effectiveAgainst": ["flying"], // 特效對象 traits（可省略）；鞭 whip 定案 []（無對騎兵特效）、槌 hammer ["armored"]、戟 halberd ["mounted"]、風 wind ["flying"]、光 light ["undead","demon"]
+  "tags": [],                     // 【需擴充引擎】武器標籤（可省略），如薙刀 type:"lance" + tags:["naginata"]，供技能 weaponCondition 判定
+  "exclusiveCharId": "kai",       // 專武綁定（可省略）；名稱冠☆、不可賣出/丟棄、耐久歸零破損不消失【後二者需擴充引擎】
+  "statBonuses": { "str": 2 },    // 【需擴充引擎】專武屬性加成（可省略），裝備中生效
+  "element": "fire",              // 魔法元素（可省略，預設同 type）；ice 歸理魔法群【需擴充引擎】
   "magic": false,                 // true 時用魔力/魔防計算
   "healAmount": 0                 // 杖/傷藥用
 }
 ```
+武器系統規劃新欄位（規格見 WEAPONS_SPEC §6–§7，皆【需擴充引擎】，未實裝前不入庫）：
+- `data/forge.json`（新檔）：`forgeRecipe: [{ output, inputs: [{itemId, count}], altInputs?, gold, chapterReq }]` 鍛冶配方；
+  素材為 item 類品項（鐵礦石／鋼錠／銀錠／秘銀錠／星鋼／炎紋原石／龍鱗／魔力結晶）。
+- 章節 `chests: [{x, y, itemId}]` 寶箱、`dropTable: [{characterId?, itemId, rate}]` 敵掉落（具名必掉 rate 1）、
+  村莊獎勵；現行僅有敵人 `gold` 掉落。
+- 角色 `recruit.weaponSwap: { from, to }` 說得時敵方版武器替換入隊版（四宿敵，WEAPONS_SPEC §5.2）。
+- 道具實例破損狀態（專武／S 階耐久歸零保留待修復）；賣出價為售價 50%（規劃）。
 
 ## 4. data/skills.json — 隨機必殺技
 ```jsonc
@@ -183,7 +198,7 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 - **部署**：本機優先，`vite.config.ts` `base: './'`；階段 1（Vertical Slice）進行中。
 
 ## 第二階段資料格式補充
-- `data/shops.json`：`[{chapterId, armory: [weaponId], itemShop: [weaponId]}]`，武器定價在 `weapons.json` 的 `price` 欄位。
+- `data/shops.json`：`[{chapterId, armory: [weaponId], itemShop: [weaponId]}]`，武器定價在 `weapons.json` 的 `price` 欄位；Ch.01–14 上架節奏見 `docs/WEAPONS_SPEC.md` §6 表四（每章 armory 列全表、新增品項以該表為準，專武／敵方具名不上架）。
 - 章節新增欄位：`deploySlots: [{x,y}]`（綠色出擊格）、`maxDeploy`、`clearGold`、`dialogues: {opening, boss, ending}`（對話 id）；敵人部署可加 `gold`（擊敗掉落）、`level`（高於基礎時依成長率期望補強）。
 - 對話檔 `data/dialogues/*.json`：`{id, lines: [{speaker, side, expression, text}]}`，speaker 為 characterId 或 null（旁白）。
 - 道具實例（程式內/存檔）：`{itemId, uses}`，同一武器多把各自耐久。

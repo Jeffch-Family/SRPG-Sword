@@ -38,6 +38,7 @@
 - `docs/ARCHITECTURE.md`：程式架構與模組劃分。
 - `docs/STYLE_LOCK.md`：唯一畫風精簡版（製圖指令引用本檔＋CHARACTERS_43 欄位）。
 - `docs/WEAPON_STYLE.md`：武器與法術外觀唯一權威（各武器類型、投射物軌跡／外觀、元素法術／詠唱法陣、特效色、禁用項、Anchor 路徑；不另立 MAGIC_STYLE）。
+- `docs/WEAPONS_SPEC.md`：武器數值與取得管道唯一權威（現行 27 把 ID／數值不動全表、17 種 type、通用武器 5 階 E／D／B／A／S × 10 類矩陣＋C 階變體、專武 12 件含初陽太刀與破曉之劍 Ch.09 重鑄、敵方具名 15 件＋宿敵敵方版 4 件、Ch.01–14 商店／寶箱／掉落／鍛冶取得管道、【需擴充引擎】清單與現行衝突檢查）。
 - `docs/ART_STYLE_GUIDE.md`：美術風格補充說明與生成提示詞（與 STYLE_LOCK 衝突時以 STYLE_LOCK 為準）。
 - `docs/SKILLS_42.md`：42 具名技能總表（C01–C27＋C29–C43，C28 栞非戰鬥除外；每人 1 招＋Cut-in 台詞、獨立動作姿勢、Canvas／Hex／頓幀／音效、T1→T3→T5 進化重點、通用被動附錄、【需擴充引擎】清單、Ch02 首批清單）。雜兵禁專屬技能／Cut-in。
 - `docs/APPEARANCE_EVOLUTION_42.md`：全 42 人造型進化規格（前期 T1／T3／T5、中後期加入階級→T5、終盤 T5、敵方 15 初登場＋覺醒形態、黑羽／霧島敵方版；每階段髮型／外型神態／服裝／武器四要素）。
