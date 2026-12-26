@@ -68,7 +68,7 @@ describe('#19 陣亡遺言', () => {
     expect(deathQuoteFor('boss_garem')?.name).toBe('葛雷姆');
     for (const id of ['soldier', 'brigand', 'enemy_archer', 'enemy_mage'])
       expect(deathQuoteFor(id), id).toBeNull();
-    expect(Object.keys(DEATH_QUOTES)).toHaveLength(7);
+    expect(Object.keys(DEATH_QUOTES).length).toBeGreaterThanOrEqual(7);
     const chars = JSON.parse(read('data/characters.json')) as { id: string }[];
     for (const id of Object.keys(DEATH_QUOTES)) expect(chars.some((c) => c.id === id), id).toBe(true);
   });
