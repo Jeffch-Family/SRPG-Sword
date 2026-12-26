@@ -86,3 +86,6 @@ text, watermark, logo, deformed hands, extra fingers, duplicate character
 
 - 線上 GitHub Pages 透過 `src/assets/` 內嵌資源載入；新增武器／職業／特技圖示與魔法特效紋理一律使用離屏 Canvas／SVG 或 `src/assets/` 內嵌。
 - 嚴禁僅存於 `public/`（snapshot 推送不含 public 二進位，線上會破圖）。
+
+## 召喚前日常造型（2026-12-26）
+聖櫻高校日常：男學蘭金校徽釦、女西裝外套深紅領結百褶裙，禁肩甲破損武器，社團小物可；異變角色用異變前原色，神無月零除外。詳見 `CHARACTERS_43.md` 四。
