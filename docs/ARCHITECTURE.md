@@ -149,3 +149,4 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **音訊預熱**：首觸解鎖時預載 SE＋戰鬥 BGM 並保留元素引用防 GC；`AudioContext` 首觸預建，首戰切曲／環境音不臨時下載解碼建 ctx。
 - **戰鬥中禁重建地圖 DOM**：`refreshHud` 於戰鬥覆蓋層隱藏期間直接返回，離場統一刷新；逐擊只更新戰鬥 HUD。
 - **頭像臉部特寫用實體裁切圖**：`object-view-box` 實機未生效，軍議／隊伍側欄改用逐人錨點裁切的 256×256 臉圖（`assets/face/{charId}.webp`，build 由 `faceCropData.ts` 解碼，runtime 禁 import base64 源），64px 方框、取消菱形 clip-path。
+- **新音樂／音效來源鐵律**：新增／替換 BGM 與 SE 一律先至魔王魂 https://maou.audio/ 找真實音檔，**禁止 Web Audio 合成替代**（含佔位）；下載不可用停項回報預期路徑／格式／曲名／試聽連結由總監供檔。每首入庫同批更新 `public/assets/audio/LICENSES_AUDIO.md` 與 `docs/BGM_TRACKS.md` §四授權紀錄（曲名／來源 URL／作者／條款／下載日／裁切響度），無紀錄不得推送；標題畫面不顯示音樂來源。

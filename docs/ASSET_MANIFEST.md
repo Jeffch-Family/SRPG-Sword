@@ -35,7 +35,7 @@ kai 巴頓 barton 妮雅 nia 蕾娜 sister_mio 莉瑟 lise / soldier brigand ene
 - 半身立繪 public/assets/portraits/*.webp（對話/菱形頭像/Cut-in），嵌入 src/assets/images.ts
 - 地圖點陣 public/assets/sprites/*.png，嵌入 src/assets/sprites.ts
 - 背景 public/assets/bg/{plain,fort}.webp
-- 音訊：Web Audio 原創合成（src/audio/sfx.ts），無外部檔案、無版權音源；日後可換魔王魂/DOVA/効果音ラボ免費素材並在此記錄授權。
+- 音訊：真實音檔（魔王魂 https://maou.audio/ 為指定來源，禁 Web Audio 合成替代，見 docs/BGM_TRACKS.md §四）；授權紀錄見 public/assets/audio/LICENSES_AUDIO.md。
 
 ## 階段 1.6（戰鬥小人多幀 + 真實音檔）
 - 戰鬥場改小比例多幀 sprite（高約畫面 32%，Boss 36%），大立繪僅頭像/對話/Cut-in。
