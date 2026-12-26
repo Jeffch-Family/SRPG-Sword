@@ -481,9 +481,41 @@ export class MapScene {
     }).catch(() => { /* 無外部檔：維持內嵌圖 */ });
   }
 
+  // Ch.02 焦土燃燒村落地圖底圖（MAP_BG_SPEC 定案；外部化 assets/bg/bg_ch02_map.webp，失敗維持焦土佔位不回綠平原）
+  private drawChapter02Bg() {
+    const ch = this.data.chapter;
+    const token = ++this.terrainToken;
+    this.waterTiles = [];
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
+      const t = terrainAt(this.data, ch, x, y).id;
+      if (t === 'river' || t === 'bridge') this.waterTiles.push({x, y});
+    }
+    const ext = new Graphics();
+    ext.rect(0, 0, W, H).fill(0x1a1410);
+    ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x2b2018);
+    const grid = new Graphics();
+    for (let x = 0; x <= ch.map.width; x++)
+      grid.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE)
+        .stroke({width: 1, color: 0xffffff, alpha: .07});
+    for (let y = 0; y <= ch.map.height; y++)
+      grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
+        .stroke({width: 1, color: 0xffffff, alpha: .07});
+    grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
+      .stroke({width: 3, color: 0xd4af37, alpha: .62});
+    this.terrainLayer.addChild(ext, grid);
+    loadTexture('assets/bg/bg_ch02_map.webp').then((tex) => {
+      if (token !== this.terrainToken || grid.destroyed) return;
+      const spr = new Sprite(tex);
+      spr.x = MAP_X; spr.y = MAP_Y;
+      spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1);
+    }).catch(() => { /* 維持焦土佔位 */ });
+  }
+
   private drawTerrain() {
     const ch = this.data.chapter;
     if (ch.id === 'chapter01' && ch.map.width === 16 && ch.map.height === 12) { this.drawChapter01Bg(); return; }
+    if (ch.id === 'chapter02' && ch.map.width === 22 && ch.map.height === 16) { this.drawChapter02Bg(); return; }
     this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）
