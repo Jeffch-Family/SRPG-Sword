@@ -55,10 +55,9 @@ export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?
   return logicalW / 2 + (side === 'left' ? -half : half);
 }
 
-/** 各地形地面高度（邏輯座標）：橋面高於河面，避免角色站進河裡。 */
+/** 各地形地面高度（邏輯座標）：#26-A3 木橋低視角全景橋面鋪滿68%~92%+，橋/河共用標準groundY，無特例偏移。 */
 export function groundYForTerrain(terrainId: string): number {
   switch (terrainId) {
-    case 'bridge': case 'river': return 542; // #26-A2 groundY降40、橋再多降10（492+50），頭頂離開HUD安全線
     case 'fort': case 'gate': case 'wall': case 'village': return 636;
     case 'forest': return 646;
     default: return 652;
@@ -94,7 +93,6 @@ export const facingForSide = (side: BattleSide): 1 | -1 => side === 'left' ? 1 :
 /** 每張戰鬥背景專屬左右地面線：木橋斜角左高右低貼橋面中線，其餘近水平。 */
 export function groundYsForTerrain(terrainId: string): { leftGroundY: number; rightGroundY: number } {
   switch (terrainId) {
-    case 'bridge': case 'river': return { leftGroundY: 542, rightGroundY: 542 }; // #26-A2 橋降50（一般地形降40+橋多10）
     case 'fort': case 'gate': case 'wall': case 'village': return { leftGroundY: 632, rightGroundY: 640 };
     case 'forest': return { leftGroundY: 642, rightGroundY: 650 };
     default: return { leftGroundY: 648, rightGroundY: 656 };
@@ -108,6 +106,8 @@ export const BATTLE_TOP_SAFE_Y = 132;
 export function topSafeClampGroundY(groundY: number, canvasHeight: number, safeY = BATTLE_TOP_SAFE_Y): number {
   return Math.max(groundY, safeY + canvasHeight); // 頂部越界時整體下移，腳底錨點不變形
 }
+/** #26-A3 原生2倍寬全景背景（aspect>2.2）：Pan直接鋪滿2W不鏡像拼接。 */
+export const isPanoramaBg = (aspect: number) => aspect > 2.2;
 export const fighterTopY = (groundY: number, canvasHeight: number) => groundY - canvasHeight;
 
 /** 腳底透明留白校正（邏輯px，往下補）：2026-12-22 量測 10 角色×8 幀 alpha bbox 底皆貼齊畫布底，留白 0。 */

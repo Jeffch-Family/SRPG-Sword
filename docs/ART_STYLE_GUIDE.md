@@ -106,6 +106,6 @@ text, watermark, logo, deformed hands, extra fingers, duplicate character
 
 ## 8. 小人分級・站位安全線・擊殺回鏡（#26-A2 定案）
 - **地圖小人分級**：步兵顯示高微縮約 **13.5%**（基準 94→**81**，我方依身高 77–83），不跨格互擋；**騎兵/Boss 1.28x 步兵（104）**，馬匹側面剪影與 Boss 輪廓一眼可辨。單一來源 `src/core/viewport.ts` `MAP_SPRITE_H/mapSpriteHeight`（`MAP_INFANTRY_H=81`、`MAP_CAVALRY_H=104`、`MAP_BOSS_SCALE=1.28`）。
-- **groundY 安全線**：戰鬥地面線一般地形降 40px、橋降 50px 至 542；Top Safe-Zone 安全線 y=132，精靈畫布頂 clamp 防 HUD 擋頭（詳 `docs/BATTLE_ANIM_SPEC.md` #26-A2 節）。
+- **groundY 安全線**：戰鬥地面線一般地形降 40px、橋/河統一 648/656（#26-A3 低視角2倍寬木橋全景，橋面68%~92%+）；Top Safe-Zone 安全線 y=132，精靈畫布頂 clamp 防 HUD 擋頭（詳 `docs/BATTLE_ANIM_SPEC.md` #26-A2 節）。
 - **擊殺回鏡**：遠程擊殺消散後 300ms 回鏡至擊殺者側再結算，構圖不留空場。
 - **素材載入（#26-B）**：音檔/戰鬥幀/地圖小人 runtime 走外部檔（`assets/audio/`、`assets/sprites/{charId}/t1/`、`assets/map/`），build 時 `scripts/extract-assets.mjs` 由 base64 文字源解碼產生；runtime 禁 import base64 源，缺檔靜默/退 idle 降級不中斷。

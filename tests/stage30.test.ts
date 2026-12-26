@@ -29,9 +29,9 @@ describe('戰鬥固定站位/接地',()=>{
   expect(battleSides('player','player')).toEqual({attacker:'right',defender:'left'});
   expect(facingForSide('left')).toBe(1); expect(facingForSide('right')).toBe(-1);
  });
- it('每背景left/rightGroundY，木橋水平甲板左右同高',()=>{
-  const b=groundYsForTerrain('bridge'); expect(b.leftGroundY).toBe(b.rightGroundY); // #23-A-Fix
-  expect((b.leftGroundY+b.rightGroundY)/2).toBe(542); // #23-A-Polish
+ it('每背景left/rightGroundY，木橋統一標準groundY',()=>{
+  const b=groundYsForTerrain('bridge'); expect(b).toEqual(groundYsForTerrain('plain')); // #26-A3
+  expect((b.leftGroundY+b.rightGroundY)/2).toBe(652); // #26-A3
   for(const t of ['plain','forest','fort','gate']) { const g=groundYsForTerrain(t); expect(g.leftGroundY).toBeGreaterThan(560); expect(g.rightGroundY).toBeGreaterThan(560); }
   expect(groundYForSide('bridge','left')).toBe(b.leftGroundY);
  });

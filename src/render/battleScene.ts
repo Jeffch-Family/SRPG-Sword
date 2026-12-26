@@ -19,7 +19,7 @@ import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, panHomeX, clampPanCamX, panCamXAt, panCamXForFocus, panFlightMs, panWorldWidth, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, topSafeClampGroundY, INFANTRY_SKILL_AURA, isMountedVisual, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, panHomeX, clampPanCamX, panCamXAt, panCamXForFocus, panFlightMs, panWorldWidth, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, topSafeClampGroundY, isPanoramaBg, INFANTRY_SKILL_AURA, isMountedVisual, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -179,14 +179,16 @@ export class BattleScene {
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
       const grade = battleBgGrade(tid);
       bg.tint = grade.tint; // #22-v10 暖紫暮霞乘色壓正午天藍（僅背景 sprite）
-      if (this.panMode) { bg.width = W; bg.height = H * 1.05; } // #26-A 左半W，右半鏡像拼接（下）
+      const pano = isPanoramaBg(bg.texture.width / Math.max(1, bg.texture.height)); // #26-A3 原生2倍寬全景
+      if (this.panMode && pano) { bg.width = W * 2; bg.height = H * 1.05; bg.position.set(W, H / 2); }
+      else if (this.panMode) { bg.width = W; bg.height = H * 1.05; } // #26-A 左半W，右半鏡像拼接（下）
       else if (this.cameraMode === 'B') {
         const gy = (groundYForSide(terrainId, 'left') + groundYForSide(terrainId, 'right')) / 2;
         bg.anchor.set(0.5, gy / H); bg.position.set(W / 2, gy);
-        bg.width = W * MODE_B_BG_RATIO; bg.height = H * MODE_B_BG_RATIO;
-      } else { bg.width = W * 1.05; bg.height = H * 1.05; }
+        bg.height = H * MODE_B_BG_RATIO; bg.width = pano ? bg.height * (bg.texture.width / bg.texture.height) : W * MODE_B_BG_RATIO;
+      } else { bg.height = H * 1.05; bg.width = pano ? bg.height * (bg.texture.width / bg.texture.height) : W * 1.05; }
       wrap.addChild(bg);
-      if (this.panMode) { // #26-A 同圖鏡像拼接右半：接縫x=W兩側像素鏡像連續，單張2W全景無縫
+      if (this.panMode && !pano) { // #26-A 同圖鏡像拼接右半：接縫x=W兩側像素鏡像連續，單張2W全景無縫
         const bgR = new Sprite(bg.texture);
         bgR.anchor.set(0.5); bgR.position.set(W * 1.5, H / 2); bgR.label = 'bg-mirror';
         bgR.tint = grade.tint; bgR.width = W; bgR.height = H * 1.05; bgR.scale.x *= -1;
@@ -332,12 +334,14 @@ export class BattleScene {
     for (const wrap of this.bgLayer.children as Container[]) {
       for (const bg of wrap.children as Sprite[]) {
         if (bg.label === 'bg') {
-          if (this.panMode) { bg.width = W; bg.height = H * 1.05; bg.position.set(W / 2, H / 2); }
+          const pano = isPanoramaBg(bg.texture.width / Math.max(1, bg.texture.height)); // #26-A3
+          if (this.panMode && pano) { bg.width = W * 2; bg.height = H * 1.05; bg.position.set(W, H / 2); }
+          else if (this.panMode) { bg.width = W; bg.height = H * 1.05; bg.position.set(W / 2, H / 2); }
           else if (this.cameraMode === 'B') {
             const gy = (groundYForSide(this.defenderTerrainId, 'left') + groundYForSide(this.defenderTerrainId, 'right')) / 2;
             bg.anchor.set(0.5, gy / H); bg.position.set(W / 2, gy);
-            bg.width = W * MODE_B_BG_RATIO; bg.height = H * MODE_B_BG_RATIO;
-          } else { bg.width = W * 1.05; bg.height = H * 1.05; bg.position.set(W / 2, H / 2); }
+            bg.height = H * MODE_B_BG_RATIO; bg.width = pano ? bg.height * (bg.texture.width / bg.texture.height) : W * MODE_B_BG_RATIO;
+          } else { bg.height = H * 1.05; bg.width = pano ? bg.height * (bg.texture.width / bg.texture.height) : W * 1.05; bg.position.set(W / 2, H / 2); }
         } else if (bg.label === 'bg-mirror' && this.panMode) {
           bg.width = W; bg.height = H * 1.05; bg.position.set(W * 1.5, H / 2);
           if (bg.scale.x > 0) bg.scale.x *= -1;

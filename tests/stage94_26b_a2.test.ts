@@ -42,9 +42,9 @@ describe('#26-B 音檔+精靈外部化（方案2）', () => {
 });
 
 describe('#26-A2 站位安全線/HUD/小人分級/擊殺回鏡', () => {
-  it('groundY 降40、橋多降10至542', () => {
-    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 542, rightGroundY: 542 });
-    expect(groundYForTerrain('bridge')).toBe(542);
+  it('groundY 降40、橋統一標準（#26-A3）', () => {
+    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 648, rightGroundY: 656 });
+    expect(groundYForTerrain('bridge')).toBe(652);
     expect(groundYsForTerrain('plain')).toEqual({ leftGroundY: 648, rightGroundY: 656 });
     expect(groundYsForTerrain('forest').leftGroundY).toBe(642);
     expect(groundYsForTerrain('fort').rightGroundY).toBe(640);
@@ -54,7 +54,7 @@ describe('#26-A2 站位安全線/HUD/小人分級/擊殺回鏡', () => {
     // 現行站位頭頂皆在安全線下
     for (const [id, mounted, boss] of [['kai', false, false], ['barton', true, false], ['boss_garem', false, true]] as const) {
       const h = battleCanvasHeight(id, mounted, boss);
-      expect(fighterTopY(topSafeClampGroundY(542, h), h), id).toBeGreaterThanOrEqual(BATTLE_TOP_SAFE_Y);
+      expect(fighterTopY(topSafeClampGroundY(652, h), h), id).toBeGreaterThanOrEqual(BATTLE_TOP_SAFE_Y);
     }
     expect(topSafeClampGroundY(300, 400)).toBe(532); // 越界下移
     expect(topSafeClampGroundY(652, 274)).toBe(652); // 未越界不動
@@ -80,7 +80,7 @@ describe('#26-A2 站位安全線/HUD/小人分級/擊殺回鏡', () => {
     for (const doc of ['docs/BATTLE_ANIM_SPEC.md', 'docs/ART_STYLE_GUIDE.md']) {
       const s = read(doc);
       expect(s, doc).toContain('#26-A2');
-      expect(s, doc).toContain('542');
+      expect(s, doc).toContain('648/656');
       expect(s, doc).toContain('300ms');
     }
     expect(read('docs/ART_STYLE_GUIDE.md')).toContain('1.28x');

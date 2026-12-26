@@ -2,7 +2,7 @@
 import bgPlainFortress from './backgrounds/bg_plain_fortress.webp';
 import bgCampHall from './backgrounds/bg_camp_hall.webp';
 import bgForestBattle from './backgrounds/bg_forest_battle.webp';
-import bgBridgeBattle from './backgrounds/bg_bridge_battle.webp';
+// #26-A3 木橋改外部全景（build由bgBridge.ts解碼至assets/bg/，不進bundle）
 import bgFactionOtherworld from './backgrounds/bg_faction_otherworld.webp';
 import bgFactionEmpire from './backgrounds/bg_faction_empire.webp';
 import bgFactionDemon from './backgrounds/bg_faction_demon.webp';
@@ -12,7 +12,7 @@ export const BACKGROUNDS = {
   plainFortress: bgPlainFortress,
   campHall: bgCampHall,
   forestBattle: bgForestBattle,
-  bridgeBattle: bgBridgeBattle,
+  bridgeBattle: 'assets/bg/bg_bridge_battle.webp',
   factionOtherworld: bgFactionOtherworld,
   factionEmpire: bgFactionEmpire,
   factionDemon: bgFactionDemon,

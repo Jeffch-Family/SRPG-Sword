@@ -81,7 +81,7 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 - **#26-A 已實裝**：騎兵奔馳 **run1–run4 四幀循環**（引擎自動偵測幀數升級，缺圖降級 run1/run2）；遠程鏡頭由第 1 章雙人同框穩定版升級為**單張 2 倍寬連續全景圖＋跟箭平滑橫移（Pan）**，反擊鏡頭平滑回拉，與 `docs/MAP_BG_SPEC.md` §6 一致。
 
 ## 站位安全線・HUD・擊殺回鏡（#26-A2 定案）
-- **groundY 安全線**：一般地形地面線下移 **40px**（平原 608/616→648/656、森林 642/650、要塞 632/640），**橋再多降 10px**（492→**542**，左右同高）。單一來源 `src/core/viewport.ts` `groundYsForTerrain/groundYForSide`，陰影/特效/腳底共用錨點。
+- **groundY 安全線**：一般地形地面線下移 **40px**（平原 608/616→648/656、森林 642/650、要塞 632/640），**橋/河統一標準 648/656**（#26-A3 低視角全景橋面鋪滿 68%~92%+，移除橋特例偏移）。單一來源 `src/core/viewport.ts` `groundYsForTerrain/groundYForSide`，陰影/特效/腳底共用錨點。
 - **Top Safe-Zone Clamp**：戰鬥精靈畫布頂不得進入 HUD 區，安全線 `BATTLE_TOP_SAFE_Y=132`（邏輯座標，720 高）；`topSafeClampGroundY(groundY, canvasHeight)` 於進場派發，越界整體下移防擋頭，腳底錨點不變形。
 - **HUD 緊湊**：戰鬥 HUD 頭像 9.2→6.2cqw、姓名/HP/meta 字級與 HP 條高同步縮減（index.html #26-A2 覆寫層），HUD 底緣讓出 Top Safe-Zone。
 - **遠程擊殺回鏡結算**：Pan 遠程（距>=2）擊殺消散後，鏡頭 **300ms**（`RANGED_KILL_RETURN_MS`）平滑回拉至擊殺者側，再進 EXP 結算；禁停守方空場、禁瞬移。非擊殺/近戰維持原結算鏡頭。

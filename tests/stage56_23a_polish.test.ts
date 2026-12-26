@@ -11,12 +11,12 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const data = loadGameData();
 
 describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
-  it('橋腳底降至 542（#26-A2），左右同高、進場共用 groundY', () => {
-    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 542, rightGroundY: 542 });
-    expect(groundYForTerrain('river')).toBe(542);
-    expect(groundYForSide('bridge', 'left')).toBe(groundYForSide('bridge', 'right'));
-    expect(542 - 492).toBe(50); // #26-A2 橋降50
-    expect(542).toBeGreaterThan(492);
+  it('橋腳底統一 648/656（#26-A3）、進場共用 groundY', () => {
+    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 648, rightGroundY: 656 });
+    expect(groundYForTerrain('river')).toBe(652);
+    expect(groundYForSide('bridge', 'left')).toBe(648); expect(groundYForSide('bridge', 'right')).toBe(656);
+    expect(652 - 542).toBe(110); // #26-A3 移除橋特例
+    expect(652).toBeGreaterThan(542);
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('topSafeClampGroundY(groundYForSide(terrainId, side)'); // #26-A2 安全線clamp
   });
