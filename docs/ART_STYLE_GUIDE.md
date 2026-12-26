@@ -22,7 +22,7 @@
 - 唯一維持柔和現代日常便服：粉暖外套、白內搭、小吊墜、溫柔關懷神情。
 - 與戰場鎧甲形成心靈避風港反差；不穿甲、不持武器、不上戰場。
 
-### 2.3 異界原住民
+### 2.3 異界大陸民
 - 正統中世紀奇幻歐式板甲、教會修道袍與古魔導長袍。
 - 絕不混入現代服飾（無校服、無現代外套、無現代配件）。
 
@@ -52,7 +52,7 @@ gentle female high-school teacher in soft modern casual clothes, warm pink cardi
 small pendant necklace, caring expression, warm indoor light, no armor, no weapon
 ```
 
-### 原住民追加
+### 大陸民追加
 ```
 authentic medieval European plate armor / church robes / ancient mage robes, heraldic cloth, aged leather and steel
 ```
@@ -79,7 +79,7 @@ text, watermark, logo, deformed hands, extra fingers, duplicate character
 
 - 位置：角色詳細頁下層全寬紋章軌，5 格依 `PROMOTION_ROUTES` 顯示實際職業名，當前階段金色點亮、已過階段銀藍、未解鎖暗灰鎖定；禁止任何佔位階級名。
 - 解鎖等級標註：Lv.1／5／12／22／32；等級不歸零。
-- 蒼真／澪特殊線顯示專屬職業名（見故事聖經 §4），一般角色顯示共通路線名；原住民首階使用見習職業變體。
+- 蒼真／澪特殊線顯示專屬職業名（見故事聖經 §4），一般角色顯示共通路線名；大陸民首階使用見習職業變體。
 - 紋章軌上方徽章列全域使用中文標籤「兵種／武器／特技」；兵種保留步兵／騎兵／飛行／重甲移動分類，左側加職業 SVG，並以劍冷鋼藍、弓翠林綠、槍騎珀金棕、魔導靛紫、治癒暖聖金、重甲鐵灰、飛行天青微光底色區分。
 
 ## 6. 圖示與紋理部署鐵律
