@@ -10,20 +10,20 @@ import { applyClearGold, newCampaign } from '../src/core/campaign';
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('#06 命中 SSOT（詳細頁=速查卡=combat 實算）', () => {
-  it('凱 LV4 技巧10/幸運8/魅力9 鐵劍命中=123，三處同源', () => {
+  it('凱 LV4 技巧10/幸運8/魅力9 鐵劍命中=118（對稱 Cha/2），三處同源', () => {
     const data = loadGameData(); const st = createGame(data, 42);
     const kai = st.units.find(u => u.uid === 'kai')!;
     kai.level = 4; kai.stats.skl = 10; kai.stats.lck = 8; kai.stats.cha = 9;
     const w = equippedWeapon(data, kai)!;
     expect(w.name).toBe('鐵劍'); expect(w.hit).toBe(90);
-    expect(baseHitRate(w, kai)).toBe(123); // 90+20+4+9
-    expect(derivedStats(data, kai).hit).toBe(123);
+    expect(baseHitRate(w, kai)).toBe(118); // 90+20+4+floor(9/2)
+    expect(derivedStats(data, kai).hit).toBe(118);
     // combat 實算：平地打山賊（劍剋斧 +15），扣對方迴避
     const foe = st.units.find(u => u.uid === 'brigand_1') ?? st.units.find(u => u.faction === 'enemy')!;
     kai.x = 1; kai.y = 5; foe.x = 2; foe.y = 5; // 平地/森林依地圖，迴避以 derivedStats 為準
     const f = forecast(data, data.chapter, kai, foe);
     const tri = equippedWeapon(data, foe)?.type === 'axe' ? 15 : 0;
-    expect(f.attacker.hit).toBe(Math.max(0, Math.min(100, 123 + tri - derivedStats(data, foe).avoid)));
+    expect(f.attacker.hit).toBe(Math.max(0, Math.min(100, 118 + tri - derivedStats(data, foe).avoid)));
     // 傷藥（hit100 的 item）永不當武器命中來源：133 路徑封死
     const vulnerary = data.weapons.get('vulnerary')!;
     expect(vulnerary.hit).toBe(100);

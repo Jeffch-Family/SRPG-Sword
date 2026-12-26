@@ -28,34 +28,37 @@ describe('#24-A 公式加總', () => {
     expect(f.attacker.hit).toBe(100);
     expect(f.attacker.damage).toBe(12); // 8+7+1-4-0
     expect(f.attacker.crit).toBe(7); // 0+4+4-(1+0)
-    // 反擊斧被劍剋：70+8+0+1-15-(10*2+7+4)= -7→0? 64-31=33
-    expect(f.defender?.hit).toBe(33);
-    expect(f.defender?.damage).toBe(10); // 9+8-1-6
+    // 反擊斧被劍剋（鐵斧命75威9、Cha/2）：75+8+0+0-15-(10*2+7+4)=37
+    expect(f.defender?.hit).toBe(37);
+    expect(f.defender?.damage).toBe(11); // 9+9-1-6
   });
-  it('森林地形迴避+20防+1只扣一次（物理與魔法一致）', () => {
+  it('森林地形迴避+20防+1只扣物理，魔法不吃森林物防', () => {
     const { data, byUid, chapter } = setup();
     const kai = byUid('kai'); const brigand = byUid('brigand_1');
     place(kai, 1, 5); place(brigand, 2, 5); // 森林
     const f = forecast(data, chapter, kai, brigand);
     expect(f.attacker.damage).toBe(11); // 平地12-地形防1
-    expect(f.attacker.hit).toBe(100); // 121-20=101→100（只扣一次）
-    // 魔法：敵魔導兵打森林中的蒼真，驗證地形防對魔防同扣
+    expect(f.attacker.hit).toBe(97); // 115+15-33=97（只扣一次）
+    // 魔法：敵魔導兵打森林中的蒼真，地形 defBonus 僅加物防、不扣魔傷
     const mage = byUid('enemy_mage');
     place(mage, 1, 5); place(kai, 2, 5);
     const mf = forecast(data, chapter, mage, kai);
-    // 炎之書: mag8+5 - res3 - 地形防1 = 9
-    expect(mf.attacker.damage).toBe(9);
-    const d = derivedStats(data, kai); // 詳細頁魔防含地形，與結算一致
-    expect(d.magDef).toBe(kai.stats.res + 1);
+    // 炎之書: mag8+5 - res3 - 地形魔防0 = 10
+    expect(mf.attacker.damage).toBe(10);
+    const d = derivedStats(data, kai); // 詳細頁物防含地形防、魔防讀 resBonus(0)
+    expect(d.magDef).toBe(kai.stats.res);
     expect(d.physDef).toBe(kai.stats.def + 1);
   });
-  it('迴避以攻速計：負重武器同步降迴避（炎之書 wt9/con4）', () => {
+  it('迴避以攻速計：炎之書 wt4/con4 不倒扣，重武負重才降迴避', () => {
     const { data, byUid } = setup();
     const mage = byUid('enemy_mage');
     const w = equippedWeapon(data, mage)!;
-    expect(getEffectiveSpeed(mage, w)).toBe(2); // spd7-(9-4)
+    expect(getEffectiveSpeed(mage, w)).toBe(7); // spd7-(4-4)
     const s = combatStatsForWeapon(mage, w);
-    expect(s.avoid).toBe(2 * 2 + mage.stats.lck + Math.floor((mage.stats.cha ?? 0) / 2));
+    expect(s.avoid).toBe(7 * 2 + mage.stats.lck + Math.floor((mage.stats.cha ?? 0) / 2));
+    const heavy = data.weapons.get('thunder_bolt')!; // wt7 > con4 → -3 AS
+    expect(getEffectiveSpeed(mage, heavy)).toBe(4);
+    expect(combatStatsForWeapon(mage, heavy).avoid).toBe(4 * 2 + mage.stats.lck + Math.floor((mage.stats.cha ?? 0) / 2));
   });
   it('追擊門檻 AS差>=4，差3不追', () => {
     const { data, byUid, chapter } = setup();

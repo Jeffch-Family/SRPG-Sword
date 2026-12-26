@@ -1,8 +1,8 @@
 import type { GameData, SkillDef, Unit } from './types';
 import type { Rng } from './rng';
 
-/** 依 DATA_SCHEMA 第4節公式計算發動率 %（0-100）。 */
-export function activationRate(skill: SkillDef, unit: Unit): number {
+/** 依 DATA_SCHEMA 第4節公式計算發動率 %（0-100）；正式版回歸 ×1.0（可選傳 rateMult 如休閒 ×1.25）。 */
+export function activationRate(skill: SkillDef, unit: Unit, rateMult = 1): number {
   const a = skill.activation;
   let rate: number;
   switch (a.formula) {
@@ -14,8 +14,7 @@ export function activationRate(skill: SkillDef, unit: Unit): number {
     default: rate = 0;
   }
   rate += a.bonus ?? 0;
-  // 測試調校：發動機率 ×1.5（上限 100%），Debug 100% 仍優先
-  return Math.max(0, Math.min(100, Math.floor(rate * 1.5)));
+  return Math.max(0, Math.min(100, Math.floor(rate * rateMult)));
 }
 
 export function unitSkills(data: GameData, unit: Unit, trigger?: string): SkillDef[] {

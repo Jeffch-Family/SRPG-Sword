@@ -55,12 +55,25 @@ function applyStatDelta(unit: Unit, k: StatKey, delta: number, statCaps?: Record
   return actual;
 }
 
+/** 隨 5 階轉職節點放寬能力上限（T1-T3 用基礎上限；T4 Lv.22+ 一般+2/HP+4；T5 Lv.32+ 一般+4/HP+8）。 */
+export function effectiveStatCaps(baseCaps?: Record<string, number>, level = 1): Record<string, number> | undefined {
+  if (!baseCaps) return undefined;
+  const bonus = level >= 32 ? 4 : level >= 22 ? 2 : 0;
+  if (bonus === 0) return baseCaps;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(baseCaps)) {
+    out[k] = v + (k === 'hp' ? bonus * 2 : bonus);
+  }
+  return out;
+}
+
 function rollLevelUp(unit: Unit, rng: Rng, statCaps?: Record<string, number>): LevelUpResult {
   unit.level += 1;
+  const caps = effectiveStatCaps(statCaps, unit.level);
   const gains: Partial<Record<StatKey, number>> = {};
   for (const k of STAT_KEYS) {
     const rolled = rollGrowthGain(unit.growthRates[k] ?? 0, rng);
-    const actual = applyStatDelta(unit, k, rolled, statCaps);
+    const actual = applyStatDelta(unit, k, rolled, caps);
     if (actual > 0) gains[k] = actual;
   }
   // #22 Wlv獨立成長檢定（wlvGrowth%，多段判定同rollGrowthGain）
@@ -73,7 +86,7 @@ function rollLevelUp(unit: Unit, rng: Rng, statCaps?: Record<string, number>): L
   if (promo) {
     const applied: Partial<Record<StatKey, number>> = {};
     for (const [k, v] of Object.entries(promo.bonuses) as [StatKey, number][]) {
-      const actual = applyStatDelta(unit, k, v, statCaps);
+      const actual = applyStatDelta(unit, k, v, caps);
       if (actual > 0) {
         applied[k] = actual;
         gains[k] = (gains[k] ?? 0) + actual;

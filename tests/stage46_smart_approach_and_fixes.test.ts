@@ -104,8 +104,8 @@ describe('#22-v5 一鍵智慧移位', () => {
 });
 
 describe('#22-v5 落雷必殺上限', () => {
-  it('炎紋×2與必殺×3不疊加：落雷必殺恰為基礎×3、絕不×6', () => {
-    expect(strikeDamageMultiplier(2, true)).toBe(3);
+  it('炎紋×2與必殺×3不相乘：落雷必殺軟上限為基礎×3.5、絕不×6', () => {
+    expect(strikeDamageMultiplier(2, true)).toBe(3.5);
     expect(strikeDamageMultiplier(2, false)).toBe(2);
     expect(strikeDamageMultiplier(undefined, true)).toBe(CRITICAL_DAMAGE_MULT);
     const { data, foe } = setup();
@@ -119,10 +119,10 @@ describe('#22-v5 落雷必殺上限', () => {
     const r = resolveCombat(data, data.chapter, lise, target, { roll100: () => 0 } as any, { forceSkill: true });
     expect(r.events[0].skillName).toBe('炎紋爆裂');
     expect(r.events[0].crit).toBe(true);
-    expect(r.events[0].damage).toBe(base * 3);
+    expect(r.events[0].damage).toBe(Math.floor(base * 3.5));
     expect(r.events[0].damage).not.toBe(base * 6);
     expect(data.weapons.get('thunder_bolt')!.effectiveAgainst ?? []).toHaveLength(0); // 落雷無特效，126非魔物×2
-    expect(read('src/main.ts')).toContain('不疊加（上限×3）');
+    expect(read('src/main.ts')).toContain('同發軟上限×3.5');
   });
 });
 

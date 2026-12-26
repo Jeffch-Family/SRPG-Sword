@@ -54,17 +54,18 @@ describe('預測不能反擊扣血 + 射程', () => {
   });
 });
 describe('武器平衡/公式', () => {
-  it('鐵劍弓+2、炎之書攻速-5、攻速▼負重', () => {
+  it('鐵劍弓+2、炎之書重4不倒扣法師攻速、重武負重扣攻速', () => {
     const w = (id:string)=>data.weapons.get(id)!;
     expect(w('iron_sword').might).toBe(7); expect(w('iron_bow').might).toBe(8);
-    const lise = pick(setup(), 'enemy_mage', 2, 9); // con4 持炎之書
-    expect(Math.max(0, w('fire_tome').weight - lise.stats.con)).toBe(5);
-    expect(attackSpeed(lise, w('fire_tome'))).toBe(lise.stats.spd - 5);
+    const lise = pick(setup(), 'enemy_mage', 2, 9); // con4 持炎之書(wt4) 不負重
+    expect(Math.max(0, w('fire_tome').weight - lise.stats.con)).toBe(0);
+    expect(attackSpeed(lise, w('fire_tome'))).toBe(lise.stats.spd);
+    expect(attackSpeed(lise, w('thunder_bolt'))).toBe(lise.stats.spd - (w('thunder_bolt').weight - lise.stats.con));
   });
-  it('巴頓命中102必殺6、綜合能力核對、技能倍率說明', () => {
+  it('巴頓命中99必殺6、綜合能力核對、技能倍率說明', () => {
     const b = pick(setup(), 'barton', 2, 9);
     const d = derivedStats(data, b);
-    expect(d.hit).toBe(102); expect(d.crit).toBe(6);
+    expect(d.hit).toBe(99); expect(d.crit).toBe(6);
     const total = b.maxHp + b.stats.str + b.stats.mag + b.stats.skl + b.stats.spd + b.stats.lck + b.stats.def + b.stats.res + b.stats.cha + b.stats.con;
     expect(total).toBe(28+10+1+7+8+5+9+2+6+10);
     const desc = (id:string)=>data.skills.get(id)!.description;

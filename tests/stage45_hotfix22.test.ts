@@ -53,11 +53,11 @@ describe('#22-Hotfix 敵兵零空手', () => {
 });
 
 describe('#22-Hotfix 命中單一公式', () => {
-  it('蒼真鐵劍命中119（90+9*2+floor(7/2)+Cha8全額），非Cha/2的115', () => {
+  it('蒼真鐵劍命中115（90+9*2+floor(7/2)+floor(Cha8/2)，與迴避/必殺對稱）', () => {
     const data = loadGameData();
     const kai = createGame(data, 42).units.find((u) => u.charId === 'kai')!;
     expect(equippedWeapon(data, kai)?.id).toBe('iron_sword');
-    expect(derivedStats(data, kai).hit).toBe(119);
+    expect(derivedStats(data, kai).hit).toBe(115);
   });
   it('任意我方：速查/詳細(derivedStats)===試算卡命中===combatStatsForWeapon', () => {
     const data = loadGameData();

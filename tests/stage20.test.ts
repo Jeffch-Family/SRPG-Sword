@@ -72,14 +72,14 @@ describe('階段2.0 主力必殺與反擊判定', () => {
 });
 
 describe('階段2.0 職業成長加成與多段判定', () => {
-  it('最終成長 = 基礎 + 職業（凱領主 HP80+30=110）', () => {
+  it('最終成長 = 基礎 + 職業（平衡微調後：凱領主 HP80+10=90）', () => {
     const { byUid } = setup();
-    expect(byUid('kai').growthRates.hp).toBe(110);
-    expect(byUid('kai').growthRates.str).toBe(65);
-    expect(byUid('barton').growthRates.hp).toBe(120);
-    expect(byUid('barton').growthRates.def).toBe(70);
-    expect(byUid('nia').growthRates.skl).toBe(95);
-    expect(byUid('sister_mio').growthRates.res).toBe(90);
+    expect(byUid('kai').growthRates.hp).toBe(90);
+    expect(byUid('kai').growthRates.str).toBe(60);
+    expect(byUid('barton').growthRates.hp).toBe(95);
+    expect(byUid('barton').growthRates.def).toBe(65);
+    expect(byUid('nia').growthRates.skl).toBe(80);
+    expect(byUid('sister_mio').growthRates.res).toBe(75);
   });
 
   it('rollGrowthGain >100 必+1 餘數再擲 +2，>200 類推', () => {

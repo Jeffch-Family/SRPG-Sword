@@ -5,18 +5,31 @@ import { rollSkill, unitSkills, activationRate } from './skills';
 import type { Rng } from './rng';
 
 const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
-/** #22-v3 一般必殺倍率唯一常數（公式文案與結算共用）；炎紋爆裂/破陣衝鋒等 damage_multiplier 技能×2 與必殺取較大者、禁止疊加（#22-v5：21×2×3=126 根因）。 */
+/** 具名角色（我方／具名 Boss）一般必殺倍率唯一常數。 */
 export const CRITICAL_DAMAGE_MULT = 3;
-/** #22-v5 傷害倍率上限：技能倍率與必殺×3 取 max，絕不相乘成×6。 */
-export function strikeDamageMultiplier(skillMult: number | undefined, crit: boolean): number {
-  return Math.max(1, skillMult ?? 1, crit ? CRITICAL_DAMAGE_MULT : 1);
+/** 雜兵暴擊倍率（避免經典模式遭無預警 ×3 RNG 滿血秒殺）。 */
+export const GENERIC_CRITICAL_DAMAGE_MULT = 2;
+/** 傷害技能與必殺同時觸發時之軟上限（取較高者 +0.5，上限 ×3.5，絕不相乘成 ×6）。 */
+export const SKILL_CRIT_SYNERGY_CAP = 3.5;
+/** crit_boost 類技能（如鷹眼狙擊）發動卻未暴擊時之保底增傷倍率，避免空播 Cut-in。 */
+export const CRIT_BOOST_FLOOR_MULT = 1.25;
+
+/** 傷害倍率結算：單獨取倍率；傷害技能(>1)與必殺同發時給軟上限加成（max+0.5，封頂×3.5），絕不相乘成×6。 */
+export function strikeDamageMultiplier(
+  skillMult: number | undefined,
+  crit: boolean,
+  critMult = CRITICAL_DAMAGE_MULT,
+): number {
+  const s = Math.max(1, skillMult ?? 1);
+  if (!crit) return s;
+  if (s > 1) return Math.min(SKILL_CRIT_SYNERGY_CAP, Math.max(s, critMult) + 0.5);
+  return critMult;
 }
 
-/** 基礎命中（Single Source of Truth）：速查卡/詳細頁/combat 實算共用，禁各寫一份。
- *  staff/item 不走命中（回 0，UI 顯示回復量）；相剋與對方迴避在 calcSide 另扣。 */
+/** 基礎命中（Single Source of Truth）：武器命中 + Skl×2 + floor(Lck/2) + floor(Cha/2)（四項衍生公式對稱採 Cha/2）。 */
 export function baseHitRate(weapon: WeaponDef | null, unit: Unit): number {
   if (!weapon || weapon.type === 'staff' || weapon.type === 'item') return 0;
-  return weapon.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + (unit.stats.cha ?? 0);
+  return weapon.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + Math.floor((unit.stats.cha ?? 0) / 2);
 }
 /** 基礎必殺（同上 SSOT；對方必避在 calcSide 另扣）。 */
 export function baseCritRate(weapon: WeaponDef | null, unit: Unit): number {
@@ -48,7 +61,7 @@ export interface CombatStats {
  *  命中=武器命中+Skl*2+floor(Lck/2)+Cha（Cha全額；誤用Cha/2會少floor(Cha/2)，蒼真Cha8即115 vs正確119）。 */
 export function combatStatsForWeapon(
   unit: Unit, weapon: WeaponDef | null,
-  terrain?: Pick<TerrainDef, 'avoidBonus' | 'defBonus'>,
+  terrain?: Pick<TerrainDef, 'avoidBonus' | 'defBonus' | 'resBonus'>,
 ): CombatStats {
   const might = weapon && weapon.type !== 'staff' && weapon.type !== 'item' ? weapon.might : 0;
   const physAtk = unit.stats.str + (weapon && !weapon.magic && weapon.damageType !== 'magic' ? might : 0);
@@ -61,7 +74,7 @@ export function combatStatsForWeapon(
     crit: baseCritRate(weapon, unit),
     critAvoid: unit.stats.lck + Math.floor((unit.stats.cha ?? 0) / 2),
     atkSpeed: getEffectiveSpeed(unit, weapon),
-    physDef: unit.stats.def + (terrain?.defBonus ?? 0), magDef: unit.stats.res + (terrain?.defBonus ?? 0),
+    physDef: unit.stats.def + (terrain?.defBonus ?? 0), magDef: unit.stats.res + (terrain?.resBonus ?? 0),
     range: weapon ? (weapon.range[0] === weapon.range[1] ? `${weapon.range[0]}` : `${weapon.range[0]}~${weapon.range[1]}`) : '—',
   };
 }
@@ -122,7 +135,8 @@ function calcSide(
   const isMagicDmg = atkWeapon.damageType ? atkWeapon.damageType === 'magic' : !!atkWeapon.magic;
   const atkStat = isMagicDmg ? atk.stats.mag : atk.stats.str;
   const defStat = isMagicDmg ? def.stats.res : def.stats.def;
-  const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrain.defBonus);
+  const terrainDef = isMagicDmg ? (terrain.resBonus ?? 0) : terrain.defBonus;
+  const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrainDef);
   const atkStats = combatStatsForWeapon(atk, atkWeapon, ownTerrain);
   const defStats = combatStatsForWeapon(def, defWeapon, terrain);
   const hit = clamp100(atkStats.hit + tri.hit - defStats.avoid);
@@ -299,8 +313,12 @@ export function resolveCombat(
     let healed: number | undefined;
 
     if (hit) {
-      damage = Math.floor(calc.damage * strikeDamageMultiplier(
-        skill?.type === 'damage_multiplier' ? skill.value : undefined, crit));
+      const isGenericEnemy = actor.faction === 'enemy' && !actor.isBoss && !actor.isNamed;
+      const critMult = isGenericEnemy ? GENERIC_CRITICAL_DAMAGE_MULT : CRITICAL_DAMAGE_MULT;
+      const skillMult = skill?.type === 'damage_multiplier'
+        ? skill.value
+        : (skill?.type === 'crit_boost' && !crit ? CRIT_BOOST_FLOOR_MULT : undefined);
+      damage = Math.floor(calc.damage * strikeDamageMultiplier(skillMult, crit, critMult));
       // 防守技能：guard 減傷 / miracle 致命留 1
       for (const ds of unitSkills(data, target, 'on_defend')) {
         if (ds.id === 'miracle' || ds.type === 'miracle') {
@@ -368,7 +386,7 @@ export function resolveCombat(
 
   let expGained: number;
   if (!defender.alive) {
-    expGained = 30 + Math.max(0, defender.level - attacker.level) * 3 + (defender.isBoss ? 60 : 0);
+    expGained = Math.max(5, 30 + (defender.level - attacker.level) * 3) + (defender.isBoss ? 60 : 0);
   } else {
     expGained = attackerHitAny ? 10 : 1;
   }
