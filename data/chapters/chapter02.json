@@ -1,22 +1,26 @@
 {
   "id": "chapter02",
-  "title": "第二章 霧嶺的烽火",
+  "title": "第二章 焦土與叛旗",
   "map": {
-    "width": 16,
-    "height": 12,
+    "width": 22,
+    "height": 16,
     "terrain": [
-      "pppppppppppppppp",
-      "ppffppppwwpppppp",
-      "ppffppppwwppffpp",
-      "pppppppppppppppp",
-      "ppppmmpppppppppp",
-      "ppffmmppffpppppp",
-      "ppffppppffpprrpp",
-      "pppppppppppprbpp",
-      "ppppffpppppprrpp",
-      "pvppffpppppppppp",
-      "ppppppppppffpppp",
-      "pppppppppppppppp"
+      "pppppppppppppffppppppp",
+      "ppppffpppppppffppppppp",
+      "pppffppppppppppppmmppp",
+      "ppppppppffpppppppmmppp",
+      "ppppppppffppvppppppppp",
+      "ppffppppppppppppppffpp",
+      "ppffppppppvpppffppffpp",
+      "ppppppffppppppffpppppp",
+      "ppppppffppvppppppprrpp",
+      "pppppppppppppppppprbpp",
+      "pppvppppppffpppppprrpp",
+      "ppppppppppffpppppppppp",
+      "ppppffppppppppppffpppp",
+      "ppppffppppppppppffpppp",
+      "pppppppppppppppppppppp",
+      "pppppppppppppppppppppp"
     ],
     "legend": {
       "p": "plain",
@@ -31,59 +35,23 @@
     }
   },
   "playerDeploy": [
-    {
-      "characterId": "kai",
-      "x": 2,
-      "y": 10
-    },
-    {
-      "characterId": "barton",
-      "x": 1,
-      "y": 10
-    },
-    {
-      "characterId": "nia",
-      "x": 3,
-      "y": 10
-    },
-    {
-      "characterId": "sister_mio",
-      "x": 2,
-      "y": 11
-    },
-    {
-      "characterId": "lise",
-      "x": 1,
-      "y": 11
-    }
+    { "characterId": "kai", "x": 2, "y": 11 },
+    { "characterId": "mio", "x": 3, "y": 11 },
+    { "characterId": "barton", "x": 1, "y": 11 },
+    { "characterId": "nia", "x": 2, "y": 12 },
+    { "characterId": "sister_mio", "x": 1, "y": 12 },
+    { "characterId": "lise", "x": 3, "y": 12 }
   ],
   "deploySlots": [
-    {
-      "x": 2,
-      "y": 10
-    },
-    {
-      "x": 1,
-      "y": 10
-    },
-    {
-      "x": 3,
-      "y": 10
-    },
-    {
-      "x": 2,
-      "y": 11
-    },
-    {
-      "x": 1,
-      "y": 11
-    },
-    {
-      "x": 3,
-      "y": 11
-    }
+    { "x": 2, "y": 11 },
+    { "x": 3, "y": 11 },
+    { "x": 1, "y": 11 },
+    { "x": 2, "y": 12 },
+    { "x": 1, "y": 12 },
+    { "x": 3, "y": 12 },
+    { "x": 2, "y": 13 }
   ],
-  "maxDeploy": 5,
+  "maxDeploy": 7,
   "clearGold": 3000,
   "dialogues": {
     "opening": "ch02_opening",
@@ -91,138 +59,44 @@
     "ending": "ch02_ending"
   },
   "enemies": [
-    {
-      "characterId": "brigand",
-      "x": 6,
-      "y": 8,
-      "ai": "aggressive",
-      "level": 4,
-      "gold": 180,
-      "inventory": [
-        "hand_axe"
-      ]
-    },
-    {
-      "characterId": "soldier",
-      "x": 7,
-      "y": 6,
-      "ai": "aggressive",
-      "level": 4,
-      "gold": 180,
-      "inventory": [
-        "javelin"
-      ]
-    },
-    {
-      "characterId": "enemy_archer",
-      "x": 9,
-      "y": 7,
-      "ai": "stationary",
-      "level": 4,
-      "gold": 180,
-      "inventory": [
-        "iron_bow"
-      ]
-    },
-    {
-      "characterId": "enemy_mage",
-      "x": 10,
-      "y": 5,
-      "ai": "aggressive",
-      "level": 5,
-      "gold": 220,
-      "inventory": [
-        "thunder_tome"
-      ]
-    },
-    {
-      "characterId": "soldier",
-      "x": 11,
-      "y": 8,
-      "ai": "aggressive",
-      "level": 5,
-      "gold": 220,
-      "inventory": [
-        "steel_lance"
-      ]
-    },
-    {
-      "characterId": "brigand",
-      "x": 12,
-      "y": 5,
-      "ai": "aggressive",
-      "level": 5,
-      "gold": 220,
-      "inventory": [
-        "iron_axe"
-      ]
-    },
-    {
-      "characterId": "enemy_archer",
-      "x": 13,
-      "y": 4,
-      "ai": "stationary",
-      "level": 5,
-      "gold": 220,
-      "inventory": [
-        "iron_bow"
-      ]
-    },
-    {
-      "characterId": "soldier",
-      "x": 12,
-      "y": 3,
-      "ai": "guard",
-      "level": 6,
-      "gold": 260,
-      "inventory": [
-        "steel_lance"
-      ]
-    },
-    {
-      "characterId": "boss_garem",
-      "x": 14,
-      "y": 1,
-      "ai": "guard",
-      "level": 9,
-      "isBoss": true,
-      "gold": 1500,
-      "inventory": [
-        "steel_lance",
-        "vulnerary"
-      ]
-    }
+    { "characterId": "soldier", "x": 7, "y": 10, "ai": "aggressive", "level": 4, "gold": 150, "inventory": ["iron_lance"] },
+    { "characterId": "soldier", "x": 8, "y": 9, "ai": "aggressive", "level": 4, "gold": 150, "inventory": ["javelin"] },
+    { "characterId": "brigand", "x": 9, "y": 11, "ai": "aggressive", "level": 4, "gold": 150, "inventory": ["hand_axe"] },
+    { "characterId": "enemy_archer", "x": 11, "y": 9, "ai": "stationary", "level": 4, "gold": 160, "inventory": ["iron_bow"] },
+    { "characterId": "enemy_mage", "x": 10, "y": 7, "ai": "aggressive", "level": 5, "gold": 180, "inventory": ["fire_tome"] },
+    { "characterId": "soldier", "x": 12, "y": 6, "ai": "aggressive", "level": 5, "gold": 180, "inventory": ["steel_lance"] },
+    { "characterId": "enemy_archer", "x": 14, "y": 8, "ai": "stationary", "level": 5, "gold": 180, "inventory": ["steel_bow"] },
+    { "characterId": "enemy_mage", "x": 13, "y": 5, "ai": "stationary", "level": 5, "gold": 200, "inventory": ["thunder_tome"] },
+    { "characterId": "soldier", "x": 11, "y": 3, "ai": "stationary", "level": 5, "gold": 200, "inventory": ["steel_lance"] },
+    { "characterId": "brigand", "x": 14, "y": 4, "ai": "aggressive", "level": 5, "gold": 200, "inventory": ["iron_axe"] },
+    { "characterId": "soldier", "x": 9, "y": 2, "ai": "guard", "level": 6, "gold": 260, "inventory": ["steel_lance"] },
+    { "characterId": "tsukasa", "x": 10, "y": 1, "ai": "stationary", "level": 12, "isBoss": true, "gold": 1200, "inventory": ["imperial_holy_sword"] }
   ],
-  "victory": {
-    "type": "defeat_boss"
-  },
-  "defeat": {
-    "type": "lord_falls"
-  },
+  "victory": { "type": "defeat_boss" },
+  "defeat": { "type": "lord_falls", "charIds": ["kai", "mio", "ren"] },
   "events": [
     {
       "trigger": "turn_start",
-      "turn": 3,
+      "turn": 1,
       "action": "reinforcement",
       "units": [
-        {
-          "characterId": "soldier",
-          "x": 15,
-          "y": 6,
-          "faction": "enemy",
-          "ai": "aggressive",
-          "level": 5,
-          "gold": 220,
-          "inventory": [
-            "iron_lance"
-          ]
-        }
+        { "characterId": "ren", "x": 16, "y": 7, "faction": "player" },
+        { "characterId": "silas", "x": 17, "y": 6, "faction": "player" }
       ],
       "dialogueId": "ch02_reinforce"
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 5,
+      "action": "reinforcement",
+      "units": [
+        { "characterId": "soldier", "x": 9, "y": 0, "faction": "enemy", "ai": "aggressive", "level": 6, "gold": 220, "inventory": ["steel_lance"] },
+        { "characterId": "enemy_archer", "x": 11, "y": 0, "faction": "enemy", "ai": "aggressive", "level": 6, "gold": 220, "inventory": ["steel_bow"] }
+      ]
     }
   ],
   "bgm": {
-    "map": "synth:map",
-    "battle": "synth:battle"
+    "map": "map_player",
+    "battle": "battle_player"
   }
 }

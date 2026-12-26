@@ -14,7 +14,8 @@
     ],
     "itemShop": [
       "vulnerary",
-      "guardian_charm"
+      "guardian_charm",
+      "chest_key"
     ]
   },
   {
@@ -22,6 +23,7 @@
     "armory": [
       "steel_sword",
       "steel_lance",
+      "steel_bow",
       "naginata",
       "iron_sword",
       "iron_lance",
@@ -29,11 +31,17 @@
       "javelin",
       "heal_staff",
       "fire_tome",
-      "thunder_tome"
+      "thunder_tome",
+      "flash_light"
     ],
     "itemShop": [
       "vulnerary",
-      "guardian_charm"
-    ]
+      "guardian_charm",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "revive_potion": 1
+    }
   }
 ]

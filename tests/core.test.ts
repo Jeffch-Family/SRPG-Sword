@@ -6,7 +6,7 @@ import {
   equippedWeapon, terrainAt, keyOf,
 } from '../src/core/grid';
 import { forecast, resolveCombat, triangleBonus, attackSpeed, healAmount } from '../src/core/combat';
-import { gainExp, forceLevelUp } from '../src/core/growth';
+import { gainExp, forceLevelUp, LEVEL_CAP } from '../src/core/growth';
 import { decideAi } from '../src/core/ai';
 import { activationRate } from '../src/core/skills';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost } from '../src/core/state';
@@ -240,12 +240,12 @@ describe('growth', () => {
     expect(kai.level).toBe(4); expect(kai.exp).toBe(0);
     expect(kai.maxHp).toBe(maxBefore + 1); expect(kai.hp).toBe(hpBefore + 1);
   });
-  it('forceLevelUp for debug, cap 20', () => {
+  it('forceLevelUp for debug, cap 40', () => {
     const { byUid } = setup();
     const kai = byUid('kai'); kai.exp = 55;
     const up = forceLevelUp(kai, new Rng(9));
     expect(up.level).toBe(4); expect(kai.exp).toBe(0);
-    kai.level = 20;
+    kai.level = LEVEL_CAP;
     expect(forceLevelUp(kai, new Rng(9)).gains).toEqual({});
     expect(gainExp(kai, 200, new Rng(9))).toEqual([]);
   });

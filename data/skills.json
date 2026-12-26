@@ -134,5 +134,43 @@
     "value": 2,
     "cutIn": true,
     "description": "鋼鐵守將重壓突刺，該擊傷害×2"
+  },
+  {
+    "id": "ren_holy_light",
+    "name": "聖光撫傷",
+    "type": "heal_multiplier",
+    "trigger": "on_heal",
+    "activation": {
+      "formula": "skl",
+      "bonus": 5
+    },
+    "value": 1.6,
+    "cutIn": true,
+    "description": "治療量變為1.6倍（正式版兼解除異常狀態）"
+  },
+  {
+    "id": "silas_forest_arrow",
+    "name": "林間無聲箭",
+    "type": "crit_boost",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl_half",
+      "bonus": 10
+    },
+    "value": 35,
+    "cutIn": true,
+    "description": "必殺率+35（林間狙擊）"
+  },
+  {
+    "id": "tsukasa_dawn_lance",
+    "name": "黎明聖騎貫穿",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 2,
+    "cutIn": true,
+    "description": "聖騎衝鋒，該擊傷害×2（雙支援劍／槍）"
   }
 ]

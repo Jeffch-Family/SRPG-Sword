@@ -508,5 +508,48 @@
       "mounted"
     ],
     "note": "槍類近戰專用、射程1格；槍剋劍、被斧剋；特效：對騎兵（mounted）威力×2"
+  },
+  {
+    "id": "steel_bow",
+    "name": "鋼弓",
+    "type": "bow",
+    "might": 10,
+    "hit": 80,
+    "crit": 0,
+    "weight": 6,
+    "range": [
+      2,
+      2
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 1100,
+    "effectiveAgainst": [
+      "flying"
+    ],
+    "damageType": "physical"
+  },
+  {
+    "id": "imperial_holy_sword",
+    "name": "☆帝國聖劍",
+    "type": "sword",
+    "might": 16,
+    "hit": 90,
+    "crit": 15,
+    "weight": 7,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "A",
+    "reqWlv": 11,
+    "magic": false,
+    "price": 0,
+    "exclusiveCharId": "tsukasa",
+    "damageType": "physical",
+    "note": "黑羽 司敵方形態專武（說得後替換為☆黎明聖槍）"
   }
 ]

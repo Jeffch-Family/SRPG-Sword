@@ -131,6 +131,9 @@ export const PROMOTION_ROUTES = {
   magic_lise: ['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者'], // 莉瑟專屬
   healer_student: ['異界學生', '巡禮修女', '祭司', '主教', '大聖司'],
   healer_native: ['見習修女', '巡禮修女', '祭司', '主教', '大聖司'],
+  ren: ['異界學生', '見習司祭', '祭司', '主教', '淨光大聖司'],
+  silas: ['見習弓手', '弓手', '狙擊手', '弓箭達人', '林影神射手'],
+  tsukasa: ['異界學生', '輕騎兵', '聖騎士', '蒼穹聖騎士', '黎明聖騎王'],
   mentor: ['導師', '軍議參謀', '據點總管', '王國宰輔', '曉之賢者'],
 } as const;
 export type PromotionRouteId = keyof typeof PROMOTION_ROUTES;
@@ -223,9 +226,10 @@ export function expRecipientFor(attacker: Unit, defender: Unit, result: CombatRe
     return attacker.alive ? { unit: attacker, amount: result.expGained } : null;
   }
   if (defender.faction === 'player' && defender.alive) {
+    const killExp = 30 + Math.max(0, attacker.level - defender.level) * 3 + (attacker.isBoss ? 60 : 0);
     return {
       unit: defender,
-      amount: result.attackerDied ? 30
+      amount: result.attackerDied ? killExp
         : result.events.some((e) => e.actorUid === defender.uid && e.hit) ? 10 : 1,
     };
   }
@@ -268,6 +272,10 @@ export function describeInventoryItem(def: WeaponDef, uses: number): string {
   if (def.type !== 'item') return '';
   if (def.id === 'guardian_charm' || def.passive === 'guardian_charm')
     return `${def.name}（飾品）：持有時受致命傷自動留 1 HP 並碎裂｜耐久 ${uses}/${def.uses}`;
+  if (def.id === 'revive_potion' || def.effect === 'revive_ally')
+    return `${def.name}（經典模式專用）：於章節間整備復活 1 名陣亡隊友｜耐久 ${uses}/${def.uses}`;
+  if (def.id === 'chest_key' || def.effect === 'unlock')
+    return `${def.name}（消耗品）：開啟戰場寶箱或牢門｜耐久 ${uses}/${def.uses}`;
   if ((def.healAmount ?? 0) > 0)
     return `${def.name}（消耗品）：回復 HP ${def.healAmount}｜耐久 ${uses}/${def.uses}`;
   return `${def.name}（道具）：持有型道具｜耐久 ${uses}/${def.uses}`;

@@ -1,5 +1,7 @@
-// #23-A 軍議據點大廳：佐倉栞戰前簡報＋轉職入口預留（#23-B）。
+// #23-A 軍議據點大廳：佐倉栞戰前簡報＋轉職入口預留（#23-B）＋復活藥水面板（Phase 3）。
 // 純函式產生 HTML，供 main.ts 渲染與測試驗實際 DOM 字串。
+import type { GameData } from './types';
+import { countRevivePotions, type Campaign } from './campaign';
 
 export interface PrepBriefing { speaker: string; lines: string[] }
 
@@ -28,4 +30,19 @@ export function prepHallAsideHtml(shioriUrl: string, briefing: PrepBriefing, por
 /** 轉職入口（#23-B 預留）：disabled＋提示，不可點、不影響出擊。 */
 export function promotionEntryHtml(): string {
   return `<button class="prep-btn prep-promotion-btn" id="prep-promotion" disabled aria-disabled="true" title="轉職系統將於 #23-B 開放">轉職（即將開放）</button>`;
+}
+
+/** Phase 3 經典模式據點「復活藥水」面板：列出陣亡隊友與可用復活藥水數量。 */
+export function revivePanelHtml(data: GameData, campaign: Campaign): string {
+  if (campaign.mode !== 'classic') return '';
+  const dead = campaign.deadUnits ?? [];
+  const potions = countRevivePotions(campaign);
+  if (dead.length === 0) return '';
+  const rows = dead.map((charId) => {
+    const def = data.characters.get(charId);
+    const name = def?.fullName ?? def?.name ?? charId;
+    const disabled = potions <= 0 ? ' disabled aria-disabled="true"' : '';
+    return `<div class="revive-row" data-char-id="${charId}"><span>${name}（陣亡）</span><button class="prep-btn revive-btn" data-revive="${charId}"${disabled}>使用復活藥水</button></div>`;
+  }).join('');
+  return `<section id="prep-revive-panel" aria-label="復活藥水整備面板"><div class="revive-head">陣亡隊友 ${dead.length} 人｜持有復活藥水：${potions} 瓶</div>${rows}</section>`;
 }

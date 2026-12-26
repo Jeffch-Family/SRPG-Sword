@@ -1,17 +1,8 @@
 {
   "id": "ch02_boss",
   "lines": [
-    {
-      "speaker": "boss_garem",
-      "expression": "angry",
-      "text": "又是你，異鄉人的小鬼。這次不會讓你過去。",
-      "side": "right"
-    },
-    {
-      "speaker": "kai",
-      "expression": "angry",
-      "text": "那就再分一次勝負！",
-      "side": "left"
-    }
+    { "speaker": "kai", "side": "left", "expression": "normal", "text": "司……是你嗎！？太好了，你還活著！醒醒吧，栞老師還活著，把我們丟包的是帝國！" },
+    { "speaker": "tsukasa", "side": "right", "expression": "angry", "text": "住口！大司祭說你和栞老師早就死於魔王軍之手……別拿老師的死當成叛軍的心理戰！" },
+    { "speaker": "tsukasa", "side": "right", "expression": "angry", "text": "只要掃平這些阻礙，我就能帶活著的人回家……誰擋路，我就斬誰！" }
   ]
 }

@@ -848,5 +848,231 @@
       "fxPreset": "generic_crit",
       "cutinOffsetY": 0
     }
+  },
+  {
+    "id": "ren",
+    "name": "蓮",
+    "fullName": "白石 蓮",
+    "title": "聖光司祭",
+    "classId": "cleric",
+    "faction": "player",
+    "level": 6,
+    "baseStats": {
+      "hp": 23,
+      "str": 3,
+      "mag": 10,
+      "skl": 9,
+      "spd": 9,
+      "lck": 10,
+      "def": 4,
+      "res": 10,
+      "mov": 5,
+      "cha": 11,
+      "con": 5
+    },
+    "growthRates": {
+      "hp": 60,
+      "str": 15,
+      "mag": 60,
+      "skl": 50,
+      "spd": 45,
+      "lck": 60,
+      "def": 25,
+      "res": 60,
+      "cha": 55,
+      "con": 5
+    },
+    "weaponRanks": {
+      "staff": "D",
+      "light": "E"
+    },
+    "skillIds": [
+      "ren_holy_light"
+    ],
+    "inventory": [
+      "heal_staff",
+      "flash_light",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/ren.webp",
+    "mapSprite": "assets/sprites/ren.png",
+    "battleSprite": "assets/battle/ren/",
+    "colorTheme": "#ffd76a",
+    "isProtected": true,
+    "wlv": 5,
+    "wlvGrowth": 50,
+    "weaponTypes": [
+      "staff",
+      "light"
+    ],
+    "traits": [],
+    "promotionStage": 1,
+    "promotionLine": [
+      "異界學生",
+      "見習司祭",
+      "祭司",
+      "主教",
+      "淨光大聖司"
+    ],
+    "promotionRoute": "ren",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「聖光啊，撫平所有傷痛！」",
+      "themeColor": "#ffd76a",
+      "accentColor": "#fff6d8",
+      "fxPreset": "holy_pillar",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "silas",
+    "name": "賽拉斯",
+    "fullName": "賽拉斯",
+    "title": "邊境獵人",
+    "classId": "archer",
+    "faction": "player",
+    "level": 6,
+    "baseStats": {
+      "hp": 25,
+      "str": 9,
+      "mag": 2,
+      "skl": 12,
+      "spd": 11,
+      "lck": 8,
+      "def": 6,
+      "res": 4,
+      "mov": 5,
+      "cha": 7,
+      "con": 7
+    },
+    "growthRates": {
+      "hp": 70,
+      "str": 50,
+      "mag": 10,
+      "skl": 65,
+      "spd": 55,
+      "lck": 45,
+      "def": 35,
+      "res": 25,
+      "cha": 35,
+      "con": 10
+    },
+    "weaponRanks": {
+      "bow": "D"
+    },
+    "skillIds": [
+      "silas_forest_arrow"
+    ],
+    "inventory": [
+      "steel_bow",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/silas.webp",
+    "mapSprite": "assets/sprites/silas.png",
+    "battleSprite": "assets/battle/silas/",
+    "colorTheme": "#5a8a4a",
+    "isProtected": false,
+    "wlv": 5,
+    "wlvGrowth": 50,
+    "weaponTypes": [
+      "bow"
+    ],
+    "traits": [],
+    "promotionStage": 1,
+    "promotionLine": [
+      "見習弓手",
+      "弓手",
+      "狙擊手",
+      "弓箭達人",
+      "林影神射手"
+    ],
+    "promotionRoute": "silas",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「林間一箭，無聲奪命。」",
+      "themeColor": "#5a8a4a",
+      "accentColor": "#eafff2",
+      "fxPreset": "wind_arrow",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "tsukasa",
+    "name": "黑羽 司",
+    "fullName": "黑羽 司",
+    "title": "帝國聖騎士",
+    "classId": "cavalier",
+    "faction": "enemy",
+    "level": 12,
+    "baseStats": {
+      "hp": 38,
+      "str": 16,
+      "mag": 6,
+      "skl": 15,
+      "spd": 16,
+      "lck": 10,
+      "def": 13,
+      "res": 10,
+      "mov": 7,
+      "cha": 15,
+      "con": 11
+    },
+    "growthRates": {
+      "hp": 80,
+      "str": 55,
+      "mag": 30,
+      "skl": 60,
+      "spd": 60,
+      "lck": 45,
+      "def": 45,
+      "res": 40,
+      "cha": 55,
+      "con": 10
+    },
+    "weaponRanks": {
+      "sword": "A",
+      "lance": "A"
+    },
+    "skillIds": [
+      "tsukasa_dawn_lance"
+    ],
+    "inventory": [
+      "imperial_holy_sword"
+    ],
+    "portrait": "assets/portraits/tsukasa.webp",
+    "mapSprite": "assets/sprites/tsukasa.png",
+    "battleSprite": "assets/battle/tsukasa/",
+    "colorTheme": "#d8e6ff",
+    "isProtected": true,
+    "isNamed": true,
+    "wlv": 11,
+    "wlvGrowth": 60,
+    "weaponTypes": [
+      "sword",
+      "lance"
+    ],
+    "traits": [
+      "mounted"
+    ],
+    "promotionStage": 2,
+    "promotionLine": [
+      "異界學生",
+      "輕騎兵",
+      "聖騎士",
+      "蒼穹聖騎士",
+      "黎明聖騎王"
+    ],
+    "promotionRoute": "tsukasa",
+    "ultStyle": {
+      "tier": "boss",
+      "cutin": true,
+      "quote": "「黎明聖騎，貫穿黑暗！」",
+      "themeColor": "#ffffff",
+      "accentColor": "#ffd76a",
+      "fxPreset": "boss_lance",
+      "cutinOffsetY": 0
+    }
   }
 ]

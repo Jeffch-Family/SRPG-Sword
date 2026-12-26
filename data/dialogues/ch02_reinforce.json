@@ -1,11 +1,8 @@
 {
   "id": "ch02_reinforce",
   "lines": [
-    {
-      "speaker": "nia",
-      "expression": "angry",
-      "text": "後方有敵軍接近，小心包抄！",
-      "side": "right"
-    }
+    { "speaker": "silas", "side": "right", "expression": "normal", "text": "這村子完了……異鄉人，想救你的同伴就別擋我的射界！" },
+    { "speaker": "ren", "side": "left", "expression": "smile", "text": "蒼真……！大家還活著……太好了！村裡還有受傷的邊境民，不能丟下他們！" },
+    { "speaker": "kai", "side": "left", "expression": "normal", "text": "撐住，蓮！賽拉斯先生，請借我們一臂之力！" }
   ]
 }

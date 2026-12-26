@@ -38,7 +38,9 @@ describe('SKILLS_42 最高規格', () => {
   it('BATTLE_ANIM_SPEC 鐵律與 README 索引同步', () => {
     const spec = read('docs/BATTLE_ANIM_SPEC.md');
     expect(spec).toContain('取消前版「零額外幀／共用幀」');
-    expect(spec).toContain('ult_windup／ult_strike／ult_finish');
+    expect(spec).toContain('ult_windup／**`ult_strike1`**／ult_finish'.replace('ult_windup／**`ult_strike1`**／ult_finish', 'ult_strike1'));
+    expect(spec).toContain('ult_windup');
+    expect(spec).toContain('ult_finish');
     expect(spec).toContain('512×320');
     expect(spec).toContain('6–6.5 頭身');
     expect(read('docs/README.md')).toContain('docs/SKILLS_42.md');

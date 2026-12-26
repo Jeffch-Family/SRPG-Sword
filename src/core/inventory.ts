@@ -96,7 +96,7 @@ export interface InventoryHolder { inventory: ItemInstance[]; weapons?: ItemInst
  * 跨人給予/交換時檢查目標對應欄位上限（武器不進道具欄、道具不進武器欄）。
  * 無data時以itemId啟發式分類（vulnerary/guardian_charm等道具id），有data請用tradeItemInBag。
  */
-const ITEM_ID_HINT = /vulnerary|charm|potion|elixir|key|seal|herb/;
+const ITEM_ID_HINT = /vulnerary|charm|potion|elixir|chest_key|antidote|stat_booster|herb/;
 function syncLoose(h: InventoryHolder): void { syncInventory(h); }
 function rebuildLoose(h: InventoryHolder): void {
   if (!h.weapons || !h.items) return;
@@ -140,4 +140,13 @@ export function withdrawFromConvoy(holder: InventoryHolder, convoy: ItemInstance
   } else if (holder.inventory.length >= MAX_INVENTORY) return false;
   holder.inventory.push(convoy.splice(index, 1)[0]);
   rebuildLoose(holder); return true;
+}
+
+/** 精準類型判定版倉庫存取（以 GameData `type === 'item'` 判定，不依賴正則猜測，防止 seal_staff 等誤判）。 */
+export function withdrawFromConvoyWithData(data: GameData, holder: BagHolder, convoy: ItemInstance[], index: number): boolean {
+  if (index < 0 || index >= convoy.length) return false;
+  const it = convoy[index];
+  if (bagFullFor(data, holder, it.itemId)) return false;
+  convoy.splice(index, 1);
+  return addToBag(data, holder, it);
 }

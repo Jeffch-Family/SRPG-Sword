@@ -4,7 +4,7 @@ import deathQuotesJson from '../../data/deathQuotes.json';
  *  我方 kai/barton/nia/sister_mio（蕾娜）/lise、敵將 boss_garem（葛雷姆）。
  *  大眾臉雜兵（soldier/brigand/enemy_archer/enemy_mage）不在表中→null 絕不觸發。
  *  未來新章節敵將：在 JSON 加一筆（或單位標 isNamed 且表中有該 id）即擴充，免改程式。 */
-export interface DeathQuote { name: string; faction: 'player' | 'enemy'; lines: string[] }
+export interface DeathQuote { name: string; faction: 'player' | 'enemy'; lines: string[]; classicLines?: string[] }
 export const DEATH_QUOTES = deathQuotesJson as unknown as Record<string, DeathQuote>;
 
 export function deathQuoteFor(unit: { charId: string; isNamed?: boolean } | string): DeathQuote | null {
@@ -12,6 +12,13 @@ export function deathQuoteFor(unit: { charId: string; isNamed?: boolean } | stri
   const q = DEATH_QUOTES[charId];
   if (!q || !Array.isArray(q.lines) || q.lines.length === 0) return null;
   return q;
+}
+/** 依遊戲模式取台詞：經典模式且該角具備戰死遺言（classicLines）時回傳戰死遺言，否則回傳重傷撤退台詞。 */
+export function deathQuoteLinesForMode(unit: { charId: string; isNamed?: boolean } | string, mode: 'casual' | 'classic' = 'casual'): string[] {
+  const q = deathQuoteFor(unit);
+  if (!q) return [];
+  if (mode === 'classic' && Array.isArray(q.classicLines) && q.classicLines.length > 0) return q.classicLines;
+  return q.lines;
 }
 export const isNamedUnit = (unit: { charId: string; isNamed?: boolean; isBoss?: boolean }) =>
   !!unit.isNamed || !!unit.isBoss || deathQuoteFor(unit) !== null;

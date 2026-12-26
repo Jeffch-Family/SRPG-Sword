@@ -1,22 +1,9 @@
 {
   "id": "ch02_opening",
   "lines": [
-    {
-      "speaker": null,
-      "expression": "normal",
-      "text": "霧嶺隘口，烽火台的煙直衝雲霄。"
-    },
-    {
-      "speaker": "nia",
-      "expression": "normal",
-      "text": "山道上有伏兵的痕跡，大家跟緊一點。",
-      "side": "right"
-    },
-    {
-      "speaker": "kai",
-      "expression": "normal",
-      "text": "突破隘口，就能看見帝國的補給線了。",
-      "side": "left"
-    }
+    { "speaker": null, "text": "焦土與叛旗——邊境村落濃煙沖天，帝國清鄉部隊正圍剿倖存邊境民。" },
+    { "speaker": "barton", "side": "left", "expression": "angry", "text": "那座村子正遭帝國清鄉隊焚燒……斥候回報，裡面還困著一名穿異界白袍的少年！" },
+    { "speaker": "kai", "side": "right", "expression": "angry", "text": "是白石 蓮！二年 B 班的保健委員——我們立刻突襲救人！" },
+    { "speaker": "shiori", "side": "left", "expression": "normal", "text": "軍議提醒：若在北方大路遭遇黑羽 司，務必讓蒼真與他接觸對話；另外記得在商店確認補給。" }
   ]
 }
