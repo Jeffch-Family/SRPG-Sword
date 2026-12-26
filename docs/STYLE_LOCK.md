@@ -47,5 +47,5 @@
 同 ART_STYLE_GUIDE：男學蘭金校徽釦、女西裝深紅領結百褶裙、禁肩甲破損武器、社團元素可、異變前原色、神無月零除外、Ch.00優先7人。詳見 `CHARACTERS_43.md` 四。
 
 ## 8. 一致性與分級產圖（#25-DOC 對齊）
-- 立繪與戰鬥精靈一致性鐵律（性別／盔甲色系／頭盔造型對 `CHARACTERS_43.md`，例葛雷姆銀灰鋼鎧覆面鋼盔、帝國魔導兵黑髮男性）與 T1／T3／T5 分級減壓（核心 6–8 人三形態全獨立、其餘登場形態優先＋骨架微調）見 `docs/ART_STYLE_GUIDE.md` §7，本檔不重複細節。
+- 立繪與戰鬥精靈一致性鐵律（性別／盔甲色系／頭盔造型對 `CHARACTERS_43.md` 與 `ENEMY_UNITS_AND_MONSTERS.md`，例葛雷姆銀灰鋼鎧覆面鋼盔、帝國魔導兵銀灰短髮男性、3 種女性普通兵與 2 種暗黑女性魔物禁賣肉萌化）與 T1／T3／T5 分級減壓（核心 6–8 人三形態全獨立、其餘登場形態優先＋骨架微調）見 `docs/ART_STYLE_GUIDE.md` §7 與 `docs/ENEMY_UNITS_AND_MONSTERS.md`，本檔不重複細節。
 - 戰鬥幀數 10–11 幀定案、不等速播幀與回位狀態機見 `docs/BATTLE_ANIM_SPEC.md`；素材外部化遷移（#26-A）見 `docs/ARCHITECTURE.md` §8。
