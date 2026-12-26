@@ -90,7 +90,7 @@
 | C33 | 鷹宮 沙耶 | `takamiya_soul_whip` | 鎖魂審判 | seal【需擴充引擎】 | on_attack | skl | 1 | 鎖魂鞭封印技能並造成傷害 | `whip` | 「異端啊，在鞭下懺悔吧！」 |
 | C34 | 真田 炎 | `sanada_ash_burst` | 焦土爆炎 | damage_multiplier | on_attack | skl_half | 2.4 | 爆炎傷害×2.4並濺射【範圍需擴充引擎】 | `fire` | 「燒吧，把帝都燒成灰燼！」 |
 | C35 | 神無月 零 | `kannazuki_dark_blade` | 暗黑劍技・終焉一閃 | combo_split | on_attack | skl | 1 | 暗黑巨劍3段連斬，總傷害30/30/40拆分 | `sword` | 「百年的恨，斬斷這偽神！」 |
-| C36 | 葛雷姆 | `garem_steel_press`（+`aegis_guard`被動） | 鋼鐵重壓 | damage_multiplier | on_attack | skl | 2 | 大劍傷害**×2**【2026-12-26新定案】；被動盾之守護（aegis_guard）受擊減傷保留，必殺演出暗紅霸氣環+踏步突刺震波 | `sword` | 「要塞一步不退，來吧！」 |
+| C36 | 葛雷姆 | `garem_crush`（+`aegis_guard`被動） | 鋼鐵重壓 | damage_multiplier | on_attack | skl | 2 | 大劍傷害**×2**【2026-12-26新定案】；被動盾之守護（aegis_guard）受擊減傷保留，必殺演出暗紅霸氣環+踏步突刺震波 | `sword` | 「要塞一步不退，來吧！」 |
 | C37 | 維克托 | `viktor_iron_whip` | 鐵鞭壓榨 | heal_on_hit | on_attack | skl | 0.3 | 鐵鞭傷害並回復造成傷害30% | `whip` | 「礦坑的奴隸，不許抬頭！」 |
 | C38 | 瑪爾斯 | `mars_siege_lance` | 破城戟擊 | damage_multiplier | on_attack | skl | 2.2 | 破城戟傷害×2.2並擊退【擊退需擴充引擎】 | `halberd` | 「為朔大人，碾碎一切阻礙！」 |
 | C39 | 巴爾托 | `balto_beast_axe` | 獸王巨斧 | damage_multiplier | on_attack | skl | 2.4 | 巨斧傷害×2.4 | `axe` | 「人類的血，祭我族亡魂！」 |
@@ -144,7 +144,7 @@
 | 莉瑟 C23 | `flame_burst` | damage_multiplier | **skl**（原 skl_half） | **2.7**（原 2） | 僅 fire 武器觸發（weaponCondition） |
 | 早乙女 楓 C03 | `deadeye` | crit_boost | skl_half+10 | **30**（原 40） | crit+30、必殺傷害×3（`params.critDamageMultiplier=3`） |
 | 月見里 澪 C02 | `mio_moon_flash`（新增） | damage_multiplier | skl | **2** | **取代 `vantage`**：澪 `skillIds` 移除 vantage、加入 mio_moon_flash，綁既有月影・一閃演出（`skillMioMoon`）；vantage 保留於通用被動表供高速雜兵 |
-| 葛雷姆 C36 | `garem_steel_press`（新增） | damage_multiplier | skl | **2** | 鋼鐵重壓為主技能；`aegis_guard` 保留為被動（每擊攻擊技能與被動分開判定，不互斥） |
+| 葛雷姆 C36 | `garem_crush`（新增） | damage_multiplier | skl | **2** | 鋼鐵重壓為主技能；`aegis_guard` 保留為被動（每擊攻擊技能與被動分開判定，不互斥） |
 
 ### 2. 技能武器條件 `weaponCondition`
 
