@@ -30,7 +30,7 @@ import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from
 import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #26-B 外部地圖小人
 import { portraitFor, portraitStyle, dialogueFlipStyle } from './assets/portraits';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from './assets/backgrounds';
-import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml, saveSlotBadge } from './core/prepHall';
+import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, type PrepAsideMode } from './core/prepHall';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -1720,6 +1720,7 @@ type PrepTab = 'deploy' | 'items' | 'shop' | 'save';
 let prepTab: PrepTab = 'deploy';
 let prepSelMember: string | null = null;
 let prepSelItem: { from: 'member' | 'convoy'; index: number } | null = null;
+let prepAsideMode: PrepAsideMode = 'briefing'; // #26-A5.2 左欄預設關卡簡報，選角切大立繪
 
 const memberName = (charId: string) => data.characters.get(charId)?.name ?? charId;
 /** 準備畫面職業與速查/詳細/HUD 同源：以角色定義＋成員等級解析轉職軌。 */
@@ -1758,6 +1759,21 @@ function showPrep() {
   refreshHud();
 }
 
+/** #26-A5.2 左欄：選中角色大立繪預覽 ↔ 佐倉栞關卡簡報。 */
+function prepAsideHtml(): string {
+  const m = prepAsideMode === 'character' ? campaign.party.find((x) => x.charId === prepSelMember) : undefined;
+  if (m) {
+    const def = data.characters.get(m.charId)!;
+    return prepCharacterAsideHtml({
+      name: def.fullName ?? def.name, classLabel: prepClassLabel(m), level: m.level, maxHp: m.maxHp,
+      atk: Math.max(m.stats.str, m.stats.mag), def: m.stats.def, spd: m.stats.spd,
+      mov: def.baseStats.mov ?? data.classes.get(def.classId)?.baseMov ?? 5,
+      portraitUrl: portraitUrlById(m.charId) ?? '',
+    });
+  }
+  return prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length), deployment.map((d) => memberName(d.charId))), '');
+}
+
 function renderPrep() {
   const el = $('prep');
   const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '軍需商店'], ['save', '戰況存檔']];
@@ -1766,7 +1782,7 @@ function renderPrep() {
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length), deployment.map((d) => memberName(d.charId))), '' /* #23-C 禁bust裁切，CSS最終層接管 */)}<div id="prep-body">${prepTabHtml()}</div></div>
+    <div id="prep-hall">${prepAsideHtml()}<div id="prep-body">${prepTabHtml()}</div></div>
     <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
@@ -1789,7 +1805,7 @@ function prepDeployHtml(): string {
     const dep = deployment.find((d) => d.charId === m.charId);
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-member-card ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'face')}">
+      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'prepFace')}">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right">${dep ? `${deploymentStatusLabel(true)}（${dep.x},${dep.y}）` : deploymentStatusLabel(false)}<br>
@@ -1813,7 +1829,7 @@ function prepItemsHtml(): string {
   const members = campaign.party.map((m) => {
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-items-member ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'face')}">
+      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'prepFace')}">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right"><span class="prep-roster-badge">武器 ${m.weapons?.length ?? 0}/4<br>道具 ${m.items?.length ?? 0}/4</span></div></div>`;
@@ -1966,6 +1982,9 @@ function drawPrepMapCanvas() {
 
 function bindPrepBody() {
   drawPrepMapCanvas();
+  $('prep').querySelectorAll('[data-prep-aside]').forEach((b) => {
+    (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepAsideMode = (b as HTMLElement).dataset.prepAside as PrepAsideMode; renderPrep(); };
+  });
   const el = $('prep');
   el.querySelectorAll('[data-member]').forEach((row) => {
     (row as HTMLElement).onclick = () => {
@@ -1982,6 +2001,7 @@ function bindPrepBody() {
         return;
       }
       prepSelMember = charId;
+      prepAsideMode = 'character'; // #26-A5.2 點選角色左欄切大立繪
       sfx.cursor();
       renderPrep();
     };

@@ -1952,3 +1952,14 @@ button{font-family:inherit}
 /* ===== #26-A6 Cut-in台詞單行auto-fit（最終覆寫層）：nowrap禁折行，字級依容器寬自動縮放、最長14字不溢出 ===== */
 #cutin .ci-name{white-space:nowrap!important;max-width:90cqw!important;overflow:visible!important;letter-spacing:.04em!important;font-size:clamp(16px,min(4.4cqw,calc(90cqw/15)),54px)!important;line-height:1.15!important}
 </style>
+<style>
+/* ===== #26-A5.2 軍議頭像64px臉部特寫＋左欄大立繪連動（最終覆寫層）：
+   64px頭像/72px卡高兩分頁一致切頁零跳動，移除舊菱形clip-path ===== */
+#prep{--prep-card-h:72px;--prep-avatar:64px;--prep-card-pad:4px 8px;--prep-card-gap:10px;--prep-card-mb:5px}
+#prep .prep-roster-card img{width:var(--prep-avatar)!important;height:var(--prep-avatar)!important;flex:none!important;clip-path:none!important;border-radius:10px!important;object-fit:cover!important}
+#prep .prep-aside-toggle{position:absolute!important;top:8px!important;left:8px!important;right:8px!important;z-index:3!important;display:flex!important;gap:6px!important}
+#prep .prep-aside-toggle button{flex:1!important;min-height:28px!important;padding:3px 6px!important;border:1px solid rgba(212,175,55,.55)!important;border-radius:999px!important;background:rgba(10,10,16,.72)!important;color:#f3e9cf!important;font-size:11.5px!important;font-weight:700!important;cursor:pointer!important;white-space:nowrap!important}
+#prep .prep-aside-toggle button.on{background:linear-gradient(180deg,#8a6a1f,#5c4510)!important;color:#fff3c4!important;border-color:#ffd76a!important}
+#prep .prep-character-stats{display:flex!important;flex-wrap:wrap!important;gap:4px 10px!important;font-size:12px!important;line-height:1.5!important;color:#ffe9a8!important;font-weight:700!important}
+@media (max-aspect-ratio:16/9){#prep{--prep-card-h:68px;--prep-avatar:60px}}
+</style>

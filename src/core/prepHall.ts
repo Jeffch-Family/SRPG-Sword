@@ -33,13 +33,36 @@ export function saveSlotBadge(saveChapterId: string | null, currentChapterId: st
   return `手動存檔・${rel}・${modeLabel}`;
 }
 
-/** 據點側欄：栞立繪＋簡報對話框。 */
+export type PrepAsideMode = 'briefing' | 'character';
+export interface PrepCharacterPreview {
+  name: string; classLabel: string; level: number; maxHp: number;
+  atk: number; def: number; spd: number; mov: number; portraitUrl: string;
+}
+const asideToggleHtml = (mode: PrepAsideMode) => `<div class="prep-aside-toggle" role="tablist" aria-label="左欄顯示切換">
+      <button data-prep-aside="character" class="${mode === 'character' ? 'on' : ''}" role="tab" aria-selected="${mode === 'character'}">角色預覽</button>
+      <button data-prep-aside="briefing" class="${mode === 'briefing' ? 'on' : ''}" role="tab" aria-selected="${mode === 'briefing'}">關卡簡報</button>
+    </div>`;
+
+/** 據點側欄：栞立繪＋簡報對話框（#26-A5.2 頂部切換鈕）。 */
 export function prepHallAsideHtml(shioriUrl: string, briefing: PrepBriefing, portraitStyleAttr: string): string {
   return `<aside id="prep-hall-aside" aria-label="軍議據點大廳">
+    ${asideToggleHtml('briefing')}
     <div class="prep-hall-portrait"><img src="${shioriUrl}" alt="佐倉栞" style="${portraitStyleAttr}"></div>
     <div class="prep-hall-briefing">
       <div class="prep-hall-name">${briefing.speaker}<span>導師・軍議據點</span></div>
       ${briefing.lines.map((l) => `<p>${l}</p>`).join('')}
+    </div>
+  </aside>`;
+}
+
+/** #26-A5.2 左欄選中角色大立繪預覽＋核心資訊。 */
+export function prepCharacterAsideHtml(p: PrepCharacterPreview): string {
+  return `<aside id="prep-hall-aside" aria-label="角色預覽">
+    ${asideToggleHtml('character')}
+    <div class="prep-hall-portrait prep-character-portrait"><img src="${p.portraitUrl}" alt="${p.name}"></div>
+    <div class="prep-hall-briefing prep-character-info">
+      <div class="prep-hall-name">${p.name}<span>${p.classLabel}</span></div>
+      <div class="prep-character-stats"><span>Lv.${p.level}</span><span>HP ${p.maxHp}</span><span>攻 ${p.atk}</span><span>防 ${p.def}</span><span>速 ${p.spd}</span><span>移動 ${p.mov}</span></div>
     </div>
   </aside>`;
 }

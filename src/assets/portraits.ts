@@ -69,7 +69,7 @@ export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS
 export const anchorFor = (charId: string): CharacterPortraitAnchor =>
   CHARACTER_PORTRAIT_ANCHOR[charId] ?? { x: 0.5, y: 0.12, scale: 1, detailScale: 1, topPad: 10, dialogueScale: 1.1, cutInWidthCqh: 110, cutInPosY: 5, defaultFacing: 'right' as const };
 
-export type PortraitView = 'face' | 'detail' | 'dialogue' | 'cutin' | 'bust';
+export type PortraitView = 'face' | 'prepFace' | 'detail' | 'dialogue' | 'cutin' | 'bust';
 
 /** 裁切窗水平置中於錨點 x（clamp 防出界），回傳左右 inset%。 */
 export function cropInsetsX(xPct: number, boxW: number): { left: number; right: number } {
@@ -101,6 +101,15 @@ export function portraitStyle(charId: string, view: PortraitView): string {
     case 'cutin':
       const cx = a.detailX !== undefined ? a.detailX * 100 : x; // #24-C Cut-in 臉中軸（蒼真 detailX .54，避免偏右）
       return `--ci-x:${fmt(cx)}%;--ci-y:${a.cutInPosY}%;--ci-w:min(${a.cutInWidthCqh}cqh,118cqw);object-fit:cover;object-position:${fmt(cx)}% ${a.cutInPosY}%`;
+    case 'prepFace': {
+      // #26-A5.2 軍議頭像臉部特寫：裁窗收緊至 25/scale（臉佔框75%以上），
+      // 窗頂上移含髮頂（0.42係數逐人目視驗證蒼真/巴頓/楓/蕾娜/澪）
+      const boxH = 25 / a.scale;
+      const boxW = boxH * 1.15;
+      const { left, right } = cropInsetsX((a.faceX ?? a.x) * 100, boxW);
+      const top = Math.max(0, Math.min(100 - boxH, y - boxH * 0.42 + (a.shiftY ?? 0) * 0.5));
+      return `object-fit:cover;object-position:50% 50%;object-view-box:inset(${fmt(top)}% ${fmt(right)}% ${fmt(100 - top - boxH)}% ${fmt(left)}%)`;
+    }
     default: {
       const boxH = 38 / a.scale;
       const boxW = boxH * 1.15;
