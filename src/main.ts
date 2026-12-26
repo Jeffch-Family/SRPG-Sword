@@ -1,13 +1,13 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
-import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, normalizeCampaign, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
+import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
-import type { DialogueLine } from './core/types';
+import type { DialogueLine, GameMode } from './core/types';
 import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
 import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml } from './core/detail';
@@ -26,11 +26,11 @@ import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed, phaseBannerResidualClasses } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
-import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
+import { deathQuoteFor, deathQuoteLinesForMode, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
 import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #26-B 外部地圖小人
 import { portraitFor, portraitStyle, dialogueFlipStyle, faceCropFor } from './assets/portraits';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from './assets/backgrounds';
-import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, type PrepAsideMode } from './core/prepHall';
+import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, revivePanelHtml, type PrepAsideMode } from './core/prepHall';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -56,6 +56,7 @@ let pendingDebugGrant22Lise = false;
 interface SmartApproachState { kind: 'attack' | 'heal'; actorUid: string; targetUid: string; origin: Pos; equippedWeaponIndex?: number; chosenIndex: number }
 let smartApproach: SmartApproachState | null = null; // #22-v5 一鍵智慧移位返回還原用 // #22-v2 莉瑟未登場先按發放，增援入場補落雷
 let cursor: Pos = { x: 2, y: 9 };
+let selectedGameMode: GameMode = 'casual';
 let campaign: Campaign = newCampaign(data);
 let deployment: { charId: string; x: number; y: number }[] = [];
 let bossDialogueDone = false;
@@ -969,7 +970,8 @@ async function playDeathQuote(unit: Unit, opts?: { inBattle?: boolean; force?: b
     if (deathDim) { deathDim.style.opacity = String(ALLY_DEATH_BGM.dimAlpha); }
   } else duckHold(DEATH_DUCK_RATIO);
   const side = quote.faction === 'enemy' ? 'right' : 'left';
-  for (const line of quote.lines) {
+  const lines = deathQuoteLinesForMode(unit, campaign.mode ?? 'casual');
+  for (const line of lines) {
     el.className = `overlay clickable death-quote ${quote.faction}`;
     el.innerHTML = `${portraitUrlById(unit.charId)
       ? `<span class="bt-portrait-wrap ${side}"><img src="${portraitUrlById(unit.charId)}" alt="" style="${portraitStyle(unit.charId, 'dialogue')}${dialogueFlipStyle(unit.charId, side as 'left' | 'right')}"></span>` : ''}
@@ -1086,6 +1088,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
     // #20 隊友陣亡回地圖哀傷曲600ms淡出恢復地圖曲；蒼真陣亡保留至敗北畫面
     if (isAllyDeathBgm() && state.units.find((u) => u.isLord)?.alive)
       playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player'), ALLY_DEATH_BGM.returnMapFadeMs);
+    const retreatedBossM = [attacker, defender].find((u) => checkBossRetreat(u));
+    if (retreatedBossM) {
+      refreshHud();
+      const played = await playDeathQuote(retreatedBossM, { force: true });
+      if (!played) toast(`${retreatedBossM.name} 負傷撤退！`, 2600);
+    }
     if (await checkEnd()) return;
     if (attacker.faction === 'player') { selected = attacker; await afterAction(attacker); }
     return;
@@ -1166,6 +1174,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
   syncDebugBgm();
   collectGold(attacker, defender); // 回地圖後才跳金幣
   refreshHud();
+  const retreatedBoss = [attacker, defender].find((u) => checkBossRetreat(u));
+  if (retreatedBoss) {
+    refreshHud();
+    const played = await playDeathQuote(retreatedBoss, { force: true });
+    if (!played) toast(`${retreatedBoss.name} 負傷撤退！`, 2600);
+  }
 
   if (await checkEnd()) return;
   if (attacker.faction === 'player') {
@@ -1315,7 +1329,13 @@ async function checkEnd(): Promise<boolean> {
     if (!isAllyDeathBgm()) playBgm('off'); // #20 蒼真陣亡哀傷曲持續伴隨敗北畫面至重開/標題
     sfx.death();
     const el = $('result');
-    el.innerHTML = `<div class="result-panel result-defeat"><div class="result-ornament"></div><h2>敗北…</h2><div class="gain">${(data.chapter.defeat?.charIds as string[] | undefined)?.includes('mio') ? '蒼真或澪重傷撤退了。調整走位再試一次吧。' : '主角倒下了。調整走位再試一次吧。'}</div>
+    const defeatCharIds = (data.chapter.defeat?.charIds as string[] | undefined) ?? [];
+    const defeatReason = defeatCharIds.includes('ren')
+      ? '蒼真、澪或蓮重傷撤退了。調整走位再試一次吧。'
+      : defeatCharIds.includes('mio')
+        ? '蒼真或澪重傷撤退了。調整走位再試一次吧。'
+        : '主角倒下了。調整走位再試一次吧。';
+    el.innerHTML = `<div class="result-panel result-defeat"><div class="result-ornament"></div><h2>敗北…</h2><div class="gain">${defeatReason}</div>
       <div style="margin-top:20px"><button class="dia-btn" id="result-title">回到標題</button></div></div>`;
     refreshHud();
     el.style.display = 'flex';
@@ -1679,8 +1699,9 @@ async function chapterFlow(skipOpening = false) {
   const slots = data.chapter.deploySlots ?? data.chapter.playerDeploy.map((d) => ({ x: d.x, y: d.y }));
   const maxDeploy = Math.min(data.chapter.maxDeploy ?? slots.length, slots.length);
   const defeatIds = (data.chapter.defeat?.charIds as string[] | undefined) ?? [];
-  const forced = campaign.party.filter((m) => data.characters.get(m.charId)?.isLord || defeatIds.includes(m.charId));
-  const ordered = [...forced, ...campaign.party.filter((m) => !forced.includes(m))]; // #24-C 蒼真澪強制出擊
+  const roster = livingParty(campaign);
+  const forced = roster.filter((m) => data.characters.get(m.charId)?.isLord || defeatIds.includes(m.charId));
+  const ordered = [...forced, ...roster.filter((m) => !forced.includes(m))]; // #24-C 蒼真澪強制出擊（經典模式排除已陣亡隊員）
   deployment = ordered.slice(0, maxDeploy).map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
   state = createGame(data, undefined, { deployment, party: campaign.party });
   mapScene.root.visible = true;
@@ -1710,6 +1731,12 @@ function startBattle() {
   void (async () => {
     await playDialogue([{ speaker: 'shiori', expression: 'normal', side: 'right',
       text: '出發前最後確認：編成與裝備都在軍議據點檢查過了。活著回來，這是老師的命令。' }], 'field');
+    const reinf1 = applyReinforcements(state, campaign.party); // 第1回合進場增援（如 Ch.02 白石蓮・賽拉斯）
+    if (reinf1.units.length > 0) {
+      refreshHud();
+      mapScene.focusTile(reinf1.units[0].x, reinf1.units[0].y);
+      if (reinf1.dialogueId) await playDialogueById(reinf1.dialogueId);
+    }
     mode = 'idle'; refreshHud();
     void showPhaseBanner('player');
     toast(`${data.chapter.title}　點選我方角色開始行動`, 2600);
@@ -1762,7 +1789,7 @@ function showPrep() {
 
 /** #26-A5.2 左欄：選中角色大立繪預覽 ↔ 佐倉栞關卡簡報。 */
 function prepAsideHtml(): string {
-  const m = prepAsideMode === 'character' ? campaign.party.find((x) => x.charId === prepSelMember) : undefined;
+  const m = prepAsideMode === 'character' ? livingParty(campaign).find((x) => x.charId === prepSelMember) : undefined;
   if (m) {
     const def = data.characters.get(m.charId)!;
     return prepCharacterAsideHtml({
@@ -1778,10 +1805,12 @@ function prepAsideHtml(): string {
 function renderPrep() {
   const el = $('prep');
   const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '軍需商店'], ['save', '戰況存檔']];
+  const isClassic = (campaign.mode ?? 'casual') === 'classic';
+  const modeBadge = `<span class="prep-mode-badge ${isClassic ? 'classic' : 'casual'}">${isClassic ? '經典模式' : '休閒模式'}</span>`;
   el.innerHTML = `
     <div id="prep-hall-bg" style="background-image:url(${BACKGROUNDS.sortieMarch})"></div>
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
-      <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
+      <div class="prep-head-right">${modeBadge}<div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
     <div id="prep-hall">${prepAsideHtml()}<div id="prep-body">${prepTabHtml()}</div></div>
     <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
@@ -1802,7 +1831,8 @@ function prepTabHtml(): string {
 function prepDeployHtml(): string {
   const slots = data.chapter.deploySlots ?? [];
   const maxDeploy = Math.min(data.chapter.maxDeploy ?? slots.length, slots.length);
-  const rows = campaign.party.map((m) => {
+  const roster = livingParty(campaign);
+  const rows = roster.map((m) => {
     const dep = deployment.find((d) => d.charId === m.charId);
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-member-card ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
@@ -1817,17 +1847,21 @@ function prepDeployHtml(): string {
     return `<button class="prep-map-slot ${who ? 'occupied' : ''}" data-slot="${s.x},${s.y}" title="${who ? memberName(who.charId) : '出擊格'}"
       style="left:${s.x / data.chapter.map.width * 100}%;top:${s.y / data.chapter.map.height * 100}%;width:${100 / data.chapter.map.width}%;height:${100 / data.chapter.map.height}%">${who ? `<span>${memberName(who.charId)[0]}</span>` : ''}</button>`;
   }).join('');
-  return `<div class="prep-col"><h4>出擊成員（${deployment.length}/${maxDeploy}）點選成員後點金框換位</h4>${rows}</div>
+  const defeatIds = (data.chapter.defeat?.charIds as string[] | undefined) ?? [];
+  const defeatText = defeatIds.includes('ren') ? '蒼真・澪或蓮重傷撤退' : defeatIds.includes('mio') ? '蒼真或澪重傷撤退' : '主角倒下';
+  return `<div class="prep-col"><h4>出擊成員（${deployment.length}/${maxDeploy}）點選成員後點金框換位</h4>${rows}${revivePanelHtml(data, campaign)}</div>
     <div class="prep-col prep-map-col"><h4>地圖配置</h4>
       <div class="prep-map-wrap"><canvas id="prep-map-canvas" width="640" height="480" aria-label="戰場地形縮圖"></canvas>${slotButtons}</div>
       <div class="prep-map-legend"><span><i class="legend-player"></i>我方</span><span><i class="legend-enemy"></i>敵軍</span><span><i class="legend-slot"></i>出擊格</span><span>村莊回復</span></div>
-      <div class="sub prep-victory">勝利條件：擊敗 Boss　敗北條件：${(data.chapter.defeat?.charIds as string[] | undefined)?.includes('mio') ? '蒼真或澪重傷撤退' : '主角倒下'}</div></div>`;
+      <div class="sub prep-victory">勝利條件：${victorySummaryText(data.chapter)}　敗北條件：${defeatText}</div></div>`;
 }
 
 function prepItemsHtml(): string {
-  const sel = campaign.party.find((m) => m.charId === prepSelMember) ?? campaign.party[0];
+  const roster = livingParty(campaign);
+  const activeRoster = roster.length ? roster : campaign.party;
+  const sel = activeRoster.find((m) => m.charId === prepSelMember) ?? activeRoster[0];
   prepSelMember = sel.charId;
-  const members = campaign.party.map((m) => {
+  const members = activeRoster.map((m) => {
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-items-member ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
       <img class="face-crop" src="${faceCropFor(m.charId) ?? portraitUrlById(m.charId) ?? ''}" alt="">
@@ -1859,7 +1893,7 @@ function prepItemsHtml(): string {
       <div class="prep-item-main"><b>${def.exclusiveCharId ? '☆' : ''}${itemLabel(item)}</b><div class="sub"><span class="prep-cat-label">${label}</span>　${desc}</div></div>
       <div class="right"><button class="prep-btn" data-withdraw="${i}">給${memberName(sel.charId)}</button></div></div>`;
   }).join('') || '<div class="sub prep-empty">（倉庫是空的）</div>';
-  return `<div class="prep-col"><h4>成員（點道具再點其他成員＝交換／給予）</h4>${members}</div>
+  return `<div class="prep-col"><h4>成員（點道具再點其他成員＝交換／給予）</h4>${members}${revivePanelHtml(data, campaign)}</div>
     <div class="prep-col prep-bag-col prep-scroll-hint"><h4>${memberName(sel.charId)} 的個人背包</h4>
       <section class="prep-bag-section"><h5>武器欄（${sel.weapons?.length ?? 0}/4）</h5>${weaponRows}</section>
       <section class="prep-bag-section"><h5>道具・飾品欄（${sel.items?.length ?? 0}/4）</h5>${itemRows}</section>
@@ -1868,22 +1902,32 @@ function prepItemsHtml(): string {
 
 function prepShopHtml(): string {
   const shop = data.shops.get(campaign.chapterId);
+  const isClassic = (campaign.mode ?? 'casual') === 'classic';
   const buyRow = (itemId: string) => {
     const def = data.weapons.get(itemId)!;
     const desc = def.type === 'item' ? describeInventoryItem(def, def.uses) : describeWeaponDef(def, def.uses);
-    return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(def.type)}</span><div class="prep-item-main"><b>${def.exclusiveCharId ? '☆' : ''}${def.name}</b>
+    const limit = shop?.stockLimits?.[itemId];
+    const bought = campaign.shopPurchased?.[campaign.chapterId]?.[itemId] ?? 0;
+    const remain = typeof limit === 'number' ? Math.max(0, limit - bought) : null;
+    const soldOut = remain !== null && remain <= 0;
+    const stockBadge = remain !== null ? `<span class="prep-stock-badge">限購 ${remain}/${limit}</span>` : '';
+    return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(def.type)}</span><div class="prep-item-main"><b>${def.exclusiveCharId ? '☆' : ''}${def.name}${stockBadge}</b>
       <div class="sub">${desc}</div></div>
-      <div class="right"><span class="prep-price">${def.price} G</span><br><button class="prep-btn" data-buy="${itemId}" ${campaign.gold < (def.price ?? 0) ? 'disabled' : ''}>購買</button></div></div>`;
+      <div class="right"><span class="prep-price">${def.price} G</span><br><button class="prep-btn" data-buy="${itemId}" ${soldOut || campaign.gold < (def.price ?? 0) ? 'disabled' : ''}>${soldOut ? '已售罄' : '購買'}</button></div></div>`;
   };
-  const allShopIds = [...new Set([...(shop?.armory ?? []), ...(shop?.itemShop ?? [])])];
+  const allShopIds = [...new Set([...(shop?.armory ?? []), ...(shop?.itemShop ?? [])])]
+    .filter((id) => { const def = data.weapons.get(id); return !!def && (!def.classicOnly || isClassic); });
   const weaponShopIds = allShopIds.filter((id) => shopCategoryForDef(data.weapons.get(id)!) === 'weapon');
   const itemShopIds = allShopIds.filter((id) => shopCategoryForDef(data.weapons.get(id)!) === 'item');
+  const sellBtn = (itemId: string, attr: string) => data.weapons.get(itemId)?.exclusiveCharId
+    ? '<button class="prep-btn" disabled title="專屬武器不可販賣">專武</button>'
+    : `<button class="prep-btn" data-sell="${attr}">賣出</button>`;
   const sellRows = campaign.convoy.map((item, i) => `
     <div class="prep-row"><div><b>${itemLabel(item)}</b><div class="sub">倉庫</div></div>
-    <div class="right"><button class="prep-btn" data-sell="convoy:${i}">賣出</button></div></div>`).join('')
-    + campaign.party.flatMap((m) => m.inventory.map((item, i) => `
+    <div class="right">${sellBtn(item.itemId, `convoy:${i}`)}</div></div>`).join('')
+    + livingParty(campaign).flatMap((m) => m.inventory.map((item, i) => `
     <div class="prep-row"><div><b>${itemLabel(item)}</b><div class="sub">${memberName(m.charId)} 持有</div></div>
-    <div class="right"><button class="prep-btn" data-sell="member:${m.charId}:${i}">賣出</button></div></div>`)).join('');
+    <div class="right">${sellBtn(item.itemId, `member:${m.charId}:${i}`)}</div></div>`)).join('');
   return `<div class="prep-col prep-scroll-hint"><h4>${shopCategoryLabel('weapon')}</h4>${weaponShopIds.map(buyRow).join('')}
       <h4 style="margin-top:16px">${shopCategoryLabel('item')}</h4>${itemShopIds.map(buyRow).join('')}
       <div class="sub prep-shop-note">購買的道具送入倉庫（可在道具・倉庫頁分配）</div></div>
@@ -2095,6 +2139,22 @@ function bindPrepBody() {
       renderPrep();
     };
   });
+  el.querySelectorAll('[data-revive]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const charId = (b as HTMLElement).dataset.revive!;
+      const r = reviveDeadUnit(data, campaign, charId);
+      if (r.ok) {
+        sfx.heal();
+        toast(`${memberName(charId)} 已透過復活藥水歸隊！`, 2600);
+        prepSelMember = charId;
+      } else {
+        sfx.cancel();
+        toast(r.reason);
+      }
+      renderPrep();
+    };
+  });
   el.querySelectorAll('[data-save]').forEach((b) => {
     (b as HTMLElement).onclick = () => {
       unlockAudio();
@@ -2133,11 +2193,22 @@ function refreshInteractionOverlays() {
 }
 async function init() {
   // 首頁防卡：標題按鈕在任何 await（WebGL/預載）之前先綁定，init未完成點擊排隊自動開始
+  document.querySelectorAll<HTMLElement>('#title-mode-toggle [data-game-mode]').forEach((btn) => {
+    btn.onclick = () => {
+      unlockAudio(); sfx.cursor();
+      selectedGameMode = btn.dataset.gameMode === 'classic' ? 'classic' : 'casual';
+      document.querySelectorAll<HTMLElement>('#title-mode-toggle [data-game-mode]').forEach((el) => {
+        const active = el.dataset.gameMode === selectedGameMode;
+        el.classList.toggle('on', active);
+        el.setAttribute('aria-checked', String(active));
+      });
+    };
+  });
   if ((window as any).__bootPendingStart) { pendingStart = true; $('start-btn').textContent = '載入中…'; }
   $('start-btn').onclick = async () => {
     unlockAudio(); sfx.confirm();
     if (!initReady) { pendingStart = true; $('start-btn').textContent = '載入中…'; toast('載入中，完成後自動開始', 3000); return; }
-    campaign = newCampaign(data);
+    campaign = newCampaign(data, selectedGameMode);
     await chapterFlow(false);
   };
   const vb = document.createElement('div');
@@ -2427,7 +2498,7 @@ async function init() {
   };
   refreshTitle();
   initReady = true;
-  if (pendingStart) { pendingStart = false; $('start-btn').textContent = '開始新遊戲'; campaign = newCampaign(data); void chapterFlow(false); }
+  if (pendingStart) { pendingStart = false; $('start-btn').textContent = '開始新遊戲'; campaign = newCampaign(data, selectedGameMode); void chapterFlow(false); }
   $('continue-btn').onclick = () => {
     unlockAudio();
     // 直接開存檔選擇（整備存檔頁籤的讀檔介面複用：先載入第一個有資料的格，整備中可再換）

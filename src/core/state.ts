@@ -70,6 +70,7 @@ export function makeUnit(
     goldDrop: deploy.gold ?? 0,
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
+    retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
     acted: false, alive: true,
     growthRates, portrait: def.portrait,
   };
@@ -113,7 +114,7 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   };
 }
 
-/** boss 死=勝；敗北角色（chapter.defeat.charIds，#24-C Ch.1 蒼真或澪）HP歸零重傷撤退=敗；未定義時 lord 倒下=敗（同時發生時敗北優先）。 */
+/** boss 死/退=勝；生存回合達標=勝；敗北角色（chapter.defeat.charIds）HP歸零重傷撤退=敗（同時發生時敗北優先）。 */
 export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
   const defeatIds = state.data.chapter.defeat?.charIds as string[] | undefined;
   if (defeatIds?.length
@@ -123,7 +124,35 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
   if (bosses.length > 0 && bosses.every((u) => !u.alive)) return 'victory';
   if (state.data.chapter.victory?.type === 'rout'
       && !state.units.some((u) => u.faction === 'enemy' && u.alive)) return 'victory';
+  const surviveTurns = state.data.chapter.victory?.surviveTurns;
+  if (typeof surviveTurns === 'number' && surviveTurns > 0 && state.turn > surviveTurns) return 'victory';
   return null;
+}
+
+/** Boss 撤退門檻判定（如 Ch.02 黑羽司 HP <= 30% 撤退退場，觸發擊退勝利而不殺死核心宿敵）。 */
+export function checkBossRetreat(unit: Unit): boolean {
+  if (!unit.alive || unit.hp <= 0) return false;
+  const pct = unit.retreatHpPercent;
+  if (typeof pct !== 'number' || pct <= 0) return false;
+  if ((unit.hp / Math.max(1, unit.maxHp)) * 100 <= pct) {
+    unit.alive = false;
+    return true;
+  }
+  return false;
+}
+
+/** 整備畫面與提示用勝利條件摘要。 */
+export function victorySummaryText(chapter: ChapterDef): string {
+  const survive = typeof chapter.victory?.surviveTurns === 'number' ? chapter.victory.surviveTurns : null;
+  const retreatBoss = chapter.enemies.find((e) => e.isBoss && typeof e.retreatHpPercent === 'number');
+  if (survive && chapter.victory?.type === 'defeat_boss') {
+    return retreatBoss
+      ? `生存 ${survive} 回合，或擊退強敵（HP≤${retreatBoss.retreatHpPercent}%）`
+      : `生存 ${survive} 回合或擊敗 Boss`;
+  }
+  if (survive) return `生存 ${survive} 回合`;
+  if (chapter.victory?.type === 'rout') return '全滅敵軍';
+  return '擊敗 Boss';
 }
 
 /**
@@ -206,6 +235,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       goldDrop: su.goldDrop,
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
+      retreatHpPercent: su.isBoss ? data.chapter.enemies.find((e) => e.characterId === su.charId && e.isBoss)?.retreatHpPercent : undefined,
       acted: su.acted, alive: su.alive,
       growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
         (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0)])),

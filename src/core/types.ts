@@ -58,6 +58,7 @@ export interface TerrainDef {
 export interface DeployDef {
   characterId: string; x: number; y: number;
   ai?: string; inventory?: string[]; isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
+  retreatHpPercent?: number;
   [key: string]: unknown;
 }
 export interface ChapterEvent {
@@ -93,6 +94,7 @@ export interface Unit {
   debugTags?: string[];
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
+  retreatHpPercent?: number;
   acted: boolean; alive: boolean; goldDrop: number;
   growthRates: Record<string, number>; portrait: string;
 }

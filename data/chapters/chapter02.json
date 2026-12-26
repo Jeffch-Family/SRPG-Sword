@@ -70,9 +70,9 @@
     { "characterId": "soldier", "x": 11, "y": 3, "ai": "stationary", "level": 5, "gold": 200, "inventory": ["steel_lance"] },
     { "characterId": "brigand", "x": 14, "y": 4, "ai": "aggressive", "level": 5, "gold": 200, "inventory": ["iron_axe"] },
     { "characterId": "soldier", "x": 9, "y": 2, "ai": "guard", "level": 6, "gold": 260, "inventory": ["steel_lance"] },
-    { "characterId": "tsukasa", "x": 10, "y": 1, "ai": "stationary", "level": 12, "isBoss": true, "gold": 1200, "inventory": ["imperial_holy_sword"] }
+    { "characterId": "tsukasa", "x": 10, "y": 1, "ai": "stationary", "level": 12, "isBoss": true, "retreatHpPercent": 30, "gold": 1200, "inventory": ["imperial_holy_sword"] }
   ],
-  "victory": { "type": "defeat_boss" },
+  "victory": { "type": "defeat_boss", "surviveTurns": 10 },
   "defeat": { "type": "lord_falls", "charIds": ["kai", "mio", "ren"] },
   "events": [
     {
