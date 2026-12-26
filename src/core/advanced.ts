@@ -127,10 +127,9 @@ export function terrainBgGroup(terrainId: string): string {
 
 /** 遠攻雙背景條件：距離>=2 一律 A圖攻擊方→甩鏡→B圖防守方（同地形也切）。 */
 export function shouldDualBackground(dist: number, attackerTerrainId = 'plain', defenderTerrainId = 'plain'): boolean {
-  // 2026-12-26使用者拍板：距離>=2一律dualBg雙背景長距離分鏡（同地形也切），
-  // 雙方拉開投射物飛行；廢除#23-A-Polish同地形單背景雙人同框。
-  void attackerTerrainId; void defenderTerrainId;
-  return dist >= 2;
+  // #25-A4 廢單邊分鏡：雙人同框固定鏡頭，遠程投射物同屏飛行，雙方全程可見。
+  void dist; void attackerTerrainId; void defenderTerrainId;
+  return false;
 }
 /** 甩鏡時長（ms）：0.14-0.20s 內。 */
 export const WHIP_PAN_MS = 170;

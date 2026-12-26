@@ -49,8 +49,8 @@ describe('#22-v3 詳細頁/速查/MV/職稱', () => {
     expect(currentClassLabel(rena, data.classes.get(rena.classId)?.name)).toBe(rena.promotionLine![0]);
     expect(unitClassAndTitle(rena)).toContain('見習修女');
     expect(unitClassAndTitle(rena)).toContain('稱號「聖光祈禱者」'); // #22-v5 稱號與轉職名分離
-    expect(unitClassAndTitle(lise)).toContain('見習法師');
-    expect(unitClassAndTitle(lise)).toContain('稱號「炎紋魔導士」');
+    expect(unitClassAndTitle(lise)).toContain('炎紋魔導士'); // #25-A4職業名
+    expect(unitClassAndTitle(lise)).toBe('炎紋魔導士'); // 職業=稱號去重
     const main = read('src/main.ts');
     expect((main + read('src/core/detail.ts')).match(/classLabelForUnit\(u|currentClassLabel\(u/g)?.length).toBeGreaterThanOrEqual(4); expect(main).toContain('prepClassLabel');
   });
@@ -116,7 +116,7 @@ describe('#22-v3 魔法 Cut-in/天降/倍率', () => {
     expect(CRITICAL_DAMAGE_MULT).toBe(3);
     const main = read('src/main.ts');
     expect(main).toContain('一般必殺傷害×${CRITICAL_DAMAGE_MULT}');
-    expect(main).toContain('傷害技能×2 與必殺取較大者、不疊加（上限×3）'); // #22-v5 禁×6
+    expect(main).toContain('傷害技能（裂空×1.3/炎紋×2.7/破陣×2）與必殺取較大者、不疊加（上限×3）'); // #22-v5 禁×6
     const kai = by('kai'); const target = foe();
     kai.skillIds = []; target.skillIds = [];
     kai.x = 5; kai.y = 11; target.x = 6; target.y = 11;
@@ -136,7 +136,7 @@ describe('#22-v3 魔法 Cut-in/天降/倍率', () => {
     const skill = resolveCombat(data, data.chapter, lise, target, { roll100: () => 0 } as any, { forceSkill: true });
     expect(skill.events[0].skillName).toBe('炎紋爆裂');
     expect(skill.events[0].crit).toBe(false);
-    expect(skill.events[0].damage).toBe(skillBase * 2);
+    expect(skill.events[0].damage).toBe(Math.floor(skillBase * 2.7)); // B級炎紋x2.7
   });
 });
 

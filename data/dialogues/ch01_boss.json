@@ -20,6 +20,30 @@
       "side": "left"
     },
     {
+      "speaker": "nia",
+      "expression": "angry",
+      "text": "葛雷姆，我的箭會射穿你的鐵壁！",
+      "side": "left"
+    },
+    {
+      "speaker": "barton",
+      "expression": "angry",
+      "text": "老騎士巴頓在此，鋼鐵守將，來戰！",
+      "side": "left"
+    },
+    {
+      "speaker": "sister_mio",
+      "expression": "angry",
+      "text": "葛雷姆，放下武器，聖光不願見血。",
+      "side": "left"
+    },
+    {
+      "speaker": "lise",
+      "expression": "angry",
+      "text": "鐵壁嗎？正好試試我的炎紋！",
+      "side": "left"
+    },
+    {
       "speaker": "boss_garem",
       "expression": "normal",
       "text": "想要，就用劍來拿。",

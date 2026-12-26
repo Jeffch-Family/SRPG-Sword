@@ -185,7 +185,7 @@ describe('resolveCombat', () => {
     const kaiStrikes = res.events.filter((e) => e.actorUid === 'kai');
     expect(kaiStrikes).toHaveLength(1); // 該擊即完整3段連斬，絕無額外普攻事件
     expect(kaiStrikes[0].skillId).toBe('azure_combo');
-    expect(data.skills.get('azure_combo')!.type).toBe('combo_split');
+    expect(data.skills.get('azure_combo')!.type).toBe('damage_multiplier') // B級全改總傷x1.3;
     expect(kaiStrikes[0].hit).toBe(true);
     expect(archer.hp).toBe(99 - kaiStrikes[0].damage); // HP扣減=單事件傷害，預測一致
     expect(res.expGained).toBe(10);

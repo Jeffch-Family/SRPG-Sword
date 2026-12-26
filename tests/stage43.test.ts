@@ -76,7 +76,7 @@ describe('#20 法師必殺咒文+Rune Halo+炎柱規模', () => {
 describe('#20 裂空連斬無額外普攻', () => {
   it('資料層combo_split非extra_strike，三段總和=單擊傷害', () => {
     const skills = JSON.parse(read('data/skills.json')) as { id: string; type: string }[];
-    expect(skills.find((s) => s.id === 'azure_combo')!.type).toBe('combo_split');
+    expect(skills.find((s) => s.id === 'azure_combo')!.type).toBe('damage_multiplier') // B級全改總傷x1.3;
     expect(splitDamage(12, 3)).toEqual([3, 3, 6]);
     expect(splitDamage(12, 3).reduce((a, b) => a + b, 0)).toBe(12);
   });

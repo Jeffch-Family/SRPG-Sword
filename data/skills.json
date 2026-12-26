@@ -2,14 +2,14 @@
   {
     "id": "azure_combo",
     "name": "裂空連斬",
-    "type": "combo_split",
+    "type": "damage_multiplier",
     "trigger": "on_attack",
     "activation": {
       "formula": "skl"
     },
-    "value": 1,
+    "value": 1.3,
     "cutIn": true,
-    "description": "該擊化作連續3段斬擊，總傷害分3下跳出（不追加額外攻擊）"
+    "description": "該擊化作連續3段斬擊，總傷害×1.3分3下跳出（不追加額外攻擊）"
   },
   {
     "id": "flame_burst",
@@ -17,11 +17,11 @@
     "type": "damage_multiplier",
     "trigger": "on_attack",
     "activation": {
-      "formula": "skl_half"
+      "formula": "skl"
     },
-    "value": 2,
+    "value": 2.7,
     "cutIn": true,
-    "description": "該擊傷害×2"
+    "description": "該擊傷害×2.7"
   },
   {
     "id": "deadeye",
@@ -32,9 +32,9 @@
       "formula": "skl_half",
       "bonus": 10
     },
-    "value": 40,
+    "value": 30,
     "cutIn": true,
-    "description": "必殺率+40；必殺時傷害×3"
+    "description": "必殺率+30；必殺時傷害×3"
   },
   {
     "id": "aegis_guard",
@@ -110,5 +110,29 @@
     "value": 1.8,
     "cutIn": true,
     "description": "治療量變為1.8倍（溢出回滿）"
+  },
+  {
+    "id": "mio_moon_flash",
+    "name": "月影・一閃",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 2,
+    "cutIn": true,
+    "description": "月影一閃，該擊傷害×2"
+  },
+  {
+    "id": "garem_crush",
+    "name": "鋼鐵重壓",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 2,
+    "cutIn": true,
+    "description": "鋼鐵守將重壓突刺，該擊傷害×2"
   }
 ]

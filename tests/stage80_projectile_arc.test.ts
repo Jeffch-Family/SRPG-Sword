@@ -8,14 +8,14 @@ describe('#25-A3 弓高速平射（普攻微弧/必殺弧0，斧魔法解耦維�
   it('弓普攻 arcHeight 4~8px 微弧平射、必殺弧0，魔法近直線不變', () => {
     for (const d of [2, 3, 4]) {
       const bow = projectileTrajectory('bow', d);
-      expect(bow.arcHeight).toBeGreaterThanOrEqual(4);
-      expect(bow.arcHeight).toBeLessThanOrEqual(8);
+      expect(bow.arcHeight).toBeGreaterThanOrEqual(12);
+      expect(bow.arcHeight).toBeLessThanOrEqual(18);
       expect(bow.risePx).toBe(bow.arcHeight);
       expect(projectileTrajectory('bowSkill', d).arcHeight).toBe(0);
       expect(projectileTrajectory('bowSkill', d).risePx).toBe(0);
     }
-    expect(projectileTrajectory('bow', 2).arcHeight).toBe(6);
-    expect(projectileTrajectory('bow', 3).arcHeight).toBe(8);
+    expect(projectileTrajectory('bow', 2).arcHeight).toBe(12);
+    expect(projectileTrajectory('bow', 3).arcHeight).toBe(18);
     expect(projectileTrajectory('magic', 2).arcHeight).toBe(12);
     expect(projectileTrajectory('magic', 3).arcHeight).toBe(18);
   });
@@ -36,8 +36,8 @@ describe('#25-A3 弓高速平射（普攻微弧/必殺弧0，斧魔法解耦維�
     const pm = projectilePoint(0, 450, 700, 450, 0.5, h);
     const p1 = projectilePoint(0, 450, 700, 450, 1, h);
     expect(pm.y).toBe(450 - h);
-    expect(Math.abs(p0.angle)).toBeLessThan(0.05); // 近水平，非舊拋射-33°
-    expect(Math.abs(p1.angle)).toBeLessThan(0.05);
+    expect(Math.abs(p0.angle)).toBeLessThan(0.08); // #25-A4弧12近水平
+    expect(Math.abs(p1.angle)).toBeLessThan(0.08);
     const s0 = projectilePoint(0, 450, 700, 450, 0, projectileTrajectory('bowSkill', 3).arcHeight);
     const sm = projectilePoint(0, 450, 700, 450, 0.5, 0);
     expect(s0.angle).toBe(0); expect(sm.y).toBe(450);

@@ -256,7 +256,7 @@
       "lance": "C"
     },
     "skillIds": [
-      "vantage"
+      "mio_moon_flash"
     ],
     "inventory": [
       "naginata",
@@ -748,7 +748,8 @@
       "lance": "C"
     },
     "skillIds": [
-      "aegis_guard"
+      "aegis_guard",
+      "garem_crush"
     ],
     "inventory": [
       "steel_lance",

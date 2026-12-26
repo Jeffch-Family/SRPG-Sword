@@ -260,7 +260,7 @@ export type ProjectileKind = 'bow' | 'bowSkill' | 'magic' | 'lance' | 'axe' | 'c
 export function projectileTrajectory(kind: ProjectileKind, distance: number) {
   const far = distance >= 3;
   switch (kind) {
-    case 'bow': return { arcHeight: far ? 8 : 6, risePx: far ? 8 : 6, spinTurns: 0 }; // #25-A3 高速平射微弧4~8px
+    case 'bow': return { arcHeight: far ? 18 : 12, risePx: far ? 18 : 12, spinTurns: 0 }; // #25-A4 普攻弧12~18px（必殺仍0）
     case 'bowSkill': return { arcHeight: 0, risePx: 0, spinTurns: 0 }; // #25-A3 必殺弧0直線
     case 'lance': return { arcHeight: far ? 120 : 82, risePx: far ? 120 : 76, spinTurns: 0 };
     case 'axe': return { arcHeight: far ? 105 : 70, risePx: far ? 105 : 64, spinTurns: 2.5 };

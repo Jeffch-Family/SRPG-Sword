@@ -16,8 +16,8 @@ describe('總監#04 P0/P1 精準修復', () => {
     expect(battlePresentation(2, w('fire_tome'), 'forest', 'forest')).toBe('ranged-dual');
     expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-dual');
     expect(battlePresentation(1, w('fire_tome'))).toBe('magic-close'); // 貼臉維持單畫面
-    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(true);
-    expect(shouldDualBackgroundPresentation(2, 'plain', 'bridge')).toBe(true);
+    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(false);
+    expect(shouldDualBackgroundPresentation(2, 'plain', 'bridge')).toBe(false);
     expect(shouldDualBackgroundPresentation(1, 'plain', 'bridge')).toBe(false);
   });
   it('3 dualBg背景不重疊+結算只當前鏡頭側alpha=1', () => {

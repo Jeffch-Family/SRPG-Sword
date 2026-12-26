@@ -244,6 +244,8 @@ export function currentClassLabel(
   fallback = '',
   classDef?: Pick<ClassDef, 'movType' | 'traits'>,
 ): string {
+  if (unit.charId === 'boss_garem') return '鋼鐵守將'; // #25-A4 職業名
+  if (unit.charId === 'lise') return '炎紋魔導士'; // #25-A4 職業名
   if (unit.charId === 'soldier') return '帝國槍兵'; // #22-v5 持槍帝國兵統一稱槍兵（速查/詳細/HUD同源）
   const stage = promotionStageForUnit({ charId: unit.charId ?? '', level: unit.level });
   const line = resolvePromotionLine({

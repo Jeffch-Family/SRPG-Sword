@@ -41,10 +41,10 @@ describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
 
 describe('#23-A-Polish 澪動作與 2 格不閃現', () => {
   it('同地形 2 格單背景雙人同框、異地形才切鏡', () => {
-    expect(shouldDualBackground(2, 'bridge', 'bridge')).toBe(true);
-    expect(shouldDualBackground(2, 'plain', 'plain')).toBe(true);
-    expect(shouldDualBackgroundPresentation(2, 'forest', 'forest')).toBe(true);
-    expect(shouldDualBackground(2, 'bridge', 'plain')).toBe(true);
+    expect(shouldDualBackground(2, 'bridge', 'bridge')).toBe(false);
+    expect(shouldDualBackground(2, 'plain', 'plain')).toBe(false);
+    expect(shouldDualBackgroundPresentation(2, 'forest', 'forest')).toBe(false);
+    expect(shouldDualBackground(2, 'bridge', 'plain')).toBe(false);
     expect(shouldDualBackground(1, 'bridge', 'plain')).toBe(false);
     const w = (id: string) => data.weapons.get(id)!;
     expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-dual');

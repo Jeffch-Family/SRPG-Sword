@@ -282,20 +282,34 @@ export function cavalryChargePlan(baseGapPx: number) {
  * 敵人形同隱形；模式A寬螢幕(1600)淨衝640<半舞台800。新佈局：騎兵起跑貼右緣(中心距邊150px)、
  * 守方同屏可見(alpha=1、中心16%W)、淨跑道=站距-standoff 恆>=半舞台（1280:651、1600:920、1680:991）。
  * standoff 預設274=騎兵槍必殺停步（普攻270更長）。左側騎兵鏡像。 */
-export const CAVALRY_EDGE_MARGIN_PX = 150;
+export const CAVALRY_EDGE_MARGIN_PX = 110; // #25-A4 右緣起跑
 export function cavalryChargeLayout(logicalW: number, chargerSide: 'left' | 'right', standoff = 274) {
   const chargerHomeX = chargerSide === 'right' ? logicalW - CAVALRY_EDGE_MARGIN_PX : CAVALRY_EDGE_MARGIN_PX;
   const defenderHomeX = chargerSide === 'right'
-    ? Math.max(170, Math.round(logicalW * 0.16))
-    : Math.min(logicalW - 170, Math.round(logicalW * 0.84));
+    ? Math.max(120, Math.round(logicalW * 0.10))
+    : Math.min(logicalW - 120, Math.round(logicalW * 0.90));
   const gapPx = Math.abs(chargerHomeX - defenderHomeX);
   const runPx = gapPx - standoff;
   return {
     chargerHomeX, defenderHomeX, gapPx, runPx,
     defenderAlpha: 1 as const,
     defenderVisible: defenderHomeX >= 80 && defenderHomeX <= logicalW - 80,
-    chargerAtEdge: chargerSide === 'right' ? chargerHomeX >= logicalW - 170 : chargerHomeX <= 170,
+    chargerAtEdge: chargerSide === 'right' ? chargerHomeX >= logicalW - 130 : chargerHomeX <= 130,
+    runwayRatio: runPx / logicalW, runway60: runPx >= logicalW * 0.6,
     runwayAtLeastHalfStage: runPx >= logicalW / 2,
     dust: true, speedLines: true,
   };
+}
+
+/** #25-A4 攻擊後回位狀態機：存活且位移>4px一律回home（含擊殺，不原地停）；陣亡不回。 */
+export type ReturnState = 'stay' | 'return-home' | 'dead';
+export function returnStateAfterStrike(o: { actorDead: boolean; displacedPx: number }): ReturnState {
+  if (o.actorDead) return 'dead';
+  return Math.abs(o.displacedPx) > 4 ? 'return-home' : 'stay';
+}
+/** #25-A4 Cut-in台詞單一來源：具名全員有台詞，治療/必殺分流（蕾娜）。 */
+export function cutInQuoteFor(charId: string, skillName: string, ultQuote?: string): string {
+  if (charId === 'sister_mio' && skillName === '聖光奇蹟') return '「聖光奇蹟，癒合吧！」';
+  if (ultQuote) return ultQuote;
+  return `◆ ${skillName}`;
 }

@@ -17,7 +17,8 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay, regretEnemyDecision, emptyTileDecision, detailOpenAllowed, toastAllowedIn } from './core/viewport';
 import { BattleScene } from './render/battleScene';
-import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn } from './render/skillFx';
+import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn, cutInQuoteFor } from './render/skillFx';
+import { bossTalkLines } from './core/bossTalk';
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
@@ -369,7 +370,7 @@ function showUnitDetail(u: Unit) {
     攻擊=力量/魔力+武器威力（物理三剋 劍&gt;斧&gt;槍 命中±15/傷害±1；魔法三剋 光&gt;暗&gt;理&gt;光 命中±15/傷害±2；特效威力×2）<br>
     攻速 Spd=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
     命中=武器命中+技巧×2+幸運/2+魅力+相剋−對方迴避（夾0–100），以 2RN 判定（兩次隨機平均，100%必中/0%必不中，顯示80%實戰約92%）；迴避=攻速×2+幸運+魅力/2+地形迴避（森林+20）<br>
-    傷害=max(0,攻擊+相剋傷害−對方防禦/魔防−地形防禦)；必殺=武器必殺+技巧/2+魅力/2−對方必避（幸運+魅力/2），一般必殺傷害×${CRITICAL_DAMAGE_MULT}；炎紋爆裂/破陣衝鋒等傷害技能×2 與必殺取較大者、不疊加（上限×3）<br>
+    傷害=max(0,攻擊+相剋傷害−對方防禦/魔防−地形防禦)；必殺=武器必殺+技巧/2+魅力/2−對方必避（幸運+魅力/2），一般必殺傷害×${CRITICAL_DAMAGE_MULT}；傷害技能（裂空×1.3/炎紋×2.7/破陣×2）與必殺取較大者、不疊加（上限×3）<br>
     Wlv 達武器 reqWlv 且武器種相符、☆專屬本人才能裝備；W.P.=擊破數
     <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
   <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
@@ -808,7 +809,7 @@ function rollHudHp(uid: string, from: number, to: number, maxHp: number, kind: '
   requestAnimationFrame(step);
 }
 function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCrit: [number, number], canCounter = true, hpInit?: Map<string, number>) {
-  const el = $('battle-hud');
+  const el = $('battle-hud'); el.classList.remove('heal-hud');
   const side = (u: Unit, cls: string, hit: number, crit: number, noCounter = false) => {
     const uw = equippedWeapon(data, u);
     return `
@@ -859,7 +860,7 @@ async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: str
   const tierCls = ult.tier === 'boss' ? ' ci-band-boss' : unit.charId === 'lise' ? ' ci-band-lise' : '';
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
     <div class="ci-band${isMio ? ' ci-band-mio' : ''}${tierCls}"><div class="ci-speed${isMio ? ' ci-speed-mio' : ''}"${hero ? ` style="background:${hero.speedCss}"` : ''}></div>${isMio ? '<div class="ci-mio-slash"></div><div class="ci-moon"></div>' : ''}<img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')};--ci-offset-y:${ult.cutinOffsetY}%"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
-    <div class="ci-user">${unit.name}</div><div class="ci-name${isMio ? ' ci-name-mio' : ''}"${hero ? ` style="${hero.nameCss}"` : ''}>${ult.quote || hero?.line || `◆ ${skillName}`}</div>`;
+    <div class="ci-user">${unit.name}</div><div class="ci-name${isMio ? ' ci-name-mio' : ''}"${hero ? ` style="${hero.nameCss}"` : ''}>${cutInQuoteFor(unit.charId, skillName, ult.quote || hero?.line)}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
   sfx.cutin(); // 滑入同步閃光キラーン
@@ -917,7 +918,7 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
   if (selected?.uid === unit.uid || inspectedUnit?.uid === unit.uid) showUnitCard(unit); // 速查卡同步新LV/HP
 }
 
-async function playBossTalk() {
+async function playBossTalk(challengerId = 'kai', bossId = 'boss_garem') {
   const def = data.chapter.dialogues?.boss ? data.dialogues.get(data.chapter.dialogues.boss) : undefined;
   if (!def) return;
   const el = $('boss-talk');
@@ -925,7 +926,7 @@ async function playBossTalk() {
   const hudPrevDisplay = hud.style.display;
   hud.style.display = 'none'; // Boss 對話期間隱藏戰鬥 HUD，立繪不蓋巴頓血條（#06）
   $('stage').classList.add('in-boss-talk');
-  for (const line of def.lines) {
+  for (const line of bossTalkLines(def.lines, challengerId, bossId)) {
     const speaker = line.speaker ? data.characters.get(line.speaker) : undefined;
     const side = line.side ?? (speaker?.faction === 'enemy' ? 'right' : 'left');
     el.innerHTML = `${line.speaker && portraitUrlById(line.speaker)
@@ -1056,7 +1057,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const forceSkill = ($('dbg-skill') as HTMLInputElement).checked;
   const result = resolveCombat(data, data.chapter, attacker, defender, state.rng, { forceSkill });
   if (!battleAnimOn) { // 地圖簡易戰鬥模式：不切戰鬥場景，地圖上快速結算
-    if (bossFirst) await playBossTalk();
+    if (bossFirst) await playBossTalk((attacker.isBoss ? defender : attacker).charId, (attacker.isBoss ? attacker : defender).charId);
     const byUidM = new Map(state.units.map((u) => [u.uid, u]));
     hpOverride = new Map(hpBefore);
     refreshHud();
@@ -1116,7 +1117,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const resetHudHp = (uid: string, hp: number) => { hudShown.delete(uid); setHudHp(uid, hp, 'init'); };
   resetHudHp(attacker.uid, hpBefore.get(attacker.uid)!);
   resetHudHp(defender.uid, hpBefore.get(defender.uid)!);
-  if (bossFirst) await playBossTalk(); // 戰鬥畫面內 Boss 立繪+專屬台詞，播完再交鋒
+  if (bossFirst) await playBossTalk((attacker.isBoss ? defender : attacker).charId, (attacker.isBoss ? attacker : defender).charId); // 戰鬥畫面內 Boss 立繪+專屬台詞，播完再交鋒
   const byUid = new Map(state.units.map((u) => [u.uid, u]));
   battleScene.onDeathQuote = async (unit) => { await playDeathQuote(unit, { inBattle: true }); }; // #19 瀕死停格遺言
   for (const ev of result.events) {
@@ -1223,7 +1224,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const healWeapon = healStaff; // 名稱與 healDispatch.staffName 同源
   // #22-v10 HUD 與確認/實補同杖同公式：遠癒之杖完整治療力，跳字=有效量 min(完整,缺血)
   const healHud = healDisplay(Math.max(amount, fullHealPower), amount);
-  hud.innerHTML = side(target, 'left', hpBefore, '受治療')
+  hud.classList.add('heal-hud'); hud.innerHTML = side(target, 'left', hpBefore, '受治療')
     + side(healer, 'right', healer.hp, critHeal ? `${healEv.skillName ?? '聖光奇蹟'}　回復 ${healHud.hudAmount}` : `${healDispatch.staffName}　回復 ${healHud.hudAmount}`)
     + `<div id="heal-exp" style="visibility:hidden"></div>`;
   hud.style.display = 'block';

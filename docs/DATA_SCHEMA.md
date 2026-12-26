@@ -27,7 +27,17 @@
   "mapSprite": "assets/sprites/kai.png",     // 地圖點陣圖
   "battleSprite": "assets/battle/kai/",      // 戰鬥分件圖目錄
   "colorTheme": "#3fa9f5",        // 代表色（UI 光暈/Cut-in 色帶）
-  "isLord": true                  // 主角旗標（死亡即敗北）
+  "isLord": true,                 // 主角旗標（死亡即敗北）
+  "promotionRoute": [             // 五階職業路線（21 人待入庫清單見 SKILLS_42【需擴充引擎】3；階級名以 CLASSES_27 為準）
+    { "tier": 1, "levelReq": 1,  "className": "異界學生", "usableWeapons": ["sword"], "mov": 5, "movType": "foot" },
+    { "tier": 5, "levelReq": 32, "className": "創國劍王", "usableWeapons": ["sword"], "mov": 5, "movType": "foot" }
+    // …tier 2/3/4 同構，levelReq 5/12/22；五階齊全，晚加入者亦補齊加入前階級
+  ],
+  "joinTier": 1, "joinLevel": 3,  // 加入階級／等級（CLASSES_27「加入」欄）
+  "recruit": {                    // 說得切換（僅說得角色；規格見 SKILLS_42【需擴充引擎】5）
+    "recruitTier": 4, "enemyUltTier": "boss", "joinUltTier": "hero",
+    "keepLevel": true, "keepHpRatio": true
+  }
 }
 ```
 敵方雜兵可只定義範本（`faction: "enemy"`），章節出場時以 `level` 與持有武器覆寫。
@@ -47,12 +57,13 @@
 ## 3. data/weapons.json — 武器與道具
 ```jsonc
 {
-  "id": "iron_sword", "name": "鐵劍", "type": "sword",   // sword|lance|axe|bow|fire|thunder|wind|light|dark|staff|monster|item
+  "id": "iron_sword", "name": "鐵劍", "type": "sword",   // sword|lance|axe|bow|fire|thunder|wind|ice|light|dark|staff|song|whip|hammer|halberd|monster|item（歌/鞭/槌/戟/冰定案見 SKILLS_42【需擴充引擎】4、WEAPON_STYLE §2）
   "might": 5, "hit": 90, "crit": 0, "weight": 4,
   "range": [1, 1],                // [最小, 最大] 射程
   "uses": 40,                     // 耐久
   "rankReq": "E",
-  "effectiveAgainst": ["flying"], // 特效對象（可省略）
+  "effectiveAgainst": ["flying"], // 特效對象（可省略）；鞭 whip 定案 []（無對騎兵特效）、槌 hammer ["armored"]、戟 halberd ["mounted"]
+  "tags": [],                     // 武器標籤（可省略），如薙刀 type:"lance" + tags:["naginata"]，供技能 weaponCondition 判定
   "magic": false,                 // true 時用魔力/魔防計算
   "healAmount": 0                 // 杖/傷藥用
 }
@@ -62,10 +73,22 @@
 ```jsonc
 {
   "id": "azure_combo", "name": "裂空連斬",
-  "type": "combo_split",          // combo_split（單擊拆段、不追加攻擊）| damage_multiplier | crit_boost | guard | heal_multiplier | heal_on_hit | negate_counter | miracle
-  "trigger": "on_attack",         // on_attack | on_defend
+  "type": "combo_split",          // combo_split（單擊拆段、不追加攻擊）| damage_multiplier | crit_boost | guard | heal_multiplier | heal_on_hit | negate_counter | miracle | re_act | steal | seal | aura | passive
+  "trigger": "on_attack",         // on_attack | on_defend | on_heal | on_action | always
   "activation": { "formula": "skl" },   // 發動率公式，見下方
-  "value": 1,                     // 效果參數（追加次數/倍率/減傷率…）
+  "value": 1.3,                   // 效果參數（總傷倍率/倍率/減傷率…；2026-12-26新定案見 SKILLS_42【需擴充引擎】1）
+  "weaponCondition": {            // 技能武器條件（可省略＝無條件，被動/光環/地形類省略）
+    "weaponTypes": ["sword"],     // 裝備武器 type 須在此清單內才判定；不符合不擲發動率、不佔每擊名額
+    "weaponTags": [],             // 武器 tags 須全含（如澪月影・一閃 weaponTypes:["lance"] + weaponTags:["naginata"]）
+    "requireEquipped": true
+  },
+  "params": {                     // 副效果參數（可省略，省略取 SKILLS_42 副效果參數表預設值）
+    "totalMultiplier": 1.3, "segmentRatios": [0.3, 0.3, 0.4]
+    // 其餘：splashRatio/splashRadius/splashShape、sealTurns/sealScope、knockbackTiles/knockbackDirection/knockbackCollisionDamage、
+    // freezeTurns/freezeBreakOnDamage、cleanseStatuses、reflectRatio、rangeBonus、defenseIgnoreRatio、
+    // terrainTypes/terrainHitBonus/terrainAvoidBonus、healRadius/healSplashRatio、stealMode/stealGold、
+    // auraRadius/auraHitBonus/auraTargets、reActRange/reActTargets/reActOncePerTurn、critBonus/critDamageMultiplier 等
+  },
   "cutIn": true,                  // 是否播放 Cut-in 特寫
   "description": "發動時該擊拆為多段演出（總傷害拆分跳字，不追加攻擊）"
 }
@@ -79,7 +102,7 @@
 | `lck` | 幸運 |
 | `fixed` | `activation.rate` 固定值 |
 可加 `activation.bonus` 固定加成。最終發動率＝夾 0–100 的 `floor((公式值＋bonus) × 1.5)`（引擎測試調校 ×1.5，`src/core/skills.ts`；`fixed` 亦同，100 仍為 100）。判定：擲 0–99 < 最終發動率即發動。
-每擊最多發動一個攻擊技能（依 skillIds 順序判定，先中先發）。
+每擊最多發動一個攻擊技能（依 skillIds 順序判定，先中先發；`weaponCondition` 不符合者跳過且不佔名額）。副效果參數名與預設值以 SKILLS_42【需擴充引擎】6 副效果參數表為唯一權威，本檔不重複數值。
 
 ## 5. data/terrain.json — 地形
 ```jsonc

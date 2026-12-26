@@ -11,7 +11,7 @@ import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, cavalryChargeLayout, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, cavalryChargeLayout, returnStateAfterStrike, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
@@ -531,7 +531,7 @@ export class BattleScene {
     this.root.pivot.set(W / 2, H / 2);
     const focus = warFxEnabled() ? clampCameraOffset(this.camZoom, this.camFocusX, this.camFocusY, W, H) : { x: 0, y: 0 };
     // #15-v2 clampCamera：橫移(camX)+推鏡(focus)+震動總偏移clamp，寬幅2.0W/單1.05/dual1.0皆四邊0黑邊
-    const panCamX = warFxEnabled() || this.cameraMode === 'B' ? this.camX : W / 2;
+    const panCamX = W / 2; // #25-A4 固定鏡頭
     const clamped = clampCamera(panCamX - focus.x / Math.max(1, this.camZoom), this.camZoom, W, H,
       this.bgRatio, this.shakeX, this.shakeY + focus.y, this.dualBg ? 1 : this.bgRatio);
     this.atmosphere.setScreenOffset(panCamX - W / 2);
@@ -540,6 +540,8 @@ export class BattleScene {
   }
   /** #13 微推鏡：root含bgLayer+atmosphere+fighters+fx整舞台，一般1.06/衝鋒必殺1.13，clamp不露邊，280ms彈回。舊背景沒動根因：1.04倍率被單背景1.05 overscan吸收、邊緣位移僅約2%，非套錯容器。 */
   private async zoomTo(z: number, ms: number, focusX = W / 2, focusY = H / 2) {
+    void z; void ms; void focusX; void focusY;
+    this.camZoom = 1; this.camX = W / 2; this.applyCamera(); return; // #25-A4 固定鏡頭廢推鏡/跟隨
     if (!warFxEnabled()) z = 1;
     this.camFocusX = focusX; this.camFocusY = focusY;
     const from = this.camZoom;
@@ -650,7 +652,7 @@ export class BattleScene {
     const target = this.fighters.get(ev.targetUid);
     if (!actor || !target) return;
     this.busy = true;
-    this.keepBothVisible = false;
+    this.keepBothVisible = true; // #25-A4 雙人同框
     const actorUnit = units.get(ev.actorUid);
     // 武器來源契約：優先事件記錄的實際裝備武器，無傳入退回當前裝備欄位（equippedWeapon），非背包第一項
     const weapon = (ev.attackerWeaponId ? this.data.weapons.get(ev.attackerWeaponId) : undefined)
@@ -664,9 +666,9 @@ export class BattleScene {
     this.atmosphere.setVignette(big || this.bossBattle ? VIGNETTE_STRENGTH.skill : VIGNETTE_STRENGTH.normal);
     const chestY = GROUND - 150;
 
-    const visual = isMagic ? resolveMagicVisual({ weaponType: weapon?.type, weaponId: weapon?.id,
-      weaponName: weapon?.name, skillName: ev.skillName, enemy: actor.unit.faction === 'enemy' }) : undefined;
-    const flashColor = magicFlashTransition(this.battleDist, isMagic) ? visual!.flashColor : undefined; // C法術閃爆色
+    const visual = resolveMagicVisual({ weaponType: weapon?.type, weaponId: weapon?.id,
+      weaponName: weapon?.name, skillName: ev.skillName, enemy: actor.unit.faction === 'enemy' }); // #25-A4 永不null（莉瑟遠程crash修復）
+    const flashColor = magicFlashTransition(this.battleDist, isMagic) ? visual.flashColor : undefined; // C法術閃爆色
     const modeBStrike = this.cameraMode === 'B' && !this.modeBUsed && ev.actorUid === this.initialAttackerUid && !isRanged && !magicClose;
     if (modeBStrike) this.modeBUsed = true;
     // #25-A2 近戰衝鋒必殺（巴頓騎士突擊/澪月影/Boss/劍士）即使距>=2 dualBg 也改同屏：
@@ -752,7 +754,6 @@ export class BattleScene {
         await this.hopBack(actor, 220);
       } else if (!shouldRetreatAfterStrike(ev.targetHpAfter)) {
         if (actor.mounted) await this.mountedBrake(actor); // #17 四蹄煞滑收招，禁人立
-        actor.homeX = actor.root.x; // 擊殺原地煞停收槍idle領EXP，不倒車回原點
         this.setFrame(actor, 'idle'); actor.img.rotation = 0;
       } else if (actor.mounted) {
         await this.mountedBrake(actor);
@@ -767,9 +768,9 @@ export class BattleScene {
       // #18 遠程：弓拉弓張力/法師詠唱儀式 → 釋放 → 投射 → 守方差異化命中
       this.setFrame(actor, 'windup');
       const archerTier = isBow ? resolveArcherTier({ crit: ev.crit }) : 'standard';
-      void this.zoomTo(isMagic ? visual!.zoom : ARCHER_FX.zoom[archerTier], 280, actor.root.x, this.chestY(actor) - 24);
+      void this.zoomTo(isMagic ? visual.zoom : ARCHER_FX.zoom[archerTier], 280, actor.root.x, this.chestY(actor) - 24);
       const mStyle0 = isMagic ? { ...magicProjectileStyle(weapon?.type, actor.unit.faction === 'enemy'),
-        color: visual!.color, radius: visual!.radius } : undefined;
+        color: visual.color, radius: visual.radius } : undefined;
       if (isMagic) this.magicDimOn(false, visual); // #18 壓暗分級普.39/高階.50
       const staffX = actor.root.x + actor.facing * 62, staffY = actor.groundY - 205;
       const clearCharge = isMagic
@@ -792,7 +793,7 @@ export class BattleScene {
         await wait(ARCHER_FX.drawHoldMs);
       }
       if (isMagic) { // 紋章震開衝擊光環後釋放
-        expandRing(this.fx, staffX, staffY, visual!.color, 74, 74, 380, 0.85);
+        expandRing(this.fx, staffX, staffY, visual.color, 74, 74, 380, 0.85);
         await wait(150);
       }
       this.setFrame(actor, 'strike');
@@ -832,11 +833,11 @@ export class BattleScene {
         onHp();
       } else if (ev.hit) {
         if (isMagic) {
-          void this.zoomTo(visual!.zoom, 160, target.root.x, this.chestY(target) - 20);
+          void this.zoomTo(visual.zoom, 160, target.root.x, this.chestY(target) - 20);
           await elementBurst(this.fx, visual!, target.root.x - actor.facing * 14, target.groundY, actor.facing);
-          if (visual!.element === 'thunder') await this.thunderFlash();
-          sfx.elementHit(visual!.element);
-          this.shake(visual!.tier === 'basic' ? 4 : 6, 240);
+          if (visual.element === 'thunder') await this.thunderFlash();
+          sfx.elementHit(visual.element);
+          this.shake(visual.tier === 'basic' ? 4 : 6, 240);
           await wait(70); // hitstop後跳傷
         } else if (isBow) {
           sonicCone(this.fx, target.root.x - actor.facing * 20, this.chestY(target), actor.facing, ARCHER_FX.sonicRingColor, archerTier === 'pierce');
@@ -879,6 +880,8 @@ export class BattleScene {
         actor.root.alpha = !actor.dead && dualBgVisible(this.sideOf(actor), this.bgSide) ? 1 : 0;
       }
     };
+    if (returnStateAfterStrike({ actorDead: actor.dead, displacedPx: actor.root.x - actor.homeX }) === 'return-home')
+      await this.hopBack(actor, 220); // #25-A4 回位狀態機：存活位移一律回home
     applyAlpha();
     this.dip.alpha = 0;
     if (!target.dead) this.setFrame(target, 'idle');
@@ -1218,7 +1221,7 @@ export class BattleScene {
     if (kind === 'archer' || kind === 'mage') {
       const staffFx = kind === 'mage' && visual ? STAFF_ELEMENT_FX[visual.element] : null;
       // #22-v10 非火系不透明元素光球（雷=亮紫白電球）完整覆蓋杖尖原圖橘火，禁 additive 透出
-      orb = staffFx && visual!.element !== 'fire'
+      orb = staffFx && visual?.element !== 'fire'
         ? new Graphics().circle(0, 0, 30).fill({ color: staffFx.color, alpha: .97 })
             .circle(0, 0, 19).fill({ color: staffFx.coreColor, alpha: .98 })
             .poly([34, 0, 0, -7, -34, 0, 0, 7]).fill({ color: staffFx.color, alpha: .9 })
@@ -1226,7 +1229,7 @@ export class BattleScene {
             .poly([14, 0, 0, -4, -16, 0, 0, 4]).fill({ color: staffFx?.coreColor ?? 0xffffff, alpha: .95 });
       orb.label = 'staff-element-orb';
       orb.position.set(cx + actor.facing * 56, GROUND - 168);
-      orb.blendMode = staffFx && visual!.element !== 'fire' ? 'normal' : 'add';
+      orb.blendMode = staffFx && visual?.element !== 'fire' ? 'normal' : 'add';
       orb.scale.set(.2); this.fx.addChild(orb);
       void tween(350, (t) => orb!.scale.set(.2 + easeOut(t) * 1.05));
     }
@@ -1676,7 +1679,7 @@ export class BattleScene {
     actor.img.rotation = 0;
     if (!shouldRetreatAfterStrike(ev.targetHpAfter)) {
       await this.mountedBrake(actor); // #17 四蹄煞滑收招，禁人立
-      actor.homeX = actor.root.x; this.setFrame(actor, 'idle'); // 擊殺原地煞停不倒車
+      this.setFrame(actor, 'idle'); // #25-A4 擊殺亦回位（finishStrike狀態機）
       return;
     }
     await this.mountedBrake(actor);
@@ -1714,7 +1717,7 @@ export class BattleScene {
       trailDot(this.fx, meteor.x - actor.facing * 34, meteor.y + Math.sin(t * Math.PI * 9) * 13, visual.color, 46, 0.55);
       if (visual.element === 'fire') flameTrail(this.fx, meteor.x, meteor.y, actor.facing, 1.15); // #19 連續漸細火焰尾
     });
-    meteor.destroy();
+    if (!orb) meteor.destroy(); // orb由呼叫端銷毀，禁double-destroy null crash
     await this.transitionToTarget(actor, target,
       magicFlashTransition(this.battleDist, true) ? visual.flashColor : undefined); // 全屏強光閃爆切鏡
     if (!skyStrike) await this.projectileEnter(actor, target, visual.color, false,

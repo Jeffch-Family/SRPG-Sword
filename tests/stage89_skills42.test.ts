@@ -14,12 +14,12 @@ describe('SKILLS_42 最高規格', () => {
     expect(existsSync('docs/SKILLS_27.md')).toBe(false); // 舊表不存在，SKILLS_42 唯一
   });
   it('現行6人ID公式保留、雜兵禁專屬、神無月暗黑劍技、教皇偽神審判、敵台詞10-16字', () => {
-    for (const id of ['azure_combo', 'vantage', 'deadeye', 'barton_charge', 'mio_holy', 'flame_burst'])
+    for (const id of ['azure_combo', 'mio_moon_flash', 'deadeye', 'barton_charge', 'mio_holy', 'flame_burst'])
       expect(doc).toContain(id);
     expect(doc).toContain('雜兵禁專屬');
     expect(doc).toContain('暗黑劍技・終焉一閃');
     expect(doc).toContain('偽神審判');
-    const enemySection = doc.slice(doc.indexOf('表二A'), doc.indexOf('表二B'));
+    const enemySection = doc.slice(doc.indexOf('## 表二A'), doc.indexOf('## 表二B'));
     for (const line of enemySection.split('\n').filter((l: string) => /^\| C\d+ \|/.test(l))) {
       const quote = line.match(/「([^」]+)」/)?.[1] ?? '';
       expect(quote.length, line.slice(0, 12)).toBeGreaterThanOrEqual(10);

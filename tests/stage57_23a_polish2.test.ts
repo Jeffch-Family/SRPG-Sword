@@ -38,8 +38,8 @@ describe('#23-A-Polish2 澪朝向與跨地形分鏡', () => {
     expect(bs).not.toContain('img.scale.set(sc * actor.facing');
   });
   it('2格異地形 dualBg 切守方、同地形同框；月牙加亮加粗', () => {
-    expect(shouldDualBackground(2, 'forest', 'bridge')).toBe(true);
-    expect(shouldDualBackground(2, 'forest', 'forest')).toBe(true);
+    expect(shouldDualBackground(2, 'forest', 'bridge')).toBe(false);
+    expect(shouldDualBackground(2, 'forest', 'forest')).toBe(false);
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('this.keepBothVisible = !this.dualBg');
     expect(bs).toContain('if (!this.dualBg) target.root.alpha = 1');
