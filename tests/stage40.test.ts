@@ -26,12 +26,10 @@ describe('#17 騎士衝鋒修正', () => {
     const avg = netInf / (MODE_B_CHARGE_MS / 1000);
     expect(avg).toBeGreaterThanOrEqual(1100); expect(avg).toBeLessThanOrEqual(1300);
   });
-  it('開場騎士x64~70%、敵完全畫面外>=160px、clamp無黑邊（16:9/20:9/21:9）', () => {
+  it('開場同屏（#25-A2取代敵畫面外）、clamp無黑邊（16:9/20:9/21:9）', () => {
     for (const W of [1280, 1600, 1680]) {
-      const o = modeBOpening(W, 'right');
-      expect(o.attackerScreenX / W).toBeGreaterThanOrEqual(0.64);
-      expect(o.attackerScreenX / W).toBeLessThanOrEqual(0.70);
-      expect(o.defenderScreenX).toBeLessThanOrEqual(-160);
+      const o = modeBOpening(W, 'right'); // 鏡頭數學工具保留；實戰開場見 stage88 cavalryChargeLayout
+      expect(o.zoom).toBeGreaterThan(1);
       for (const shake of [-8, 0, 8]) {
         expect(clampCamera(o.camX, o.zoom, W, 720, MODE_B_BG_RATIO, shake, shake / 2).coversViewport).toBe(true);
       }

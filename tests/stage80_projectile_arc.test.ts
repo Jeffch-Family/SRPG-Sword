@@ -2,56 +2,87 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
 import { projectileTrajectory, projectilePoint } from '../src/core/viewport';
+import { ARCHER_FX, archerArc } from '../src/render/skillFx';
 
-describe('投射軌跡分工（弓拋射/魔法近直線/槍斧拋物線）', () => {
-  it('弓距2大弧斜上拋射、距3更高，魔法近直線', () => {
-    expect(projectileTrajectory('bow', 2).arcHeight).toBe(145);
-    expect(projectileTrajectory('bow', 2).risePx).toBe(132);
-    expect(projectileTrajectory('bow', 3).arcHeight).toBeGreaterThan(145);
-    expect(projectileTrajectory('magic', 2).arcHeight).toBeLessThanOrEqual(18);
-    expect(projectileTrajectory('magic', 3).arcHeight).toBeLessThan(projectileTrajectory('bow', 3).arcHeight / 4);
+describe('#25-A3 弓高速平射（普攻微弧/必殺弧0，斧魔法解耦維持拋物線）', () => {
+  it('弓普攻 arcHeight 4~8px 微弧平射、必殺弧0，魔法近直線不變', () => {
+    for (const d of [2, 3, 4]) {
+      const bow = projectileTrajectory('bow', d);
+      expect(bow.arcHeight).toBeGreaterThanOrEqual(4);
+      expect(bow.arcHeight).toBeLessThanOrEqual(8);
+      expect(bow.risePx).toBe(bow.arcHeight);
+      expect(projectileTrajectory('bowSkill', d).arcHeight).toBe(0);
+      expect(projectileTrajectory('bowSkill', d).risePx).toBe(0);
+    }
+    expect(projectileTrajectory('bow', 2).arcHeight).toBe(6);
+    expect(projectileTrajectory('bow', 3).arcHeight).toBe(8);
+    expect(projectileTrajectory('magic', 2).arcHeight).toBe(12);
+    expect(projectileTrajectory('magic', 3).arcHeight).toBe(18);
   });
 
-  it('飛投槍拋物線不旋轉、手斧拋物線+旋轉2.5圈', () => {
+  it('解耦：飛投槍/手斧拋物線與旋轉、月牙小弧皆維持舊值', () => {
     expect(projectileTrajectory('lance', 2).arcHeight).toBe(82);
+    expect(projectileTrajectory('lance', 3).arcHeight).toBe(120);
     expect(projectileTrajectory('lance', 2).spinTurns).toBe(0);
     expect(projectileTrajectory('axe', 2).arcHeight).toBe(70);
+    expect(projectileTrajectory('axe', 3).arcHeight).toBe(105);
     expect(projectileTrajectory('axe', 2).spinTurns).toBe(2.5);
     expect(projectileTrajectory('crescent', 2).arcHeight).toBe(36);
   });
 
-  it('拋物線取點：起點斜上、峰頂高於兩端、落點斜下，角度跟切線', () => {
+  it('平射取點：峰高僅微弧、發射/落點近水平；必殺弧0全程直線', () => {
     const h = projectileTrajectory('bow', 2).arcHeight;
     const p0 = projectilePoint(0, 450, 700, 450, 0, h);
     const pm = projectilePoint(0, 450, 700, 450, 0.5, h);
     const p1 = projectilePoint(0, 450, 700, 450, 1, h);
-    expect(p0.y).toBe(450); expect(p1.y).toBe(450);
-    expect(pm.y).toBe(450 - h); // 峰頂高145px，非舊平射26px
-    expect(p0.angle).toBeLessThan(-0.45); // 發射斜上約-33°
-    expect(pm.angle).toBeCloseTo(0, 5);
-    expect(p1.angle).toBeGreaterThan(0.45); // 落點斜下
-    // 反向（敵方左射右/我方右射左）切線角對稱
-    const r0 = projectilePoint(700, 450, 0, 450, 0, h);
-    expect(r0.angle).toBeCloseTo(p0.angle, 5);
+    expect(pm.y).toBe(450 - h);
+    expect(Math.abs(p0.angle)).toBeLessThan(0.05); // 近水平，非舊拋射-33°
+    expect(Math.abs(p1.angle)).toBeLessThan(0.05);
+    const s0 = projectilePoint(0, 450, 700, 450, 0, projectileTrajectory('bowSkill', 3).arcHeight);
+    const sm = projectilePoint(0, 450, 700, 450, 0.5, 0);
+    expect(s0.angle).toBe(0); expect(sm.y).toBe(450);
+    expect(archerArc(3).steep).toBe(false);
+    expect(archerArc(3).extraFlightMs).toBe(0);
   });
 
-  it('魔法小弧峰高遠小於弓', () => {
-    const pm = projectilePoint(0, 450, 700, 450, 0.5, projectileTrajectory('magic', 2).arcHeight);
-    expect(450 - pm.y).toBe(12);
+  it('ARCHER_FX：普攻飛行140~180ms/段、必殺100~120ms/段、頓幀50~60、銀白/金紅配色', () => {
+    for (const ms of [ARCHER_FX.flightMs, ARCHER_FX.exitMs, ARCHER_FX.enterMs]) {
+      expect(ms).toBeGreaterThanOrEqual(140); expect(ms).toBeLessThanOrEqual(180);
+    }
+    for (const ms of [ARCHER_FX.skillFlightMs, ARCHER_FX.skillExitMs, ARCHER_FX.skillEnterMs]) {
+      expect(ms).toBeGreaterThanOrEqual(100); expect(ms).toBeLessThanOrEqual(120);
+    }
+    for (const ms of Object.values(ARCHER_FX.hitstopMs)) {
+      expect(ms).toBeGreaterThanOrEqual(50); expect(ms).toBeLessThanOrEqual(60);
+    }
+    expect(ARCHER_FX.trailColor).toBe(0xe8f1ff); // 銀白光軌
+    expect(ARCHER_FX.skillBeamColor).toBe(0xffc23c); // 金
+    expect(ARCHER_FX.skillBeamCoreColor).toBe(0xff4a2a); // 紅芯
+    expect(ARCHER_FX.skillDoubleRing).toBe(true);
+    expect(ARCHER_FX.sonicRingsAt.length).toBeGreaterThanOrEqual(1); // 破空氣環
   });
 
-  it('battleScene 三路徑實際派發軌跡（普攻/入畫/必殺箭），舊平射已廢', () => {
+  it('battleScene 三路徑實際派發（普攻/入畫/必殺），弓不吃高仰額外時間、斧魔法路徑不變', () => {
     const src = readFileSync('src/render/battleScene.ts', 'utf8');
     expect(src).toContain("projectileTrajectory(kind, this.battleDist)");
-    expect(src).toContain("projectileTrajectory('bow', this.battleDist)");
+    expect(src).toContain("projectileTrajectory('bowSkill', this.battleDist)");
     expect(src).toContain("projectileTrajectory('magic', this.battleDist)");
+    expect(src).toContain('ARCHER_FX.flightMs');
+    expect(src).toContain('ARCHER_FX.skillEnterMs');
+    expect(src).toContain('bowSkill: true');
+    expect(src).toContain('bowSonicRing'); // 破空氣環/必殺雙環
+    expect(src).toContain('ARCHER_FX.skillBeamColor'); // 金紅光束
     expect(src).toContain('g.rotation = actor.facing * pt.angle');
     expect(src).toContain('arrow.rotation = actor.facing * pt.angle');
-    expect(src).not.toContain('y1 - 8');
-    expect(src).not.toContain('isBow ? 26');
+    expect(src).not.toContain('420 + arcA.extraFlightMs'); // 舊必殺放慢拋射已廢
+    expect(src).not.toContain('0x9fe8ff'); // 舊青色弓拖尾已廢，改銀白
     // 精緻箭矢：羽翼/綁線/鋼箭頭切面
     expect(src).toContain('精緻箭矢');
-    expect(src).toContain('0xf6efdd'); // 紅羽
-    expect(src).toContain('this.projectileGraphics(color, true)'); // 必殺箭共用
+    expect(src).toContain('0xf6efdd');
+    expect(src).toContain('this.projectileGraphics(ARCHER_FX.skillBeamColor, true)'); // 必殺箭共用圖形
+    const ws = readFileSync('docs/WEAPON_STYLE.md', 'utf8');
+    expect(ws).toContain('高速平射');
+    expect(ws).toContain('金紅光束');
+    expect(ws).not.toContain('斜上拋射大弧');
   });
 });

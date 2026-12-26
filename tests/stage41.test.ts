@@ -93,20 +93,20 @@ describe('#18 劍士裂空連斬', () => {
 });
 
 describe('#18 弓手狙擊', () => {
-  it('archerTier standard/pierce/rapid與3格陡降', () => {
+  it('archerTier standard/pierce/rapid與#25-A3高速平射', () => {
     expect(resolveArcherTier({})).toBe('standard');
     expect(resolveArcherTier({ crit: true })).toBe('pierce');
     expect(resolveArcherTier({ skillName: '鷹眼狙擊' })).toBe('pierce');
     expect(resolveArcherTier({ skillName: '連射之技' })).toBe('rapid');
     expect(archerArc(2).steep).toBe(false);
-    const a3 = archerArc(3);
-    expect(a3.steep).toBe(true);
-    expect(a3.enterAngleDeg).toBeGreaterThanOrEqual(35);
-    expect(a3.enterAngleDeg).toBeLessThanOrEqual(42);
+    const a3 = archerArc(3); // #25-A3 高速平射：距3亦不陡降
+    expect(a3.steep).toBe(false);
+    expect(a3.extraFlightMs).toBe(0);
     expect(ARCHER_FX.drawHoldMs).toBe(140);
     expect(ARCHER_FX.reticleMs).toBe(180);
-    expect(ARCHER_FX.hitstopMs.standard).toBeGreaterThanOrEqual(75);
-    expect(ARCHER_FX.hitstopMs.pierce).toBeLessThanOrEqual(90);
+    expect(ARCHER_FX.hitstopMs.standard).toBeGreaterThanOrEqual(50); // #25-A3 頓幀50~60
+    expect(ARCHER_FX.hitstopMs.standard).toBeLessThanOrEqual(60);
+    expect(ARCHER_FX.hitstopMs.pierce).toBeLessThanOrEqual(60);
     expect(ARCHER_FX.zoom.standard).toBe(1.06);
     expect(ARCHER_FX.zoom.pierce).toBe(1.11);
     expect(bs).toContain('sonicCone');

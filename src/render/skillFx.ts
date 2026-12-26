@@ -126,17 +126,25 @@ export function resolveArcherTier(opts: { skillName?: string; crit?: boolean; ra
   if (opts.skillName || opts.crit) return 'pierce';
   return 'standard';
 }
+/** #25-A3 弓高速平射規格單一來源：普攻微弧（viewport bow 6/8px）飛行140~180ms/段、
+ * 破空氣環＋銀白光軌、命中頓幀50~60ms；必殺弧0飛行100~120ms/段、金紅光束＋雙環。
+ * dualBg 射出/入畫各一段皆在規格內（exit/enter 分列）；斧/魔法飛行與拋物線解耦不共用此表。 */
 export const ARCHER_FX = {
   drawHoldMs: 140, reticleMs: 180,
-  hitstopMs: { standard: 75, pierce: 90, rapid: 65 },
+  flightMs: 160, exitMs: 150, enterMs: 160, // 普攻每段140~180ms
+  skillFlightMs: 110, skillExitMs: 110, skillEnterMs: 110, // 必殺每段100~120ms
+  trailColor: 0xe8f1ff, trailCoreColor: 0xffffff, // 銀白光軌
+  sonicRingColor: 0xdceaff, sonicRingsAt: [0.38, 0.72], // 普攻破空氣環（沿途2環）
+  skillBeamColor: 0xffc23c, skillBeamCoreColor: 0xff4a2a, // 必殺金紅光束（金外層/紅芯）
+  skillRingsAt: [0.32, 0.66], skillDoubleRing: true, // 必殺雙環（金外環+紅內環同心）
+  hitstopMs: { standard: 55, pierce: 60, rapid: 50 }, // 普攻命中頓幀50~60ms
   zoom: { standard: 1.06, pierce: 1.11, rapid: 1.08 },
   feathers: 4, totalMs: 2300,
 } as const;
-/** 3格陡降貫穿35~42°；2格低弧平射。 */
+/** #25-A3 弓一律高速平射：距3+亦不陡降、不加飛行時間（舊35~42°高仰已廢，僅斧/槍保留高弧）。 */
 export function archerArc(distance: number) {
-  return distance >= 3
-    ? { launchAngleDeg: 35, enterAngleDeg: 38, extraFlightMs: 140, steep: true }
-    : { launchAngleDeg: 8, enterAngleDeg: 8, extraFlightMs: 0, steep: false };
+  void distance;
+  return { launchAngleDeg: 2, enterAngleDeg: 2, extraFlightMs: 0, steep: false };
 }
 
 // ===== #18 劍士 / 騎士 / 飄字安全區 =====
@@ -194,18 +202,23 @@ export const STAFF_ELEMENT_FX: Record<MagicElement, { color: number; coreColor: 
   light: { color: 0xffe9a8, coreColor: 0xffffff, label: '金白聖芒' },
 };
 
-/** #23-C 澪專屬必殺「月影・一閃」三段式派發規格（不改傷害判定） */
+/** #23-C 澪專屬必殺「月影・一閃」三段式派發規格（不改傷害判定）
+ * #25-A2 強化：壓暗.40→.55、巨型新月2.2→2.6、月暈440px、櫻花瓣18、3殘影定格alpha遞減、斜斬-0.5rad、頓幀140維持。 */
 export const MIO_SKILL_FX = {
   name: '月影・一閃！',
-  dimAlpha: 0.40, windupMs: 220, ghostLayers: 3,
-  crescentScale: 2.2, hitstopMs: 140, shakePx: 9, flashAlpha: 0.85,
+  dimAlpha: 0.55, windupMs: 220, ghostLayers: 3,
+  ghostAlphas: [0.5, 0.38, 0.26] as const,
+  crescentScale: 2.6, hitstopMs: 140, shakePx: 9, flashAlpha: 0.85,
+  moonHaloDiameter: 440, moonHaloAlpha: 0.5, petalCount: 18, slashAngleRad: -0.5,
   color: 0x9fd0ff, coreColor: 0xffffff,
 } as const;
 export function mioSkillPlan(charId: string, skillName?: string) {
   if (charId !== 'mio' || !skillName) return null;
   return { name: MIO_SKILL_FX.name, phases: ['dim-windup', 'ghost-dash-double-crescent', 'hitstop-shake-flash'] as const,
     dimAlpha: MIO_SKILL_FX.dimAlpha, windupMs: MIO_SKILL_FX.windupMs,
-    ghostLayers: MIO_SKILL_FX.ghostLayers, crescentScale: MIO_SKILL_FX.crescentScale,
+    ghostLayers: MIO_SKILL_FX.ghostLayers, ghostAlphas: MIO_SKILL_FX.ghostAlphas,
+    crescentScale: MIO_SKILL_FX.crescentScale, moonHaloDiameter: MIO_SKILL_FX.moonHaloDiameter,
+    petalCount: MIO_SKILL_FX.petalCount, slashAngleRad: MIO_SKILL_FX.slashAngleRad,
     hitstopMs: MIO_SKILL_FX.hitstopMs };
 }
 
@@ -264,4 +277,25 @@ export const CAVALRY_HOME_OFFSET_PX = 180;
 export function cavalryChargePlan(baseGapPx: number) {
   const chargePx = baseGapPx + CAVALRY_HOME_OFFSET_PX;
   return { homeOffsetPx: CAVALRY_HOME_OFFSET_PX, chargePx, ratio: chargePx / baseGapPx, dust: true, speedLines: true };
+}
+/** #25-A2 騎兵同屏衝鋒佈局（巴頓根因修復）：舊模式B開場敵人在畫面外-490px、巴頓僅65%W，
+ * 敵人形同隱形；模式A寬螢幕(1600)淨衝640<半舞台800。新佈局：騎兵起跑貼右緣(中心距邊150px)、
+ * 守方同屏可見(alpha=1、中心16%W)、淨跑道=站距-standoff 恆>=半舞台（1280:651、1600:920、1680:991）。
+ * standoff 預設274=騎兵槍必殺停步（普攻270更長）。左側騎兵鏡像。 */
+export const CAVALRY_EDGE_MARGIN_PX = 150;
+export function cavalryChargeLayout(logicalW: number, chargerSide: 'left' | 'right', standoff = 274) {
+  const chargerHomeX = chargerSide === 'right' ? logicalW - CAVALRY_EDGE_MARGIN_PX : CAVALRY_EDGE_MARGIN_PX;
+  const defenderHomeX = chargerSide === 'right'
+    ? Math.max(170, Math.round(logicalW * 0.16))
+    : Math.min(logicalW - 170, Math.round(logicalW * 0.84));
+  const gapPx = Math.abs(chargerHomeX - defenderHomeX);
+  const runPx = gapPx - standoff;
+  return {
+    chargerHomeX, defenderHomeX, gapPx, runPx,
+    defenderAlpha: 1 as const,
+    defenderVisible: defenderHomeX >= 80 && defenderHomeX <= logicalW - 80,
+    chargerAtEdge: chargerSide === 'right' ? chargerHomeX >= logicalW - 170 : chargerHomeX <= 170,
+    runwayAtLeastHalfStage: runPx >= logicalW / 2,
+    dust: true, speedLines: true,
+  };
 }

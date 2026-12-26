@@ -21,7 +21,7 @@ import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn } from './re
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
-import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed } from './render/warAtmosphere';
+import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed, phaseBannerResidualClasses } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
 import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
 import { SPRITES } from './assets/sprites';
@@ -119,10 +119,15 @@ function showPhaseBanner(side: 'player' | 'enemy'): Promise<void> {
   syncDebugBgm();
   if (!warFxEnabled()) return Promise.resolve();
   finishPhaseBanner();
+  // #25-A2 防殘留：mode 已 idle/enemy，in-battle/in-dialogue 等 class 與 enterBattlePresentation
+  // 的 inline !important 若殘留，CSS !important 會蓋掉下方 display:flex 使橫幅隱形，先全清再顯示
+  for (const cls of phaseBannerResidualClasses(mode, side)) $('stage').classList.remove(cls);
+  battleOverlayHidden = false;
   const el = $('phase-banner');
   el.className = `overlay ${side}`;
   el.querySelector('.pb-main')!.textContent = side === 'player' ? '異鄉義軍進軍' : '帝國軍進擊';
   el.querySelector('.pb-sub')!.textContent = `${side === 'player' ? 'PLAYER' : 'ENEMY'} PHASE · TURN ${state.turn}`;
+  el.style.removeProperty('display'); el.style.removeProperty('visibility'); el.style.removeProperty('opacity');
   el.style.opacity = '1'; el.style.visibility = 'visible'; el.style.display = 'flex';
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   phaseBannerShownAt = performance.now(); // #13 顯示後450ms內點擊不略過，防對話連點/搶點吃掉橫幅

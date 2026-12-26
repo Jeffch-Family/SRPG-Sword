@@ -58,6 +58,13 @@ export function phaseBannerAllowed(mode: string, side: 'player' | 'enemy'): bool
 export function phaseBannerAfterDialogue(hadDialogue: boolean, mode: string): boolean {
   return hadDialogue && phaseBannerAllowed(mode, 'player');
 }
+/** #25-A2 橫幅顯示前必清的 stage 殘留 class：mode 已是 idle/enemy 時，
+ * in-battle/in-dialogue/in-title/in-result 只可能是殘留（其 CSS 以 !important 隱藏橫幅，
+ * inline display:flex 蓋不過），顯示前一律移除；不允許顯示的 mode 回空陣列不亂清。 */
+export const PHASE_BANNER_RESIDUAL_CLASSES = ['in-battle', 'in-dialogue', 'in-title', 'in-result'] as const;
+export function phaseBannerResidualClasses(mode: string, side: 'player' | 'enemy'): readonly string[] {
+  return phaseBannerAllowed(mode, side) ? PHASE_BANNER_RESIDUAL_CLASSES : [];
+}
 /** #13 推鏡倍率：一般近戰1.06、衝鋒/必殺1.13（舊1.04被背景1.05 overscan吃掉幾乎無感）。 */
 export const CAMERA_ZOOM = { normal: 1.06, big: 1.13, returnMs: 280 } as const;
 /** #13 法術環境壓暗：火系暖暗紅橘、暗奧術深藍紫，結束250ms淡回。 */

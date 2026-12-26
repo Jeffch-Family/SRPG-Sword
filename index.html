@@ -1454,8 +1454,10 @@ button{font-family:inherit}
 #unit-card .uc-title{font-size:12.5px!important;white-space:nowrap!important;overflow:visible!important}
 #unit-card .uc-faction{white-space:nowrap!important}
 /* 階段橫幅：原地淡入淡出，禁右滑殘影 */
-.pb-inner{transform:none!important;opacity:0!important}
-#phase-banner.show .pb-inner{animation:pb-fade .85s ease forwards!important}
+/* #25-A2 真根因：opacity:0!important 依 CSS 階層壓過 animation（!important 勝動畫），
+   pb-fade 永遠被蓋成透明＝橫幅消失；只保留 transform 禁滑，opacity 交動畫（基底 .pb-inner opacity:0 已隱藏） */
+.pb-inner{transform:none!important}
+#phase-banner.show .pb-inner{animation:pb-fade .85s ease both!important}
 @keyframes pb-fade{0%{opacity:0}19%{opacity:1}78%{opacity:1}100%{opacity:0}}
 .pb-inner::after{display:none!important;animation:none!important}
 /* DEBUG：地圖在頂部工具列音效旁緊湊⚙；準備在 3000G 左側完整顯示零切 */

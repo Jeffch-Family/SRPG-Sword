@@ -23,13 +23,10 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     expect(MODE_B_WORLD_GAP).toBeLessThanOrEqual(1150);
     for (const W of [1280, 1600]) {
       expect(modeBHomeX(W, 'right') - modeBHomeX(W, 'left')).toBe(MODE_B_WORLD_GAP);
-      // #17 開場騎士x64~70%、敵完全左畫面外>=160px餘裕
+      // #25-A2 取代#17敵畫面外開場：同屏佈局由 cavalryChargeLayout 驗證（stage88），
+      // modeBOpening 僅保留鏡頭數學工具，不再是實戰開場
       const open = modeBOpening(W, 'right');
-      expect(open.attackerScreenX / W).toBeGreaterThanOrEqual(0.64);
-      expect(open.attackerScreenX / W).toBeLessThanOrEqual(0.70);
-      expect(open.defenderScreenX).toBeLessThanOrEqual(-160);
-      const openL = modeBOpening(W, 'left');
-      expect(openL.defenderScreenX).toBeGreaterThanOrEqual(W + 160);
+      expect(open.zoom).toBeGreaterThan(1);
     }
     expect(MODE_B_BG_RATIO).toBeGreaterThanOrEqual(1.9);
     expect(MODE_B_BG_RATIO).toBeLessThanOrEqual(2.1);
@@ -40,8 +37,8 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     expect(MODE_B_HITSTOP_MS).toBeGreaterThanOrEqual(65);
     expect(MODE_B_HITSTOP_MS).toBeLessThanOrEqual(80);
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain('cameraStartOnAttacker'.slice(0, 0) + '模式B單側獨自開場');
-    expect(bs).toContain('modeBHomeX(W, side)'); // 含木橋不壓縮短跑道
+    expect(bs).toContain('模式B同屏開場'); // #25-A2 敵同屏可見，取代單側獨自開場
+    expect(bs).toContain('cavalryChargeLayout(W,'); // 起跑貼邊跑道>=半舞台，含木橋不壓縮
     expect(bs).toContain('MODE_B_CHARGE_MS, 5, modeBChargeCamTo'); // #17 730ms+5拍馬蹄+75%跟隨
     expect(bs).toContain('settleModeBClose'); // 反擊留近中距不倒車
     expect(bs).toContain('strike_low'); // #14俯刺保留

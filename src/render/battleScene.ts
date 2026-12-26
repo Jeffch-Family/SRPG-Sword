@@ -11,7 +11,7 @@ import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, cavalryChargeLayout, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
@@ -20,7 +20,7 @@ import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBHomeX, modeBOpening, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -219,10 +219,21 @@ export class BattleScene {
     const sides = battleSides(attacker.faction, defender.faction);
     const aGround = this.dualBg ? this.attackerTerrainId : this.defenderTerrainId;
     const dGround = this.defenderTerrainId;
-    const homeFor = (side: BattleSide, tid: string, unit?: Unit) => { // #25-A 騎兵待機外拉近邊緣，衝鋒+45%
-      const base = this.cameraMode === 'B' ? modeBHomeX(W, side) : battleHomeX(W, side, tid);
-      const mounted = unit && isMountedVisual(unit.charId, unit.classId, this.data.classes.get(unit.classId)?.movType);
-      return mounted && this.cameraMode !== 'B' ? Math.max(110, Math.min(W - 110, base + (side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : base;
+    const mountedOf = (u: Unit) => isMountedVisual(u.charId, u.classId, this.data.classes.get(u.classId)?.movType);
+    // #25-A2 騎兵同屏佈局：模式B（巴頓主攻）與模式A任一騎乘（反擊/被攻）皆起跑貼邊、
+    // 守方同屏 alpha=1 可見、淨跑道>=半舞台；dualBg遠程分鏡與治療單背景不套用
+    const pairLayout = !this.dualBg && !opts?.forceSingle && (this.cameraMode === 'B' || mountedOf(attacker) || mountedOf(defender))
+      ? cavalryChargeLayout(W, this.cameraMode === 'B' || mountedOf(attacker) ? sides.attacker : sides.defender)
+      : null;
+    const homeFor = (side: BattleSide, tid: string, unit?: Unit) => {
+      if (pairLayout && unit) {
+        const chargerSide = this.cameraMode === 'B' || mountedOf(attacker) ? sides.attacker : sides.defender;
+        if (mountedOf(attacker) && mountedOf(defender)) return side === 'right' ? W - 150 : 150; // 雙騎乘雙邊起跑
+        return side === chargerSide ? pairLayout.chargerHomeX : pairLayout.defenderHomeX;
+      }
+      const base = battleHomeX(W, side, tid);
+      const mounted = unit && mountedOf(unit);
+      return mounted ? Math.max(110, Math.min(W - 110, base + (side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : base;
     };
     await this.addFighter(attacker, homeFor(sides.attacker, aGround, attacker), sides.attacker, aGround);
     await this.addFighter(defender, homeFor(sides.defender, dGround, defender), sides.defender, dGround);
@@ -238,11 +249,10 @@ export class BattleScene {
     this.flash.alpha = 0; this.flash.label = 'magicFlash'; this.root.addChild(this.flash);
     this.root.visible = true;
     if (this.cameraMode === 'B') {
-      // 模式B單側獨自開場：鏡頭鎖騎兵側，敵人在對側畫面外（alpha=1但不在視野）
-      const a = this.fighters.get(attacker.uid)!;
-      for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.alpha = 1; }
-      const open = modeBOpening(W, a.side); // #17 騎士x65%、敵完全左畫面外>=230px
-      this.camX = open.camX; this.camZoom = open.zoom; this.applyCamera();
+      // #25-A2 模式B同屏開場（取代#17敵畫面外）：巴頓貼右緣、敵人左側同屏 alpha=1 可見，
+      // 鏡頭置中微推1.15（右緣約94%W、敵約11%W），衝鋒跑道>=半舞台+煙塵速度線（runTo）
+      for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.alpha = 1; f.root.visible = true; }
+      this.camX = W / 2; this.camZoom = 1.15; this.applyCamera();
       await wait(220);
       return;
     }
@@ -263,11 +273,12 @@ export class BattleScene {
       await wait(120);
       return;
     }
-    // 入場：跑步幀交替衝入站位
+    // 入場：跑步幀交替衝入站位（#25-A2 騎兵同屏佈局入場起點 clamp 在畫面內，守方全程可見不隱形）
     const jobs: Promise<void>[] = [];
     for (const f of this.fighters.values()) {
-      const from = f.homeX - f.facing * 430;
-      f.root.x = from;
+      const rawFrom = f.homeX - f.facing * 430;
+      const from = pairLayout ? Math.max(70, Math.min(W - 70, rawFrom)) : rawFrom;
+      f.root.x = from; f.root.alpha = 1; f.root.visible = true;
       jobs.push(this.runTo(f, f.homeX, 460));
     }
     await Promise.all(jobs);
@@ -314,9 +325,17 @@ export class BattleScene {
     }
     this.bgLayer.x = 0;
     if (this.dualBg) this.setBgSide(this.bgSide);
-    for (const f of this.fighters.values()) {
-      if (this.cameraMode === 'B' && !this.modeBClose) f.homeX = modeBHomeX(W, f.side);
-      else if (this.cameraMode !== 'B') { const b = battleHomeX(W, f.side, f.terrainId);
+    const fighters = [...this.fighters.values()];
+    const charger = fighters.find((f) => f.unit.uid === this.initialAttackerUid && (this.cameraMode === 'B' || f.mounted))
+      ?? fighters.find((f) => f.mounted);
+    const layout = !this.dualBg && charger && (this.cameraMode === 'B' || fighters.some((f) => f.mounted))
+      ? cavalryChargeLayout(W, charger.side) : null;
+    for (const f of fighters) {
+      if (this.cameraMode === 'B' && this.modeBClose) { /* 近中交戰距維持 */ }
+      else if (layout && charger) {
+        f.homeX = fighters.every((x) => x.mounted) ? (f.side === 'right' ? W - 150 : 150)
+          : f.side === charger.side ? layout.chargerHomeX : layout.defenderHomeX;
+      } else if (this.cameraMode !== 'B') { const b = battleHomeX(W, f.side, f.terrainId);
         f.homeX = f.mounted ? Math.max(110, Math.min(W - 110, b + (f.side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : b; }
       if (!this.busy && this.cameraMode !== 'B') { f.root.x = f.homeX; f.root.y = f.groundY; }
     }
@@ -412,35 +431,49 @@ export class BattleScene {
     }
     return g;
   }
+  /** #25-A3 破空氣環：垂直橢圓環套住箭身擴散淡出；必殺雙環=金外環+紅內環同心。 */
+  private bowSonicRing(x: number, y: number, skill = false) {
+    if (skill) {
+      expandRing(this.fx, x, y, ARCHER_FX.skillBeamColor, 20, 58, 280, 0.9);
+      expandRing(this.fx, x, y, ARCHER_FX.skillBeamCoreColor, 13, 40, 280, 0.9);
+    } else {
+      expandRing(this.fx, x, y, ARCHER_FX.sonicRingColor, 16, 50, 260, 0.85);
+    }
+  }
   /** 投射物自畫面邊緣飛入守方；光魔法距>=2不飛白球（稜鏡閃爆後直接審判），投擲MISS掠過目標。 */
   private async projectileEnter(actor: Fighter, target: Fighter, color: number, isBow: boolean,
     magic?: { radius: number; enterMs: number; color?: number; flightMs?: number; closeMs?: number },
-    opts?: { weaponId?: string; weaponType?: string; hit?: boolean; element?: string; crescent?: boolean }) {
+    opts?: { weaponId?: string; weaponType?: string; hit?: boolean; element?: string; crescent?: boolean; bowSkill?: boolean }) {
     if (isSkyStrikeMagic(opts?.element, this.battleDist) && LIGHT_FX.noHorizontalBall) return; // #22-v3雷/光刪水平球天降
     if (!this.dualBg) return;
     const thrown = resolveThrownWeapon(opts?.weaponId, opts?.weaponType);
     const g = this.projectileGraphics(color, isBow, magic, thrown ?? undefined, !!opts?.crescent);
     const arc = rangedArcParams(this.battleDist);
-    const kind: ProjectileKind = opts?.crescent ? 'crescent' : thrown ?? (isBow ? 'bow' : magic ? 'magic' : 'other');
+    const kind: ProjectileKind = opts?.crescent ? 'crescent' : thrown ?? (isBow ? (opts?.bowSkill ? 'bowSkill' : 'bow') : magic ? 'magic' : 'other');
     const traj = projectileTrajectory(kind, this.battleDist);
     const x0 = actor.facing > 0 ? -90 : W + 90;
     const hit = opts?.hit !== false;
     const x1 = hit ? target.root.x - actor.facing * 18
       : target.root.x + actor.facing * THROWN_FX.missOvershootPx; // MISS呼嘯掠過，不停胸口
     const y1 = this.chestY(target) - (hit ? 0 : 34);
-    // 入畫段接續拋物線下降：弓/槍/斧自高處斜降（舊 y1-8 平射已廢），魔法近直線
-    const y0 = arc.highArc && kind !== 'magic'
+    // 入畫段：槍/斧接續拋物線自高處斜降（解耦維持）；#25-A3 弓高速平射近水平入畫、必殺弧0直線，魔法近直線
+    const bowFlat = kind === 'bow' || kind === 'bowSkill';
+    const y0 = arc.highArc && kind !== 'magic' && !bowFlat
       ? y1 - Math.tan(arc.enterAngleDeg * Math.PI / 180) * Math.abs(x1 - x0)
       : y1 - traj.risePx;
-    const segArc = arc.highArc && kind !== 'magic' ? 0 : traj.arcHeight * 0.35;
+    const segArc = arc.highArc && kind !== 'magic' && !bowFlat ? 0 : traj.arcHeight * 0.35;
     g.position.set(x0, y0); g.scale.x = actor.facing;
     // #25 禁 add：白/亮綠箭在亮天背景被洗白（3805）；深描邊+正常混合全背景可見
     await wait(70); // 切鏡後先讓守方站穩一拍，入畫箭不被dip吞掉
     this.fx.addChild(g);
     g.rotation = actor.facing * projectilePoint(x0, y0, x1, y1, 0, segArc).angle;
     if (thrown) sfx.whoosh(); // 破風呼嘯
-    await tween((magic ? Math.max(PROJECTILE_FX.enterMs, magic.enterMs) : PROJECTILE_FX.enterMs) + (thrown ? 40 : 0) + arc.extraFlightMs + (!hit && thrown ? 90 : 0), (t) => {
-      const k = Math.pow(t, 1.15); // #25 緩加速（舊easeIn二次方末段暴衝、截圖只剩MISS）
+    const baseEnterMs = isBow ? (opts?.bowSkill ? ARCHER_FX.skillEnterMs : ARCHER_FX.enterMs) // #25-A3 弓入畫普160/必殺110ms
+      : magic ? Math.max(PROJECTILE_FX.enterMs, magic.enterMs) : PROJECTILE_FX.enterMs;
+    const enterRingsAt = isBow ? (opts?.bowSkill ? ARCHER_FX.skillRingsAt : ARCHER_FX.sonicRingsAt) : [];
+    let enterRingIdx = 0;
+    await tween(baseEnterMs + (thrown ? 40 : 0) + (isBow ? 0 : arc.extraFlightMs) + (!hit && thrown ? 90 : 0), (t) => {
+      const k = isBow ? t : Math.pow(t, 1.15); // #25-A3 弓等速平射；其餘#25緩加速
       const pt = projectilePoint(x0, y0, x1, y1, k, segArc);
       g.position.set(pt.x, pt.y);
       // 箭身/槍尖跟軌跡切線；手斧拋物線+旋轉
@@ -448,9 +481,10 @@ export class BattleScene {
       const fxv = actor.facing * Math.cos(pt.angle), fyv = Math.sin(pt.angle);
       const tw = Math.sin(t * Math.PI * 8) * 8;
       trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 22 : thrown ? 60 : 78) - fyv * tw, g.y - fyv * (magic ? magic.radius + 22 : thrown ? 60 : 78) + fxv * tw,
-        isBow ? 0x9fe8ff : thrown ? 0xd8f6ff : color, magic ? 52 : thrown ? 40 : PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // 拖尾沿軌跡後方
+        isBow ? (opts?.bowSkill ? ARCHER_FX.skillBeamColor : ARCHER_FX.trailColor) : thrown ? 0xd8f6ff : color, magic ? 52 : thrown ? 40 : PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // #25-A3 銀白光軌/必殺金光束沿軌跡後方
       trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 44 : 108) + fyv * tw, g.y - fyv * (magic ? magic.radius + 44 : 108) - fxv * tw,
-        0xffffff, 30, 0.6);
+        isBow && opts?.bowSkill ? ARCHER_FX.skillBeamCoreColor : ARCHER_FX.trailCoreColor, 30, 0.6); // 必殺紅芯
+      if (enterRingIdx < enterRingsAt.length && t >= enterRingsAt[enterRingIdx]) { enterRingIdx++; this.bowSonicRing(g.x, g.y, !!opts?.bowSkill); } // 破空氣環/必殺雙環
     });
     g.destroy();
   }
@@ -635,9 +669,19 @@ export class BattleScene {
     const flashColor = magicFlashTransition(this.battleDist, isMagic) ? visual!.flashColor : undefined; // C法術閃爆色
     const modeBStrike = this.cameraMode === 'B' && !this.modeBUsed && ev.actorUid === this.initialAttackerUid && !isRanged && !magicClose;
     if (modeBStrike) this.modeBUsed = true;
-    // 雙背景：遠攻先確保在攻擊方地形背景施放（反擊遠攻亦同，actor 所在側）
-    if (isRanged) await this.prepareRanged(actor, target, flashColor);
-    else { actor.root.alpha = 1; target.root.alpha = 1; }
+    // #25-A2 近戰衝鋒必殺（巴頓騎士突擊/澪月影/Boss/劍士）即使距>=2 dualBg 也改同屏：
+    // 舊路徑 prepareRanged 把守方 alpha=0，衝鋒斬向隱形敵人；改貼邊起跑+守方同屏可見
+    const meleeChargeSkill = !!ev.skillName && !isBow && !isMagic && !isHeal;
+    if (meleeChargeSkill && this.dualBg) {
+      this.keepBothVisible = true;
+      const layout = cavalryChargeLayout(W, actor.side);
+      actor.homeX = layout.chargerHomeX; target.homeX = layout.defenderHomeX;
+      actor.root.x = actor.homeX; target.root.x = target.homeX;
+      actor.root.y = actor.groundY; target.root.y = target.groundY;
+      actor.root.alpha = 1; target.root.alpha = 1;
+      actor.root.visible = true; target.root.visible = true;
+    } else if (isRanged) await this.prepareRanged(actor, target, flashColor); // 雙背景遠攻分鏡
+    else { actor.root.alpha = 1; target.root.alpha = 1; actor.root.visible = true; target.root.visible = true; }
     // 必殺技走專屬 4 拍演出（Cut-in 已由 main 播完），不接普攻
     if (ev.skillName && !isHeal) {
       await this.playSkillStrike(actor, target, ev, weapon, onHp);
@@ -756,7 +800,7 @@ export class BattleScene {
       if (isBow) {
         sfx.arrowRelease(archerTier === 'pierce');
         // 放箭破風橢圓環＋弦震微光
-        expandRing(this.fx, actor.root.x + actor.facing * 58, actor.groundY - 168, 0xffffff, 30, 52, 340, 0.9);
+        expandRing(this.fx, actor.root.x + actor.facing * 58, actor.groundY - 168, ARCHER_FX.sonicRingColor, 30, 52, 340, 0.9); // 放箭破風環銀白
         starFlare(this.fx, actor.root.x + actor.facing * 52, actor.groundY - 168, 0xbfeaff, 0.5, 220);
       }
       const thrown = resolveThrownWeapon(weapon?.id, weapon?.type);
@@ -795,7 +839,7 @@ export class BattleScene {
           this.shake(visual!.tier === 'basic' ? 4 : 6, 240);
           await wait(70); // hitstop後跳傷
         } else if (isBow) {
-          sonicCone(this.fx, target.root.x - actor.facing * 20, this.chestY(target), actor.facing, 0xbfeaff, archerTier === 'pierce');
+          sonicCone(this.fx, target.root.x - actor.facing * 20, this.chestY(target), actor.facing, ARCHER_FX.sonicRingColor, archerTier === 'pierce');
           sfx.arrowPierce(archerTier === 'pierce');
           void this.zoomTo(ARCHER_FX.zoom[archerTier], 160, target.root.x, this.chestY(target) - 20);
           await wait(ARCHER_FX.hitstopMs[archerTier]);
@@ -1089,7 +1133,7 @@ export class BattleScene {
       await this.skillMioMoon(actor, target, ev, onHp);
       this.magicDimOff();
       actor.img.rotation = 0;
-      if (!this.dualBg) { actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; }
+      if (!this.dualBg || this.keepBothVisible) { actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; }
       if (shouldRetreatAfterStrike(ev.targetHpAfter) && Math.abs(actor.root.x - actor.homeX) > 4) { await wait(90); await this.hopBack(actor, 210); }
       else { actor.root.y = actor.groundY; this.setFrame(actor, 'idle'); }
       await this.zoomTo(1, CAMERA_ZOOM.returnMs);
@@ -1110,7 +1154,7 @@ export class BattleScene {
     if (this.cameraMode === 'B' && actor.unit.uid === this.initialAttackerUid) this.settleModeBClose(actor, target);
     // 收勢：禁止瞬移回 homeX；位移者短暫收招後後跳/滑步回位（160~240ms）
     actor.img.rotation = 0;
-    if (!this.dualBg) { actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; }
+    if (!this.dualBg || this.keepBothVisible) { actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; }
     else { // dualBg只當前鏡頭側可見，finishStrike再依結算規則處理
       actor.root.alpha = dualBgVisible(this.sideOf(actor), this.bgSide) ? 1 : 0;
       target.root.alpha = !target.dead && dualBgVisible(this.sideOf(target), this.bgSide) ? 1 : 0;
@@ -1318,7 +1362,7 @@ export class BattleScene {
       { gold: true, knockback: opts?.knockback ?? 58, damageShown: opts?.damageShown, hpAfter: opts?.hpAfter, floatDx: opts?.floatDx, floatDy: opts?.floatDy });
   }
 
-  /** 弓手・鷹眼狙擊：騰空拉滿弓→能量箭貫穿全場（Sonic Ring+拖尾）→飛到才爆 */
+  /** 弓手・鷹眼狙擊（#25-A3）：騰空拉滿弓→弧0金紅光束箭110ms直線貫穿（雙環）→飛到才爆 */
   private async skillArcher(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     orb: Graphics | null, onHp: (partialTargetHp?: number) => void) {
     // 騰空躍起拉弓，光球跟隨弓前端
@@ -1332,45 +1376,40 @@ export class BattleScene {
     starFlare(this.fx, actor.root.x + actor.facing * 66, actor.root.y - 168, 0xffe9a8, 0.9, 320);
     await wait(ARCHER_FX.drawHoldMs);
     this.setFrame(actor, 'strike');
-    sfx.arrowRelease(true); // 加粗金白貫穿光箭
-    expandRing(this.fx, actor.root.x + actor.facing * 58, actor.root.y - 168, 0xffffff, 34, 58, 340, 0.9);
+    sfx.arrowRelease(true); // 金紅貫穿光束箭
+    this.bowSonicRing(actor.root.x + actor.facing * 58, actor.root.y - 168, true); // 弓口金紅雙環
     orb?.destroy();
-    // 精緻箭矢（與普攻弓箭共用圖形，翠綠光暈尾，禁add洗白）
-    const arrow = this.projectileGraphics(color, true);
+    // 精緻箭矢（與普攻弓箭共用圖形，金紅光束尾，禁add洗白箭身）
+    const arrow = this.projectileGraphics(ARCHER_FX.skillBeamColor, true);
     const x0 = actor.root.x + actor.facing * 62, yA = actor.root.y - 168;
-    const arcA = rangedArcParams(this.battleDist);
-    const trajA = projectileTrajectory('bow', this.battleDist);
+    const trajA = projectileTrajectory('bowSkill', this.battleDist); // #25-A3 必殺弧0
     const x1 = this.dualBg ? (actor.facing > 0 ? W + 90 : -90) : target.root.x - actor.facing * 14;
-    const y1 = this.dualBg
-      ? (arcA.highArc ? yA - Math.tan(arcA.launchAngleDeg * Math.PI / 180) * Math.abs(x1 - x0) : yA - trajA.risePx)
-      : target.groundY - 152; // 斜上拋射射出／同屏拋物線落點
-    const segArcA = this.dualBg ? (arcA.highArc ? 0 : trajA.arcHeight * 0.35) : trajA.arcHeight;
+    const y1 = this.dualBg ? yA - trajA.risePx : target.groundY - 152; // 直線平射射出／同屏直達胸口
+    const segArcA = trajA.arcHeight; // 0
     arrow.position.set(x0, yA);
     arrow.rotation = actor.facing * projectilePoint(x0, yA, x1, y1, 0, segArcA).angle;
     this.fx.addChild(arrow);
-    const ringsAt = [.22, .45, .68];
+    const ringsAt = ARCHER_FX.skillRingsAt;
     let ringIdx = 0;
     arrow.scale.set(actor.facing * 1.18, 1.18); // 必殺箭略大於普攻
-    await tween(420 + arcA.extraFlightMs, (t) => { // #25 必殺光箭放慢
-      const k = Math.pow(t, 1.15);
-      const pt = projectilePoint(x0, yA, x1, y1, k, segArcA);
+    // 金紅光束：金外層+紅芯長束跟隨箭尾（add 僅束體，箭身正常混合不洗白）
+    const beamGold = softSprite(beamTex(), ARCHER_FX.skillBeamColor, x0, yA, 40, 300, 0.75) // w=束厚/梯度向，h=束長，旋轉90°成水平束;
+    const beamRed = softSprite(beamTex(), ARCHER_FX.skillBeamCoreColor, x0, yA, 18, 300, 0.85);
+    for (const b of [beamGold, beamRed]) { b.rotation = Math.PI / 2; b.blendMode = 'add'; this.fx.addChild(b); }
+    await tween(this.dualBg ? ARCHER_FX.skillExitMs : ARCHER_FX.skillFlightMs, (t) => { // #25-A3 必殺飛行110ms（100~120）
+      const pt = projectilePoint(x0, yA, x1, y1, t, segArcA); // 弧0等速直線
       arrow.position.set(pt.x, pt.y);
-      arrow.rotation = actor.facing * pt.angle; // 箭身跟拋物線切線
+      arrow.rotation = actor.facing * pt.angle;
       const fxv = actor.facing * Math.cos(pt.angle), fyv = Math.sin(pt.angle);
-      trailDot(this.fx, arrow.x - fxv * 92, arrow.y - fyv * 92 + Math.sin(t * Math.PI * 9) * 8, color, PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // 翠綠貫穿光矢風壓尾流沿軌跡
-      if (ringIdx < ringsAt.length && t >= ringsAt[ringIdx]) { // Sonic Ring 空氣環
-        ringIdx++;
-        for (let s = -1; s <= 1; s++) { // 音爆流光線
-          const r = softSprite(shardTex(), 0xd8ffd0, 0, 0, 96, 7, .85);
-          r.position.set(arrow.x - actor.facing * 30, arrow.y + s * 22); r.scale.x = actor.facing;
-          r.blendMode = 'add'; this.fx.addChild(r);
-          void tween(260, (u) => { r.x -= actor.facing * 120 * u; r.alpha = .85 * (1 - u); }).then(() => r.destroy());
-        }
-      }
+      for (const b of [beamGold, beamRed]) b.position.set(arrow.x - fxv * 150, arrow.y - fyv * 150);
+      trailDot(this.fx, arrow.x - fxv * 92, arrow.y - fyv * 92, ARCHER_FX.skillBeamColor, PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // 金光束尾
+      trailDot(this.fx, arrow.x - fxv * 130, arrow.y - fyv * 130, ARCHER_FX.skillBeamCoreColor, 30, 0.65); // 紅芯尾
+      if (ringIdx < ringsAt.length && t >= ringsAt[ringIdx]) { ringIdx++; this.bowSonicRing(arrow.x, arrow.y, true); } // 金紅雙環
     });
+    beamGold.destroy(); beamRed.destroy();
     arrow.destroy();
     await this.transitionToTarget(actor, target); // 弓箭dip轉場至防守方地形
-    await this.projectileEnter(actor, target, color, true, undefined, { hit: ev.hit }); // #25 MISS掠過不停胸口
+    await this.projectileEnter(actor, target, ARCHER_FX.skillBeamColor, true, undefined, { hit: ev.hit, bowSkill: true }); // #25-A3 入畫弧0金紅雙環110ms，MISS掠過不停胸口
     if (ev.hit) {
       sfx.arrowPierce(true);
       void this.zoomTo(ARCHER_FX.zoom.pierce, 170, target.root.x, this.chestY(target) - 20);
@@ -1423,8 +1462,29 @@ export class BattleScene {
   private async skillMioMoon(actor: Fighter, target: Fighter, ev: StrikeEvent,
     onHp: (partialTargetHp?: number) => void) {
     const fx = MIO_SKILL_FX;
-    // 階段1 暗場聚氣
-    this.dimOn(0x040a18, fx.dimAlpha, 120);
+    // #25-A2 確保實戰繪製：同屏雙人 alpha=1/visible（dualBg近戰必殺已轉同屏），月暈/花瓣/新月全掛 fx/behindFx 實繪
+    actor.root.alpha = 1; target.root.alpha = 1; actor.root.visible = true; target.root.visible = true;
+    // 階段1 壓暗.55＋月暈（身後層大月盤+月環，不蓋臉）＋櫻花瓣飄落
+    this.dimOn(0x02061a, fx.dimAlpha, 120);
+    const haloX = (actor.root.x + target.root.x) / 2, haloY = actor.groundY - 300;
+    const moonHalo = softSprite(softDiscTex(), 0xcfe4ff, haloX, haloY, fx.moonHaloDiameter, fx.moonHaloDiameter, fx.moonHaloAlpha);
+    moonHalo.label = 'mio-moon-halo'; moonHalo.blendMode = 'add'; this.behindFx.addChild(moonHalo);
+    const moonRing = new Graphics().circle(0, 0, fx.moonHaloDiameter * 0.36).stroke({ width: 5, color: 0xeaf4ff, alpha: .8 });
+    moonRing.label = 'mio-moon-ring'; moonRing.position.set(haloX, haloY); moonRing.blendMode = 'add';
+    this.behindFx.addChild(moonRing);
+    void tween(900, (t) => { moonHalo.alpha = fx.moonHaloAlpha * (1 - t * .55); moonRing.alpha = 1 - t * .6;
+      const s = 1 + t * .12; moonHalo.scale.set(s); }).then(() => { moonHalo.destroy(); moonRing.destroy(); });
+    for (let i = 0; i < fx.petalCount; i++) { // 花瓣：粉白橢圓旋落（fx層，斜斬前後皆可見）
+      const petal = new Graphics().ellipse(0, 0, 13, 6).fill({ color: i % 3 ? 0xffc8dd : 0xffffff, alpha: .9 });
+      petal.label = 'mio-petal';
+      const px = haloX + (Math.random() - .5) * W * .55, py = 60 + Math.random() * 180;
+      petal.position.set(px, py); petal.rotation = Math.random() * Math.PI;
+      this.fx.addChild(petal);
+      void tween(780 + Math.random() * 320, (t) => {
+        petal.position.set(px + Math.sin(t * 5 + i) * 46 - actor.facing * t * 90, py + t * 330);
+        petal.rotation += .06; petal.alpha = .9 * (1 - t * .75);
+      }).then(() => petal.destroy());
+    }
     this.setFrame(actor, 'windup'); sfx.charge();
     const tipX = actor.root.x + actor.facing * 78, tipY = actor.groundY - 215;
     expandRing(this.fx, tipX, tipY, fx.color, 46, 46, 300, 0.9);
@@ -1443,19 +1503,22 @@ export class BattleScene {
     sfx.whoosh(); actor.img.rotation = actor.facing * .12;
     const destX = target.homeX - actor.facing * standoffPx({ actorWidth: this.fighterWidth(actor), targetWidth: this.fighterWidth(target), actorMounted: false, targetMounted: target.mounted, weaponType: 'lance', skill: true });
     const fromX = actor.root.x;
+    let ghostSpawned = 0;
     await tween(190, (t) => {
       actor.root.x = fromX + (destX - fromX) * easeIn(t);
       actor.root.y = actor.groundY - Math.sin(t * Math.PI) * 10;
-      const layer = Math.floor(t * fx.ghostLayers * 2);
-      if (layer !== (this as any)._mioGhost) { (this as any)._mioGhost = layer;
-        this.afterimage(actor, fx.color, .42, 300); }
+      // #25-A2 恰3殘影：t=0.12/0.42/0.72 定格，alpha .5/.38/.26 遞減（舊版最多6層糊成一團）
+      while (ghostSpawned < fx.ghostLayers && t >= [0.12, 0.42, 0.72][ghostSpawned]) {
+        this.afterimage(actor, fx.color, fx.ghostAlphas[ghostSpawned], 340);
+        ghostSpawned++;
+      }
       trailDot(this.fx, actor.root.x - actor.facing * 46, actor.groundY - 120 - Math.sin(t * Math.PI) * 60, fx.color, 34, .55);
     });
     actor.root.x = destX; actor.root.y = actor.groundY;
     this.setFrame(actor, 'strike'); sfx.heavySlash();
     const cx = target.root.x - actor.facing * 20, cy = this.chestY(target);
-    crescentSlash(this.fx, cx, cy, actor.facing, fx.color, fx.crescentScale, -0.5, 22); // 巨型銀月弧1
-    crescentSlash(this.fx, cx, cy + 16, actor.facing, fx.coreColor, fx.crescentScale * .78, 0.55, 16); // 雙重弧2
+    crescentSlash(this.fx, cx, cy, actor.facing, fx.color, fx.crescentScale, fx.slashAngleRad, 26); // 巨型新月斜斬2.6x
+    crescentSlash(this.fx, cx, cy + 16, actor.facing, fx.coreColor, fx.crescentScale * .78, 0.55, 18); // 雙重弧2
     for (let i = 0; i < 18; i++) // 星塵拖尾
       trailDot(this.fx, cx + (Math.random() - .5) * 150, cy + (Math.random() - .5) * 190, i % 2 ? fx.color : 0xffffff, 20, .7);
     if (!ev.hit) { await wait(180); this.onMiss(target); this.setFrame(actor, 'recovery'); await wait(150); await this.hopBack(actor, 210); return; }
@@ -1692,24 +1755,28 @@ export class BattleScene {
     const fireWave = magicClose && visual?.element === 'fire'; // 距1火浪自法陣奔湧直撲
     const x0 = from.root.x + from.facing * 52, y0 = fireWave ? from.groundY - 46 : from.groundY - 158;
     const x1 = exitScreen ? (from.facing > 0 ? W + 80 : -80) : hit ? to.root.x - from.facing * 18 : to.root.x + from.facing * THROWN_FX.missOvershootPx; // #25 單背景MISS箭掠過目標可見
-    // 射出段斜上拋射（弓 rise105/槍76/斧64，魔法近直線 rise10）；同屏全程拋物線
+    // 射出段：槍/斧斜上拋射、魔法近直線（解耦維持）；#25-A3 弓高速平射微弧近水平射出
+    const bowFlat = kind === 'bow';
     const y1 = fireWave ? to.groundY - 52
-      : exitScreen && arc.highArc && kind !== 'magic' ? y0 - Math.tan(arc.launchAngleDeg * Math.PI / 180) * Math.abs(x1 - x0)
+      : exitScreen && arc.highArc && kind !== 'magic' && !bowFlat ? y0 - Math.tan(arc.launchAngleDeg * Math.PI / 180) * Math.abs(x1 - x0)
       : exitScreen ? y0 - traj.risePx : to.groundY - 150;
-    const segArc = fireWave ? 0 : exitScreen ? (arc.highArc && kind !== 'magic' ? 0 : traj.arcHeight * 0.35) : traj.arcHeight;
+    const segArc = fireWave ? 0 : exitScreen ? (arc.highArc && kind !== 'magic' && !bowFlat ? 0 : traj.arcHeight * 0.35) : traj.arcHeight;
     g.position.set(x0, y0); g.scale.x = from.facing;
     g.rotation = from.facing * projectilePoint(x0, y0, x1, y1, 0, segArc).angle;
     this.fx.addChild(g); // #25 禁add洗白，深描邊正常混合
-    const ms = (magic ? (magicClose ? magic.closeMs : Math.max(PROJECTILE_FX.flightMs - 60, magic.flightMs)) : exitScreen ? PROJECTILE_FX.exitMs : PROJECTILE_FX.flightMs) + (exitScreen ? arc.extraFlightMs : 0); // #25 放慢（舊170/280）
+    const ms = isBow ? (exitScreen ? ARCHER_FX.exitMs : ARCHER_FX.flightMs) // #25-A3 弓普攻飛行150/160ms（140~180）
+      : (magic ? (magicClose ? magic.closeMs : Math.max(PROJECTILE_FX.flightMs - 60, magic.flightMs)) : exitScreen ? PROJECTILE_FX.exitMs : PROJECTILE_FX.flightMs) + (exitScreen ? arc.extraFlightMs : 0); // 斧/魔法維持#25放慢
+    let ringIdx = 0;
     await tween(ms, (t) => {
-      const k = Math.pow(t, 1.15); // #25 緩加速，全程可追蹤
+      const k = isBow ? t : Math.pow(t, 1.15); // #25-A3 弓等速平射；其餘緩加速
       const pt = projectilePoint(x0, y0, x1, y1, k, segArc);
       g.position.set(pt.x, pt.y);
       g.rotation = from.facing * pt.angle + (thrown === 'axe' ? from.facing * t * Math.PI * 2 * traj.spinTurns : 0); // 箭/槍跟切線，斧旋轉
       const fxv = from.facing * Math.cos(pt.angle), fyv = Math.sin(pt.angle);
       const tw = Math.sin(t * Math.PI * 9) * 9;
-      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 24 : thrown ? 60 : 78) - fyv * tw, g.y - fyv * (magic ? magic.radius + 24 : thrown ? 60 : 78) + fxv * tw, isBow ? 0x9fe8ff : thrown ? 0xd8f6ff : color, magic ? 54 : thrown ? 40 : PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // 拖尾沿軌跡
-      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 48 : 108) + fyv * tw, g.y - fyv * (magic ? magic.radius + 48 : 108) - fxv * tw, 0xffffff, 30, 0.6);
+      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 24 : thrown ? 60 : 78) - fyv * tw, g.y - fyv * (magic ? magic.radius + 24 : thrown ? 60 : 78) + fxv * tw, isBow ? ARCHER_FX.trailColor : thrown ? 0xd8f6ff : color, magic ? 54 : thrown ? 40 : PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // #25-A3 銀白光軌沿軌跡
+      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 48 : 108) + fyv * tw, g.y - fyv * (magic ? magic.radius + 48 : 108) - fxv * tw, ARCHER_FX.trailCoreColor, 30, 0.6);
+      if (isBow && ringIdx < ARCHER_FX.sonicRingsAt.length && t >= ARCHER_FX.sonicRingsAt[ringIdx]) { ringIdx++; this.bowSonicRing(g.x, g.y); } // 破空氣環
       if (visual?.element === 'fire' && !magicClose) flameTrail(this.fx, g.x, g.y, from.facing, 0.9); // #19 連續漸細火焰尾，刪圓環泡泡
       if (fireWave) trailDot(this.fx, g.x - from.facing * 30, from.groundY - 24, 0xff8a3c, 66, 0.55);
     });

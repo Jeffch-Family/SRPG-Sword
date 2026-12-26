@@ -250,17 +250,18 @@ export function rangedArcParams(distance: number) {
   return { launchAngleDeg: 8, enterAngleDeg: 8, extraFlightMs: 0, highArc: false };
 }
 /**
- * 投射軌跡單一來源（2026-12-26 弓變平射根因：舊制距2弧高僅26px、
- * dualBg 入畫段 y0=y1-8 幾乎水平、箭身角度全程固定不跟軌跡）。
- * 弓=斜上拋射大弧；飛投槍=拋物線槍尖跟切線；手斧=拋物線+旋轉；
- * 魔法=近直線小弧；月牙劍氣=小弧。arcHeight 為全程拋物線峰高（邏輯px），
- * dualBg 射出/入畫段以 risePx 上升/下降銜接同一條弧。
+ * 投射軌跡單一來源（#25-A3 弓高速平射定案，取代 audit6 拋射大弧）。
+ * 弓普攻=高速平射微弧 arcHeight 6px（距3+ 8px，規格4~8）；弓必殺 bowSkill=弧高0直線光束。
+ * 解耦：飛投槍/手斧維持拋物線（斧旋轉）、魔法維持近直線小弧、月牙劍氣小弧，皆不受弓改版影響。
+ * arcHeight 為全程拋物線峰高（邏輯px），dualBg 射出/入畫段以 risePx 銜接同一條弧（弓 risePx=arcHeight 近水平）。
+ * 飛行時間/光軌/破空環/頓幀單一來源 ARCHER_FX（src/render/skillFx.ts）。
  */
-export type ProjectileKind = 'bow' | 'magic' | 'lance' | 'axe' | 'crescent' | 'other';
+export type ProjectileKind = 'bow' | 'bowSkill' | 'magic' | 'lance' | 'axe' | 'crescent' | 'other';
 export function projectileTrajectory(kind: ProjectileKind, distance: number) {
   const far = distance >= 3;
   switch (kind) {
-    case 'bow': return { arcHeight: far ? 205 : 145, risePx: far ? 205 : 132, spinTurns: 0 }; // audit6 拋物線再高一點
+    case 'bow': return { arcHeight: far ? 8 : 6, risePx: far ? 8 : 6, spinTurns: 0 }; // #25-A3 高速平射微弧4~8px
+    case 'bowSkill': return { arcHeight: 0, risePx: 0, spinTurns: 0 }; // #25-A3 必殺弧0直線
     case 'lance': return { arcHeight: far ? 120 : 82, risePx: far ? 120 : 76, spinTurns: 0 };
     case 'axe': return { arcHeight: far ? 105 : 70, risePx: far ? 105 : 64, spinTurns: 2.5 };
     case 'magic': return { arcHeight: far ? 18 : 12, risePx: far ? 18 : 10, spinTurns: 0 };

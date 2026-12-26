@@ -24,7 +24,7 @@ describe('#25 地圖小人放大/遠程投射物可見/身高正規化/新槍兵
     expect(bs).toContain('0x1a2436'); // 深色描邊
     expect(bs).toContain('Math.pow(t, 1.15)'); // 緩加速非easeIn暴衝
     expect(bs).toContain('await wait(70)'); // 切鏡後入畫不被dip吞
-    expect(bs).toContain('{ hit: ev.hit }'); // 必殺弓MISS掠過不停胸口
+    expect(bs).toContain('{ hit: ev.hit, bowSkill: true }'); // #25-A3必殺弓MISS掠過不停胸口+弧0入畫
     expect(bs).not.toContain("if (!thrown) g.blendMode = 'add'");
   });
   it('魔法投射物半徑>=22、飛行/入畫放慢',()=>{

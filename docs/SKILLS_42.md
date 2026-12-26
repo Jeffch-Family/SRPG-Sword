@@ -1,0 +1,155 @@
+# 《異界流放戰記》42 具名技能總表（SKILLS_42）
+
+> **最高規格定案（2026-12-26，取代前版「零額外幀」）**：42 具名（C01–C27 可操作／可說得＋C29–C43 敵方專屬；C28 佐倉 栞為據點 NPC 非戰鬥，不入表）**每人獨立 8 幀＋2–3 必殺幀**，T1／T3／T5 進化分批製作（Ch02 先行：白石 蓮 C04、賽拉斯 C17、黑羽 司 C14）。
+> 權威對照：名單／外型 `docs/CHARACTERS_43.md`、職業階級 `docs/CLASSES_27.md`、台詞 `docs/BATTLE_QUOTES_27.md`、武器／法術外觀 `docs/WEAPON_STYLE.md`、幀規格 `docs/BATTLE_ANIM_SPEC.md`、資料欄位 `docs/DATA_SCHEMA.md` §4＋ultStyle 節、現行數值 `data/skills.json`／`data/characters.json`。
+> 舊 `SKILLS_27` 不存在（已查無此檔），本表即唯一技能總表，不另立分表。
+
+## 鐵律
+
+1. **雜兵禁專屬**：soldier／brigand／enemy_archer／enemy_mage 等泛用敵軍 `ultStyle.tier=generic`，暴擊僅紅光 150ms＋頓幀 100ms，**無 Cut-in、無專屬技能、無獨立幀**（共用職業模板幀）；僅可配附錄通用被動。
+2. **42 具名每人獨立幀**：`idle／run1／run2／windup／strike／recovery／hurt／dodge` 8 幀（騎乘加 `strike_low`）＋必殺幀 `ult_windup／ult_strike／ult_finish` 2–3 幀，512×320 透明、朝右、腳底 y=320、6–6.5 頭身（STYLE_LOCK）。禁止以他角幀換色冒充、禁止 Canvas 手繪人形。
+3. **T1／T3／T5 進化**：T1（Lv.1）初始形態、T3（Lv.12）轉職形態、T5（Lv.32）最終形態各一套幀（服裝／武器／特效規模進化，見各列「進化重點」）；T2／T4 沿用前階幀＋武器外觀升級。晚加入者以入隊階級形態入場，敵方以初登場→再戰→最終戰三形態對應。
+4. **分批製作**：Ch02 首批白石 蓮／賽拉斯／黑羽 司（敵方形態）先行，其後依加入／登場章節順序；現行 6 人（蒼真／澪／楓／巴頓／蕾娜／莉瑟＋葛雷姆）已有 8 幀，補必殺幀與 T3／T5 形態。
+5. **數值欄位對齊 DATA_SCHEMA §4**：`id／name／type／trigger／activation.formula(+bonus/rate)／value／cutIn／description`；發動率公式 `skl／skl_half／level／lck／fixed`，引擎實作含測試調校 ×1.5（`src/core/skills.ts`）。現行 6 人 ID／公式／value 保留不改（標【現行】）。
+6. **Cut-in 分級**：hero／boss 必殺播 Cut-in（台詞見各列；現行 6 人以 `characters.json ultStyle.quote` 為準，BATTLE_QUOTES_27 長版台詞為備選，同步與否待總監裁決）；敵方 15 人台詞 10–16 字。
+7. **Canvas 特效**：離屏幾何／柔邊粒子（`src/render/classFx.ts`），正常混合＋深描邊，禁 add 洗白、禁遮臉、禁通用菱形光彈冒充實體武器（WEAPON_STYLE）。
+8. **音效**：一律現有 `sfx` 鍵（魔王魂實檔，禁 Web Audio 合成替代）；新鍵需求列入文末【需擴充引擎】。
+
+## 表一A：27 人技能數值（C01–C27）
+
+| 編號 | 角色 | 技能ID | 技能名 | type | trigger | 發動公式 | value | 效果 | Cut-in台詞 |
+|---|---|---|---|---|---|---|---|---|---|
+| C01 | 神城 蒼真 | `azure_combo` | 裂空連斬 | combo_split | on_attack | skl | 1 | 連續3段斬擊，總傷害30/30/40拆分跳字（不追加攻擊）【現行】 | 「裂空・連斬！」 |
+| C02 | 月見里 澪 | `vantage（演出:月影・一閃）` | 先制反擊／月影・一閃 | negate_counter【現行】 | on_defend | fixed 100 | 1 | 反擊先於對方追擊【現行】；必殺演出月影・一閃尚無攻擊技能條目【需擴充引擎】 | 「月影・一閃！」 |
+| C03 | 早乙女 楓 | `deadeye` | 鷹眼狙擊 | crit_boost | on_attack | skl_half+10 | 40 | 必殺率+40，必殺傷害×3【現行】 | 「鷹眼・貫穿！」 |
+| C04 | 白石 蓮 | `ren_holy_light` | 聖光撫傷 | heal_multiplier | on_heal | skl+5 | 1.6 | 治療量×1.6並解除異常狀態【淨化需擴充引擎】 | 「聖光啊，撫平所有傷痛！」 |
+| C05 | 結城 陸 | `riku_iron_wall` | 鐵壁反震 | guard | on_defend | level+10 | 0.5 | 受擊傷害減半並反震攻擊者【反傷需擴充引擎】 | 「鐵壁不倒，給我滾回去！」 |
+| C06 | 朝比奈 鈴 | `suzu_storm` | 嵐風撕裂 | damage_multiplier | on_attack | skl_half | 2 | 風魔法傷害×2 | 「嵐風咆哮，撕碎他們！」 |
+| C07 | 橘 隼人 | `hayato_gale_lance` | 疾風騎槍 | damage_multiplier | on_attack | skl | 1.8 | 騎槍傷害×1.8，發動後可再移動（Canto） | 「疾風騎槍，一線突破！」 |
+| C08 | 水瀨 琴音 | `kotone_dawn_song` | 黎明之歌 | re_act【需擴充引擎】 | on_action | fixed 100 | 1 | 歌唱使相鄰已行動隊友再行動 | 「黎明之歌，再起吧！」 |
+| C09 | 篠原 健太 | `kenta_longshot` | 三百步狙擊 | crit_boost | on_attack | skl_half+5 | 30 | 必殺率+30，射程+1【射程需擴充引擎】 | 「三百步外，必中無疑！」 |
+| C10 | 藤堂 綾香 | `ayaka_hellfire` | 焚天業火 | damage_multiplier | on_attack | skl_half | 2.2 | 火魔法傷害×2.2並濺射相鄰格【範圍需擴充引擎】 | 「焚天業火，燒盡虛偽！」 |
+| C11 | 高橋 誠司 | `seiji_mountain_axe` | 霸斧開山 | damage_multiplier | on_attack | skl | 2 | 斧傷害×2 | 「霸斧開山，誰敢擋我！」 |
+| C12 | 神崎 凜 | `rin_shadow_sew` | 影縫一閃 | crit_boost | on_attack | skl | 35 | 必殺率+35並無視部分防禦【破防需擴充引擎】 | 「影縫一閃，無聲無息。」 |
+| C13 | 霧島 朔 | `saku_abyss_drain` | 深淵吞噬 | heal_on_hit | on_attack | skl | 0.5 | 暗魔法傷害並回復造成傷害50% | 「深淵啊，吞噬這偽光！」 |
+| C14 | 黑羽 司 | `tsukasa_dawn_lance` | 黎明聖騎貫穿 | damage_multiplier | on_attack | skl | 2 | 光槍傷害×2（騎乘衝鋒） | 「黎明聖騎，貫穿黑暗！」 |
+| C15 | 巴頓 | `barton_charge（+aegis_guard）` | 破陣衝鋒 | damage_multiplier | on_attack | skl | 2 | 騎槍衝鋒傷害×2；被動盾之守護減傷【現行】 | 「騎士突擊・破陣！」 |
+| C16 | 蕾娜 | `mio_holy（+miracle）` | 聖光奇蹟 | heal_multiplier | on_heal | skl+5 | 1.8 | 治療量×1.8；被動祈禱致命留HP1【現行】 | 「聖光啊，降下審判！」 |
+| C17 | 賽拉斯 | `silas_forest_arrow` | 林間無聲箭 | crit_boost | on_attack | skl_half+10 | 35 | 必殺率+35，森林地形命中/迴避加成【地形需擴充引擎】 | 「林間一箭，無聲奪命。」 |
+| C18 | 艾琳娜 | `elena_old_lance` | 舊土長槍 | damage_multiplier | on_attack | skl | 1.8 | 槍傷害×1.8，對騎兵特效 | 「舊土長槍，絕不退讓！」 |
+| C19 | 加雷斯 | `gareth_heavy_charge` | 重騎碾陣 | damage_multiplier | on_attack | skl | 2 | 重騎衝鋒傷害×2並擊退【擊退需擴充引擎】 | 「重騎衝鋒，碾碎敵陣！」 |
+| C20 | 莉莉絲 | `lilith_herb_light` | 草藥之光 | heal_multiplier | on_heal | skl+10 | 1.5 | 範圍回復×1.5【範圍治療需擴充引擎】 | 「草藥之光，喚回生機！」 |
+| C21 | 馬庫斯 | `marcus_silver_dive` | 銀翼俯衝 | damage_multiplier | on_attack | skl | 2 | 飛馬俯衝槍傷害×2 | 「銀翼俯衝，槍破長空！」 |
+| C22 | 諾亞 | `noah_alley_flash` | 暗巷一閃 | steal【需擴充引擎】 | on_attack | skl | 1 | 盜取金錢/道具並造成傷害 | 「暗巷一閃，錢袋到手！」 |
+| C23 | 莉瑟 | `flame_burst` | 炎紋爆裂 | damage_multiplier | on_attack | skl_half | 2 | 火魔法傷害×2【現行】 | 「炎紋啊，爆裂吧！」 |
+| C24 | 羅蘭 | `roland_dragon_strike` | 龍翼重擊 | damage_multiplier | on_attack | skl | 2.2 | 飛龍重斧傷害×2.2 | 「龍翼重擊，山崩地裂！」 |
+| C25 | 凱恩 | `kane_iaido` | 一刀兩斷 | crit_boost | on_attack | skl | 40 | 必殺率+40 | 「一刀兩斷，劍聖無雙！」 |
+| C26 | 瓦爾哈特 | `valhart_general_slash` | 大將軍斬 | damage_multiplier | on_attack | skl | 2.2 | 巨劍傷害×2.2並提升周圍士氣【光環需擴充引擎】 | 「舊土大將軍，斬盡來敵！」 |
+| C27 | 奧蕾莉亞 | `aurelia_dawn_light` | 黎明聖光 | damage_multiplier | on_attack | skl_half | 2.2 | 光魔法傷害×2.2（天降審判光矛） | 「黎明聖光，照破偽神！」 |
+
+## 表一B：27 人演出規格（姿勢／Canvas／Hex／頓幀／音效／進化）
+
+| 編號 | 角色 | 獨立動作姿勢描述（8幀＋2–3必殺幀） | Canvas規格 | Hex主/輔 | 頓幀ms | 音效 | T1→T3→T5進化重點 |
+|---|---|---|---|---|---|---|---|
+| C01 | 神城 蒼真 | 學蘭單護肩低重心劍道構；run前傾疾走、windup高舉過頭、strike斜劈；必殺幀3：逆斜/順斜/騰空垂直裂空各一姿 | 蒼藍銀白雙弧月牙+十字橫弧、2層殘影、地面氣環；crescentSlash×3 | `#54c8ff/#ffffff` | 40/45/95 | swordGlint+whoosh+heavySlash | T1破學蘭木劍感→T3反抗劍士輕鎧+星鋼刀紋→T5創國劍王白金披風+破曉之劍晨曦金紋，弧光逐階放大 |
+| C02 | 月見里 澪 | 高馬尾紅白巫女袖薙刀構；run碎步、windup旋身蓄力、strike斜斬；必殺幀3：月下收刀/殘影突進/巨型斜斬定格 | 壓暗0.55+月暈440px+櫻花瓣18+3殘影+2.6x巨型新月斜斬-0.5rad（#25-A2） | `#9fd0ff/#ffffff` | 140 | charge+whoosh+heavySlash | T1破校服+巫女袖→T3戰地巫女紅白正式裝→T5蒼穹聖女白藍神官裙+月紋薙刀，月暈逐階擴大 |
+| C03 | 早乙女 楓 | 破學生服紅圍巾弓道構；run輕盈跳步、windup拉滿弓弦側身、strike放箭後仰；必殺幀2：鷹眼瞄準特寫姿/貫穿放箭 | 簡潔箭矢×1.18大弧拋射+翠綠尾流+箭尖星芒（WEAPON_STYLE §3） | `#3fe08a/#eafff2` | 90 | bowDraw+bowString+arrowRelease+arrowPierce | T1破學生服單肩甲→T3狙擊手輕皮甲+長弓→T5蒼穹神射手銀綠翼紋弓，尾流逐階加長 |
+| C04 | 白石 蓮 | 奶茶金微捲、寬大白袍下露校服褲；run小跑抱杖、windup雙手舉杖祈禱、strike杖尖聖芒；必殺幀2：跪禱/聖光柱下雙手張開 | 暖金柔暗幕+羽毛螺旋+聖光柱+淨化白金光粒（治癒色，禁戰爭噪音） | `#ffd76a/#fff6d8` | 0（治療無頓幀） | harpArp+heal+windChime | T1見習司祭寬袍+鎖痕→T3祭司白金法衣→T5大聖司聖冠+大聖杖，光柱逐階加寬【Ch02首批】 |
+| C05 | 結城 陸 | 橄欖球體型扛厚重方盾；run沉重踏步、windup盾面壓低、strike盾擊前頂；必殺幀2：盾牆架勢/反震衝撞 | 藍金盾弧光罩+衝擊波環+碎石火花 | `#54c8ff/#ffd76a` | 100 | guard+clash+impact | T1礦坑方盾撕袖校服→T3鐵衛士重鎧大盾→T5鋼鐵霸鎧全身板甲+塔盾，盾光逐階擴大 |
+| C06 | 朝比奈 鈴 | 雙馬尾過長斗篷下露校服；run斗篷翻飛、windup雙手旋杖、strike前指釋放；必殺幀2：風眼旋身/雙手推嵐 | 青綠氣旋彈+螺旋風尾+風刃切割（風元素色） | `#4fe8c0/#eafff8` | 90 | magicCast+elementHit | T1自製風靈木杖→T3疾風賢者青綠法袍→T5蒼穹大賢者風紋大斗篷，氣旋逐階加大 |
+| C07 | 橘 隼人 | 橘銅髮輕騎翻領披風；run馬匹疾馳披風揚、windup壓槍、strike_low俯刺；必殺幀2：人馬合一壓低/一線貫穿 | 速度線+馬蹄煙塵+槍尖風壓錐（同巴頓跑道規格） | `#ffb03c/#ffffff` | 80 | horse+hoofbeat+lance | T1輕騎半身鎧露校服下襬→T3聖騎士銀鎧→T5皇家統領金紋重騎，披風逐階加長 |
+| C08 | 水瀨 琴音 | 酒紅長髮合唱長裙音叉杖；run提裙小跑、windup閉目舉杖、strike歌唱張臂；必殺幀2：高音仰首/光羽環繞 | 金色音符光粒+同心聲波環+羽毛（Canvas音符幾何，禁手繪人形） | `#ffd76a/#ffc8dd` | 0 | harpArp+windChime+holy | T1改裝合唱裙→T3聖歌巫女白金禮裙→T5蒼穹聖歌姬翼飾頭冠，聲波環逐階擴大 |
+| C09 | 篠原 健太 | 頭帶和弓改良長弓定點構；run低姿移動、windup半跪拉弓、strike放箭；必殺幀2：屏息瞄準/長弓滿月 | 高仰大弧箭（距3+弧高205px）+細光拖尾+落點星芒 | `#c8a86a/#ffffff` | 90 | bowDraw+arrowRelease+arrowPierce | T1捲袖校服護臂→T3狙擊手迷彩斗篷→T5蒼穹神射手長弓加長，弧線逐階更高 |
+| C10 | 藤堂 綾香 | 暗酒紅鮑伯黑紅法袍露百褶裙；run袍角翻飛、windup舉書詠唱、strike揮杖引爆；必殺幀2：業火纏身/雙手壓爆 | 火流星+2.1x炎柱+焦煙+咒文捲軸Rune Halo | `#ff6a1f/#ffe9a8` | 110 | chant+magicCast+elementHit | T1烈焰術士黑紅袍→T3業火魔導將火焰紋鎧→T5焚天大賢者業火大斗篷，炎柱逐階加粗 |
+| C11 | 高橋 誠司 | 漂淺金背頭無袖皮鎧雙手戰斧；run大步衝鋒、windup斧高舉過頭、strike劈砍落地；必殺幀2：躍起舉斧/開山劈地 | 斧弧金光+地面裂紋衝擊波+碎石 | `#ffb03c/#ff5a3c` | 120 | whoosh+heavySlash+impact | T1撕袖校服敞穿→T3破陣將軍半身重鎧→T5霸斧王獸紋重鎧，斧面逐階加大 |
+| C12 | 神崎 凜 | 銀灰挑染遮眼短髮雙短刃；run低伏疾行、windup反握蓄勢、strike交錯斬；必殺幀3：消失殘影/影縫刺擊/背後現身 | 暗紫殘影+影線縫合光痕+無聲閃爍 | `#8a5cff/#d8c8ff` | 100 | whoosh+swordGlint+crit | T1貼身黑衣罩破校服→T3暗影客夜行鎧→T5暗影遊俠影紋斗篷，殘影逐階加深 |
+| C13 | 霧島 朔 | 銀灰遮眼長瀏海繃帶雙臂暗紫斗篷；run佝僂飄移、windup繃帶散開舉手、strike暗焰釋放；必殺幀2：深淵張口姿/吞噬收束 | 幽紫暗焰球+暗影尾+虛空收縮暗霧（暗元素色） | `#8a5cff/#d8c8ff` | 110 | magicCast+elementHit+chant | T1破斗篷露襯衫領帶→T3深淵魔導將暗紋法袍→T5終焉大賢者深淵大斗篷，暗霧逐階擴大 |
+| C14 | 黑羽 司 | 黑髮銀挑染白金聖鎧露校服領結、頸魔紋發光；run聖騎疾馳、windup舉槍、strike_low俯刺；必殺幀3：魔紋爆發/光槍蓄勢/貫穿定格 | 白金光槍+速度線+馬蹄煙塵+魔紋銀光粒子 | `#ffffff/#ffd76a` | 100 | horse+hoofbeat+lance+holy | T1輕騎校服下襬明顯→T3蒼穹聖騎士白金全鎧→T5黎明聖騎王翼盔光槍，魔紋光逐階轉金【Ch02首批・敵方形態先行】 |
+| C15 | 巴頓 | 鐵灰長髮絡腮鬍銀鎧騎乘；run馬匹奔騰、windup四蹄壓低、strike_low俯刺；必殺幀2：貼右緣起跑/破陣貫穿（#25-A2同屏跑道） | 金紅速度線錐+馬蹄煙塵+衝擊波環 | `#ffb03c/#ff5a3c` | 90 | horse+hoofbeat+lance+impact | T1見習騎士→T3退役騎士銀鎧（現行）→T5皇家統領金紋重鎧，衝鋒尾流逐階加長 |
+| C16 | 蕾娜 | 金長髮藍白修女袍；run提袍小跑、windup高舉法杖祈禱（禁攻擊幀）、strike聖芒釋放；必殺幀2：祈禱仰首/聖光柱張臂 | 暖金暗幕+雙層聖陣+天降光柱+螺旋光羽 | `#ffd76a/#fff6d8` | 0 | harpArp+holy+heal | T1見習修女→T3祭司白金法衣→T5大聖司聖冠，光柱逐階加寬 |
+| C17 | 賽拉斯 | 苔綠不對稱短髮遮右眼深綠斗篷反曲弓；run林間低姿、windup半跪拉弓、strike無聲放箭；必殺幀2：兜帽瞄準/箭出無聲 | 低弧箭+落葉粒子+細拖尾（森林氛圍連動） | `#5a8a4a/#eafff2` | 80 | bowDraw+arrowRelease | T1邊境獵人破斗篷→T3狙擊手林紋輕鎧→T5蒼穹神射手鷹羽斗篷，落葉量逐階增加【Ch02首批】 |
+| C18 | 艾琳娜 | 麥穗金長麻花辮藍銀長槍；run持槍疾走、windup收槍蓄勢、strike突刺；必殺幀2：舊土旗影姿/長槍貫穿 | 藍銀槍光+旗幟光紋+突刺風壓 | `#54c8ff/#c8d4e2` | 90 | lance+whoosh+impact | T1舊土長槍手殘破肩甲→T3鐵衛士藍銀重鎧→T5鋼鐵霸鎧，槍纓逐階加長 |
+| C19 | 加雷斯 | 鋼藍灰後梳短鬚藍銀重鎧騎乘；run重馬踏地、windup壓槍、strike_low碾壓俯刺；必殺幀2：重騎蓄勢/碾陣衝撞 | 塵浪+地面震波+速度線（重型版） | `#8aa8c8/#ffffff` | 110 | horse+hoofbeat+impact | T1見習騎士→T3聖騎士藍銀重鎧→T5皇家統領塔盾重騎，塵浪逐階擴大 |
+| C20 | 莉莉絲 | 草綠微捲髮藥袋布袍提燈杖；run抱燈小跑、windup舉燈祈禱、strike燈光擴散；必殺幀2：提燈仰首/草藥光環 | 草綠暖光環+藥草光粒+提燈光暈 | `#7dff9a/#fff2c8` | 0 | windChime+heal+harpArp | T1邊境草藥醫布袍→T3藥師祭司綠白法衣→T5大聖司草藥聖冠，光環逐階擴大 |
+| C21 | 馬庫斯 | 沙棕亂髮銀白羽甲飛馬；run展翼滑翔、windup拉升蓄勢、strike俯衝刺擊；必殺幀2：高空盤旋/俯衝貫穿 | 銀白羽翼光痕+俯衝速度線+雲氣 | `#e8f2ff/#54c8ff` | 90 | whoosh+lance+windChime | T1馭風見習→T3銀翼騎士羽甲→T5蒼穹龍騎士銀翼全鎧，翼展逐階加大 |
+| C22 | 諾亞 | 暗銀灰亂髮蒙面圍巾開鎖腰帶；run貼牆疾行、windup反握短刃、strike掠奪斬；必殺幀2：暗巷消失/錢袋到手揚手 | 灰銀殘影+金幣光粒飛散 | `#aab4c2/#ffd76a` | 70 | whoosh+coin+swordGlint | T1舊土潛行者圍巾→T3暗影客夜行裝→T5暗影遊俠影紋斗篷，殘影逐階加深 |
+| C23 | 莉瑟 | 白皙膚色紫紅長髮酒紅魔導袍火焰杖；run袍角翻飛、windup舉杖詠唱、strike揮杖引爆；必殺幀2：炎紋浮現/雙層法陣爆裂 | 雙層炎陣+螺旋炎柱+咒文捲軸（火元素色） | `#ff6a1f/#ffe9a8` | 110 | chant+magicCast+elementHit | T1見習法師→T3炎紋賢者酒紅金邊袍→T5大賢者炎紋大斗篷，炎柱逐階加粗 |
+| C24 | 羅蘭 | 炭黑低馬尾暗鱗護甲雙足飛龍；run飛龍展翼、windup拉升舉斧、strike俯衝劈砍；必殺幀2：龍翼遮天/重擊落地 | 暗鱗翼影+斧弧+地面衝擊波碎石 | `#5a6a8a/#ffb03c` | 120 | whoosh+heavySlash+impact | T1馭風見習→T3銀翼騎士龍鱗鎧→T5蒼穹龍騎士黑金龍鎧，龍翼逐階加大 |
+| C25 | 凱恩 | 灰白浪人長髮深色長外套無鞘大劍；run沉穩踏步、windup收刀蓄勢、strike居合斬；必殺幀2：靜止蓄勢/一閃收刀 | 單道銳利銀白斬線+瞬間閃光（極簡） | `#e8f2ff/#8aa8c8` | 130 | swordGlint+heavySlash+crit | T1見習劍士→T3決鬥士浪人外套→T5劍聖白髮劍紋羽織，斬線逐階加長 |
+| C26 | 瓦爾哈特 | 獅鬃長髮暗紅戰損披風雙手巨劍；run披風揚起大步、windup巨劍高舉、strike橫掃；必殺幀2：將軍怒吼姿/橫掃千軍 | 暗紅巨劍弧+士氣金光環+塵浪 | `#b03a3a/#ffd76a` | 120 | heavySlash+impact+fanfare | T1見習劍士→T3舊土大將軍暗紅披風重鎧→T5舊土劍王金紋王鎧，劍弧逐階加大 |
+| C27 | 奧蕾莉亞 | 白金波浪長髮荊棘金冠白金禮服水晶杖；run禮服飄移、windup舉杖詠唱、strike光矛降下；必殺幀2：聖女祈禱/黎明光柱 | 天降審判光矛×3+白金光柱+稜鏡碎片（光元素色） | `#ffe9a8/#ffffff` | 110 | chant+magicCast+holy | T1見習修女→T3黎明聖女白金禮服→T5黎明大聖女翼飾聖冠，光矛逐階增加 |
+
+## 表二A：15 敵技能數值（C29–C43，每人 1 招）
+
+| 編號 | 角色 | 技能ID | 技能名 | type | trigger | 發動公式 | value | 效果 | Cut-in台詞 |
+|---|---|---|---|---|---|---|---|---|---|
+| C29 | 一條 誠 | `ichijo_silver_flash` | 銀劍一閃 | crit_boost | on_attack | skl | 40 | 必殺率+40 | 「優等生的劍，不容敗北！」 |
+| C30 | 鬼塚 剛 | `onizuka_crush` | 狂槌碎骨 | damage_multiplier | on_attack | skl | 2.2 | 狼牙槌傷害×2.2 | 「弱者就給我跪下求饒吧！」 |
+| C31 | 冰室 玲奈 | `himuro_freeze` | 冰結絕對零度 | damage_multiplier | on_attack | skl_half | 2 | 冰魔法傷害×2並凍結【異常需擴充引擎】 | 「凍結吧，連同我的眼淚。」 |
+| C32 | 桐生 翼 | `kiryu_sky_lance` | 蒼穹戟墜 | damage_multiplier | on_attack | skl | 2 | 空騎戰戟俯衝傷害×2 | 「為了黑羽大人，墜落吧！」 |
+| C33 | 鷹宮 沙耶 | `takamiya_soul_whip` | 鎖魂審判 | seal【需擴充引擎】 | on_attack | skl | 1 | 鎖魂鞭封印技能並造成傷害 | 「異端啊，在鞭下懺悔吧！」 |
+| C34 | 真田 炎 | `sanada_ash_burst` | 焦土爆炎 | damage_multiplier | on_attack | skl_half | 2.4 | 爆炎傷害×2.4並濺射【範圍需擴充引擎】 | 「燒吧，把帝都燒成灰燼！」 |
+| C35 | 神無月 零 | `kannazuki_dark_blade` | 暗黑劍技・終焉一閃 | combo_split | on_attack | skl | 1 | 暗黑巨劍3段連斬，總傷害30/30/40拆分 | 「百年的恨，斬斷這偽神！」 |
+| C36 | 葛雷姆 | `aegis_guard` | 盾之守護（重裝碾壓演出） | guard | on_defend | level+5 | 0.5 | 受擊傷害減半【現行】；必殺演出暗紅霸氣環+踏步突刺震波 | 「要塞一步不退，來吧！」 |
+| C37 | 維克托 | `viktor_iron_whip` | 鐵鞭壓榨 | heal_on_hit | on_attack | skl | 0.3 | 鐵鞭傷害並回復造成傷害30% | 「礦坑的奴隸，不許抬頭！」 |
+| C38 | 瑪爾斯 | `mars_siege_lance` | 破城戟擊 | damage_multiplier | on_attack | skl | 2.2 | 破城戟傷害×2.2並擊退【擊退需擴充引擎】 | 「為朔大人，碾碎一切阻礙！」 |
+| C39 | 巴爾托 | `balto_beast_axe` | 獸王巨斧 | damage_multiplier | on_attack | skl | 2.4 | 巨斧傷害×2.4 | 「人類的血，祭我族亡魂！」 |
+| C40 | 多米尼克 | `dominic_soul_cross` | 鎖魂十字 | seal【需擴充引擎】 | on_attack | skl_half | 1 | 鎖魂十字杖封印並吸取魔力 | 「靈魂啊，獻給偉大神明！」 |
+| C41 | 蓋烏斯 | `gaius_imperial_lance` | 帝國重槍 | damage_multiplier | on_attack | skl | 2 | 重戰槍傷害×2 | 「帝國的盾，由我一人扛！」 |
+| C42 | 塞蓮 | `seren_dark_dragon` | 暗龍俯衝 | damage_multiplier | on_attack | skl | 2.2 | 暗黑飛龍魔槍俯衝傷害×2.2 | 「暗黑之翼，撕裂黎明吧！」 |
+| C43 | 教皇塞拉菲姆 | `seraphim_false_judgment` | 偽神審判 | damage_multiplier | on_attack | skl_half | 2.5 | 偽神光魔法傷害×2.5，範圍審判光柱【範圍需擴充引擎】 | 「吾即神明，跪下受審判！」 |
+
+## 表二B：15 敵演出規格
+
+| 編號 | 角色 | 獨立動作姿勢描述（8幀＋2–3必殺幀） | Canvas規格 | Hex主/輔 | 頓幀ms | 音效 | T1→T3→T5進化重點 |
+|---|---|---|---|---|---|---|---|
+| C29 | 一條 誠 | 銀藍中分白校官服露領帶細長銀劍；run菁英疾走、windup收劍蓄勢、strike一閃；必殺幀2：眼鏡反光姿/銀劍貫穿 | 銀白單斬線+冷光閃爍 | `#c8d8f0/#ffffff` | 110 | swordGlint+heavySlash | 初登場校官服→再戰帝國劍聖鎧→最終戰破損校服+銀劍斷紋，斬線逐階加長 |
+| C30 | 鬼塚 剛 | 染紅寸頭撕袖校服尖刺肩甲狼牙槌；run蠻力衝鋒、windup槌高舉、strike砸地；必殺幀2：咆哮舉槌/碎骨砸擊 | 紅黑衝擊波+碎石+塵浪 | `#d81f2a/#5a5048` | 120 | heavySlash+impact+critBoom | 初登場撕袖校服→再戰尖刺重鎧→最終狂戰魔紋鎧，衝擊波逐階擴大 |
+| C31 | 冰室 玲奈 | 冰銀黑長直深藍鑲金法袍露百褶裙寒冰權杖；run袍角飄移、windup舉杖詠唱、strike冰晶釋放；必殺幀2：淚光詠唱/絕對零度張臂 | 冰晶簇生+霜霧+冰藍法陣【冰元素需擴充引擎】 | `#9fd8ff/#ffffff` | 110 | chant+magicCast+elementHit | 初登場帝國法袍→再戰冰結魔導將鎧→最終冰晶禮服，冰簇逐階加大 |
+| C32 | 桐生 翼 | 亞麻金短髮金邊翼甲露領帶長柄戰戟飛馬；run展翼、windup拉升、strike俯衝；必殺幀2：盤旋鎖定/戟墜貫穿 | 金邊翼光痕+俯衝速度線 | `#ffd76a/#ffffff` | 90 | whoosh+lance | 初登場翼甲露校服→再戰空騎隊長鎧→最終破翼戰損鎧，翼光逐階加長 |
+| C33 | 鷹宮 沙耶 | 暗紫高盤髮單片眼鏡黑金審判袍露百褶裙鎖魂鞭；run袍角翻飛、windup揚鞭、strike鞭擊纏繞；必殺幀2：推眼鏡審判姿/鎖魂鞭陣 | 紫金鎖鏈光紋+封印法陣 | `#8a5cff/#d8a83c` | 100 | whoosh+magicCast+guard | 初登場審判袍露校服→再戰神權審判官鎧→最終鎖魂大祭司袍，鎖鏈逐階增加 |
+| C34 | 真田 炎 | 焦紅刺髮焦黑校服火鎖鏈燒傷雙手；run佝僂疾行、windup鎖鏈纏臂蓄炎、strike雙手爆炎；必殺幀2：自燃蓄勢/焦土爆發 | 焦紅爆炎柱+火鎖鏈光痕+焦煙 | `#ff5a1f/#2e2a30` | 120 | chant+magicCast+elementHit | 初登場焦黑校服→再戰魔王軍爆炎鎧→最終全身焦紋魔化，炎柱逐階加粗 |
+| C35 | 神無月 零 | 雪白及腰長髮裂開百年制服雙手暗黑巨劍；run飄移無聲、windup巨劍拖地蓄勢、strike暗黑橫斬；必殺幀3：暗黑劍氣凝聚/終焉一閃/收劍背影 | 漆黑劍氣巨弧+紫黑殘影+空間裂紋光痕（暗黑劍技專屬） | `#1a0a2e/#8a5cff` | 140 | swordGlint+heavySlash+critBoom | 初登場百年殘破制服→再戰魔化黑鎧→最終初代魔王全形態黑翼，劍氣逐階巨大化 |
+| C36 | 葛雷姆 | 鋼盔覆面全身鋼鎧大劍盾；run重踏、windup舉劍蓄勢、strike踏步突刺；必殺幀2：霸氣環爆發/重裝碾壓 | 暗紅壓暗0.55+赤紅霸氣環+暗紅震波碎石（BOSS_ULT_FX） | `#d81f2a/#d8a83c` | 150 | charge+heavySlash+impact | Ch01鋼鐵守將（現行）→再戰黑金重鎧→最終要塞決戰形態，霸氣環逐階擴大 |
+| C37 | 維克托 | 禿頂濃眉重鐵護胸帶刺鐵鞭；run沉重踏步、windup揚鞭、strike鞭擊；必殺幀2：獰笑揚鞭/壓榨鞭陣 | 鐵鞭光痕+火花+暗紅光粒回吸 | `#8a6a42/#d81f2a` | 90 | whoosh+impact+hit | 初登場礦坑督軍護胸→再戰重鐵全鎧→最終礦坑暴君形態，鞭痕逐階加長 |
+| C38 | 瑪爾斯 | 漆黑角盔重鎧巨型破城戟；run鐵塔踏步、windup舉戟、strike破城重擊；必殺幀2：角盔怒目姿/破城一擊 | 暗鐵戟光+地面裂紋震波+塵浪 | `#3a3f4a/#8a5cff` | 130 | heavySlash+impact+critBoom | 初登場重裝魔騎士→再戰魔紋重鎧→最終深淵守護形態，震波逐階擴大 |
+| C39 | 巴爾托 | 赤紅長鬃雙角骨甲肩盾雙手巨斧；run獸性衝鋒、windup斧高舉咆哮、strike劈砍；必殺幀2：仰天咆哮/獸王劈地 | 赤紅斧弧+骨甲火花+衝擊波 | `#d81f2a/#e8dcc8` | 130 | heavySlash+impact+critBoom | 初登場骨甲狂戰將→再戰魔族重鎧→最終獸王全形態，斧弧逐階加大 |
+| C40 | 多米尼克 | 雪白長髮紅金主教帽深紅法衣鎖魂十字杖；run佝僂飄移、windup舉杖詠唱、strike十字光印；必殺幀2：狂熱祈禱/鎖魂十字陣 | 深紅十字光印+鎖鏈光紋+靈魂光粒 | `#b03a3a/#ffd76a` | 110 | chant+magicCast+holy | 初登場紅衣典獄長→再戰熔爐大祭司袍→最終偽神使徒形態，十字陣逐階擴大 |
+| C41 | 蓋烏斯 | 銀白平頭刀疤漆黑金紋大元帥鎧重戰槍；run沉穩踏步、windup收槍、strike重槍突刺；必殺幀2：元帥架槍/帝國一槍 | 黑金槍光+軍旗光紋+突刺風壓 | `#2a2f3a/#d8a83c` | 110 | lance+impact+fanfare | 初登場大元帥鎧→再戰決戰重鎧→最終帝國之盾形態，槍光逐階加長 |
+| C42 | 塞蓮 | 暗青綠長髮紫黑龍鱗輕甲魔槍暗黑飛龍；run飛龍展翼、windup拉升、strike俯衝刺擊；必殺幀2：暗翼遮月/俯衝貫穿 | 紫黑翼影+魔槍光痕+暗霧尾流 | `#4a2a6a/#8a5cff` | 110 | whoosh+lance+magicCast | 初登場暗黑飛龍將→再戰龍鱗全鎧→最終暗龍全形態，翼展逐階加大 |
+| C43 | 教皇塞拉菲姆 | 金白拖地長髮浮空白金翼禮袍星界靈魂核心；run浮空飄移、windup張臂詠唱、strike審判光柱降下；必殺幀3：偽神降臨姿/靈魂核心爆發/審判光柱全屏 | 刺眼白金審判光柱群+靈魂鎖鏈+星界核心光環（偽神審判專屬，閃光峰值防過曝） | `#ffffff/#ffd76a` | 150 | chant+holy+critBoom+fanfare | 初登場偽神教皇浮空姿→再戰靈魂核心外露→最終偽神全形態光翼全開，光柱逐階增加 |
+
+## 附錄：通用被動（8 種，雜兵僅可配此表，禁專屬化）
+
+| ID | 名稱 | type | trigger | 公式 | value | 效果 | 適用 |
+|---|---|---|---|---|---|---|---|
+| `aegis_guard` | 盾之守護 | guard | on_defend | level+5 | 0.5 | 受擊傷害減半【現行】 | 巴頓／葛雷姆／重甲雜兵 |
+| `miracle` | 祈禱 | guard | on_defend | lck | 0 | 致命傷害以 HP1 存活（每章一次）【現行】 | 蕾娜／修女系 |
+| `life_drain` | 吸血劍 | heal_on_hit | on_attack | skl | 0.5 | 回復造成傷害 50%【現行】 | 暗系／魔劍雜兵 |
+| `vantage` | 先制反擊 | negate_counter | on_defend | fixed 100 | 1 | 反擊先於對方追擊【現行】 | 澪／高速雜兵 |
+| `canto` | 再移動 | passive【職業】 | on_action | fixed 100 | 1 | 騎乘行動後以剩餘移動力再移動【現行】 | 騎兵職業 |
+| `guardian_charm` | 護身符 | item_passive | on_defend | fixed 100 | 1 | 致命傷留 HP1 並碎裂消耗【現行道具】 | 全員道具欄 |
+| `terrain_affinity` | 地形適應 | passive【需擴充引擎】 | always | fixed 100 | 10 | 指定地形命中／迴避 +10 | 賽拉斯／獵人雜兵 |
+| `morale_aura` | 士氣光環 | aura【需擴充引擎】 | always | fixed 100 | 10 | 周圍 2 格友軍命中 +10 | 瓦爾哈特／隊長雜兵 |
+
+## 【需擴充引擎】清單
+
+1. **澪必殺技能條目**：現行僅 `vantage` 被動，月影・一閃演出無攻擊技能觸發（僅 Debug forceSkill）；需新增 `mio_moon_flash`（damage_multiplier／skl／value 2 建議）並綁 `skillMioMoon`。
+2. **新 type**：`re_act`（琴音再動）、`steal`（諾亞盜取）、`seal`（鷹宮／多米尼克封印）、`aura`（士氣光環）、`passive` 地形適應——`skills.json`／`combat.ts` 判定與 AI 評估。
+3. **範圍效果**：`aoe` 濺射（綾香／真田／教皇）、`aoe_heal` 範圍回復（莉莉絲）、淨化異常（蓮）、異常狀態系統（冰室凍結）——目標格擴散與預測面板顯示。
+4. **位移／破防／反傷／射程**：擊退（加雷斯／瑪爾斯）、無視防禦（凜）、反震反傷（陸）、射程 +1（健太）——`resolveCombat` 事件與站位結算。
+5. **冰元素**：`ELEMENT_STYLE` 新增 ice（冰室玲奈），含壓暗色／投射物／命中特效與相剋定位裁決。
+6. **必殺幀派發**：`AnimFrame` 新增 `ult_windup／ult_strike／ult_finish`，`battleScene` 必殺路徑改播專屬幀（現行借 windup／strike）；T1／T3／T5 形態依階級切換幀組（`heroAnim` 資料結構擴充 tier 維度）。
+7. **42 人資料入庫**：新技能寫入 `data/skills.json`、角色 `skillIds`／`ultStyle`（tier／quote／themeColor／accentColor／fxPreset）寫入 `data/characters.json`，loader 引用驗證；葛雷姆 Cut-in 台詞現行長版與本表 10 字版同步裁決。
+8. **音效新鍵**（魔王魂實檔）：冰結、封印鎖鏈、歌姬歌聲、盜取、偽神審判鐘聲——無檔時停該項回報路徑／格式，禁合成替代。
+
+## Ch02 首批清單（分批第一批）
+
+| 角色 | 形態 | 幀數 | 技能 | 備註 |
+|---|---|---|---|---|
+| 白石 蓮 C04 | T2 入隊形態（T1 校服版供 Ch00 回憶） | 8＋2 必殺 | `ren_holy_light` | 破校服褲＋寬白袍＋鎖痕，治療祈禱姿禁攻擊幀 |
+| 賽拉斯 C17 | T2 入隊形態 | 8＋2 必殺 | `silas_forest_arrow` | 深綠斗篷兜帽＋反曲弓，高台掩護位 |
+| 黑羽 司 C14 | 敵方聖騎形態（T5 對應） | 8＋3 必殺 | `tsukasa_dawn_lance` | 白金聖鎧露校服領結＋頸魔紋，撤退戰 Boss 規格 |
+| 現行 6 人＋葛雷姆 | 補必殺幀 | 各 +2–3 | 現行 ID 不變 | 8 幀已實裝，僅補 ult 幀與 T3／T5 形態規劃 |
+
+其後批次依加入／登場章節：Ch03 陸／鈴／艾琳娜／維克托 → Ch04 隼人／加雷斯／莉莉絲／瑪爾斯 → Ch05 琴音／馬庫斯／一條／鬼塚／巴爾托 → Ch06 健太／諾亞／冰室／多米尼克 → Ch07 綾香 → Ch08 羅蘭／桐生／真田／蓋烏斯 → Ch09 誠司／凱恩／鷹宮／塞蓮 → Ch10 霧島（說得）／神無月 → Ch11 凜／瓦爾哈特（說得）→ Ch13 奧蕾莉亞（說得）／教皇。

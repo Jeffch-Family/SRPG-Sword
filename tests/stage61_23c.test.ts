@@ -47,8 +47,9 @@ describe('#23-C', () => {
   it('澪必殺三段派發＋HUD同步淡入＋成員頭像下移', () => {
     const plan = mioSkillPlan('mio', '月影')!;
     expect(plan.phases).toEqual(['dim-windup', 'ghost-dash-double-crescent', 'hitstop-shake-flash']);
-    expect(plan.dimAlpha).toBe(0.4); expect(plan.windupMs).toBe(220);
-    expect(plan.ghostLayers).toBe(3); expect(plan.crescentScale).toBe(2.2); expect(plan.hitstopMs).toBe(140);
+    // #25-A2 強化：壓暗.55、巨型新月2.6（取代舊.4/2.2）
+    expect(plan.dimAlpha).toBe(0.55); expect(plan.windupMs).toBe(220);
+    expect(plan.ghostLayers).toBe(3); expect(plan.crescentScale).toBe(2.6); expect(plan.hitstopMs).toBe(140);
     expect(mioSkillPlan('kai', '裂空連斬')).toBeNull();
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('skillMioMoon'); expect(bs).toContain('MIO_SKILL_FX');

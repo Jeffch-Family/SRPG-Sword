@@ -167,7 +167,7 @@ describe('#22-v5 槍兵/編成/蕾娜/商店', () => {
     expect(css).toContain('#unit-card,#unit-card.uc-side-left,#unit-card.uc-side-right{top:48px!important;right:8px!important;left:auto!important;');
     expect(css).toContain('width:176px!important;max-height:205px!important');
     expect(css).toContain('@keyframes pb-fade');
-    expect(css).toContain('animation:pb-fade .85s ease forwards!important');
+    expect(css).toContain('animation:pb-fade .85s ease both!important'); // #25-A2 both+移除opacity !important
     expect(css).toContain('.party-main{');
     expect(css).toContain('img.ci-img-lise');
   });
