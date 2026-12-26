@@ -8,11 +8,11 @@ import { HERO_MAP_SPRITES } from '../src/assets/heroAnim';
 // 我方舊小人厚塗約4頭身 opaque寬108-183，同高體寬約敵軍一半。
 // 重繪後我方 opaque168-188x236-238（art-src-28），顯示高回歸敵軍基準微調。
 describe('地圖小人敵我統一', () => {
-  it('顯示高：敵軍94基準、我方依身高微調、巴頓騎馬112、Boss x1.18', () => {
+  it('顯示高：敵軍94基準、我方依身高微調、巴頓騎馬112、Boss x1.22', () => {
     expect(mapSpriteHeight('soldier')).toBe(94);
     expect(mapSpriteHeight('brigand')).toBe(94);
     expect(MAP_SPRITE_H).toEqual({ kai: 96, mio: 95, nia: 89, sister_mio: 95, lise: 94, barton: 112 });
-    expect(mapSpriteHeight('boss_garem', undefined, true)).toBeCloseTo(94 * 1.18, 5);
+    expect(mapSpriteHeight('boss_garem', undefined, true)).toBeCloseTo(94 * 1.22, 5);
     for (const id of ['kai', 'mio', 'nia', 'sister_mio', 'lise'])
       expect(Math.abs(mapSpriteHeight(id) - 94), id).toBeLessThanOrEqual(5);
   });

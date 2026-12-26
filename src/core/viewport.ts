@@ -132,7 +132,7 @@ export const MAP_SPRITE_H: Record<string, number> = {
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false): number {
   const base = MAP_SPRITE_H[charId] ?? (classId === 'cavalier' ? 102 : 94);
-  return base * (isBoss ? 1.18 : 1);
+  return base * (isBoss ? 1.22 : 1); // Boss葛雷姆定案1.22x雜兵
 }
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
