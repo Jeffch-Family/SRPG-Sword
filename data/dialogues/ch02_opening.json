@@ -1,9 +1,69 @@
 {
   "id": "ch02_opening",
   "lines": [
-    { "speaker": null, "text": "焦土與叛旗——邊境村落濃煙沖天，帝國清鄉部隊正圍剿倖存邊境民。" },
-    { "speaker": "barton", "side": "left", "expression": "angry", "text": "那座村子正遭帝國清鄉隊焚燒……斥候回報，裡面還困著一名穿異界白袍的少年！" },
-    { "speaker": "kai", "side": "right", "expression": "angry", "text": "是白石 蓮！二年 B 班的保健委員——我們立刻突襲救人！" },
-    { "speaker": "shiori", "side": "left", "expression": "normal", "text": "軍議提醒：若在北方大路遭遇黑羽 司，務必讓蒼真與他接觸對話；另外記得在商店確認補給。" }
+    {
+      "speaker": null,
+      "bg": "ch02MarchSmoke",
+      "text": "離開邊境要塞後，異鄉義軍沿北方山道急行軍。遠方地平線升起數道刺目黑煙，風中夾雜著焦木與鐵鏽味。"
+    },
+    {
+      "speaker": "mio",
+      "side": "left",
+      "expression": "normal",
+      "text": "剛才在要塞地窖見到的『收魂方尖碑』……那些冷冰冰的符文，我到現在想起來還渾身發冷。"
+    },
+    {
+      "speaker": "lise",
+      "side": "right",
+      "expression": "angry",
+      "text": "帝國根本不是來徵稅的——他們把整片邊境當成收割場！看北方那股黑煙，絕不是普通失火。"
+    },
+    {
+      "speaker": "nia",
+      "side": "left",
+      "expression": "angry",
+      "text": "我剛爬上高地探查了。北方三里外有座邊境村落正陷入火海，帝國清鄉部隊已經把出口全封死了！"
+    },
+    {
+      "speaker": "sister_mio",
+      "side": "right",
+      "expression": "sad",
+      "text": "連手無寸鐵的村民都不放過嗎……蒼真、巴頓先生，我們不能見死不救！"
+    },
+    {
+      "speaker": null,
+      "bg": "ch02BurningVillage",
+      "text": "焦土與叛旗——眾人加速趕抵村落外圍，殘破木屋烈焰沖天，帝國清鄉部隊正圍剿倖存的邊境民。"
+    },
+    {
+      "speaker": "barton",
+      "side": "left",
+      "expression": "angry",
+      "text": "斥候拼死突圍回報——村子東側高台除了當地獵人在掩護居民，還困著一名穿異界白袍、手執治癒杖的少年！"
+    },
+    {
+      "speaker": "kai",
+      "side": "right",
+      "expression": "angry",
+      "text": "白袍加治癒杖……是白石 蓮！二年 B 班的保健委員——他還活著！我們立刻突襲救人！"
+    },
+    {
+      "speaker": "mio",
+      "side": "left",
+      "expression": "normal",
+      "text": "等等，蒼真！北方大路塵土飛揚……那面銀底黑羽的帝國聖騎士軍旗，難道是……"
+    },
+    {
+      "speaker": "kai",
+      "side": "right",
+      "expression": "sad",
+      "text": "黑羽 司……班長怎麼會在帝國那邊！？不行，我一定要當面問清楚！"
+    },
+    {
+      "speaker": "shiori",
+      "side": "left",
+      "expression": "normal",
+      "text": "全體就地召開臨時軍議！先整備編成與商店補給——若在北方大路遭遇黑羽 司，務必讓蒼真出面接觸；撐過圍攻或擊退強敵，把蓮與村民安全帶回來！"
+    }
   ]
 }

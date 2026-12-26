@@ -105,6 +105,8 @@ export interface DialogueLine {
   speaker: string | null; text: string;
   side?: 'left' | 'right';
   expression?: 'normal' | 'smile' | 'angry' | 'sad';
+  /** 可選：過場故事背景 key（對應 BACKGROUNDS，設定後延續至下一次切換）。 */
+  bg?: string;
 }
 export interface DialogueDef { id: string; lines: DialogueLine[] }
 export interface GameData {

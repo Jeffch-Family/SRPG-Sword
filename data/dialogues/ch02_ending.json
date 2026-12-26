@@ -1,7 +1,7 @@
 {
   "id": "ch02_ending",
   "lines": [
-    { "speaker": "ren", "side": "left", "expression": "sad", "text": "黑羽班長脖子上的銀紋一直在發光……剛才蒼真提到栞老師時，他明明痛苦得握不住劍。" },
+    { "speaker": "ren", "side": "left", "expression": "sad", "bg": "ch02BurningVillage", "text": "黑羽班長脖子上的銀紋一直在發光……剛才蒼真提到栞老師時，他明明痛苦得握不住劍。" },
     { "speaker": "silas", "side": "right", "expression": "normal", "text": "這筆血債我記下了。神城蒼真，我的長弓暫時借你——帶我們走出這片焦土吧。" },
     { "speaker": "kai", "side": "left", "expression": "angry", "text": "我發誓，終有一天要親手斬斷司脖頸上的謊言與鎖鏈。全軍整編，準備前往下一站——血色礦坑！" }
   ]
