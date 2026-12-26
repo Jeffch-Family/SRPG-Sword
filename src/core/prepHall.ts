@@ -11,7 +11,7 @@ export function shioriBriefing(chapterTitle: string, deployCount: number, maxDep
     speaker: '佐倉 栞',
     lines: roster.length ? [
       `${chapterTitle}：依本章目標出擊，奪回主動權。`,
-      `編成 ${deployCount}/${maxDeploy}：${roster.join('・')}。前排壓制、遠程與治療勿離前線太遠。`,
+      `編成 ${deployCount}/${maxDeploy}：${roster.join('・')}。前排壓制，遠程與治療勿過度前壓。`,
       '裝備確認好就出發，老師等你們回來。',
     ] : [
       `${chapterTitle}：擊敗葛雷姆，奪回要塞。`,

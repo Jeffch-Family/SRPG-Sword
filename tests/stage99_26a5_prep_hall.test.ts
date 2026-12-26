@@ -10,6 +10,7 @@ describe('#26-A5 軍議大廳一致性', () => {
     expect(b.lines).toHaveLength(3);
     expect(b.lines.join('')).toContain('5/5：蒼真・巴頓・楓・蕾娜・澪');
     expect(b.lines.join('')).not.toContain('2 槍兵');
+    expect(b.lines.join('')).toContain('前排壓制，遠程與治療勿過度前壓');
   });
   it('存檔槽標記手動/本章/跨章/模式', () => {
     expect(saveSlotBadge(null, 'chapter01')).toContain('空槽');
@@ -25,5 +26,9 @@ describe('#26-A5 軍議大廳一致性', () => {
     expect(main).toContain('deployment.map((d) => memberName(d.charId))');
     expect(html).toContain('--prep-card-h:52px');
     expect(html).toContain('#prep .prep-roster-card{height:var(--prep-card-h)');
+    // #26-A5.1 存檔卡按鈕防裁切：最終覆寫層在 #26-A5 層之後
+    expect(html.indexOf('#26-A5.1')).toBeGreaterThan(html.indexOf('#26-A5 軍議'));
+    expect(html).toContain('#prep .prep-save-card{display:flex!important;flex-direction:column!important;height:auto!important;min-height:0!important');
+    expect(html).toContain('#prep .prep-save-actions{margin-top:auto!important');
   });
 });
