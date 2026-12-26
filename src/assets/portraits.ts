@@ -54,7 +54,7 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   kai:        { x: 0.531, y: 0.130, scale: 1.35, shiftY: 3.5, detailScale: 1.06, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 180, cutInPosY: 10.0, defaultFacing: 'right' }, // #24-E 新立繪臉.48/.13
   mio:        { x: 0.506, y: 0.140, scale: 1.35, detailScale: 1.06, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 180, cutInPosY: 11.0, defaultFacing: 'right' }, // #24-E 臉409,196
   nia:        { x: 0.545, y: 0.132, scale: 1.32, detailScale: 0.96, topPad: 13, dialogueScale: 1.12, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' }, // 2026-12-26破損學生服新立繪臉.545/.132 // #24-E 臉439,203 Cut-in嘴完整
-  shiori:     { x: 0.495, y: 0.130, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 224, cutInPosY: 9.4, defaultFacing: 'right' },
+  shiori:     { x: 0.506, y: 0.160, scale: 1.30, detailScale: 1.06, topPad: 10, dialogueScale: 1.12, cutInWidthCqh: 180, cutInPosY: 12.0, defaultFacing: 'right' }, // 2026-12-26 STYLE_LOCK重修臉.506/.160
   barton:     { x: 0.470, y: 0.155, scale: 1.18, shiftY: 6, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 200, cutInPosY: 12.3, defaultFacing: 'right' }, // #24-E 臉406,179
   sister_mio: { x: 0.478, y: 0.145, scale: 1.00, detailScale: 1.12, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 11.7, defaultFacing: 'right' }, // #24-E 臉413,167
   lise:       { x: 0.52, y: 0.104, scale: 1.00, detailScale: 1.02, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 6.8, defaultFacing: 'right' }, // 2026-12-26白皙膚色新立繪臉.52/.104 // #24-E 臉418,120

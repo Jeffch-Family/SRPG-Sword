@@ -74,7 +74,7 @@ describe('#23-A-Fix 立繪裁切', () => {
   it('據點栞半身立繪實際 DOM＋成員卡壓縮＋敗北條件不截', () => {
     const html = prepHallAsideHtml(portraitFor('shiori')!, shioriBriefing('第一章', 5, 5), portraitStyle('shiori', 'bust'));
     expect(html).toContain('prep-hall-portrait');
-    expect(html).toContain('object-view-box:inset(2% 18.5% 60% 17.5%)') // #23-G錨點x49.5; // #23-A-Hotfix 胸上特寫
+    expect(html).toContain('object-view-box:inset(5% 17.4% 57% 18.6%)') // #23-G錨點x49.5; // #23-A-Hotfix 胸上特寫
     const css = read('index.html');
     expect(css).toContain('.prep-hall-portrait{flex:0 0 52%!important');
     expect(css).toContain('.prep-member-card{padding:3px 8px!important');

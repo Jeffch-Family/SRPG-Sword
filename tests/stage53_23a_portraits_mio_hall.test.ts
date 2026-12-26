@@ -80,7 +80,7 @@ describe('#23-A 佐倉栞軍議據點大廳', () => {
     expect(b.lines.join('')).toContain('葛雷姆');
     const html = prepHallAsideHtml(portraitFor('shiori')!, b, portraitStyle('shiori', 'detail'));
     expect(html).toContain('prep-hall-aside');
-    expect(html).toContain('.webp');
+    expect(html).toContain('image/webp');
     expect(html).toContain('佐倉 栞');
     const btn = promotionEntryHtml();
     expect(btn).toContain('轉職（即將開放）');
