@@ -296,6 +296,7 @@
 | monster | —／1 | ○妖鳥裂爪（`harpy_talon`） | 9 | 90 | 10 | 2 | 1 | 99 | 0 | 物理；Ch.04/05/08 黑翼妖鳥（Harpy，女性輪廓飛行魔物，過渡期可共用 `wolf_claw`） |
 | monster | —／1 | ○魔蛛毒牙（`spider_fang`） | 8 | 90 | 5 | 2 | 1 | 99 | 0 | 物理＋毒【需擴充引擎：異常狀態】；Ch.06 監牢魔物 |
 | monster | —／1 | ○亡靈咒爪（`undead_claw`） | 11 | 80 | 10 | 3 | 1 | 99 | 0 | 魔法 dark；Ch.10 哀嚎女靈（Banshee）／魔域亡靈 |
+| monster | —／1 | ○巨人重擊（`ogre_smash`） | 16 | 65 | 0 | 14 | 1 | 99 | 0 | 物理高威低命；Ch.05/08 魔獸巨人（`ogre_beast`）專用，**禁用 `wolf_claw` 共用**（2026-12-26 單位總表定案，見 `ENEMY_UNITS_AND_MONSTERS.md` §6.2） |
 
 ### 3.4 道具 item（現行 2 件 + 規劃 6 件，含復活藥水與寶箱鑰匙）
 

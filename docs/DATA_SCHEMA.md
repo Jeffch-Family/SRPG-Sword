@@ -183,7 +183,7 @@
   "bgm": { "map": "assets/bgm/map01.ogg", "battle": "assets/bgm/battle01.ogg" }
 }
 ```
-AI 類型：`aggressive`（主動索敵）、`stationary`（進入射程才動）、`guard`（不移動、只反擊）。
+AI 類型：`aggressive`（主動索敵）、`stationary`（進入射程才動）、`guard`（不移動、只反擊）；規劃擴充 `healer`（移動治療，規格見 `ENEMY_UNITS_AND_MONSTERS.md` §6.3，Ch.06 女修女實裝前置）、`cavalry_hit_run`（騎兵／飛行打帶跑）、`objective_hunter`／`third_party_hate`／`boss_phase`／`ally_npc_escort`（見 `LEVEL_DESIGN_CH02_14.md` §一）【需擴充引擎】。一般兵／魔物 22 種模板數值、classId、掉落與素材路徑權威見 `ENEMY_UNITS_AND_MONSTERS.md` §6。
 
 ## 7. data/dialogues/chapter01.json — 對話腳本
 ```jsonc

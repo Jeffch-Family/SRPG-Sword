@@ -123,7 +123,7 @@
     },
     "avoidBonus": 20,
     "defBonus": 2,
-    "resBonus": 0,
+    "resBonus": 1,
     "healPercent": 20,
     "tile": "assets/tiles/fort.png"
   },
@@ -139,7 +139,7 @@
     },
     "avoidBonus": 20,
     "defBonus": 2,
-    "resBonus": 0,
+    "resBonus": 1,
     "healPercent": 20,
     "tile": "assets/tiles/gate.png"
   },

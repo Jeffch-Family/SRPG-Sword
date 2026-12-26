@@ -261,7 +261,7 @@ export function healDispatchFor(healer: Unit, target: Unit, staff: WeaponDef | n
  * forceSkill=true 時攻擊/反擊/治療技能必發動（Debug 用；guard/miracle 仍正常擲骰）。
  * 命中 2RN True Hit（#24-A），必殺/技能單擲。武器耐久每擊 -1（未命中也扣）。
  * 經驗只算攻擊方：擊殺 30+max(0,等級差)*3（Boss +60）；
- * 未擊殺但有命中 10；全未命中 1。staff 治療：回復 healAmount、經驗 15。
+ * 未擊殺但有命中 clamp(10+等級差*2,2,15)；全未命中 1。staff 治療：回復 healAmount、經驗 15（不遞減）。
  */
 export function resolveCombat(
   data: GameData, chapter: ChapterDef, attacker: Unit, defender: Unit,
@@ -388,7 +388,7 @@ export function resolveCombat(
   if (!defender.alive) {
     expGained = Math.max(5, 30 + (defender.level - attacker.level) * 3) + (defender.isBoss ? 60 : 0);
   } else {
-    expGained = attackerHitAny ? 10 : 1;
+    expGained = attackerHitAny ? Math.max(2, Math.min(15, 10 + (defender.level - attacker.level) * 2)) : 1; // 命中EXP等級遞減（治療15不遞減，紅線）
   }
   return {
     events, expGained,

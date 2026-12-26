@@ -48,9 +48,9 @@
 | C15 | `barton` | 巴頓 | `cavalier` | 4 | 7 / 40 | 28/10/1/7/8/5/9/2/6/10 | 85/50/10/45/45/35/55/25/30/15 | `iron_lance`, `javelin` |
 | C16 | `rena`（`sister_mio`） | 蕾娜 | `cleric` | 3 | 5 / 45 | 19/2/9/6/9/10/3/10/10/4 | 65/15/65/45/55/70/25/65/55/5 | `heal_staff`, `vulnerary` |
 | C17 | `silas` | 賽拉斯 | `archer` | 6 | 5 / 50 | 25/9/2/12/11/8/6/4/7/7 | 70/50/10/65/55/45/35/25/35/10 | `steel_bow`, `vulnerary` |
-| C18 | `elena` | 艾琳娜 | `soldier` | 8 | 6 / 50 | 29/11/2/11/11/8/10/5/10/8 | 80/50/15/55/55/45/45/30/50/10 | `steel_lance`, `javelin`, `vulnerary` |
+| C18 | `elena` | 艾琳娜 | `soldier`→T3 `knight`（重甲女槍將，MV4 armored） | 8 | 6 / 50 | 29/11/2/11/11/8/10/5/10/8 | 80/50/15/55/55/45/45/30/50/10 | `steel_lance`, `javelin`, `vulnerary` |
 | C19 | `gareth` | 加雷斯 | `great_knight` | 10 | 7 / 45 | 36/13/1/9/8/7/14/5/9/12 | 90/55/5/45/30/35/60/25/45/15 | `steel_lance`, `steel_axe`, `vulnerary` |
-| C20 | `lilith` | 莉莉絲 | `cleric` | 10 | 7 / 50 | 25/2/12/11/11/12/5/13/12/5 | 55/10/55/50/50/60/20/65/55/5 | `mend_staff`, `vulnerary` |
+| C20 | `lilith` | 莉莉絲 | `cleric`→T3 `troubadour`（騎乘醫官，MV7 mounted） | 10 | 7 / 50 | 25/2/12/11/11/12/5/13/12/5 | 55/10/55/50/50/60/20/65/55/5 | `mend_staff`, `vulnerary` |
 | C21 | `marcus` | 馬庫斯 | `pegasus_knight` | 12 | 8 / 50 | 30/12/3/13/16/11/9/12/11/8 | 70/45/15/55/65/50/35/50/45/8 | `silver_lance`, `iron_sword`, `vulnerary` |
 | C22 | `noah` | 諾亞 | `rogue` | 14 | 8 / 50 | 30/11/3/16/18/14/8/7/10/7 | 65/40/10/60/70/65/30/30/45/8 | `steel_sword`, `vulnerary` |
 | C23 | `lise` | 莉瑟 | `mage` | 4 | 6 / 50 | 21/2/11/8/9/6/4/7/7/4 | 70/10/70/55/60/40/30/50/40/5 | `fire_tome` |
@@ -76,7 +76,7 @@
 | C33 | `saya` | 鷹宮 沙耶 | `rogue` | 21 / 31 | 44/17/10/23/24/13/13/19/12/6 | `soul_chain_whip` |
 | C34 | `homura` | 真田 炎 | `mage` | 19 / 24 | 44/5/23/17/17/8/11/16/10/7 | `scorched_fire_chain` |
 | C35 | `kannazuki` | 神無月 零 | `lord` | 26（Ch.10） | 64/25/14/23/22/14/20/18/20/13 | `dark_greatsword` |
-| C36 | `graham`（`boss_garem`） | 葛雷姆 | `knight` | 6（Ch.01） | 34/12/1/7/4/3/10/6/5/13 | `steel_lance`, `vulnerary`（防 10＋城門 2＝12、魔防 6，對齊現行平衡） |
+| C36 | `graham`（`boss_garem`） | 葛雷姆 | `knight` | 6（Ch.01） | 34/12/1/7/4/3/10/8/5/13 | `steel_lance`, `vulnerary`（防 10＋城門 2＝12、魔防 8＋城門 resBonus 1＝9（2026-12-26 調整），對齊現行平衡） |
 | C37 | `viktor` | 維克托 | `knight` | 9（Ch.03） | 38/13/2/9/8/6/12/5/7/12 | `spiked_iron_whip` |
 | C38 | `mars` | 瑪爾斯 | `great_knight` | 11 / 24 | 54/22/3/17/14/11/22/10/14/15 | `siege_halberd` |
 | C39 | `barto` | 巴爾托 | `berserker` | 13 / 19 | 56/23/2/15/14/9/16/7/11/16 | `beast_king_axe` |
