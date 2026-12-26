@@ -85,6 +85,23 @@ export class BattleScene {
     if (!p) { p = loadTexture(url).then((t) => { this.textures.set(url, t); return t; }); this.texPromises.set(url, p); }
     return p;
   }
+  /** #26-A7 Gate逾時後貼圖等待上限：慢網/未預載完不再無上限等（舊版gate後mkBg/addFighter仍await至6s，
+   *  root不可見＋地圖露臉＋HUD晚到=0.3~0.8s頓卡觀感）；逾時退空貼圖/idle降級，背景幀到齊後下一場即快取命中。 */
+  private gateOk = true;
+  private async texBounded(url: string): Promise<Texture | null> {
+    if (this.gateOk) return this.tex(url).catch(() => null);
+    return Promise.race([this.tex(url).catch(() => null), wait(250).then(() => null)]);
+  }
+  /** #26-A7 GPU預熱：decode完成≠已上傳GPU，首次繪製大背景/16幀精靈的upload是進戰鬥頓卡主因之一。
+   *  章節載入期分批initSource預上傳，進戰鬥當下零同步上傳。 */
+  async warmupGpu(renderer: { texture: { initSource: (s: unknown) => void } }): Promise<number> {
+    let n = 0;
+    for (const t of this.textures.values()) {
+      try { renderer.texture.initSource((t as Texture).source); n++; } catch { /* 降級不中斷 */ }
+      if (n % 8 === 0) await wait(0); // 分批讓出主線程，預熱不卡標題
+    }
+    return n;
+  }
 
   /** #26-A 必殺幀派發：ultActive 期間 windup/strike/recovery 自動換 ult_windup/ult_strike1→2/ult_finish；
    *  無 ult 幀（detectUltTier='none'，現有角色）seq 空、行為與基礎8幀+特效完全不變。 */
@@ -147,9 +164,11 @@ export class BattleScene {
   /** 預載戰鬥背景，進戰鬥不空白閃屏。 */
   async preload() {
     // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
+    // #26-A7 只預載戰鬥真正用的背景+精靈幀入Pixi快取；立繪是DOM img、小人開機已載，
+    // 舊版全量並行100+圖與chapterPreloader的probe重複decode互相搶頻寬/主線程。
     const urls = new Set<string>(['plain', 'forest', 'bridge', 'fort'].map((tid) => this.bgUrlFor(tid)));
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
-    for (const u of [...Object.values(NEW_PORTRAITS), ...Object.values(SPRITES)]) if (u) urls.add(u); // #24-E 6人立繪/小人預載decode
+    softDiscTex(); beamTex(); shardTex(); // #26-A7 classFx離屏Canvas紋理預建，首戰不臨時建
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
   }
   async show(attacker: Unit, defender: Unit, terrainId: string,
@@ -185,10 +204,10 @@ export class BattleScene {
       if (sheet) for (const url of Object.values(sheet)) if (url) gateUrls.add(url);
       else if (SPRITES[u.charId]) gateUrls.add(SPRITES[u.charId]);
     }
-    await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), READY_GATE_TIMEOUT_MS);
+    this.gateOk = await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), READY_GATE_TIMEOUT_MS); // #26-A7 記錄gate結果決定後續等待上限
     const mkBg = async (tid: string) => {
       const wrap = new Container(); wrap.label = `bg-${tid}`;
-      const bg = new Sprite(await this.tex(this.bgUrlFor(tid)).catch(() => Texture.EMPTY)); // #26-A4 缺圖降級不中斷
+      const bg = new Sprite((await this.texBounded(this.bgUrlFor(tid))) ?? Texture.EMPTY); // #26-A7 有界等待，缺圖/慢網降級不中斷
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
       const grade = battleBgGrade(tid);
       bg.tint = grade.tint; // #22-v10 暖紫暮霞乘色壓正午天藍（僅背景 sprite）
@@ -257,6 +276,9 @@ export class BattleScene {
       const mounted = unit && mountedOf(unit);
       return mounted ? Math.max(110, Math.min(W - 110, base + (side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : base;
     };
+    // #26-A7 背景先上舞台（root可見）再載精靈、最後onReady畫HUD：HUD永遠只疊在戰鬥背景上，
+    // 精靈載入期間看到的是戰鬥場而非戰棋地圖（舊版root全程不可見、地圖露臉至show結束）。
+    this.root.visible = true;
     await this.addFighter(attacker, homeFor(sides.attacker, aGround, attacker), sides.attacker, aGround);
     await this.addFighter(defender, homeFor(sides.defender, dGround, defender), sides.defender, dGround);
     if (this.panMode) { // #26-A 開場鏡頭停攻擊方側，雙方alpha=1（守方在全景另一端，投射時Pan過去）
@@ -269,8 +291,7 @@ export class BattleScene {
     this.dip.alpha = 0; this.root.addChild(this.dip);
     this.flash = new Graphics().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xff8a3c, alpha: 1 });
     this.flash.alpha = 0; this.flash.label = 'magicFlash'; this.root.addChild(this.flash);
-    this.root.visible = true;
-    opts?.onReady?.(); // #26-A4 背景+精靈就緒才一次性顯示HUD，與舞台同步
+    opts?.onReady?.(); // #26-A7 背景已上舞台+精靈就緒才畫HUD，禁HUD疊地圖/黑屏
     if (this.cameraMode === 'B') {
       // #25-A2 模式B同屏開場（取代#17敵畫面外）：巴頓貼右緣、敵人左側同屏 alpha=1 可見，
       // 鏡頭置中微推1.15（右緣約94%W、敵約11%W），衝鋒跑道>=半舞台+煙塵速度線（runTo）
@@ -326,12 +347,12 @@ export class BattleScene {
     if (sheet) {
       // #26-B 外部幀缺檔降級：單幀失敗跳過（setFrame 退 idle），不拖垮整場戰鬥
       await Promise.all(Object.entries(sheet).map(async ([k, url]) => {
-        const t = await this.tex(url!).catch(() => null);
+        const t = await this.texBounded(url!); // #26-A7 gate逾時有界等待，缺幀退idle
         if (t) frames[k as AnimFrame] = t;
       }));
     }
     if (!frames.idle) {
-      frames.idle = await this.tex(SPRITES[unit.charId] ?? portraitFor(unit.charId)).catch(() => Texture.EMPTY); // 缺圖退地圖小人/立繪/空貼圖
+      frames.idle = (await this.texBounded(SPRITES[unit.charId] ?? portraitFor(unit.charId) ?? '')) ?? Texture.EMPTY; // 缺圖退地圖小人/立繪/空貼圖
     }
     const img = new Sprite(frames.idle);
     img.anchor.set(0.5, 1); img.y = footOffsetY;

@@ -1963,3 +1963,33 @@ button{font-family:inherit}
 #prep .prep-character-stats{display:flex!important;flex-wrap:wrap!important;gap:4px 10px!important;font-size:12px!important;line-height:1.5!important;color:#ffe9a8!important;font-weight:700!important}
 @media (max-aspect-ratio:16/9){#prep{--prep-card-h:68px;--prep-avatar:60px}}
 </style>
+<style>
+/* ===== #26-A7 對話3行/隊伍臉特寫/戰前對話不透明/勝利按鈕（最終覆寫層） ===== */
+/* 旁白腰斬根因：#dlg-text max-height:11.5cqh+overflow:hidden，後層字級放大後2行即超高被裁。
+   改高度自適應、文字區至少3行完整、next不遮字。 */
+#dlg-box{height:auto!important;min-height:26cqh!important;max-height:46cqh!important;overflow:visible!important;box-sizing:border-box!important}
+#dlg-text{max-height:none!important;overflow:visible!important;line-height:1.6!important;min-height:calc(3*1.6em)!important;padding-bottom:1.5em!important;box-sizing:border-box!important}
+#boss-talk .bt-box{height:auto!important;min-height:24cqh!important;max-height:46cqh!important;overflow:visible!important;box-sizing:border-box!important}
+#boss-talk .bt-text{max-height:none!important;overflow:visible!important;line-height:1.6!important;min-height:calc(3*1.6em)!important;padding-bottom:1.5em!important;box-sizing:border-box!important}
+/* 隊伍側欄臉部特寫：46px框（prepFace裁窗臉佔75%+），列高52px */
+#party-list .party-row{height:52px!important;min-height:52px!important;align-items:center!important}
+#party-list .party-row img{flex:0 0 46px!important;width:46px!important;height:46px!important;border-radius:8px!important;object-fit:cover!important}
+/* 戰前交戰對話：不透明立繪+壓暗遮罩，禁半透明鬼影疊舞台 */
+#boss-talk{background:rgba(2,6,18,.62)!important;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#boss-talk .bt-portrait-wrap{opacity:1!important}
+#boss-talk img{opacity:1!important;filter:drop-shadow(0 12px 26px rgba(0,0,0,.85))!important}
+/* 勝利結算：收緊內距，3存檔槽+前往下一章初始完整露出 */
+#result .result-panel{padding:14px 22px!important;max-height:96cqh!important;box-sizing:border-box!important}
+#result .result-panel h2{margin-bottom:8px!important}
+#result .result-panel .gain{line-height:1.55!important}
+#result .result-slots{gap:6px!important;margin-top:10px!important}
+#result .result-slot{padding:7px 14px!important}
+#result #result-saved{min-height:1.2em!important}
+#result #result-next{min-height:40px!important;padding:8px 22px!important}
+</style>
+<style>
+/* ===== #26-A7 軍議/側欄真臉裁切圖：64px方框、取消菱形裁切、深底襯臉 ===== */
+#prep .prep-roster-card img.face-crop{width:64px!important;height:64px!important;flex:none!important;clip-path:none!important;border-radius:10px!important;object-fit:cover!important;object-position:50% 50%!important;background:linear-gradient(160deg,#232742,#10121f)!important;border:1px solid rgba(212,175,55,.45)!important;box-sizing:border-box!important}
+@media (max-aspect-ratio:16/9){#prep .prep-roster-card img.face-crop{width:60px!important;height:60px!important}}
+#party-list .party-row img.face-crop{clip-path:none!important;object-fit:cover!important;object-position:50% 50%!important;background:linear-gradient(160deg,#232742,#10121f)!important}
+</style>

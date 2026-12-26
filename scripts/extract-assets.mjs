@@ -41,12 +41,13 @@ export function collectAssets() {
   if (anim.barton?.windup && !anim.barton.strike_low) anim.barton.strike_low = anim.barton.windup;
   const map = flatTable(read('src/assets/sprites.ts'));
   const bg = flatTable(read('src/assets/bgBridge.ts')); // #26-A3 木橋全景
+  const face = flatTable(read('src/assets/faceCropData.ts')); // #26-A7 臉裁切圖
   Object.assign(map, flatTable(heroSrc.slice(heroSrc.indexOf('HERO_MAP_SPRITES'))));
-  return { audio, anim, map, bg };
+  return { audio, anim, map, bg, face };
 }
 
 export function extractAssets(outDir) {
-  const { audio, anim, map, bg } = collectAssets();
+  const { audio, anim, map, bg, face } = collectAssets();
   let written = 0;
   const put = (rel, dataUrl) => {
     const p = join(root, outDir, rel);
@@ -63,6 +64,7 @@ export function extractAssets(outDir) {
   }
   for (const [charId, url] of Object.entries(map)) put(`assets/map/${charId}.webp`, url);
   for (const [file, url] of Object.entries(bg)) put(`assets/bg/${file}`, url); // #26-A3
+  for (const [charId, url] of Object.entries(face)) put(`assets/face/${charId}.webp`, url); // #26-A7
   const manifestPath = join(root, outDir, 'assets/sprites/manifest.json');
   mkdirSync(dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 1) + '\n');

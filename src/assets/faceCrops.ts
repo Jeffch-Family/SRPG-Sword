@@ -1,0 +1,2 @@
+// #26-A7 真臉部裁切圖外部URL（256x256逐人錨點裁切，build由faceCropData解碼產生）
+export const FACE_CROPS: Record<string,string> = {"kai": "assets/face/kai.webp", "mio": "assets/face/mio.webp", "nia": "assets/face/nia.webp", "barton": "assets/face/barton.webp", "sister_mio": "assets/face/sister_mio.webp", "lise": "assets/face/lise.webp", "shiori": "assets/face/shiori.webp", "boss_garem": "assets/face/boss_garem.webp", "soldier": "assets/face/soldier.webp", "enemy_archer": "assets/face/enemy_archer.webp", "brigand": "assets/face/brigand.webp", "enemy_mage": "assets/face/enemy_mage.webp"};

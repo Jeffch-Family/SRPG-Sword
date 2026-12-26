@@ -58,6 +58,7 @@ function audioOk() {
 }
 let bgmMode: BgmMode = 'off';
 let bgmEls: HTMLAudioElement[] = [];
+const preloadEls: HTMLAudioElement[] = []; // #26-A7 預載元素保留引用防GC
 let bgmActive = 0;
 let fadeTimer: number | null = null;
 // PS1 管弦戰棋混音層次：BGM 退後讓 SE 打擊穿透；戰鬥/Boss 再壓低，標題/地圖稍抬。
@@ -79,11 +80,13 @@ function attachFallback(el: HTMLAudioElement, file: string) {
 export function unlockAudio() {
   if (unlocked) { retryBgm(); return; } // pointerdown 重試：autoplay 被擋時每次點擊再試
   unlocked = true;
-  // 預載常用 SE（外部檔，缺檔靜默降級）
-  for (const file of Object.values(SE_FILE)) {
-    if (failedFiles.has(file)) continue;
+  // #26-A7 預載SE+戰鬥BGM並保留元素引用（舊版元素未保留被GC、preload等於沒做，
+  // 首戰切曲才下載/解碼mp3與進場動畫搶主線程）；缺檔靜默降級。
+  for (const file of [...Object.values(SE_FILE), BGM_FILE.battle_player, BGM_FILE.battle_enemy, BGM_FILE.battle_boss, BGM_FILE.battle_heal]) {
+    if (failedFiles.has(file) || preloadEls.some((e) => e.dataset.file === file)) continue;
     const el = new Audio(srcFor(file));
-    el.preload = 'auto';
+    el.preload = 'auto'; el.dataset.file = file; attachFallback(el, file);
+    preloadEls.push(el);
   }
   if (bgmMode !== 'off') startBgm(bgmMode);
 }

@@ -36,7 +36,7 @@ describe('#23-B-Complete',()=>{
     const main=read('src/main.ts');
     for(const v of ["'face'","'bust'","'cutin'"]) expect(main).toContain(`portraitStyle(`);
     expect(main).toContain("portraitStyle(u.charId, 'bust')"); // 戰前預覽
-    expect(main).toContain("portraitStyle(m.charId, 'face')"); // 出擊成員
+    expect(main).toContain("faceCropFor(m.charId)"); // 出擊成員
   });
   it('澪1.08x、8幀並行預載decode快取、火閃光降曝且廢閃爆切鏡',()=>{
     expect(MIO_BATTLE_SCALE).toBe(1.08); expect(battleCanvasHeight('mio',false)).toBe(273); // #25 正規化

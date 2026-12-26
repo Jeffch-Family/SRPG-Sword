@@ -13,6 +13,7 @@ import imperialArcher from './portraits/imperial_archer.webp';
 import banditAxe from './portraits/bandit_axe.webp';
 import imperialMage from './portraits/imperial_mage.webp';
 import { HERO_PORTRAITS } from './heroPortraits'; // #24-E Style Lock 6人新立繪內嵌覆寫
+import { FACE_CROPS } from './faceCrops'; // #26-A7 真臉部裁切圖
 
 /** charId → 新版立繪 URL（內部 id 不變：kai=蒼真、nia=楓、sister_mio=蕾娜、boss_garem=葛雷姆）。 */
 export const NEW_PORTRAITS: Record<string, string> = {
@@ -66,6 +67,8 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];
+/** #26-A7 軍議/隊伍側欄臉部特寫：實體裁切圖優先，缺圖退立繪。 */
+export const faceCropFor = (charId: string): string | undefined => FACE_CROPS[charId] ?? NEW_PORTRAITS[charId];
 export const anchorFor = (charId: string): CharacterPortraitAnchor =>
   CHARACTER_PORTRAIT_ANCHOR[charId] ?? { x: 0.5, y: 0.12, scale: 1, detailScale: 1, topPad: 10, dialogueScale: 1.1, cutInWidthCqh: 110, cutInPosY: 5, defaultFacing: 'right' as const };
 

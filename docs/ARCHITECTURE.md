@@ -140,3 +140,12 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **Cut-in 台詞防裁切去重**：台詞 CSS 單行 `nowrap`＋auto-fit 為最終覆寫層（`index.html` #26-A6 層，後加覆寫層不得移除）；chant 橫幅顯示與否由 `shouldShowChantBanner(def, ev.cutIn)` 決定並傳入 `skillCharge`，禁在法師分支無條件顯示。台詞文案單一來源 `ultStyle.quote`。
 - **立繪／精靈／武器統一（資料面）**：角色外觀以 `CHARACTERS_43.md`＋`STYLE_LOCK.md` 為權威、武器外觀以 `WEAPON_STYLE.md`＋`data/weapons.json`（`type`／`range`／`magic`）為權威；投射物圖形由裝備武器資料驅動（`resolveThrownWeapon` 結果決定飛槍／飛斧圖形），禁依角色寫死投射物、禁立繪持槍精靈持斧之類不一致。新增武器／角色時同步檢查立繪、戰鬥精靈、地圖小人、投射物四處。
 - **回歸測試**：上述鐵律由 `tests/stage100_26a6.test.ts` 覆蓋（純函式斷言＋實際派發接線字串斷言＋規格書關鍵句斷言）；改判定或規格時同步更新測試，`npm test`＋`npm run build` 全綠才可推送。
+
+## 10. 進戰鬥零頓卡與 Ready Gate 鐵律（#26-A7 定案）
+
+- **預載必須入實際快取**：章節預載須把背景＋雙方精靈幀載入戰鬥場 Pixi 貼圖快取並 `img.decode()`，且以 `renderer.texture.initSource` 分批 GPU 預上傳（`battleScene.preload`＋`warmupGpu`）；僅 probe 探測存在不算預載。`chapterPreloader` probe 不得與戰鬥預載並行重複 decode 同一批圖，排在預載完成後。
+- **Ready Gate 全入口**：普攻／反擊／追擊／遠程／治療／Boss 戰共用 `battleScene.show`；背景先上舞台（root 可見）→精靈就緒→`onReady` 才藏地圖並畫頂部 HUD。HUD 永遠只疊戰鬥背景，禁疊戰棋地圖或黑屏；地圖 `root.visible=false` 只能在 `onReady` 執行。
+- **有界等待**：Gate 800ms 逾時後貼圖等待上限 250ms（`texBounded`）退空貼圖／idle 降級，禁 gate 後再無上限 await 把頓卡拉長。
+- **音訊預熱**：首觸解鎖時預載 SE＋戰鬥 BGM 並保留元素引用防 GC；`AudioContext` 首觸預建，首戰切曲／環境音不臨時下載解碼建 ctx。
+- **戰鬥中禁重建地圖 DOM**：`refreshHud` 於戰鬥覆蓋層隱藏期間直接返回，離場統一刷新；逐擊只更新戰鬥 HUD。
+- **頭像臉部特寫用實體裁切圖**：`object-view-box` 實機未生效，軍議／隊伍側欄改用逐人錨點裁切的 256×256 臉圖（`assets/face/{charId}.webp`，build 由 `faceCropData.ts` 解碼，runtime 禁 import base64 源），64px 方框、取消菱形 clip-path。

@@ -27,8 +27,8 @@ describe('#26-A4 Ready Gate與預載decode', () => {
   });
   it('HUD經onReady在舞台就緒後才畫，不搶先疊黑屏/地圖', () => {
     const main = read('src/main.ts');
-    expect(main).toContain('onReady: () => battleHud(');
-    expect(main.indexOf('onReady: () => battleHud(attacker')).toBeGreaterThan(main.indexOf('await battleScene.show(attacker'));
+    expect(main).toContain('onReady: () => { mapScene.root.visible = false; battleHud('); // #26-A7
+    expect(main.indexOf('onReady: () => { mapScene.root.visible = false; battleHud(attacker')).toBeGreaterThan(main.indexOf('await battleScene.show(attacker'));
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('raceReadyGate(Promise.allSettled');
     expect(bs.indexOf('this.root.visible = true')).toBeLessThan(bs.indexOf('opts?.onReady?.()'));

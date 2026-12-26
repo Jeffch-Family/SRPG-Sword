@@ -44,6 +44,8 @@ export class WarAmbience {
     return this.ctx;
   }
 
+  /** #26-A7 首觸預建AudioContext，首戰start不臨時建（建ctx+壓縮器是同步重活）。 */
+  warmup() { if (this.canPlay()) this.ensureCtx(); }
   start(boss = false) {
     this.boss = boss;
     if (this.playing || !this.canPlay()) return;

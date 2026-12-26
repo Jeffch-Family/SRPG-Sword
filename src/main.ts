@@ -28,7 +28,7 @@ import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDial
 import { expBarPlan, expFillPercent } from './core/expBar';
 import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
 import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #26-B 外部地圖小人
-import { portraitFor, portraitStyle, dialogueFlipStyle } from './assets/portraits';
+import { portraitFor, portraitStyle, dialogueFlipStyle, faceCropFor } from './assets/portraits';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, type PrepAsideMode } from './core/prepHall';
 
@@ -179,6 +179,7 @@ function exitBattlePresentation() {
 }
 
 function refreshHud() {
+  if (battleOverlayHidden) return; // #26-A7 戰鬥中地圖覆蓋層全隱，逐擊重建隊伍列表DOM是頓卡來源；離場exitBattlePresentation統一刷新
   // 左側我方列表
   // #20 陣亡隊友移至清單最底部＋暗紅「陣亡」徽章＋壓暗不可選（活人順序不變）
   const partySorted = state.units.filter((u) => u.faction === 'player')
@@ -189,7 +190,7 @@ function refreshHud() {
   if (scrim) scrim.style.display = drawer.classList.contains('open') ? 'block' : 'none';
   drawer.innerHTML = partySorted.map((u) => `
     <div class="party-row ${u.acted && u.alive ? 'acted' : ''} ${!u.alive ? 'dead' : ''}" data-party-uid="${u.uid}" ${!u.alive ? 'aria-disabled="true"' : ''}>
-      <img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}">
+      <img class="face-crop" src="${faceCropFor(u.charId) ?? portraitUrl(u)}" alt="">
       <div class="party-main">
       <div class="party-line1"><span class="pname">${u.name}${!u.alive ? '<span class="dead-badge">陣亡</span>' : ''}</span><span class="plv">Lv.${u.level}</span></div>
       <div class="party-line2"><span class="php">HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</span><span class="pstate">${!u.alive ? '陣亡' : u.acted ? '已行動' : '待行'}</span></div>
@@ -1100,7 +1101,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   await battleScene.show(attacker, defender, terr.id, { // #26-A4 Ready Gate就緒才畫HUD，禁HUD搶先疊黑屏/地圖
     attackerTerrainId: terrainAt(data, data.chapter, attacker.x, attacker.y).id,
     distance: manhattan(attacker, defender),
-    onReady: () => battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0], !!fc.defender, hpBefore),
+    onReady: () => { mapScene.root.visible = false; battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0], !!fc.defender, hpBefore); },
   });
   mapScene.root.visible = false;
   const hudShown = new Map<string, number>();
@@ -1212,7 +1213,7 @@ async function doHeal(healer: Unit, target: Unit) {
   playBgm(resolveBattleBgm({ heal: true, attackerFaction: 'player' })); // #16 治療柔和短樂段，不播危機曲
   syncDebugBgm();
   enterBattlePresentation(); // #22-v6 治療演出同樣強隱地圖覆蓋層
-  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: healDistance, forceSingle: true, calmEntrance: true }); // #18 治療單背景雙人同框莊重淡入，禁快跑衝場
+  await battleScene.show(healer, target, terr.id, { attackerTerrainId: terrainAt(data, data.chapter, healer.x, healer.y).id, distance: healDistance, forceSingle: true, calmEntrance: true, onReady: () => { mapScene.root.visible = false; } }); // #26-A7 治療同走Ready Gate，背景上舞台才藏地圖 // #18 治療單背景雙人同框莊重淡入，禁快跑衝場
   mapScene.root.visible = false;
   // 治療 HUD：左右血條 + 底部牧師 EXP 條
   const hud = $('battle-hud');
@@ -1805,7 +1806,7 @@ function prepDeployHtml(): string {
     const dep = deployment.find((d) => d.charId === m.charId);
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-member-card ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'prepFace')}">
+      <img class="face-crop" src="${faceCropFor(m.charId) ?? portraitUrlById(m.charId) ?? ''}" alt="">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right">${dep ? `${deploymentStatusLabel(true)}（${dep.x},${dep.y}）` : deploymentStatusLabel(false)}<br>
@@ -1829,7 +1830,7 @@ function prepItemsHtml(): string {
   const members = campaign.party.map((m) => {
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-items-member ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'prepFace')}">
+      <img class="face-crop" src="${faceCropFor(m.charId) ?? portraitUrlById(m.charId) ?? ''}" alt="">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right"><span class="prep-roster-badge">武器 ${m.weapons?.length ?? 0}/4<br>道具 ${m.items?.length ?? 0}/4</span></div></div>`;
@@ -2200,8 +2201,13 @@ async function init() {
   mapScene = new MapScene(data);
   mapScene.root.visible = false;
   battleScene = new BattleScene(data);
-  void battleScene.preload(); // 預載戰鬥背景，進戰鬥不空白閃屏
-  void preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.plainFortress, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] }).catch(() => null); // #26-A4 背景+全登場單位(含增援莉瑟)預載decode，不阻塞首頁
+  // #26-A7 預載入Pixi快取+GPU預上傳（分批讓出主線程）；chapterPreloader probe改在預載完成後才跑，
+  // 舊版兩者並行重複decode同一批圖互相搶頻寬，是首戰頓卡來源之一。
+  void battleScene.preload()
+    .then(() => battleScene.warmupGpu(app.renderer as never))
+    .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.plainFortress, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] }))
+    .catch(() => null);
+  document.addEventListener('pointerdown', () => warAmbience.warmup(), { once: true }); // #26-A7 AudioContext首觸預建，首戰不臨時建
   app.stage.addChild(mapScene.root, battleScene.root);
   applyViewport();
   app.ticker.add((ticker) => {

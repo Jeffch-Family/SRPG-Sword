@@ -54,7 +54,7 @@ describe('#23-C', () => {
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('skillMioMoon'); expect(bs).toContain('MIO_SKILL_FX');
     const main = read('src/main.ts');
-    expect(main).toContain('onReady: () => battleHud(attacker, defender'); // #26-A4 HUD改Ready Gate就緒後畫（取代#23-C先掛載）
+    expect(main).toContain('onReady: () => { mapScene.root.visible = false; battleHud(attacker, defender'); // #26-A7 onReady先藏地圖再畫HUD // #26-A4 HUD改Ready Gate就緒後畫（取代#23-C先掛載）
     expect(main).toContain('bh-fade-in');
     expect(CHARACTER_PORTRAIT_ANCHOR.kai.shiftY).toBeGreaterThan(0);
     expect(CHARACTER_PORTRAIT_ANCHOR.barton.shiftY).toBeGreaterThan(2.5);

@@ -34,7 +34,7 @@ describe('#26-A5 軍議大廳一致性', () => {
     expect(html.indexOf('#26-A5.2')).toBeGreaterThan(html.indexOf('#26-A6'));
     expect(html).toContain('--prep-avatar:64px');
     expect(html).toContain('clip-path:none!important;border-radius:10px!important');
-    expect(main.match(/prepFace/g)?.length).toBe(2);
+    expect(main.match(/faceCropFor/g)?.length).toBeGreaterThanOrEqual(3); // #26-A7 真臉裁切圖（軍議兩分頁+隊伍側欄）
     expect(read('src/assets/portraits.ts')).toContain('25 / a.scale');
     // 左欄大立繪↔簡報切換實際DOM
     const brief = prepHallAsideHtml('shiori.webp', shioriBriefing('第一章', 5, 5), '');

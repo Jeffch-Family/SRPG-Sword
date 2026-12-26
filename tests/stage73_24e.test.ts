@@ -35,10 +35,10 @@ describe('#24-E Style Lock 6人立繪/8幀/小人統一',()=>{
     expect(layer).toContain('ci-img-nia'); expect(layer).toContain('min(180cqh,100cqw)');
     expect(layer).toContain('.ci-speed'); expect(layer).toContain('z-index:0');
   });
-  it('預載含6人立繪小人幀 decode Promise.all',()=>{
+  it('預載含6人戰鬥幀 decode Promise.all（#26-A7 立繪DOM img不入Pixi預載）',()=>{
     const bs=read('src/render/battleScene.ts');
     expect(bs).toContain('...Object.values(HERO_ANIM)');
-    expect(bs).toContain('...Object.values(NEW_PORTRAITS)');
+    expect(bs).toContain('warmupGpu'); // #26-A7 GPU預上傳取代立繪全量預載
     expect(bs).toContain('Promise.all([...urls]');
   });
 });
