@@ -19,11 +19,11 @@
   - `ch05_crossroads.md` — 第 5 章《斷罪的十字路》
   - `ch06_truth_of_stigma.md` — 第 6 章《聖痕的真相》
   - `ch07_iron_cavalry.md` — 第 7 章《舊土的鐵騎》（入隊僅藤堂 綾香 C10）
-  - `ch08_great_plains.md` — 第 8 章《雙星墜落・大平原會戰》（精修版）
+  - `ch08_great_plains.md` — 第 8 章《雙星墜落・大平原會戰》
   - `ch09_fall_and_rise.md` — 第 9 章《黎明堡陷落與反擊》（三方 AI 撞期夾擊、正式立國、破曉之劍重鑄）
   - `ch10_beyond_scorched_earth.md` — 第 10 章《焦土的彼端》
   - `ch11_iron_oath.md` — 第 11 章《鐵血的誓約》
-  - `ch12_broken_oath.md` — 第 12 章《碎裂的誓言》（黑羽 司決戰精修版）
+  - `ch12_broken_oath.md` — 第 12 章《碎裂的誓言》
   - `ch13_false_light.md` — 第 13 章《虛偽的聖光》
   - `ch14_dawn_or_home.md` — 第 14 章《破曉之劍，抑或歸鄉之門》（終戰與三大結局）
 

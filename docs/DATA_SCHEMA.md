@@ -40,14 +40,14 @@
   "baseMov": 7,
   "usableWeapons": ["sword", "lance"],
   "statCaps": { "hp": 60, "str": 25, "mag": 20, "skl": 26, "spd": 27, "lck": 30, "def": 25, "res": 25 },
-  "promotion": { "to": "paladin", "levelReq": 10, "bonuses": { "hp": 4, "str": 2, "spd": 2, "def": 2 } }  // 第二階段啟用
+  "promotion": { "to": "paladin", "levelReq": 10, "bonuses": { "hp": 4, "str": 2, "spd": 2, "def": 2 } }  // 【廢棄】舊欄位不使用；現行 5 階等級制（Lv.5／12／22／32）以 characters.json 的 promotionRoute／promotionLine 為準
 }
 ```
 
 ## 3. data/weapons.json — 武器與道具
 ```jsonc
 {
-  "id": "iron_sword", "name": "鐵劍", "type": "sword",   // sword|lance|axe|bow|fire|thunder|wind|staff|item
+  "id": "iron_sword", "name": "鐵劍", "type": "sword",   // sword|lance|axe|bow|fire|thunder|wind|light|dark|staff|monster|item
   "might": 5, "hit": 90, "crit": 0, "weight": 4,
   "range": [1, 1],                // [最小, 最大] 射程
   "uses": 40,                     // 耐久
@@ -62,12 +62,12 @@
 ```jsonc
 {
   "id": "azure_combo", "name": "裂空連斬",
-  "type": "extra_strike",         // extra_strike | damage_multiplier | crit_boost | guard | heal_on_hit | negate_counter
+  "type": "combo_split",          // combo_split（單擊拆段、不追加攻擊）| damage_multiplier | crit_boost | guard | heal_multiplier | heal_on_hit | negate_counter | miracle
   "trigger": "on_attack",         // on_attack | on_defend
   "activation": { "formula": "skl" },   // 發動率公式，見下方
   "value": 1,                     // 效果參數（追加次數/倍率/減傷率…）
   "cutIn": true,                  // 是否播放 Cut-in 特寫
-  "description": "發動時追加一次攻擊"
+  "description": "發動時該擊拆為多段演出（總傷害拆分跳字，不追加攻擊）"
 }
 ```
 發動率公式（`activation.formula`）：
@@ -78,7 +78,7 @@
 | `level` | 等級 |
 | `lck` | 幸運 |
 | `fixed` | `activation.rate` 固定值 |
-可加 `activation.bonus` 固定加成。判定：擲 0–99 < 發動率即發動。
+可加 `activation.bonus` 固定加成。最終發動率＝夾 0–100 的 `floor((公式值＋bonus) × 1.5)`（引擎測試調校 ×1.5，`src/core/skills.ts`；`fixed` 亦同，100 仍為 100）。判定：擲 0–99 < 最終發動率即發動。
 每擊最多發動一個攻擊技能（依 skillIds 順序判定，先中先發）。
 
 ## 5. data/terrain.json — 地形
@@ -141,7 +141,8 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 必殺%        = 武器必殺 + 技巧÷2 + 魅力÷2 − (對方幸運 + 魅力÷2) → 夾 0–100，必殺傷害×3（單擲）
 追擊         = AS 差 ≥ 4 者追加一擊
 順序         = 攻擊方 → 反擊(射程內) → 追擊；negate_counter 技能可改變順序
-技能         = 每擊判定一次，發動率見第 4 節
+技能         = 每擊判定一次，發動率見第 4 節（含 ×1.5 調校）
+治療         = 杖 healAmount + floor(魔力/2) + floor(魅力/4)；heal_multiplier 技能倍率乘後向上取整，每擊最多一個治療技能、倍率不疊加，實際回復 = min(治療量, 目標 maxHp − 目前 HP)，不超過 maxHp
 經驗         = 命中 10 / 未命中 1 / 擊殺 30 + max(0, 敵等級−我等級)×3 / 治療 15 / Boss 擊殺 +60
 升級         = 經驗 ≥ 100，各能力依成長率擲骰 +1（HP 成長率通常最高）
 ```

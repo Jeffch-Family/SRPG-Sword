@@ -13,8 +13,8 @@
 ## 2. 四類造型規則
 
 ### 2.1 異鄉學生（日本穿越者）
-- 日本水手服／深色西裝校服為底，外搭**不對稱單側異界金屬肩甲、雕紋護腕、戰損繃帶與皮帶佩兵**。
-- 隨 5 階轉職逐步增加鎧甲與披風比例；高階仍保留校服領結作異鄉人印記。
+- 男學蘭／女深藍西裝校服為底，外搭**不對稱單側異界金屬肩甲、雕紋護腕、戰損繃帶與皮帶佩兵**。
+- 隨 5 階轉職逐步增加鎧甲與披風比例；高階可選保留校服小印記（領結／校徽／布條）作異鄉人印記，非強制。
 - 武器與校服形成反差：武士刀、薙刀、弓道弓等日系兵器可與異界甲冑混搭，但材質需做舊。
 - **校服保留與戰場磨損（2026-12-26 拍板）**：穿越者學生一律保留現代校服元素（學蘭／西裝校服、領結、百褶裙等異鄉人印記），並帶戰場磨損破損（撕裂、泥污、補丁、繃帶）；隨 5 階轉職逐步換上異世界裝備（甲冑、披風、異界服飾比例增加），轉職後可自由換大陸民衣服、沒有絕對，小印記可選。澪巫女束袖外搭破損校服外套領結保留；理由全班突然被召喚，初期必學校衣服（制服或社團服如弓道服劍道服）＋破損；22名穿越者初期皆校服＋破損明顯；蒼真學蘭、楓破損學生服＋單側肩甲＋鮮紅圍巾維持明顯破損。莉瑟膚色定案正常白皙自然膚色（取消深色皮膚），深紫紅髮＋深酒紅低飽和魔導袍三色分離。
 
@@ -34,16 +34,16 @@
 
 ### Master Prompt（風格前綴，角色描述接在其後）
 ```
-Painterly dark fantasy oil painting, heavy visible brushstrokes, deep chiaroscuro shadows,
+Japanese classic heavy war-chronicle 2D animation, cel-shaded painterly rendering, clear dark outlines,
 muted desaturated steel and aged gold, battle-worn textures, somber medieval atmosphere,
 detailed Japanese dark-fantasy character illustration, dramatic rim light, cinematic composition,
-rich impasto paint texture, no text, no watermark
+soft cel shading with painterly light and shadow, no text, no watermark
 ```
 
 ### 學生角色追加
 ```
 Japanese high-school uniform under asymmetric single-shoulder medieval metal pauldron,
-engraved vambrace, worn bandages, leather belt with sheathed weapon, school ribbon kept as a keepsake
+engraved vambrace, worn bandages, leather belt with sheathed weapon, optional school keepsake (ribbon / badge / cloth strip)
 ```
 
 ### 佐倉栞追加
@@ -65,7 +65,7 @@ decayed bone, obsidian scales, violet demonic flames, eerie glowing eyes, realis
 ### Negative Prompt
 ```
 flat cel-shading, bright glossy anime colors, chibi, cute mascot style, vector illustration,
-clean lineart coloring book, plastic 3D render, oversaturated neon, modern streetwear (except the teacher),
+coloring book, plastic 3D render, oversaturated neon, modern streetwear (except the teacher and school uniforms),
 text, watermark, logo, deformed hands, extra fingers, duplicate character
 ```
 
