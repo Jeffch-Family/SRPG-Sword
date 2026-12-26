@@ -14,15 +14,15 @@ describe('stage82 eyes', () => {
     expect(CHARACTER_PORTRAIT_ANCHOR.kai.x).toBe(0.531);
     expect(CHARACTER_PORTRAIT_ANCHOR.mio.x).toBe(0.506);
   });
-  it('澪地圖小人 95 與蒼真 96 協調', () => {
-    expect(MAP_SPRITE_H.mio).toBe(95);
-    expect(mapSpriteHeight('mio')).toBe(95);
+  it('澪地圖小人 82 與蒼真 83 協調（#26-A2微縮）', () => {
+    expect(MAP_SPRITE_H.mio).toBe(82);
+    expect(mapSpriteHeight('mio')).toBe(82);
     expect(MAP_SPRITE_H.kai - MAP_SPRITE_H.mio).toBe(1);
   });
   it('STYLE_LOCK 寫入眼神基準', () => {
     const doc = readFileSync('docs/STYLE_LOCK.md', 'utf8');
     expect(doc).toContain('眼神以楓立繪');
     expect(doc).toContain('禁止陰鬱無神');
-    expect(doc).toContain('澪 95');
+    expect(doc).toContain('澪 82');
   });
 });

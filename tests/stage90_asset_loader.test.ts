@@ -31,13 +31,13 @@ describe('#26-A 外部WebP路徑與偵測', () => {
 });
 
 describe('#26-A 章節預載與缺圖降級', () => {
-  it('外部全缺時降級內嵌、0例外、可用幀含基礎幀', async () => {
+  it('外部全缺時降級missing、0例外、不中斷（#26-B無內嵌後備）', async () => {
     releaseChapterAssets();
     const embedded = Object.fromEntries(CHAPTER_SPRITES.ch01.map((c) => [c, ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge']]));
     const r = await preloadChapterAssets('ch01', { embeddedFrames: embedded, probe: async () => false });
     expect(r.external).toBe(0);
-    expect(r.embeddedFallback).toBe(CHAPTER_SPRITES.ch01.length * 8);
-    expect(r.availableFrames.get('barton')?.has('idle')).toBe(true);
+    expect(r.embeddedFallback).toBe(0); expect(r.missing).toBeGreaterThan(0);
+    expect(r.availableFrames.get('barton')?.has('idle')).toBe(false);
     expect(detectUltTier(r.availableFrames.get('kai')!)).toBe('none');
   });
   it('外部存在時優先外部', async () => {

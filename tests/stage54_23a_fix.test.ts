@@ -32,9 +32,9 @@ describe('#23-A-Fix 背景實裝', () => {
     expect(html).toContain('background:rgba(10,14,22,0.45)');
     expect(battle).toContain('battleBgForTerrainGroup(terrainBgGroup(terrainId))');
   });
-  it('橋甲板水平同高 492（#23-A-Polish上抬）、新背景停用舊染色', () => {
-    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 492, rightGroundY: 492 });
-    expect(groundYForTerrain('bridge')).toBe(492);
+  it('橋甲板水平同高 542（#23-A-Polish上抬）、新背景停用舊染色', () => {
+    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 542, rightGroundY: 542 });
+    expect(groundYForTerrain('bridge')).toBe(542);
     expect(battleBgGrade('bridge').tint).toBe(0xffffff);
     expect(battleBgGrade('bridge').skyAlpha).toBeLessThanOrEqual(0.1);
   });

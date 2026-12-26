@@ -71,14 +71,14 @@ describe('#17 騎士衝鋒修正', () => {
 });
 
 describe('#17 魔王魂真實BGM（刪合成）', () => {
-  it('map_enemy/battle_enemy/battle_heal真實音檔存在且內嵌', () => {
+  it('map_enemy/battle_enemy/battle_heal真實音檔存在（base64源供build解碼）', () => {
     // public/ 二進位不隨 snapshot 上線，線上以 audio3.ts 內嵌版播放；此處驗內嵌完整性
     expect(size('src/assets/audio3.ts')).toBeGreaterThan(2_000_000);
     const a3 = read('src/assets/audio3.ts');
     for (const f of ['bgm_map_enemy.mp3', 'bgm_battle_enemy.mp3', 'bgm_battle_heal.mp3']) expect(a3).toContain(f);
     expect(a3).toContain('data:audio/mpeg;base64,');
     const sfx = read('src/audio/sfx.ts');
-    expect(sfx).toContain('AUDIO_BGM3');
+    expect(sfx).toContain('assets/audio/'); expect(sfx).not.toContain("from '../assets/audio"); // #26-B runtime禁import base64源
     expect(sfx).not.toContain('synth');
     expect(sfx).not.toContain('createOscillator'); // BGM合成全刪（SFX馬蹄在warAmbience保留）
     expect(read('src/audio/bgmLogic.ts')).not.toContain('SYNTH');

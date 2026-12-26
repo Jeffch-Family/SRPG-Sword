@@ -58,10 +58,10 @@ export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?
 /** 各地形地面高度（邏輯座標）：橋面高於河面，避免角色站進河裡。 */
 export function groundYForTerrain(terrainId: string): number {
   switch (terrainId) {
-    case 'bridge': case 'river': return 492; // #23-A-Polish 實機校準：578(80%)踩前緣護欄外懸河面，上抬86px≈12%畫面高至492(68.3%)甲板中央
-    case 'fort': case 'gate': case 'wall': case 'village': return 596;
-    case 'forest': return 606;
-    default: return 612;
+    case 'bridge': case 'river': return 542; // #26-A2 groundY降40、橋再多降10（492+50），頭頂離開HUD安全線
+    case 'fort': case 'gate': case 'wall': case 'village': return 636;
+    case 'forest': return 646;
+    default: return 652;
   }
 }
 
@@ -94,14 +94,21 @@ export const facingForSide = (side: BattleSide): 1 | -1 => side === 'left' ? 1 :
 /** 每張戰鬥背景專屬左右地面線：木橋斜角左高右低貼橋面中線，其餘近水平。 */
 export function groundYsForTerrain(terrainId: string): { leftGroundY: number; rightGroundY: number } {
   switch (terrainId) {
-    case 'bridge': case 'river': return { leftGroundY: 492, rightGroundY: 492 }; // #23-A-Polish 水平甲板左右同高492，含進場跑步共用groundY錨點
-    case 'fort': case 'gate': case 'wall': case 'village': return { leftGroundY: 592, rightGroundY: 600 };
-    case 'forest': return { leftGroundY: 602, rightGroundY: 610 };
-    default: return { leftGroundY: 608, rightGroundY: 616 };
+    case 'bridge': case 'river': return { leftGroundY: 542, rightGroundY: 542 }; // #26-A2 橋降50（一般地形降40+橋多10）
+    case 'fort': case 'gate': case 'wall': case 'village': return { leftGroundY: 632, rightGroundY: 640 };
+    case 'forest': return { leftGroundY: 642, rightGroundY: 650 };
+    default: return { leftGroundY: 648, rightGroundY: 656 };
   }
 }
 export const groundYForSide = (terrainId: string, side: BattleSide) =>
   side === 'left' ? groundYsForTerrain(terrainId).leftGroundY : groundYsForTerrain(terrainId).rightGroundY;
+
+/** #26-A2 Top Safe-Zone：戰鬥精靈畫布頂不得進入 HUD 區（緊湊HUD底約118+餘裕14）。 */
+export const BATTLE_TOP_SAFE_Y = 132;
+export function topSafeClampGroundY(groundY: number, canvasHeight: number, safeY = BATTLE_TOP_SAFE_Y): number {
+  return Math.max(groundY, safeY + canvasHeight); // 頂部越界時整體下移，腳底錨點不變形
+}
+export const fighterTopY = (groundY: number, canvasHeight: number) => groundY - canvasHeight;
 
 /** 腳底透明留白校正（邏輯px，往下補）：2026-12-22 量測 10 角色×8 幀 alpha bbox 底皆貼齊畫布底，留白 0。 */
 export const FOOT_OFFSET_Y: Record<string, number> = {
@@ -165,12 +172,16 @@ export function frameVisualScale(charId: string, frame: string): number {
  * opaque 寬僅108-183，同高顯示體寬約敵軍一半。重繪我方為同像素風3.5頭身
  * 填滿畫布後，顯示高回歸敵軍基準94，僅依身高微調（楓158矮、巴頓騎馬高）。
  */
+// #26-A2 小人分級：步兵微縮約13.5%（94->81基準，不跨格互擋）；騎兵/Boss 1.28x步兵（104）一眼可辨。
+export const MAP_INFANTRY_H = 81;
+export const MAP_CAVALRY_H = 104; // 81*1.28
+export const MAP_BOSS_SCALE = 1.28;
 export const MAP_SPRITE_H: Record<string, number> = {
-  kai: 96, mio: 95, nia: 89, sister_mio: 95, lise: 94, barton: 112, // 巴頓騎馬整體高於步兵約18%，寬88.7<1.5格
+  kai: 83, mio: 82, nia: 77, sister_mio: 82, lise: 81, barton: MAP_CAVALRY_H,
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false): number {
-  const base = MAP_SPRITE_H[charId] ?? (classId === 'cavalier' ? 102 : 94);
-  return base * (isBoss ? 1.22 : 1); // Boss葛雷姆定案1.22x雜兵
+  const base = MAP_SPRITE_H[charId] ?? (classId === 'cavalier' ? MAP_CAVALRY_H : MAP_INFANTRY_H);
+  return base * (isBoss ? MAP_BOSS_SCALE : 1); // #26-A2 Boss 1.28x步兵
 }
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;

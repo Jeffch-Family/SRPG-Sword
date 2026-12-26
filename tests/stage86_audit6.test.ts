@@ -13,7 +13,7 @@ describe('audit6 六主角全面檢查', () => {
       for (const f of ['idle','run1','run2','windup','strike','recovery','hurt','dodge']) expect(HERO_ANIM[h][f as never],h+f).toBeTruthy();
       expect(HERO_MAP_SPRITES[h]).toMatch(/^data:image\//);
       expect(CHARACTER_PORTRAIT_ANCHOR[h]).toBeTruthy();
-      expect(MAP_SPRITE_H[h]).toBeGreaterThan(80);
+      expect(MAP_SPRITE_H[h]).toBeGreaterThan(70); // #26-A2 步兵微縮
     }
   });
   it('身高正規化表與idle bbox實測一致', () => {

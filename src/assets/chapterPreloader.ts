@@ -1,9 +1,9 @@
-// #26-A 按章節動態預載（Lazy Load）：進入章節前僅載入該章登場單位的外部 WebP，
-// 缺檔/載入失敗安全降級回內嵌 base64（不中斷、不破圖、不跳紅框）。
+// #26-A/B 按章節動態預載（Lazy Load）：進入章節前僅載入該章登場單位的外部 WebP，
+// 缺檔/載入失敗安全降級（幀退 idle/立繪，不中斷、不跳紅框；#26-B 已移除內嵌後備）。
 // 換章時 releaseChapterAssets 釋放未使用快取，避免 42 人全量常駐。
 import { BASE_FRAMES, CHAPTER_SPRITES, RUN_FRAMES, ULT_FRAMES, externalSpriteUrl, tierFallbackChain, type SpriteTier } from './spriteManifest';
 
-export type FrameSource = 'external' | 'embedded' | 'missing';
+export type FrameSource = 'external' | 'missing';
 export interface ChapterAssetReport {
   chapter: string;
   external: number;
@@ -31,8 +31,8 @@ const defaultProbe: Probe = (url) => new Promise((resolve) => {
 });
 
 /**
- * 預載章節素材並回報每幀來源。embeddedFrames 提供內嵌後備清單（charId->幀名），
- * 外部缺檔但內嵌存在 = embeddedFallback；兩者皆無 = missing（引擎再降級 idle/立繪）。
+ * 預載章節素材並回報每幀來源。外部缺檔 = missing（引擎降級 idle/立繪，不中斷）。
+ * embeddedFrames 為 #26-A 舊參數，#26-B 起忽略（保留介面相容）。
  */
 export async function preloadChapterAssets(
   chapter: string,
@@ -45,7 +45,7 @@ export async function preloadChapterAssets(
   const report: ChapterAssetReport = { chapter, external: 0, embeddedFallback: 0, missing: 0, availableFrames: new Map() };
   await Promise.all(chars.map(async (charId) => {
     const avail = new Set<string>();
-    const embedded = new Set(opts?.embeddedFrames?.[charId] ?? []);
+    void opts?.embeddedFrames;
     await Promise.all(frames.map(async (frame) => {
       let source: FrameSource = 'missing';
       for (const t of tierFallbackChain(tier)) {
@@ -53,12 +53,10 @@ export async function preloadChapterAssets(
         const hit = cache.get(url);
         const ok = hit === 'external' ? true : hit ? false : await probe(url).catch(() => false);
         if (ok) { cache.set(url, 'external'); source = 'external'; break; }
-        if (!hit) cache.set(url, embedded.has(frame) ? 'embedded' : 'missing');
+        if (!hit) cache.set(url, 'missing');
       }
-      if (source !== 'external') source = embedded.has(frame) ? 'embedded' : 'missing';
       if (source === 'external') { report.external++; avail.add(frame); }
-      else if (source === 'embedded') { report.embeddedFallback++; avail.add(frame); }
-      else report.missing++;
+      else report.missing++; // #26-B 缺檔降級，embeddedFallback 恆 0
     }));
     report.availableFrames.set(charId, avail);
   }));

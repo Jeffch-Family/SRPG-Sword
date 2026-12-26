@@ -3,11 +3,9 @@ import type { GameData, Unit } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
-import { MIO_ANIM } from '../assets/mioAnim';
+import { MIO_ANIM } from '../assets/mioAnim'; // #26-B 外部URL
 import { portraitFor, battleVisualSign, frameVisualSign, NEW_PORTRAITS } from '../assets/portraits';
-import { SPRITES } from '../assets/sprites';
-import { ANIM, type AnimFrame } from '../assets/anim';
-import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5人新幀到位後綁定（目前空，勿綁舊圖）
+import { EXTERNAL_MAP_SPRITES as SPRITES, EXTERNAL_ANIM as ANIM, EXTERNAL_HERO_ANIM as HERO_ANIM, type AnimFrame } from '../assets/externalAssets'; // #26-B 外部精靈，禁import base64源
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, type ThrownWeaponKind,
@@ -21,11 +19,12 @@ import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, panHomeX, clampPanCamX, panCamXAt, panCamXForFocus, panFlightMs, panWorldWidth, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, panHomeX, clampPanCamX, panCamXAt, panCamXForFocus, panFlightMs, panWorldWidth, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, topSafeClampGroundY, INFANTRY_SKILL_AURA, isMountedVisual, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
-const GROUND = 612;
+const GROUND = 652; // #26-A2 groundY降40
+export const RANGED_KILL_RETURN_MS = 300; // #26-A2 遠程擊殺回鏡結算
 const FIGHTER_H = 274; // #13 中近景步兵畫布高（232*1.181）
 // #13 騎兵以馬蹄到騎士頭頂378px=1.38x步兵反推畫布高596，含槍尖570px
 
@@ -297,7 +296,7 @@ export class BattleScene {
   private async addFighter(unit: Unit, x: number, side: BattleSide, terrainId = 'plain') {
     const facing = facingForSide(side);
     const footOffsetY = footOffsetYFor(unit.charId);
-    const groundY = groundYForSide(terrainId, side); // 陰影/特效/腳底共用此錨點
+    const groundY = topSafeClampGroundY(groundYForSide(terrainId, side), battleCanvasHeight(unit.charId, isMountedVisual(unit.charId, unit.classId, this.data.classes.get(unit.classId)?.movType), unit.isBoss)); // #26-A2 陰影/特效/腳底共用錨點+Top Safe-Zone Clamp防擋頭
     const root = new Container(); root.x = x; root.y = groundY;
     const mounted = isMountedVisual(unit.charId, unit.classId, this.data.classes.get(unit.classId)?.movType);
     // 接觸陰影：柔和半透明深灰橢圓（拔掉UI感亮色細圓環）
@@ -308,9 +307,14 @@ export class BattleScene {
     const frames: Partial<Record<AnimFrame, Texture>> = {};
     const sheet = ANIM[unit.charId] ?? (unit.charId === 'mio' ? MIO_ANIM : undefined); // #23-A-Final ANIM.mio 8幀
     if (sheet) {
-      await Promise.all(Object.entries(sheet).map(async ([k, url]) => { frames[k as AnimFrame] = await this.tex(url!); })); // #23-B 並行（預載後命中快取）
-    } else {
-      frames.idle = await this.tex(SPRITES[unit.charId] ?? portraitFor(unit.charId)); // 無精靈者後備（澪已走 ANIM.mio）
+      // #26-B 外部幀缺檔降級：單幀失敗跳過（setFrame 退 idle），不拖垮整場戰鬥
+      await Promise.all(Object.entries(sheet).map(async ([k, url]) => {
+        const t = await this.tex(url!).catch(() => null);
+        if (t) frames[k as AnimFrame] = t;
+      }));
+    }
+    if (!frames.idle) {
+      frames.idle = await this.tex(SPRITES[unit.charId] ?? portraitFor(unit.charId)).catch(() => Texture.EMPTY); // 缺圖退地圖小人/立繪/空貼圖
     }
     const img = new Sprite(frames.idle);
     img.anchor.set(0.5, 1); img.y = footOffsetY;
@@ -890,6 +894,9 @@ export class BattleScene {
       // #15-v2 模式C擊殺留白：留在守方空戰場淡出結算EXP，攻方絕不瞬移進錯地形/不切回
       applyAlpha();
     }
+    // #26-A2 遠程擊殺：消散後300ms平滑回鏡至擊殺者側，再進結算（EXP），禁停守方空場/瞬移
+    if (this.panMode && this.battleDist >= 2 && ev.targetHpAfter <= 0 && target.dead)
+      await this.panCameraTo(actor.homeX, RANGED_KILL_RETURN_MS);
     if (this.cameraMode === 'B') { this.camZoom = 1; this.shakeX = 0; this.shakeY = 0; this.applyCamera(); } // B原地領EXP，鏡頭留接觸中點
     else this.resetCamera(); // 結算鏡頭歸零
     this.flash.alpha = 0;

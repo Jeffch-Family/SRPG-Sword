@@ -11,14 +11,14 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const data = loadGameData();
 
 describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
-  it('橋腳底上抬至 492（68.3%），左右同高、進場共用 groundY', () => {
-    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 492, rightGroundY: 492 });
-    expect(groundYForTerrain('river')).toBe(492);
+  it('橋腳底降至 542（#26-A2），左右同高、進場共用 groundY', () => {
+    expect(groundYsForTerrain('bridge')).toEqual({ leftGroundY: 542, rightGroundY: 542 });
+    expect(groundYForTerrain('river')).toBe(542);
     expect(groundYForSide('bridge', 'left')).toBe(groundYForSide('bridge', 'right'));
-    expect(578 - 492).toBeGreaterThanOrEqual(72); // 上抬 >=10% 畫面高
-    expect(578 - 492).toBeLessThanOrEqual(101); // <=14%
+    expect(542 - 492).toBe(50); // #26-A2 橋降50
+    expect(542).toBeGreaterThan(492);
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain('const groundY = groundYForSide(terrainId, side)'); // 陰影/腳底/跑步同錨
+    expect(bs).toContain('topSafeClampGroundY(groundYForSide(terrainId, side)'); // #26-A2 安全線clamp
   });
   it('Cut-in 8 人放大 1.9–2.1 倍填滿橫帶、眼線約帶高 35%（Polish2 五官完整）、漸層+速度線', () => {
     for (const [id, f] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)) {

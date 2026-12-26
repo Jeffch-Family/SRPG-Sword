@@ -47,11 +47,11 @@ describe('#25-B 美術對齊與小人', () => {
   });
   it('6主角地圖小人高度統一帶、巴頓側面馬剪影新圖', () => {
     for (const id of ['kai','mio','nia','sister_mio','lise']) {
-      expect(mapSpriteHeight(id)).toBeGreaterThanOrEqual(89);
-      expect(mapSpriteHeight(id)).toBeLessThanOrEqual(96);
+      expect(mapSpriteHeight(id)).toBeGreaterThanOrEqual(77); // #26-A2微縮帶
+      expect(mapSpriteHeight(id)).toBeLessThanOrEqual(83);
       expect(HERO_MAP_SPRITES[id]).toContain('data:image');
     }
-    expect(mapSpriteHeight('barton')).toBe(112);
+    expect(mapSpriteHeight('barton')).toBe(104); // 1.28x步兵
     expect((HERO_MAP_SPRITES.barton ?? '').length).toBeGreaterThan(10000);
   });
 });

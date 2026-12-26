@@ -17,7 +17,7 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay, regretEnemyDecision, emptyTileDecision, detailOpenAllowed, toastAllowedIn } from './core/viewport';
 import { BattleScene } from './render/battleScene';
-import { preloadChapterAssets } from './assets/chapterPreloader'; // #26-A 章節素材Lazy Load（外部WebP優先、缺檔降級內嵌）
+import { preloadChapterAssets } from './assets/chapterPreloader'; // #26-A/B 章節素材Lazy Load（外部WebP、缺檔降級不中斷）
 import { BASE_FRAMES, CHAPTER_SPRITES } from './assets/spriteManifest';
 import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn, cutInQuoteFor } from './render/skillFx';
 import { bossTalkLines } from './core/bossTalk';
@@ -27,7 +27,7 @@ import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed, phaseBannerResidualClasses } from './render/warAtmosphere';
 import { expBarPlan, expFillPercent } from './core/expBar';
 import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
-import { SPRITES } from './assets/sprites';
+import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #26-B 外部地圖小人
 import { portraitFor, portraitStyle, dialogueFlipStyle } from './assets/portraits';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml } from './core/prepHall';

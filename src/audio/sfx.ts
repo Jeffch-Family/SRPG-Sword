@@ -1,16 +1,11 @@
-// 真實音檔音訊系統：音檔以 base64 內嵌（src/assets/audio*.ts）為正式來源。
-// 線上 snapshot push 不含 public/ 二進位，先讀外部路徑必 404，且 onerror 切換內嵌與
-// play() reject 競態會誤報「音訊載入失敗」toast 常駐——故內嵌優先，外部僅作缺檔後備。
-import { AUDIO_BGM } from '../assets/audio';
-import { AUDIO_SE } from '../assets/audioSe';
-import { AUDIO_BGM2 } from '../assets/audio2';
-import { AUDIO_BGM3 } from '../assets/audio3';
-import { AUDIO_BGM4 } from '../assets/audio4'; // #20 我方陣亡哀傷輓歌
+// 真實音檔音訊系統（#26-B 外部化）：runtime 一律讀外部 assets/audio/*，
+// build 時 scripts/extract-assets.mjs 由 base64 文字源（src/assets/audio*.ts）解碼產生，
+// 禁止 import base64 源（會回流 bundle）。缺檔降級：靜默不中斷、不跳 toast。
 import { BGM_TRACKS, bgmTransition, isMapScene, type BgmMode, type BgmScene } from './bgmLogic';
 export type { BgmMode, BgmScene } from './bgmLogic';
 export { BGM_TRACKS, resolveBattleBgm, resolveMapBgm } from './bgmLogic';
-const AUDIO: Record<string,string> = { ...AUDIO_BGM, ...AUDIO_BGM2, ...AUDIO_BGM3, ...AUDIO_BGM4, ...AUDIO_SE };
-
+const failedFiles = new Set<string>(); // #26-B 缺檔降級：記下失敗檔，後續靜默跳過
+export const isAudioFileFailed = (file: string) => failedFiles.has(file);
 
 const BGM_FILE: Record<string, string> = {
   title: 'bgm_title.mp3', prep: 'bgm_prep.mp3', victory: 'bgm_victory.mp3',
@@ -74,25 +69,20 @@ const bgmBase = () => BGM_VOL[bgmMode] ?? 0.45;
 export const currentBgmMode = () => bgmMode;
 
 export function audioSrcFor(file: string): string {
-  return AUDIO[file] ?? `assets/audio/${file}`; // 內嵌優先，避免線上外部路徑 404
+  return `assets/audio/${file}`; // #26-B 外部音檔（build 解碼產生）
 }
 function srcFor(file: string): string { return audioSrcFor(file); }
 function attachFallback(el: HTMLAudioElement, file: string) {
-  el.onerror = () => {
-    const embedded = AUDIO[file];
-    if (embedded && !el.src.startsWith('data:')) {
-      el.src = embedded; el.load();
-      if (el.dataset.wantPlay) void el.play().then(audioOk).catch((e) => audioError(`bgm fallback ${file}`, e));
-    } else if (!muted) audioError(`bgm load ${file}`, 'embedded audio failed to load');
-  };
+  el.onerror = () => { failedFiles.add(file); try { el.pause(); } catch { /* 缺檔靜默降級 */ } };
 }
 
 export function unlockAudio() {
   if (unlocked) { retryBgm(); return; } // pointerdown 重試：autoplay 被擋時每次點擊再試
   unlocked = true;
-  // 預載常用 SE（內嵌後備，確保離線/線上都有聲）
+  // 預載常用 SE（外部檔，缺檔靜默降級）
   for (const file of Object.values(SE_FILE)) {
-    const el = new Audio(AUDIO[file] ?? srcFor(file));
+    if (failedFiles.has(file)) continue;
+    const el = new Audio(srcFor(file));
     el.preload = 'auto';
   }
   if (bgmMode !== 'off') startBgm(bgmMode);
@@ -115,7 +105,7 @@ function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
   if (bgmEls.length === 0) bgmEls = [makeBgmEl(file), makeBgmEl(file)];
   const next = bgmEls[1 - bgmActive];
   const prev = bgmEls[bgmActive];
-  next.src = srcFor(file); // 內嵌真實音檔優先
+  next.src = srcFor(file); // #26-B 外部真實音檔
   attachFallback(next, file);
   next.loop = true;
   next.volume = 0;
@@ -123,7 +113,7 @@ function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
   next.muted = muted;
   const seekTo = resume ? (mapSavedTime[mode] ?? 0) : 0;
   if (seekTo > 0) next.addEventListener('loadedmetadata', () => { try { next.currentTime = seekTo; } catch { /* 續播失敗從頭 */ } }, { once: true });
-  void next.play().then(audioOk).catch((e) => { if (AUDIO[file] && !next.src.startsWith('data:')) { next.src = AUDIO[file]; void next.play().then(audioOk).catch((e2) => audioError(`bgm play ${file}`, e2)); } else if (!isBenignAudioError(e)) audioError(`bgm play ${file}`, e); });
+  void next.play().then(audioOk).catch((e) => { if (!isBenignAudioError(e) && !failedFiles.has(file)) audioError(`bgm play ${file}`, e); });
   if (fadeTimer !== null) clearInterval(fadeTimer);
   const t0 = performance.now();
   const prevStart = prev.volume;
@@ -223,9 +213,8 @@ function playSe(name: string, vol = 0.9, rate = 1): HTMLAudioElement | null {
   attachFallback(el, file);
   el.muted = muted;
   void el.play().then(audioOk).catch((e) => {
-    if (isBenignAudioError(e)) return; // onerror 已切內嵌或被打斷，不誤報
-    if (AUDIO[file] && !el.src.startsWith('data:')) { const e2 = new Audio(AUDIO[file]); e2.volume = Math.min(1, vol); e2.playbackRate = rate; e2.muted = muted; void e2.play().then(audioOk).catch((e3) => audioError(`se ${name}`, e3)); }
-    else audioError(`se ${name}`, e);
+    if (isBenignAudioError(e) || failedFiles.has(file)) return; // 缺檔靜默降級，不誤報
+    audioError(`se ${name}`, e);
   });
   return el;
 }

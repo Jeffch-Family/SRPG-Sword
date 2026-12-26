@@ -4,7 +4,7 @@ import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
 import { mapViewportFit, clampMapPan, screenToTileCoords, mapSpriteHeight } from '../core/viewport';
-import { SPRITES } from '../assets/sprites';
+import { EXTERNAL_MAP_SPRITES as SPRITES } from '../assets/externalAssets'; // #26-B 外部地圖小人
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { MIO_MAP_SPRITE } from '../assets/mioAnim';
 
@@ -873,7 +873,7 @@ export class MapScene {
 
   private makeUnitSprite(u: Unit): Container {
     const c = new Container();
-    const s = u.isBoss ? 1.18 : 1;
+    const s = u.isBoss ? 1.28 : 1; // #26-A2 Boss小人1.28x
     const shadow = new Graphics();
     shadow.ellipse(0, 24, 24 * s, 7).fill({ color: 0x000000, alpha: .5 }).ellipse(0, 24, 15 * s, 4.5).fill({ color: 0x000000, alpha: .45 }); // 接觸陰影貼腳底，禁飄
     c.addChild(shadow);

@@ -170,3 +170,8 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - 路徑慣例與偵測純函數：`src/assets/spriteManifest.ts`（`externalSpriteUrl`／`CHAPTER_SPRITES`／`detectUltTier` 5→0／`runCycleFrames`／`tierFallbackChain`）。
 - 章節預載器：`src/assets/chapterPreloader.ts`（外部 WebP 優先探測、缺檔降級內嵌 base64、換章 `releaseChapterAssets` 釋放快取；探測逾時 2.5s 不卡章節）。
 - **部署限制（實測）**：snapshot push 僅 UTF-8，binary `.webp` 無法由 Muse 推送（`public/assets/anim/...` 遠端 404 為證）。外部幀已抽離至 `public/assets/sprites/{charId}/t1/*.webp`（89 檔）並打包供使用者經 GitHub 網頁上傳；上傳前引擎自動降級內嵌、遊戲不中斷。上傳驗證線上可載後，下一批移除內嵌 base64 完成 Bundle 瘦身。
+
+### 8.5 #26-B 實裝狀態（2026-12-26，方案2音檔+精靈一起移除）
+- 線上實測外部二進位全 404（snapshot 僅推文字），故不靠上傳 binary：`scripts/extract-assets.mjs` 於 build 時（vite plugin buildStart/closeBundle）由 base64 文字源 `src/assets/audio*.ts`、`anim.ts`、`heroAnim.ts`、`sprites.ts` 解碼產生 `assets/audio/*`（53）、`assets/sprites/{charId}/t1/*.webp`（91）、`assets/map/*.webp`（11）進 dist。
+- runtime 一律外部 URL（`src/assets/externalAssets.ts`、`audioSrcFor`），**禁止 import base64 源**；主 JS 13,154,100 -> 1,783,680 B。立繪 heroPortraits/mapBg 內嵌保留。
+- 缺檔降級：音檔靜默跳過、戰鬥幀退 idle/地圖小人/立繪、地圖小人退後備圖形、章節預載 missing 計數，皆不中斷遊戲。

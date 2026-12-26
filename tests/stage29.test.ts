@@ -2,13 +2,13 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
 import { audioSrcFor, isBenignAudioError } from '../src/audio/sfx';
-import { ANIM } from '../src/assets/anim';
+import { EXTERNAL_ANIM as ANIM } from '../src/assets/externalAssets';
 
 describe('音訊 toast 誤報根因', () => {
-  it('內嵌優先：BGM/SE 不先讀線上不存在的外部路徑', () => {
-    expect(audioSrcFor('bgm_title.mp3').startsWith('data:audio/')).toBe(true);
-    expect(audioSrcFor('bgm_victory.mp3').startsWith('data:audio/')).toBe(true);
-    expect(audioSrcFor('se_sword.ogg').startsWith('data:audio/')).toBe(true);
+  it('#26-B 外部音檔：BGM/SE 走 assets/audio 外部路徑', () => {
+    expect(audioSrcFor('bgm_title.mp3')).toBe('assets/audio/bgm_title.mp3');
+    expect(audioSrcFor('bgm_victory.mp3')).toBe('assets/audio/bgm_victory.mp3');
+    expect(audioSrcFor('se_sword.ogg')).toBe('assets/audio/se_sword.ogg');
   });
   it('Abort/NotAllowed 為良性不誤報，真錯誤才報', () => {
     expect(isBenignAudioError({ name: 'AbortError' })).toBe(true);
@@ -33,13 +33,13 @@ describe('戰鬥 HP 同步', () => {
   });
 });
 describe('5.5-6 頭身戰鬥角色（全職業）', () => {
-  it('10 角色各 8 幀內嵌，巴頓11幀（+strike_low/run3/run4）', () => {
+  it('10 角色各 8 幀外部，巴頓11幀（+strike_low/run3/run4）', () => {
     const ids = ['kai','nia','soldier','barton','brigand','enemy_archer','enemy_mage','lise','sister_mio','boss_garem'];
     for (const id of ids) {
-      // public/ 二進位不進 repo（snapshot 文字推送），以內嵌 ANIM 為準
+      // #26-B build 解碼外部幀，runtime ANIM 為外部 URL
       expect(Object.keys(ANIM[id] ?? {}).length, id).toBe(id === 'barton' ? 11 : 8); // #14 strike_low + #26-A run3/run4四幀奔跑
       if (id === 'barton') expect(Object.keys(ANIM[id]!)).toEqual(expect.arrayContaining(['strike_low', 'run3', 'run4']));
-      for (const v of Object.values(ANIM[id]!)) expect(v!.startsWith('data:image/webp;base64,')).toBe(true);
+      for (const v of Object.values(ANIM[id]!)) expect(v!.startsWith('assets/sprites/')).toBe(true); // #26-B 外部幀
     }
   });
   it('#13 中近景站位高度（步兵274、騎兵畫布596、Boss 330）', () => {

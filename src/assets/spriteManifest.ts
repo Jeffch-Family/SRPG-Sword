@@ -1,7 +1,7 @@
 // #26-A 素材外部化規格：外部 WebP 路徑慣例 + tier/ult/run 自動偵測（純函數，可測）
 // 目錄：public/assets/sprites/{charId}/{tier}/{frame}.webp（tier=t1|t3|t5）
-// binary 無法經 snapshot push 上傳：外部檔由使用者經 GitHub 網頁上傳後自動生效；
-// 未上傳/缺檔時 chapterPreloader 降級回內嵌 base64，遊戲不中斷、不破圖。
+// binary 無法經 snapshot push 上傳：#26-B 起 build 時由 base64 文字源解碼產生外部檔；
+// 缺檔時 chapterPreloader 降級（idle/立繪），遊戲不中斷、不破圖。
 export type SpriteTier = 't1' | 't3' | 't5';
 export const BASE_FRAMES = ['idle', 'run1', 'run2', 'windup', 'strike', 'strike_low', 'recovery', 'hurt', 'dodge'] as const;
 export const RUN_FRAMES = ['run1', 'run2', 'run3', 'run4'] as const;

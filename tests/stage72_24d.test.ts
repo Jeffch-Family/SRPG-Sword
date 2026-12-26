@@ -30,7 +30,7 @@ describe('#24-D docs版5人8幀＋地圖小人', () => {
       expect(HERO_ANIM.barton[f]?.startsWith('data:image/webp;base64,'), f).toBe(true);
       expect(ANIM.barton[f]).toBe(HERO_ANIM.barton[f]);
     }
-    expect(MIO_ANIM).toBe(HERO_ANIM.mio); expect(MIO_MAP_SPRITE).toBe(HERO_MAP_SPRITES.mio);
+    expect(Object.keys(MIO_ANIM).sort()).toEqual(Object.keys(HERO_ANIM.mio).sort()); expect(MIO_MAP_SPRITE).toBe('assets/map/mio.webp'); // #26-B runtime外部、源表幀名一致
     for (const id of ['lise','soldier','brigand','enemy_archer','enemy_mage','boss_garem']) {
       expect(Object.keys(ANIM[id]), id).toHaveLength(8);
       expect(SPRITES[id].startsWith('data:image/webp;base64,'), id).toBe(true);

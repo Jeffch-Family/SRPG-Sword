@@ -1,0 +1,76 @@
+// #26-B 素材外部化：base64 文字源（src/assets/audio*.ts / anim.ts / heroAnim.ts / sprites.ts）
+// 僅作 build 素材源，runtime 禁止 import（不進 JS bundle）。
+// snapshot push 只能推 UTF-8 文字、二進位無法上傳 repo，故 build 時在此解碼產生外部檔：
+//   <out>/assets/audio/{file}、<out>/assets/sprites/{charId}/t1/{frame}.webp、<out>/assets/map/{charId}.webp
+// vite.config.ts plugin 於 buildStart 寫 public/（dev 用）、closeBundle 寫 dist/（部署用）。
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (p) => readFileSync(join(root, p), 'utf8');
+const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
+
+/** 解析 `"key": "data:..."` 平面表（音檔 / 地圖小人）。 */
+function flatTable(src) {
+  const out = {};
+  for (const m of src.matchAll(/"([a-z0-9_.]+)":\s*"(data:[^"]+)"/g)) out[m[1]] = m[2];
+  return out;
+}
+/** 解析 `"char": { "frame": "data:...", ... }` 巢狀表（戰鬥幀）。 */
+function nestedTable(src) {
+  const out = {};
+  for (const m of src.matchAll(/"([a-z_]+)":\s*\{([^{}]*)\}/g)) {
+    const frames = flatTable(m[2]);
+    if (Object.keys(frames).length) out[m[1]] = frames;
+  }
+  return out;
+}
+
+export function collectAssets() {
+  const audio = {};
+  for (const f of ['audio.ts', 'audio2.ts', 'audio3.ts', 'audio4.ts', 'audioSe.ts'])
+    Object.assign(audio, flatTable(read(`src/assets/${f}`)));
+  const anim = nestedTable(read('src/assets/anim.ts'));
+  const heroSrc = read('src/assets/heroAnim.ts');
+  const heroAnim = nestedTable(heroSrc.slice(0, heroSrc.indexOf('HERO_MAP_SPRITES')));
+  for (const [id, frames] of Object.entries(heroAnim)) anim[id] = frames; // 英雄幀覆蓋（含莉瑟）
+  // 巴頓額外幀：strike_low 為 windup 別名、run3/run4 獨立賦值
+  for (const m of heroSrc.matchAll(/HERO_ANIM\.(\w+)\.(\w+)\s*=\s*"(data:[^"]+)"/g))
+    (anim[m[1]] ??= {})[m[2]] = m[3];
+  if (anim.barton?.windup && !anim.barton.strike_low) anim.barton.strike_low = anim.barton.windup;
+  const map = flatTable(read('src/assets/sprites.ts'));
+  Object.assign(map, flatTable(heroSrc.slice(heroSrc.indexOf('HERO_MAP_SPRITES'))));
+  return { audio, anim, map };
+}
+
+export function extractAssets(outDir) {
+  const { audio, anim, map } = collectAssets();
+  let written = 0;
+  const put = (rel, dataUrl) => {
+    const p = join(root, outDir, rel);
+    mkdirSync(dirname(p), { recursive: true });
+    const buf = decode(dataUrl);
+    if (!existsSync(p) || !readFileSync(p).equals(buf)) { writeFileSync(p, buf); written++; }
+  };
+  for (const [file, url] of Object.entries(audio)) put(`assets/audio/${file}`, url);
+  const manifest = {};
+  for (const [charId, frames] of Object.entries(anim)) {
+    manifest[charId] = Object.keys(frames).sort();
+    for (const [frame, url] of Object.entries(frames))
+      put(`assets/sprites/${charId}/t1/${frame}.webp`, url);
+  }
+  for (const [charId, url] of Object.entries(map)) put(`assets/map/${charId}.webp`, url);
+  const manifestPath = join(root, outDir, 'assets/sprites/manifest.json');
+  mkdirSync(dirname(manifestPath), { recursive: true });
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 1) + '\n');
+  return { audio: Object.keys(audio).length, animChars: Object.keys(anim).length,
+    animFrames: Object.values(anim).reduce((n, f) => n + Object.keys(f).length, 0),
+    map: Object.keys(map).length, written };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const out = process.argv[2] ?? 'public';
+  const r = extractAssets(out);
+  console.log(`[extract-assets] -> ${out}: audio=${r.audio} anim=${r.animChars}chars/${r.animFrames}frames map=${r.map} written=${r.written}`);
+}

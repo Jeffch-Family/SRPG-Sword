@@ -6,7 +6,7 @@ describe('stage2.5 錄影驗收修復', () => {
     expect(battleHomeX(1680, 'left', 'bridge')).toBe(560); // #13 橋站距280
     expect(battleHomeX(1680, 'right', 'bridge')).toBe(1120);
     expect(battleHomeX(1680, 'left')).toBe(475); // #13 非橋站距365
-    expect(groundYForTerrain('bridge')).toBe(492); // #23-A-Polish 上抬12%至甲板中央68.3%高
+    expect(groundYForTerrain('bridge')).toBe(542); // #23-A-Polish 上抬12%至甲板中央68.3%高
     expect(groundYForTerrain('bridge')).toBeLessThan(groundYForTerrain('plain'));
   });
 });
