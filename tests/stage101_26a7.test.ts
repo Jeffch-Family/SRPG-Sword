@@ -23,9 +23,11 @@ describe('#26-A7 卡頓/ReadyGate/葛雷姆精靈/UI收斂', () => {
   it('葛雷姆戰鬥精靈已換銀灰無角鋼槍版（anim源與立繪同批）', () => {
     const anim = read('src/assets/anim.ts');
     expect(anim).toContain('"boss_garem"');
-    // 新幀檔案存在且為512x320（extract產物由build驗證，此處驗源圖目錄）
-    const idle = readFileSync('art-src-26a7/graham/frames/idle.webp');
-    expect(idle.length).toBeGreaterThan(10000);
+    // 驗anim源內boss_garem idle幀base64實質存在（勿讀本地art-src二進位，CI無該檔會擋部署）
+    const block = anim.slice(anim.indexOf('"boss_garem"'));
+    const idle = block.match(/"idle":\s*"data:image\/webp;base64,([A-Za-z0-9+/=]+)"/);
+    expect(idle).not.toBeNull();
+    expect(idle![1].length).toBeGreaterThan(10000);
   });
   it('對話框至少3行不裁切、旁白已分段', () => {
     const html = read('index.html');
