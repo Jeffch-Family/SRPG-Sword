@@ -30,3 +30,10 @@
 
 ## 已修小修（本批）
 澪 T1、沙耶、葛雷姆武器、男領帶殘留、黑羽聖劍稱呼，同步 CHARACTERS_43／ART_STYLE_GUIDE／SKILLS_42／scripts ch02・ch12。
+
+## 補充：data／docs 一致性 P1
+- promotionRoute 型別雙軌（規格五階物件 vs 資料字串）、joinTier 等欄位缺。
+- azure_combo／miracle 技能 type 語意與 DATA_SCHEMA 不一致；GDD 技能表舊版。
+- Ch.02 佔位資料與定案《焦土與叛旗》不一致（標題、蓮／賽拉斯／黑羽缺、澪敗北條件、葛雷姆 Lv9 再登場、synth 音訊殘留）。
+- Flag／Choice 無資料格式與存檔欄位；武器可用性三套來源矛盾；cavalier→paladin 孤兒引用；trait 特效無單位可觸發（flying/undead/demon 空轉）；DATA_SCHEMA 缺多個現行欄位。
+- 一般兵細節：劇本兵種（重甲／聖騎士／神官／咒術師／魔族步兵／飛龍騎士等）大半無模板；精銳／隊長中間層無定義；subFaction／仇恨欄位不存在；魔物武器無持有單位、登場章與劇本對不上。
