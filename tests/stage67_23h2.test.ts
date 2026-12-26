@@ -21,10 +21,10 @@ describe('#23-H2 僅蒼真 detail/bust 左拉置中（截圖兩處仍歪）', ()
   });
   it('僅kai有detailX/bustX，其他11人參數與裁窗中心完全不變', () => {
     const others = Object.entries(CHARACTER_PORTRAIT_ANCHOR).filter(([id]) => id !== 'kai');
-    expect(others).toHaveLength(11);
+    expect(others).toHaveLength(14);
     const expectX: Record<string, number> = {
       mio: 0.506, nia: 0.545, shiori: 0.506, barton: 0.47, sister_mio: 0.478, lise: 0.52,
-      boss_garem: 0.495, soldier: 0.50, enemy_archer: 0.475, brigand: 0.49, enemy_mage: 0.50,
+      boss_garem: 0.495, soldier: 0.50, enemy_archer: 0.475, brigand: 0.49, enemy_mage: 0.50, ren: 0.50, silas: 0.56, tsukasa: 0.50,
     };
     for (const [id, a] of others) {
       expect(a.detailX, id).toBeUndefined();

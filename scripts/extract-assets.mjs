@@ -42,12 +42,16 @@ export function collectAssets() {
   const map = flatTable(read('src/assets/sprites.ts'));
   const bg = flatTable(read('src/assets/bgBridge.ts')); // #26-A3 木橋全景
   const face = flatTable(read('src/assets/faceCropData.ts')); // #26-A7 臉裁切圖
+  const ch02 = read('src/assets/ch02Art.ts'); const sec=(n)=>{const i=ch02.indexOf(n); const j=ch02.indexOf('export const',i+1); return ch02.slice(i,j<0?undefined:j);};
+  Object.assign(anim, nestedTable(sec('CH02_ANIM'))); Object.assign(map, flatTable(sec('CH02_MAP')));
+  Object.assign(face, flatTable(sec('CH02_FACE'))); Object.assign(bg, flatTable(sec('CH02_BG')));
+  const portrait = flatTable(sec('CH02_PORTRAIT'));
   Object.assign(map, flatTable(heroSrc.slice(heroSrc.indexOf('HERO_MAP_SPRITES'))));
-  return { audio, anim, map, bg, face };
+  return { audio, anim, map, bg, face, portrait };
 }
 
 export function extractAssets(outDir) {
-  const { audio, anim, map, bg, face } = collectAssets();
+  const { audio, anim, map, bg, face, portrait } = collectAssets();
   let written = 0;
   const put = (rel, dataUrl) => {
     const p = join(root, outDir, rel);
@@ -65,6 +69,7 @@ export function extractAssets(outDir) {
   for (const [charId, url] of Object.entries(map)) put(`assets/map/${charId}.webp`, url);
   for (const [file, url] of Object.entries(bg)) put(`assets/bg/${file}`, url); // #26-A3
   for (const [charId, url] of Object.entries(face)) put(`assets/face/${charId}.webp`, url); // #26-A7
+  for (const [charId, url] of Object.entries(portrait)) put(`assets/portraits/${charId}.webp`, url); // Track B
   const manifestPath = join(root, outDir, 'assets/sprites/manifest.json');
   mkdirSync(dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 1) + '\n');

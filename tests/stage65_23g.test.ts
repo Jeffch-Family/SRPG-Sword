@@ -6,7 +6,7 @@ const html = readFileSync('index.html', 'utf8');
 const src = readFileSync('src/assets/portraits.ts', 'utf8');
 describe('#23-G 錨點架構根治＋武器條撐滿', () => {
   it('單一權威表12人，舊雙表廢除無雙源', () => {
-    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(12);
+    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(15);
     expect(src).not.toContain('export const PORTRAIT_FOCUS');
     expect(src).not.toContain('DETAIL_PORTRAIT_FOCUS:');
     expect(src).not.toContain('cropX');

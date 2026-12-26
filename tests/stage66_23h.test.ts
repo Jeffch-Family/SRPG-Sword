@@ -20,7 +20,7 @@ describe('#23-H 僅蒼真小頭像左拉置中', () => {
   });
   it('僅kai有faceX，其他11人參數與#23-G完全一致', () => {
     const others = Object.entries(CHARACTER_PORTRAIT_ANCHOR).filter(([id]) => id !== 'kai');
-    expect(others).toHaveLength(11);
+    expect(others).toHaveLength(14);
     for (const [, a] of others) expect(a.faceX).toBeUndefined();
     const expectX: Record<string, number> = {
       mio: 0.506, nia: 0.545, shiori: 0.506, barton: 0.47, sister_mio: 0.478, lise: 0.52,

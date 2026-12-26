@@ -29,6 +29,7 @@ export const NEW_PORTRAITS: Record<string, string> = {
   enemy_archer: imperialArcher,
   brigand: banditAxe,
   enemy_mage: imperialMage,
+  ren: 'assets/portraits/ren.webp', silas: 'assets/portraits/silas.webp', tsukasa: 'assets/portraits/tsukasa.webp',
   ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
@@ -64,6 +65,9 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   enemy_archer: { x: 0.475, y: 0.120, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 8.0, defaultFacing: 'right' },
   brigand:      { x: 0.49,  y: 0.110, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 6.5, defaultFacing: 'right' },
   enemy_mage:   { x: 0.50,  y: 0.130, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 9.0, defaultFacing: 'right' },
+  ren:     { x: 0.50, y: 0.135, scale: 1.20, detailScale: 1.05, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 9.0, defaultFacing: 'right' },
+  silas:   { x: 0.56, y: 0.135, scale: 1.20, detailScale: 1.05, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 9.0, defaultFacing: 'right' },
+  tsukasa: { x: 0.50, y: 0.135, scale: 1.20, detailScale: 1.05, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 9.0, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];

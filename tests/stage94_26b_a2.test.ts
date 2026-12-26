@@ -19,7 +19,7 @@ describe('#26-B 音檔+精靈外部化（方案2）', () => {
     }
     expect(EXTERNAL_ANIM.barton.run3).toBe('assets/sprites/barton/t1/run3.webp');
     expect(EXTERNAL_ANIM.barton.run4).toBe('assets/sprites/barton/t1/run4.webp');
-    expect(Object.keys(EXTERNAL_ANIM)).toHaveLength(11);
+    expect(Object.keys(EXTERNAL_ANIM)).toHaveLength(14);
     for (const c of BATTLE_CHARS) expect(EXTERNAL_MAP_SPRITES[c]).toBe(`assets/map/${c}.webp`);
   });
   it('build 解碼腳本與 vite plugin 接線、缺檔降級', () => {

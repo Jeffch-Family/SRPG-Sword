@@ -18,7 +18,7 @@ describe('#23-C', () => {
     expect(main).not.toContain("portraitStyle('shiori', 'bust')");
   });
   it('錨點表12人逐人校準（#23-G單一權威表，detail併入）', () => {
-    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(12);
+    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(15);
     expect(CHARACTER_PORTRAIT_ANCHOR.nia.topPad).toBeGreaterThan(10);
     expect(CHARACTER_PORTRAIT_ANCHOR.sister_mio.detailScale).toBeGreaterThan(1.05);
     for (const [id, a] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)) {

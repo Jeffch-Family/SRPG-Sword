@@ -15,7 +15,7 @@ export function externalSpriteUrl(charId: string, tier: SpriteTier, frame: strin
 export const CHAPTER_SPRITES: Record<string, string[]> = {
   ch01: ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise', 'boss_garem', 'brigand', 'enemy_archer', 'enemy_mage', 'soldier'],
   // Ch.02 首批（白石蓮/賽拉斯/黑羽司）實裝時在此登記 charId
-  ch02: ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise'],
+  ch02: ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise', 'ren', 'silas', 'tsukasa'],
 };
 
 export type UltTier = 'S' | 'A' | 'none';
