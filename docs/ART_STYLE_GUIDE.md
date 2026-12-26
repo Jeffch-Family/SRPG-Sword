@@ -103,3 +103,9 @@ text, watermark, logo, deformed hands, extra fingers, duplicate character
 ### 7.3 T1／T3／T5 三形態分級減壓策略
 - **核心主角群（6–8 人）**：完整獨立繪製 T1／T3／T5 三形態＋必殺 3 幀。
 - **其餘配角與敵將**：優先實裝登場形態；進階形態採「同職業骨架微調（披風／鎧甲配色／武器光效）」控管 14 章總工期，待章節進度需要再升級為獨立繪製。造型規格本身仍以 `docs/APPEARANCE_EVOLUTION_42.md` 為準，本節僅定產圖優先序。
+
+## 8. 小人分級・站位安全線・擊殺回鏡（#26-A2 定案）
+- **地圖小人分級**：步兵顯示高微縮約 **13.5%**（基準 94→**81**，我方依身高 77–83），不跨格互擋；**騎兵/Boss 1.28x 步兵（104）**，馬匹側面剪影與 Boss 輪廓一眼可辨。單一來源 `src/core/viewport.ts` `MAP_SPRITE_H/mapSpriteHeight`（`MAP_INFANTRY_H=81`、`MAP_CAVALRY_H=104`、`MAP_BOSS_SCALE=1.28`）。
+- **groundY 安全線**：戰鬥地面線一般地形降 40px、橋/河統一 648/656（#26-A3 低視角2倍寬木橋全景，橋面68%~92%+）；Top Safe-Zone 安全線 y=132，精靈畫布頂 clamp 防 HUD 擋頭（詳 `docs/BATTLE_ANIM_SPEC.md` #26-A2 節）。
+- **擊殺回鏡**：遠程擊殺消散後 300ms 回鏡至擊殺者側再結算，構圖不留空場。
+- **素材載入（#26-B）**：音檔/戰鬥幀/地圖小人 runtime 走外部檔（`assets/audio/`、`assets/sprites/{charId}/t1/`、`assets/map/`），build 時 `scripts/extract-assets.mjs` 由 base64 文字源解碼產生；runtime 禁 import base64 源，缺檔靜默/退 idle 降級不中斷。
