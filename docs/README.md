@@ -52,6 +52,8 @@
 - `docs/ASSETS_NEEDED.md`／`docs/ASSET_MANIFEST.md`：素材需求與清單。
 - `docs/BGM_TRACKS.md`：音樂曲目與授權紀錄。
 
+- `docs/SPEC_AUTHORITY_INDEX.md`：**單一權威索引＋施工前核對清單＋已知衝突登記**（施工前必讀，stage107 測試鎖定）。
+
 ## 協作同步鐵律（2026-12-26 定案）
 
 - **開工前與推送前，先查遠端新 commit 並同步合併**：本專案可能同時由 Muse、Antigravity 或使用者本人經 GitHub 更新。任何批次開工前與 snapshot push 前，必須先查遠端 `main` 最新 commit，與本地逐檔 diff；遠端有新變更時先下載合併到本地（保留本地未推變更、衝突逐項裁決），確認本地已含遠端最新內容後才可推送。
