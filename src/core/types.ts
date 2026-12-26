@@ -7,6 +7,11 @@ export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon
 export type MagicElementId = 'fire' | 'thunder' | 'wind' | 'dark' | 'light';
 export interface Pos { x: number; y: number }
 
+export type UltTier = 'generic' | 'hero' | 'boss';
+export interface UltStyle {
+  tier: UltTier; cutin: boolean; quote: string;
+  themeColor: string; accentColor: string; fxPreset: string; cutinOffsetY: number;
+}
 export interface CharacterDef {
   id: string; name: string; title?: string; classId: string;
   faction: Faction | string; level: number;
@@ -17,7 +22,7 @@ export interface CharacterDef {
   wlv?: number; wlvGrowth?: number; weaponTypes?: string[]; traits?: Trait[];
   promotionStage?: number; promotionLine?: string[]; promotionRoute?: string;
   portrait: string; mapSprite?: string; battleSprite?: string;
-  colorTheme: string; isLord?: boolean; isNamed?: boolean; defaultFacing?: 'left' | 'right';
+  colorTheme: string; ultStyle?: UltStyle; isLord?: boolean; isNamed?: boolean; defaultFacing?: 'left' | 'right';
   [key: string]: unknown;
 }
 export interface ClassDef {

@@ -62,7 +62,16 @@
       "解放將軍",
       "創國劍王"
     ],
-    "promotionRoute": "souma"
+    "promotionRoute": "souma",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「裂空・連斬！」",
+      "themeColor": "#54c8ff",
+      "accentColor": "#ffffff",
+      "fxPreset": "cross_slash",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "barton",
@@ -129,7 +138,16 @@
       "聖騎士",
       "皇家統領"
     ],
-    "promotionRoute": "barton"
+    "promotionRoute": "barton",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「騎士突擊・破陣！」",
+      "themeColor": "#ffb03c",
+      "accentColor": "#ff5a3c",
+      "fxPreset": "cavalry_charge",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "nia",
@@ -191,7 +209,16 @@
       "弓箭達人",
       "蒼穹神射手"
     ],
-    "promotionRoute": "bow"
+    "promotionRoute": "bow",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「鷹眼・貫穿！」",
+      "themeColor": "#3fe08a",
+      "accentColor": "#eafff2",
+      "fxPreset": "piercing_arrow",
+      "cutinOffsetY": 6
+    }
   },
   {
     "id": "mio",
@@ -255,7 +282,16 @@
       "黎明女武神",
       "蒼穹聖女"
     ],
-    "promotionRoute": "mio"
+    "promotionRoute": "mio",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「月影・一閃！」",
+      "themeColor": "#2b4acb",
+      "accentColor": "#cfe6ff",
+      "fxPreset": "moon_flash",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "sister_mio",
@@ -319,7 +355,16 @@
       "主教",
       "大聖司"
     ],
-    "promotionRoute": "healer_native"
+    "promotionRoute": "healer_native",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「聖光啊，降下審判！」",
+      "themeColor": "#ffd76a",
+      "accentColor": "#fff6d8",
+      "fxPreset": "holy_pillar",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "lise",
@@ -383,7 +428,16 @@
       "魔導將",
       "大賢者"
     ],
-    "promotionRoute": "magic_lise"
+    "promotionRoute": "magic_lise",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「炎紋啊，爆裂吧！」",
+      "themeColor": "#a8325e",
+      "accentColor": "#ff8a3c",
+      "fxPreset": "flame_pillar",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "soldier",
@@ -442,7 +496,16 @@
       "鐵衛士",
       "鐵壁將軍",
       "鋼鐵霸鎧"
-    ]
+    ],
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#b03a3a",
+      "accentColor": "#ffd76a",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "brigand",
@@ -501,7 +564,16 @@
       "鐵衛士",
       "鐵壁將軍",
       "鋼鐵霸鎧"
-    ]
+    ],
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#b03a3a",
+      "accentColor": "#ffd76a",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "enemy_archer",
@@ -560,7 +632,16 @@
       "狙擊手",
       "弓箭達人",
       "蒼穹神射手"
-    ]
+    ],
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#b03a3a",
+      "accentColor": "#ffd76a",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "enemy_mage",
@@ -620,7 +701,16 @@
       "賢者",
       "魔導將",
       "大賢者"
-    ]
+    ],
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#6a3acb",
+      "accentColor": "#d8c8ff",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "boss_garem",
@@ -684,7 +774,16 @@
       "鐵衛士",
       "鐵壁將軍",
       "鋼鐵霸鎧"
-    ]
+    ],
+    "ultStyle": {
+      "tier": "boss",
+      "cutin": true,
+      "quote": "「鋼鐵守將葛雷姆在此，要塞一步不退！」",
+      "themeColor": "#8a0f14",
+      "accentColor": "#d8a83c",
+      "fxPreset": "boss_heavy_crush",
+      "cutinOffsetY": 0
+    }
   },
   {
     "id": "shiori",
@@ -738,6 +837,15 @@
       "王國宰輔",
       "曉之賢者"
     ],
-    "promotionRoute": "mentor"
+    "promotionRoute": "mentor",
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#e8a0b8",
+      "accentColor": "#ffffff",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
   }
 ]

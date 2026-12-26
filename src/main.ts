@@ -17,7 +17,7 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay, regretEnemyDecision, emptyTileDecision, detailOpenAllowed, toastAllowedIn } from './core/viewport';
 import { BattleScene } from './render/battleScene';
-import { cutInSkillName, heroSkillPlan } from './render/skillFx';
+import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn } from './render/skillFx';
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
@@ -839,6 +839,8 @@ function updateBattleHud(units: Unit[]) {
 
 const cutInCounts = new Map<string, number>();
 async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: string; id?: string; name?: string; element?: string } | null) {
+  const ult = ultStyleOf(data.characters.get(unit.charId)); // #25-A ultStyle資料驅動
+  if (!shouldShowCutIn(data.characters.get(unit.charId))) return; // 雜魚無Cut-in
   enterBattlePresentation(); // #22-v6 Cut-in 同屬戰鬥演出，地圖覆蓋層全隱
   const skillName = cutInSkillName(rawSkillName, weapon ?? equippedWeapon(data, unit)); // #22-v3 落雷=雷霆轟鳴等依元素
   const ck = `${unit.uid}:${skillName}`;
@@ -847,11 +849,12 @@ async function showCutIn(unit: Unit, rawSkillName: string, weapon?: { type?: str
   const theme = unit.charId === 'sister_mio'
     ? 'linear-gradient(100deg,rgba(255,210,80,.85),rgba(120,255,160,.75))'
     : `linear-gradient(100deg,${unit.colorTheme}dd,rgba(80,220,255,.75))`;
-  const isMio = unit.charId === 'mio'; // #23-C 澪專屬台詞+青藍銀白速度線/斜刀光
-  const hero = skillName === '聖光奇蹟' ? null : heroSkillPlan(unit.charId, skillName); // #24-C 治療必殺保留原名，審判台詞用於光魔法攻擊 四人專屬台詞+代表色速度線（背景層不擋臉）
+  const isMio = unit.charId === 'mio';
+  const hero = skillName === '聖光奇蹟' ? null : heroSkillPlan(unit.charId, skillName);
+  const tierCls = ult.tier === 'boss' ? ' ci-band-boss' : unit.charId === 'lise' ? ' ci-band-lise' : '';
   el.innerHTML = `<div class="ci-dark"></div><div class="ci-shards">${'<i></i>'.repeat(14)}</div>
-    <div class="ci-band${isMio ? ' ci-band-mio' : ''}"><div class="ci-speed${isMio ? ' ci-speed-mio' : ''}"${hero ? ` style="background:${hero.speedCss}"` : ''}></div>${isMio ? '<div class="ci-mio-slash"></div>' : ''}<img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')}"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
-    <div class="ci-user">${unit.name}</div><div class="ci-name${isMio ? ' ci-name-mio' : ''}"${hero ? ` style="${hero.nameCss}"` : ''}>${isMio ? '「月影・一閃！」' : hero ? hero.line : `◆ ${skillName}`}</div>`;
+    <div class="ci-band${isMio ? ' ci-band-mio' : ''}${tierCls}"><div class="ci-speed${isMio ? ' ci-speed-mio' : ''}"${hero ? ` style="background:${hero.speedCss}"` : ''}></div>${isMio ? '<div class="ci-mio-slash"></div><div class="ci-moon"></div>' : ''}<img class="ci-img ci-img-${unit.charId}" src="${portraitUrl(unit)}" alt="" style="${portraitStyle(unit.charId, 'cutin')};--ci-offset-y:${ult.cutinOffsetY}%"><div class="ci-tint" style="background:${theme}"></div><div class="ci-edge"></div></div>
+    <div class="ci-user">${unit.name}</div><div class="ci-name${isMio ? ' ci-name-mio' : ''}"${hero ? ` style="${hero.nameCss}"` : ''}>${ult.quote || hero?.line || `◆ ${skillName}`}</div>`;
   el.style.display = 'block';
   duckHold(0.30); // Cut-in 瞬間 BGM 壓至30%，命中後0.4s恢復
   sfx.cutin(); // 滑入同步閃光キラーン

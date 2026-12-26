@@ -11,7 +11,7 @@ import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
@@ -219,10 +219,13 @@ export class BattleScene {
     const sides = battleSides(attacker.faction, defender.faction);
     const aGround = this.dualBg ? this.attackerTerrainId : this.defenderTerrainId;
     const dGround = this.defenderTerrainId;
-    const homeFor = (side: BattleSide, tid: string) =>
-      this.cameraMode === 'B' ? modeBHomeX(W, side) : battleHomeX(W, side, tid); // B世界站距1150含橋
-    await this.addFighter(attacker, homeFor(sides.attacker, aGround), sides.attacker, aGround);
-    await this.addFighter(defender, homeFor(sides.defender, dGround), sides.defender, dGround);
+    const homeFor = (side: BattleSide, tid: string, unit?: Unit) => { // #25-A 騎兵待機外拉近邊緣，衝鋒+45%
+      const base = this.cameraMode === 'B' ? modeBHomeX(W, side) : battleHomeX(W, side, tid);
+      const mounted = unit && isMountedVisual(unit.charId, unit.classId, this.data.classes.get(unit.classId)?.movType);
+      return mounted && this.cameraMode !== 'B' ? Math.max(110, Math.min(W - 110, base + (side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : base;
+    };
+    await this.addFighter(attacker, homeFor(sides.attacker, aGround, attacker), sides.attacker, aGround);
+    await this.addFighter(defender, homeFor(sides.defender, dGround, defender), sides.defender, dGround);
     if (this.dualBg) { // A圖只見攻擊方，防守方在B圖
       const a = this.fighters.get(attacker.uid)!, d = this.fighters.get(defender.uid)!;
       a.homeX = this.aPos(a); a.root.x = a.homeX; d.root.alpha = 0;
@@ -313,7 +316,8 @@ export class BattleScene {
     if (this.dualBg) this.setBgSide(this.bgSide);
     for (const f of this.fighters.values()) {
       if (this.cameraMode === 'B' && !this.modeBClose) f.homeX = modeBHomeX(W, f.side);
-      else if (this.cameraMode !== 'B') f.homeX = battleHomeX(W, f.side, f.terrainId);
+      else if (this.cameraMode !== 'B') { const b = battleHomeX(W, f.side, f.terrainId);
+        f.homeX = f.mounted ? Math.max(110, Math.min(W - 110, b + (f.side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : b; }
       if (!this.busy && this.cameraMode !== 'B') { f.root.x = f.homeX; f.root.y = f.groundY; }
     }
     this.applyCamera();
@@ -687,6 +691,7 @@ export class BattleScene {
       this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big || isMio,
         isMio ? CRESCENT_WAVE.color : undefined); // 接觸點：受擊框邊緣；澪銀藍薙刀弧光
       if (ev.hit) {
+        if (ev.crit && ultStyleOf(this.data.characters.get(actor.unit.charId)).tier === 'generic') await this.genericCritFx(actor); // #25-A 雜魚暴擊無Cut-in
         await wait(modeBStrike ? MODE_B_HITSTOP_MS : 80); // B頓幀65~80ms
         this.onHit(actor, target, ev, big, onHp);
       } else {
@@ -1090,6 +1095,10 @@ export class BattleScene {
       await this.zoomTo(1, CAMERA_ZOOM.returnMs);
       return;
     }
+    if (ultStyleOf(this.data.characters.get(actor.unit.charId)).tier === 'boss') { await this.skillBossCrush(actor, target, ev, onHp); this.magicDimOff(); actor.img.rotation = 0;
+      if (shouldRetreatAfterStrike(ev.targetHpAfter) && Math.abs(actor.root.x - actor.homeX) > 4) { await wait(90); await this.hopBack(actor, 210); }
+      else { actor.root.y = actor.groundY; this.setFrame(actor, 'idle'); }
+      await this.zoomTo(1, CAMERA_ZOOM.returnMs); return; }
     if (hero) this.dimOn(hero.dimColor, hero.dimAlpha, 120); // #24-C 階段1暗場40%（蓄力幀250ms規格，skillCharge pose同步）
     const orb = await this.skillCharge(actor, kind, color, visual, Math.abs(actor.root.x - target.root.x) < 260 || this.modeBClose); // 第2拍（貼身判定）
     if (kind === 'archer') await this.skillArcher(actor, target, ev, color, orb, onHp);
@@ -1379,6 +1388,38 @@ export class BattleScene {
   /** #18 劍士・裂空連斬：戰氣脈動→逆斜/順斜X雙斬→騰空裂空終結，3段飄字大間距扇形零重疊 */
 
   /** #23-C 澪「月影・一閃」三段：暗場聚氣250ms→3層殘影+2.2x雙重銀月弧→120ms頓幀+震屏+反白 */
+  /** #25-A Level1 雜魚暴擊：武器紅光150ms＋100ms頓幀＋震動（無Cut-in）。 */
+  private async genericCritFx(actor: Fighter) {
+    const g = new Graphics().circle(0, 0, 54).fill({ color: GENERIC_CRIT_FX.color, alpha: .55 });
+    g.position.set(actor.root.x + actor.facing * 70, this.chestY(actor)); g.blendMode = 'add'; this.fx.addChild(g);
+    sfx.crit();
+    void tween(GENERIC_CRIT_FX.redFlashMs, (t) => { g.alpha = .55 * (1 - t); g.scale.set(1 + t * .7); }).then(() => g.destroy());
+    this.shake(GENERIC_CRIT_FX.shakePx, 260);
+    await wait(GENERIC_CRIT_FX.hitstopMs);
+  }
+  /** #25-A Level2 Boss重裝必殺：暗紅壓暗→赤紅霸氣環240ms→踏步突刺暗紅震波碎石→150ms重頓幀強震。 */
+  private async skillBossCrush(actor: Fighter, target: Fighter, ev: StrikeEvent, onHp: (partialTargetHp?: number) => void) {
+    this.dimOn(BOSS_ULT_FX.dimColor, BOSS_ULT_FX.dimAlpha, 140);
+    this.setFrame(actor, 'windup'); sfx.charge();
+    expandRing(this.fx, actor.root.x, actor.groundY + 2, BOSS_ULT_FX.color, 150, 36, 520, 0.95);
+    expandRing(this.fx, actor.root.x, this.chestY(actor), BOSS_ULT_FX.accent, 90, 90, 460, 0.8);
+    await wait(BOSS_ULT_FX.chargeMs);
+    const destX = target.homeX - actor.facing * standoffPx({ actorWidth: this.fighterWidth(actor), targetWidth: this.fighterWidth(target), actorMounted: false, targetMounted: target.mounted, weaponType: 'lance', skill: true });
+    const fromX = actor.root.x; sfx.whoosh();
+    await tween(260, (t) => { actor.root.x = fromX + (destX - fromX) * easeIn(t);
+      if (Math.floor(t * 6) !== (this as any)._bossStep) { (this as any)._bossStep = Math.floor(t * 6);
+        this.atmosphere.dustBurst(actor.root.x, actor.groundY, actor.facing, 4, 0x8a6a5a, 0.55, 58); } });
+    this.setFrame(actor, 'strike'); sfx.heavySlash();
+    expandRing(this.fx, target.root.x, target.groundY + 2, BOSS_ULT_FX.color, 170, 40, 560, 0.95);
+    this.atmosphere.debris(target.root.x - actor.facing * 38, this.chestY(target), actor.facing);
+    if (!ev.hit) { await wait(180); this.onMiss(target); return; }
+    this.setState(target, 'hurt');
+    await wait(BOSS_ULT_FX.hitstopMs);
+    this.shake(BOSS_ULT_FX.shakePx, 380);
+    this.sparksDir(target.root.x - actor.facing * 38, this.chestY(target), actor.facing, BOSS_ULT_FX.accent, 30);
+    this.onHit(actor, target, ev, true, onHp, { knockback: 78 });
+    this.setFrame(actor, 'recovery');
+  }
   private async skillMioMoon(actor: Fighter, target: Fighter, ev: StrikeEvent,
     onHp: (partialTargetHp?: number) => void) {
     const fx = MIO_SKILL_FX;
@@ -1620,6 +1661,7 @@ export class BattleScene {
     if (ev.hit) {
       void this.zoomTo(visual.zoom, 170, target.root.x, this.chestY(target) - 20); // 必殺1.14強微推鏡
       await elementBurst(this.fx, visual, target.root.x - actor.facing * 14, target.groundY, actor.facing);
+      if (actor.unit.charId === 'lise') for (let i = 0; i < 12; i++) flameTrail(this.fx, target.root.x + Math.sin(i * 1.1) * 34, target.groundY - i * 26, actor.facing, 1.3); // #25-A 螺旋火柱
       if (visual.element === 'thunder') await this.thunderFlash();
       sfx.elementHit(visual.element);
       this.shake(6, 280);

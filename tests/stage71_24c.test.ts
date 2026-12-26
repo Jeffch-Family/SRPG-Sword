@@ -40,7 +40,7 @@ describe('#24-C',()=>{
     const bs=read('src/render/battleScene.ts');
     expect(bs).toContain('heroSkillPlan'); expect(bs).toContain('十字連斬');
     expect(bs).toContain('破陣衝擊波');
-    const main=read('src/main.ts'); expect(main).toContain('hero.line'); expect(main).toContain('hero.speedCss');
+    const main=read('src/main.ts'); expect(main).toContain('ult.quote'); expect(main).toContain('hero.speedCss');
   });
   it('Cut-in五官切片完整置中、速度線背景層',()=>{
     for(const id of ['kai','nia','barton','sister_mio','mio']){

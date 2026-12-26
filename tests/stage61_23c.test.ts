@@ -41,14 +41,14 @@ describe('#23-C', () => {
     expect(at(f.y + 0.065)).toBeLessThan(0.9); // 嘴
     expect(at(f.y + 0.085)).toBeLessThan(1); // 下巴
     const main = read('src/main.ts');
-    expect(main).toContain('「月影・一閃！」'); expect(main).toContain('ci-mio-slash');
+    expect(main).toContain('ult.quote'); expect(main).toContain('ci-mio-slash');
     expect(read('index.html')).toContain('.ci-speed-mio');
   });
   it('澪必殺三段派發＋HUD同步淡入＋成員頭像下移', () => {
     const plan = mioSkillPlan('mio', '月影')!;
     expect(plan.phases).toEqual(['dim-windup', 'ghost-dash-double-crescent', 'hitstop-shake-flash']);
-    expect(plan.dimAlpha).toBe(0.4); expect(plan.windupMs).toBe(250);
-    expect(plan.ghostLayers).toBe(3); expect(plan.crescentScale).toBe(2.2); expect(plan.hitstopMs).toBe(120);
+    expect(plan.dimAlpha).toBe(0.4); expect(plan.windupMs).toBe(220);
+    expect(plan.ghostLayers).toBe(3); expect(plan.crescentScale).toBe(2.2); expect(plan.hitstopMs).toBe(140);
     expect(mioSkillPlan('kai', '裂空連斬')).toBeNull();
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('skillMioMoon'); expect(bs).toContain('MIO_SKILL_FX');

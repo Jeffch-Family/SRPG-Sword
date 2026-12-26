@@ -165,3 +165,9 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 - 道具實例（程式內/存檔）：`{itemId, uses}`，同一武器多把各自耐久。
 - 存檔格式：`{version, savedAt, campaign: {chapterId, gold, party: [{charId, level, exp, stats, maxHp, inventory}], convoy, recruited}}`；
   中斷存檔另含 `turn, phase, units[], eventsDone, bossDialogueDone, goldEarned`。
+
+## ultStyle 必殺風格（#25-A）
+`data/characters.json` 每位角色 `ultStyle: {tier, cutin, quote, themeColor, accentColor, fxPreset, cutinOffsetY}`：
+- `tier`: `generic`（雜魚，暴擊無 Cut-in，紅光150ms+頓幀100ms）｜`hero`（我方具名，專屬 Cut-in）｜`boss`（敵方具名，暗紅黑金 Cut-in+重裝必殺）
+- `cutin`: 僅 hero/boss 為 true；`quote` 必殺台詞；`themeColor/accentColor` 代表/輔色；`fxPreset` 特效模板代號；`cutinOffsetY` Cut-in 橫條 Y 微調（%）。
+- 渲染讀取：`ultStyleOf/shouldShowCutIn`（skillFx），禁止在 battleScene 散落 if/else 寫死角色參數。

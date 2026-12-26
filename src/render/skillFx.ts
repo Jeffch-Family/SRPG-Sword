@@ -197,8 +197,8 @@ export const STAFF_ELEMENT_FX: Record<MagicElement, { color: number; coreColor: 
 /** #23-C 澪專屬必殺「月影・一閃」三段式派發規格（不改傷害判定） */
 export const MIO_SKILL_FX = {
   name: '月影・一閃！',
-  dimAlpha: 0.40, windupMs: 250, ghostLayers: 3,
-  crescentScale: 2.2, hitstopMs: 120, shakePx: 7, flashAlpha: 0.85,
+  dimAlpha: 0.40, windupMs: 220, ghostLayers: 3,
+  crescentScale: 2.2, hitstopMs: 140, shakePx: 9, flashAlpha: 0.85,
   color: 0x9fd0ff, coreColor: 0xffffff,
 } as const;
 export function mioSkillPlan(charId: string, skillName?: string) {
@@ -237,9 +237,31 @@ export const HERO_SKILL_FX: Record<string, HeroSkillFx> = {
     stage2: 'holy-seal-light-pillar',
     speedCss: 'repeating-linear-gradient(115deg,transparent 0 34px,rgba(255,215,106,.5) 34px 37px,transparent 37px 72px,rgba(255,246,216,.6) 72px 74px)',
     nameCss: 'color:#fffbe8;text-shadow:0 0 24px #ffd76a,0 3px 6px #000' },
+  lise: { line: '「炎紋啊，爆裂吧！」', color: 0xff6a1f, coreColor: 0xffe9a8, dimColor: 0x2a0614,
+    dimAlpha: 0.40, windupMs: 250, hitstopMs: 120, shakePx: 7, flashAlpha: 0.45,
+    stage2: 'double-seal-spiral-flame-pillar',
+    speedCss: 'repeating-linear-gradient(115deg,transparent 0 34px,rgba(255,106,31,.55) 34px 37px,transparent 37px 72px,rgba(168,50,94,.6) 72px 74px)',
+    nameCss: 'color:#fff0e0;text-shadow:0 0 24px #ff6a1f,0 3px 6px #000' },
 };
 export function heroSkillPlan(charId: string, skillName?: string) {
   const fx = HERO_SKILL_FX[charId];
   if (!fx || !skillName) return null;
   return { ...fx, phases: ['dim-windup', fx.stage2, 'hitstop-shake-flash'] as const };
+}
+
+// ===== #25-A 必殺三級分層（ultStyle 資料驅動，見 data/characters.json）=====
+export interface UltStyleLike { tier: string; cutin: boolean; quote?: string; themeColor?: string; accentColor?: string; fxPreset?: string; cutinOffsetY?: number }
+export const GENERIC_ULT: UltStyleLike = { tier: 'generic', cutin: false, quote: '', themeColor: '#b03a3a', accentColor: '#ffd76a', fxPreset: 'generic_crit', cutinOffsetY: 0 };
+export function ultStyleOf(def?: { ultStyle?: UltStyleLike } | null): UltStyleLike { return def?.ultStyle ?? GENERIC_ULT; }
+export function shouldShowCutIn(def?: { ultStyle?: UltStyleLike } | null): boolean {
+  const u = ultStyleOf(def); return u.cutin && (u.tier === 'hero' || u.tier === 'boss');
+}
+export const GENERIC_CRIT_FX = { redFlashMs: 150, hitstopMs: 100, shakePx: 6, color: 0xff2a2a } as const;
+export const BOSS_ULT_FX = { dimColor: 0x2a0206, dimAlpha: 0.55, chargeMs: 240, hitstopMs: 150, shakePx: 11, color: 0xd81f2a, accent: 0xd8a83c } as const;
+export const CUTIN_EASE = 'cubic-bezier(.22,1,.36,1)';
+/** #25-A 騎兵待機外拉：衝鋒距離較步行站距拉長約45%。 */
+export const CAVALRY_HOME_OFFSET_PX = 180;
+export function cavalryChargePlan(baseGapPx: number) {
+  const chargePx = baseGapPx + CAVALRY_HOME_OFFSET_PX;
+  return { homeOffsetPx: CAVALRY_HOME_OFFSET_PX, chargePx, ratio: chargePx / baseGapPx, dust: true, speedLines: true };
 }
