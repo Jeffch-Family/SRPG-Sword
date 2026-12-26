@@ -29,7 +29,7 @@ import { expBarPlan, expFillPercent } from './core/expBar';
 import { deathQuoteFor, deathQuoteLinesForMode, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
 import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #26-B 外部地圖小人
 import { portraitFor, portraitStyle, dialogueFlipStyle, faceCropFor } from './assets/portraits';
-import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from './assets/backgrounds';
+import { BACKGROUNDS, factionBgFor, factionBgKeyFor, storyBgFor, prepBgFor } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, revivePanelHtml, type PrepAsideMode } from './core/prepHall';
 
 const $ = (id: string) => document.getElementById(id)!;
@@ -1457,6 +1457,7 @@ interface DlgState {
   auto: boolean; fast: boolean; typing: boolean; timer: number | null; done: () => void;
   left: string | null; right: string | null;
   kind: 'story' | 'field';
+  bg?: string;
 }
 let dlg: DlgState | null = null;
 
@@ -1489,10 +1490,12 @@ function renderDialogueLine() {
   const el = $('dialogue');
   const line = dlg.lines[dlg.idx];
   if (!line) { endDialogue(); return; }
+  if (line.bg) dlg.bg = line.bg;
   if (line.speaker) {
     const side = line.side ?? (data.characters.get(line.speaker)?.faction === 'enemy' ? 'right' : 'left');
     if (side === 'left') dlg.left = line.speaker; else dlg.right = line.speaker;
   }
+  const storyBg = dlg.kind === 'story' ? storyBgFor(campaign.chapterId, dlg.bg) : null;
   const portrait = (charId: string | null, side: string) => {
     if (!charId || !portraitUrlById(charId)) return '';
     const speaking = line.speaker === charId;
@@ -1502,8 +1505,8 @@ function renderDialogueLine() {
     return `<span class="dlg-portrait-wrap ${side}${speaking ? ' speaking' : ' dim'}"><img class="dlg-portrait${expr}" src="${portraitUrlById(charId)}" alt="" style="${portraitStyle(charId, 'dialogue')}${dialogueFlipStyle(charId, side as 'left' | 'right')}"></span>`;
   };
   el.innerHTML = `
-    ${dlg.kind === 'story'
-      ? `<img class="dlg-bg" src="${BACKGROUNDS.plainFortress}" alt=""><div class="dlg-vignette"></div>`
+    ${storyBg
+      ? `<img class="dlg-bg" src="${storyBg.primary}" onerror="this.onerror=null;this.src='${storyBg.fallback}'" alt=""><div class="dlg-vignette"></div>`
       : '<div class="dlg-shade"></div>'}
     ${portrait(dlg.left, 'left')}${portrait(dlg.right, 'right')}
     <div id="dlg-tools">
@@ -1807,8 +1810,12 @@ function renderPrep() {
   const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '軍需商店'], ['save', '戰況存檔']];
   const isClassic = (campaign.mode ?? 'casual') === 'classic';
   const modeBadge = `<span class="prep-mode-badge ${isClassic ? 'classic' : 'casual'}">${isClassic ? '經典模式' : '休閒模式'}</span>`;
+  const prepBg = prepBgFor(campaign.chapterId);
+  const prepBgStyle = prepBg === BACKGROUNDS.sortieMarch
+    ? `background-image:url(${BACKGROUNDS.sortieMarch})`
+    : `background-image:url(${prepBg}),url(${BACKGROUNDS.sortieMarch})`;
   el.innerHTML = `
-    <div id="prep-hall-bg" style="background-image:url(${BACKGROUNDS.sortieMarch})"></div>
+    <div id="prep-hall-bg" style="${prepBgStyle}"></div>
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div class="prep-head-right">${modeBadge}<div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>

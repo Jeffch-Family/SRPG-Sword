@@ -13,11 +13,29 @@ export const BACKGROUNDS = {
   campHall: bgCampHall,
   forestBattle: bgForestBattle,
   bridgeBattle: 'assets/bg/bg_bridge_battle.webp',
+  ch02MarchSmoke: 'assets/bg/bg_ch02_march_smoke.webp',
+  ch02BurningVillage: 'assets/bg/bg_ch02_burning_village.webp',
   factionOtherworld: bgFactionOtherworld,
   factionEmpire: bgFactionEmpire,
   factionDemon: bgFactionDemon,
   sortieMarch: bgSortieMarch,
 } as const;
+
+export type StoryBgKey = keyof typeof BACKGROUNDS;
+
+/** 故事過場背景解析：支援對話行指定 bg key，依章節給預設背景與缺圖安全降級後備圖。 */
+export function storyBgFor(chapterId: string, bgKey?: string): { primary: string; fallback: string } {
+  const key: StoryBgKey = bgKey && bgKey in BACKGROUNDS
+    ? (bgKey as StoryBgKey)
+    : (chapterId === 'chapter02' ? 'ch02BurningVillage' : 'plainFortress');
+  const fallback = key === 'ch02MarchSmoke' ? BACKGROUNDS.sortieMarch : BACKGROUNDS.plainFortress;
+  return { primary: BACKGROUNDS[key], fallback };
+}
+
+/** 軍議大廳背景解析（Ch.02 優先焦土村莊外圍圖，搭配 CSS 多層背景自動降級至 sortieMarch）。 */
+export function prepBgFor(chapterId: string): string {
+  return chapterId === 'chapter02' ? BACKGROUNDS.ch02BurningVillage : BACKGROUNDS.sortieMarch;
+}
 
 /** #23-A-Final 詳細頁三國陣營背景：我方+佐倉栞=異世界光明、帝國軍=暗黑鐵血、山賊/魔王軍=邪惡深淵。 */
 export type FactionBgKey = 'otherworld' | 'empire' | 'demon';
