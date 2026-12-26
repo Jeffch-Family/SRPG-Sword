@@ -372,7 +372,7 @@ function showUnitDetail(u: Unit) {
     攻擊=力量/魔力+武器威力（物理三剋 劍&gt;斧&gt;槍 命中±15/傷害±1；魔法三剋 光&gt;暗&gt;理&gt;光 命中±15/傷害±2；特效威力×2）<br>
     攻速 Spd=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
     命中=武器命中+技巧×2+幸運/2+魅力/2+相剋−對方迴避（夾0–100），以 2RN 判定（兩次隨機平均，100%必中/0%必不中，顯示80%實戰約92%）；迴避=攻速×2+幸運+魅力/2+地形迴避（森林+20）<br>
-    傷害=max(0,攻擊+相剋傷害−對方防禦/魔防−地形物防)；必殺=武器必殺+技巧/2+魅力/2−對方必避（幸運+魅力/2），一般必殺傷害×${CRITICAL_DAMAGE_MULT}（雜兵×2）；傷害技能（裂空×1.6/炎紋×2/破陣×2）與必殺不相乘（同發軟上限×3.5）；鷹眼類未必殺保底×1.25<br>
+    傷害=max(0,攻擊+相剋傷害−對方防禦/魔防−地形物防/魔防)；必殺=武器必殺+技巧/2+魅力/2−對方必避（幸運+魅力/2），一般必殺傷害×${CRITICAL_DAMAGE_MULT}（雜兵×2）；傷害技能（裂空×1.6/炎紋×2/破陣×2）與必殺不相乘（同發軟上限×3.5）；鷹眼類未必殺保底×1.25<br>
     Wlv 達武器 reqWlv 且武器種相符、☆專屬本人才能裝備；W.P.=擊破數
     <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
   <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
@@ -2362,7 +2362,7 @@ async function init() {
     give('lise', ['thunder_bolt']);
     give('sister_mio', ['flash_light', 'holy_radiance', 'physic_staff']);
     // 蕾娜預設裝備閃光驗光魔法；遠癒在武器欄可切換（治療目標距>=2觸發ranged）
-    for (const x of state.units) if (x.faction === 'enemy') { x.debugTags = []; x.traits = (x.traits ?? []).filter((t) => !['undead','demon','flying'].includes(t)); } // #23-E 清除舊測試標籤，人類敵兵不誤觸特效
+    for (const x of state.units) if (x.faction === 'enemy') { x.debugTags = []; if (['soldier','brigand','enemy_archer','enemy_mage','boss_garem'].includes(x.charId)) x.traits = (x.traits ?? []).filter((t) => !['undead','demon','flying'].includes(t)); } // #23-E 僅舊人類敵兵去誤標，飛行/魔物保留 trait
     for (const u of state.units) if (u.faction === 'player') u.wlv = Math.max(u.wlv ?? 1, 8);
     sfx.confirm(); refreshHud();
     if (inspectedUnit) showUnitCard(inspectedUnit); else if (selected) showUnitCard(selected);

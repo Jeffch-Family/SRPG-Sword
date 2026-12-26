@@ -58,7 +58,7 @@ export interface CombatStats {
   crit: number; critAvoid: number; atkSpeed: number; physDef: number; magDef: number; range: string;
 }
 /** #22-Hotfix 唯一衍生數值純函式：速查卡/詳細頁/切武器試算/combat迴避必避全走此處。
- *  命中=武器命中+Skl*2+floor(Lck/2)+Cha（Cha全額；誤用Cha/2會少floor(Cha/2)，蒼真Cha8即115 vs正確119）。 */
+ *  命中=武器命中+Skl*2+floor(Lck/2)+floor(Cha/2)（PR#5/#6 平衡定案）。 */
 export function combatStatsForWeapon(
   unit: Unit, weapon: WeaponDef | null,
   terrain?: Pick<TerrainDef, 'avoidBonus' | 'defBonus' | 'resBonus'>,
@@ -144,7 +144,7 @@ function calcSide(
   return { damage, hit, crit, as: getEffectiveSpeed(atk, atkWeapon), mods: {
     triangleHit: tri.hit, triangleDmg: tri.dmg,
     targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
-    targetTerrainDef: terrain.defBonus,
+    targetTerrainDef: terrainDef, // 魔法看 resBonus、物理看 defBonus，與傷害結算同源
     ownTerrainName: ownTerrain.name, ownTerrainAvoid: ownTerrain.avoidBonus, ownTerrainDef: ownTerrain.defBonus, effective,
   } };
 }

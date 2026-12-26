@@ -15,7 +15,7 @@ export interface SuspendUnit {
   level: number; exp: number; stats: Unit['stats']; maxHp: number; hp: number;
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
-  isBoss: boolean; ai?: string; acted: boolean; alive: boolean; goldDrop: number;
+  isBoss: boolean; isNamed?: boolean; ai?: string; acted: boolean; alive: boolean; goldDrop: number;
 }
 
 export interface SuspendData {
@@ -75,7 +75,7 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     weapons: (u.weapons ?? []).map((i) => ({ ...i })), items: (u.items ?? []).map((i) => ({ ...i })),
     equippedWeaponIndex: u.equippedWeaponIndex,
     wlv: u.wlv, winPoints: u.winPoints, traits: [...(u.traits ?? [])],
-    isBoss: u.isBoss, ai: u.ai, acted: u.acted, alive: u.alive, goldDrop: u.goldDrop,
+    isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai, acted: u.acted, alive: u.alive, goldDrop: u.goldDrop,
   }));
 }
 

@@ -200,12 +200,12 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
         return { weapons: b.weapons, items: b.items, inventory: [...b.weapons, ...b.items] }; })(),
       equippedWeaponIndex: su.equippedWeaponIndex ?? 0,
       wlv: su.wlv ?? def.wlv ?? 3, wlvGrowth: def.wlvGrowth ?? 35, winPoints: su.winPoints ?? 0,
-      traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])].filter((t) => su.faction !== 'enemy' || !['undead','demon','flying'].includes(t)), // #23-E 舊存檔人類敵兵去魔物/飛行誤標
+      traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])].filter((t) => !(['soldier','brigand','enemy_archer','enemy_mage','boss_garem'].includes(su.charId) && ['undead','demon','flying'].includes(t))), // #23-E 僅舊人類敵兵去誤標；女天馬/妖鳥/女靈/魔族保留 flying/demon/undead
       weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
       promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
       goldDrop: su.goldDrop,
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
-      isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || su.isBoss, ai: su.ai,
+      isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
       acted: su.acted, alive: su.alive,
       growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
         (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0)])),
