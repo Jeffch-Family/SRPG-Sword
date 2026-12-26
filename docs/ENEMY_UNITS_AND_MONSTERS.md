@@ -8,7 +8,7 @@
 
 ---
 
-> **實裝狀態（2026-12-26 單位總表定案）**：22 種 classId／基準值／成長／MV／trait／AI／武器／掉落／素材路徑已補齊於 §6，孤兒魔物編成位置與魔物從屬（被驅趕／召喚的野生凶獸與怨靈）已定案；仍待引擎項目（healer AI、dark／魔物武器入庫、dropTable 等）見 §6.5，未實裝前不得宣稱可直接入章。性別比例為模板種類比（非戰場人數比）；敵方具名 15 男 4 女含教皇計入男性之假設（教皇性別未明文定案）。
+> **實裝狀態（2026-12-26 單位總表定案）**：22 種 classId／基準值／成長／MV／trait／AI／武器／掉落／素材路徑已補齊於 §6，孤兒魔物編成位置與魔物從屬（被驅趕／召喚的野生凶獸與怨靈）已定案；仍待引擎項目（dark／魔物武器入庫、dropTable 等；healer AI 已實裝）見 §6.5，未實裝前不得宣稱可直接入章。性別比例為模板種類比（非戰場人數比）；敵方具名 15 男 4 女含教皇計入男性之假設（教皇性別未明文定案）。
 
 ## 一、全作敵軍性別與中性比例總覽
 
@@ -136,7 +136,7 @@ hollow glowing violet eyes, cursed spectral claws wreathed in soul-harvest flame
 | `enemy_mage` 帝國魔導兵 | `mage`（現行） | 5／foot | — | 3／19・1・8・6・7・2・3・6・3・4 | 60・5・55・40・45・20・20・40・20・5 | stationary | fire_tome→thunder_tome→thunder_bolt；Ch.06+ 可配 ice_tome【需擴充引擎：ice】 | gold 80–150；10% vulnerary |
 | `brigand` 山賊斧兵 | `fighter`（現行） | 5／foot | — | 2／26・9・0・4・6・1・4・0・1・9 | 85・55・5・30・40・15・30・10・10・15 | aggressive | iron_axe＋hand_axe | gold 80–160 |
 | `imperial_cavalier` 輕騎兵 | `cavalier`（現行） | 7／mounted | mounted | 4／24・8・0・6・8・3・6・2・3・8 | 75・45・5・40・45・25・35・20・20・10 | cavalry_hit_run【需擴充引擎】，未實裝前 aggressive | iron_lance＋javelin→steel_lance | gold 120–220 |
-| `imperial_cleric` 女修女 | `cleric`（現行） | 5／foot | — | 6／20・2・9・6・8・6・4・9・6・4 | 60・5・55・40・45・45・25・55・30・5 | healer【需擴充引擎，見 §6.3】 | heal_staff→physic_staff；不配攻擊武器（被近身只逃／吃藥） | gold 150–250；固定掉落者掉 heal_staff |
+| `imperial_cleric` 女修女 | `cleric`（現行） | 5／foot | — | 6／20・2・9・6・8・6・4・9・6・4 | 60・5・55・40・45・45・25・55・30・5 | healer【已實裝，見 §6.3】 | heal_staff→physic_staff；不配攻擊武器（被近身只逃／吃藥） | gold 150–250；固定掉落者掉 heal_staff |
 | `imperial_pegasus` 女天馬騎士 | `pegasus_knight`【新】 | 7／flying | flying | 8／22・8・2・9・11・5・5・7・4・6 | 65・40・15・55・60・35・30・40・25・5 | cavalry_hit_run【需擴充引擎】 | **固定槍系**：steel_lance＋javelin→silver_lance；**禁用 halberd**（戟保留桐生翼等具名精銳） | gold 180–300 |
 | `imperial_knight` 重甲守衛 | `knight`（現行） | 4／armored | armored | 6／28・10・0・5・3・2・12・3・2・12 | 85・50・5・30・20・15・55・20・15・15 | guard | steel_lance；Ch.09+ 可配 iron_hammer【需擴充引擎：hammer】 | gold 150–280 |
 | `imperial_paladin` 聖騎士 | `paladin`【新】 | 7／mounted | mounted | 10／30・12・3・9・8・4・11・6・5・11 | 80・50・15・45・40・25・50・35・30・10 | cavalry_hit_run／guard（守門型） | silver_lance＋javelin；與輕騎差異：MV 同 7 但防／魔防／HP 明顯更高、登場章更晚、AI 偏守陣不深追 | gold 300–500；固定掉落者掉 silver_lance |
@@ -163,7 +163,7 @@ hollow glowing violet eyes, cursed spectral claws wreathed in soul-harvest flame
 
 ### 6.3 healer AI 實裝規格（`imperial_cleric` 前置，Ch.06 前必須完成）
 
-現行 `src/core/ai.ts` 僅 aggressive／stationary／guard，敵方治療單位不會主動移動治療。`healer` 實裝須滿足：
+`healer` 已於 2026-12-26 實裝（stage98 測試）；實裝規格如下：
 
 1. **選目標**：友軍（同 faction，含 Boss）HP < 75% 者中，優先序 Boss／具名 ＞ HP 比例最低 ＞ 距離最近；自身 HP < 40% 且持傷藥時先自療（每場最多 1 次，比照具名 Boss 吃藥規則）。
 2. **移動**：移動至杖射程內可治療格；多格可選時取「距我方最近單位最遠＋地形迴避最高」格，避免送頭；physic_staff（1–5）優先保持 3–5 格距離。

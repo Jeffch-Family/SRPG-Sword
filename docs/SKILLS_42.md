@@ -197,11 +197,11 @@
 
 | 參數名 | 預設值 | 適用技能（角色） | 語意 |
 | :--- | :---: | :--- | :--- |
-| `totalMultiplier` | =value | combo_split（蒼真 1.3／神無月 1.5） | 連段總傷倍率，拆分前先乘 |
+| `totalMultiplier` | =value | combo_split（蒼真 1.6／神無月 1.5） | 連段總傷倍率，拆分前先乘 |
 | `segmentRatios` | [0.3,0.3,0.4] | combo_split | 各段佔總傷比例，總和須為 1 |
 | `critBonus` | =value | crit_boost（楓 30） | 必殺率加成（百分點） |
 | `critDamageMultiplier` | 3 | crit_boost 全體 | 必殺傷害倍率 |
-| `damageMultiplier` | =value | damage_multiplier（澪 2／莉瑟 2.7／葛雷姆 2 等） | 該擊傷害倍率 |
+| `damageMultiplier` | =value | damage_multiplier（澪 2／莉瑟 2.0／葛雷姆 2 等） | 該擊傷害倍率 |
 | `guardReductionRatio` | =value（0.5） | guard（陸／巴頓／葛雷姆被動） | 受擊傷害減免比例 |
 | `healMultiplier` | =value | heal_multiplier（蓮／蕾娜／莉莉絲） | 治療量倍率 |
 | `healOnHitRatio` | =value（朔 0.5／維克托 0.3） | heal_on_hit | 回復＝造成傷害×此比例 |

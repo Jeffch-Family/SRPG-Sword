@@ -59,7 +59,7 @@
 ```
 
 ## 3. data/weapons.json — 武器與道具
-武器數值、階級、專武與取得管道權威見 `docs/WEAPONS_SPEC.md`（現行 27 把 ID／數值不動；
+武器數值、階級、專武與取得管道權威見 `docs/WEAPONS_SPEC.md`（現行 29 把 ID／數值不動；
 5 階 E／D／B／A／S 對應 reqWlv 1／4／8／11／14，C 階變體 reqWlv 5–6，裝備門檻以 `reqWlv` 為準、`rankReq` 為顯示階級）。
 下例數值為格式示意，非權威值（現行鐵劍 might 7／weight 3，見 WEAPONS_SPEC §1／§8）。
 ```jsonc
@@ -142,7 +142,7 @@
 | `level` | 等級 |
 | `lck` | 幸運 |
 | `fixed` | `activation.rate` 固定值 |
-可加 `activation.bonus` 固定加成。最終發動率＝夾 0–100 的 `floor((公式值＋bonus) × 1.5)`（引擎測試調校 ×1.5，`src/core/skills.ts`；`fixed` 亦同，100 仍為 100）。判定：擲 0–99 < 最終發動率即發動。
+可加 `activation.bonus` 固定加成。最終發動率＝夾 0–100 的 `floor((公式值＋bonus) × 1.0)`（正式版 ×1.0，`src/core/skills.ts`；`fixed` 亦同，100 仍為 100）。判定：擲 0–99 < 最終發動率即發動。
 每擊最多發動一個攻擊技能（依 skillIds 順序判定，先中先發；`weaponCondition` 不符合者跳過且不佔名額）。副效果參數名與預設值以 SKILLS_42【需擴充引擎】6 副效果參數表為唯一權威，本檔不重複數值。
 
 ## 5. data/terrain.json — 地形
