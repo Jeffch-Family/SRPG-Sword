@@ -43,7 +43,7 @@ describe('#16 騎士手感精修', () => {
     expect(quickThrust(true, 259)).toBe(true);
     expect(quickThrust(true, 260)).toBe(false);
     expect(quickThrust(false, 100)).toBe(false); // 步兵不走騎兵突刺
-    expect(quickThrust(true, 350, true)).toBe(true); // 模式B已收攏近中距
+    expect(quickThrust(true, 350, true)).toBe(false); // #25-B 追擊回home距離大走長衝鋒，禁貼身戳空氣
     expect(QUICK_THRUST.pressMs).toBe(120);
     expect(QUICK_THRUST.lungePx).toBeGreaterThanOrEqual(30);
     expect(QUICK_THRUST.lungePx).toBeLessThanOrEqual(45);

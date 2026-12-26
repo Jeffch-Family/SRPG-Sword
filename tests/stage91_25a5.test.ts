@@ -33,6 +33,6 @@ describe('#25-A5',()=>{
     expect(ARCHER_FX.flightMs).toBeGreaterThanOrEqual(170);
     expect(ARCHER_FX.flightMs).toBeLessThanOrEqual(190);
     expect(projectileTrajectory('bowSkill',2).arcHeight).toBe(0);
-    expect(bs).toContain('0x3a4149'); expect(bs).toContain('暗木柄');
+    expect(bs).toContain('0x39414b'); expect(bs).toContain('暗木柄');
   });
 });

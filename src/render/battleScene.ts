@@ -11,7 +11,7 @@ import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
-  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, cavalryChargeLayout, returnStateAfterStrike, type MagicVisual } from './skillFx';
+  clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, STRIKE_RHYTHM, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, cavalryChargeLayout, returnStateAfterStrike, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
@@ -385,11 +385,15 @@ export class BattleScene {
   private thrownGraphics(kind: ThrownWeaponKind): Graphics {
     const g = new Graphics();
     if (kind === 'axe') {
-      g.moveTo(-34, 30).lineTo(30, -30).stroke({ width: 9, color: 0x4a2f18, alpha: 1 }) // 暗木柄
-        .moveTo(-34, 30).lineTo(30, -30).stroke({ width: 3, color: 0xa97a45, alpha: .95 })
-        .poly([8, -38, 48, -34, 54, -2, 34, 18, 12, 2, 22, -18]).fill({ color: 0x3a4149, alpha: 1 }).stroke({ width: 3, color: 0x14181e, alpha: 1 }) // #25-A5 深鐵灰斧刃禁白塊
-        .poly([42, -32, 54, -2, 38, 12, 30, -12]).fill({ color: 0x8fa3b5, alpha: .9 }) // 淡銀刃緣
-        .circle(24, -24, 7).fill({ color: 0xffd76a, alpha: 1 });
+      g.arc(0, 0, 58, -2.4, -0.7).stroke({ width: 5, color: 0xcfe0ee, alpha: .45 }) // 斧刃外緣淡銀動態殘影弧
+        .moveTo(-38, 38).lineTo(34, -34).stroke({ width: 10, color: 0x3a2412, alpha: 1 }) // 暗木柄
+        .moveTo(-38, 38).lineTo(34, -34).stroke({ width: 4, color: 0x7a5230, alpha: 1 })
+        .moveTo(-30, 30).lineTo(26, -26).stroke({ width: 1.6, color: 0xa97a45, alpha: .8 }) // 木紋
+        .poly([16, -52, 52, -44, 58, -8, 38, 8, 20, -6, 30, -30]).fill({ color: 0x39414b, alpha: 1 }).stroke({ width: 3.5, color: 0x11151b, alpha: 1 }) // #25-B 深鐵灰主斧刃
+        .poly([46, -42, 58, -8, 42, 2, 36, -24]).fill({ color: 0xaebfd0, alpha: .95 }) // 銀色刃口
+        .poly([2, -30, -26, -44, -34, -18, -14, -2, 4, -12]).fill({ color: 0x2e353f, alpha: 1 }).stroke({ width: 3, color: 0x11151b, alpha: 1 }) // 對側副刃（雙刃斧）
+        .poly([-24, -40, -34, -18, -20, -8, -12, -24]).fill({ color: 0x8fa3b5, alpha: .9 })
+        .circle(24, -24, 6).fill({ color: 0x59636f, alpha: 1 }).stroke({ width: 2, color: 0x11151b, alpha: 1 }); // 鐵鉚釘（禁金黃幾何）
     } else {
       g.rect(-78, -4, 118, 8).fill({ color: 0x7a5230, alpha: 1 }) // 長槍桿
         .rect(-78, -1.5, 118, 3).fill({ color: 0xc9a06a, alpha: .95 })
@@ -700,7 +704,7 @@ export class BattleScene {
       const isSword = weapon?.type === 'sword' && !actor.mounted;
       const isMio = actor.unit.charId === 'mio'; // #23-A-Final 澪已走8幀精靈，保留銀藍弧光與擊殺歸位
       // #19 普攻完全移除起手閃光（誤認必殺），直接俐落起跑月牙；閃光/戰氣只保留必殺
-      await tween(quickPre ? 1 : 150, (t) => {
+      await tween(quickPre ? 1 : STRIKE_RHYTHM.windupMs, (t) => {
         const k = easeOut(t);
         actor.root.x = actor.homeX - actor.facing * (isMio ? 42 : 24) * k; // 澪蓄力後拉加深
         actor.img.rotation = -actor.facing * (isMio ? .15 : .09) * k;
@@ -721,7 +725,7 @@ export class BattleScene {
         await tween(110, (t) => { actor.root.x = fromX + (destX - fromX) * easeOut(t); actor.root.y = actor.groundY - Math.sin(t * Math.PI) * 6; });
         actor.root.y = actor.groundY;
         void this.zoomTo(CAMERA_ZOOM.big, 180, (actor.root.x + target.root.x) / 2, this.chestY(target) - 30);
-      } else if (modeBStrike) {
+      } else if (modeBStrike || actor.mounted) { // #25-B 追擊/反擊騎兵共用長距離衝鋒路徑
         // #17 模式B：730ms高速貫穿+鏡頭78%跟隨（騎士畫面x65%→約50%），5拍漸快馬蹄
         const mid = (dashX + target.homeX) / 2;
         await this.runTo(actor, dashX, MODE_B_CHARGE_MS, 5, modeBChargeCamTo(this.camX, actor.root.x, dashX));
@@ -730,15 +734,16 @@ export class BattleScene {
         void this.zoomTo(big ? CAMERA_ZOOM.big : CAMERA_ZOOM.normal, 300, (actor.homeX + target.homeX) / 2, this.chestY(target) - 30);
         await this.runTo(actor, dashX, big ? 300 : 340, true, undefined, isSword || isMio ? CRESCENT_WAVE.color : undefined); // #18 劍士/澪殘影衝刺
         this.setFrame(actor, 'windup');
-        await wait(90);
+        await wait(STRIKE_RHYTHM.strikeMs);
       }
+      for (let gi = 0; gi < STRIKE_RHYTHM.ghostLayers; gi++) this.afterimage(actor, isMio ? CRESCENT_WAVE.color : 0x9fd8ff, STRIKE_RHYTHM.ghostAlphas[gi], 260 + gi * 60); // #25-B strike 2~3層殘影
       this.setFrame(actor, mountedStrikeFrame(actor.mounted, target.mounted, !!actor.frames.strike_low)); // #14 對步兵俯刺/對騎乘水平
       sfx.weapon(weapon?.type, !!weapon?.magic);
       this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big || isMio,
         isMio ? CRESCENT_WAVE.color : undefined); // 接觸點：受擊框邊緣；澪銀藍薙刀弧光
       if (ev.hit) {
         if (ev.crit && ultStyleOf(this.data.characters.get(actor.unit.charId)).tier === 'generic') await this.genericCritFx(actor); // #25-A 雜魚暴擊無Cut-in
-        await wait(modeBStrike ? MODE_B_HITSTOP_MS : 80); // B頓幀65~80ms
+        await wait(modeBStrike ? MODE_B_HITSTOP_MS : STRIKE_RHYTHM.hitstopMs); // B頓幀65~80ms
         this.onHit(actor, target, ev, big, onHp);
       } else {
         await wait(60);
@@ -844,7 +849,7 @@ export class BattleScene {
           sfx.arrowPierce(archerTier === 'pierce');
           void this.zoomTo(ARCHER_FX.zoom[archerTier], 160, target.root.x, this.chestY(target) - 20);
           await wait(ARCHER_FX.hitstopMs[archerTier]);
-        } else { await wait(80); if (crescent) { this.slashArc(target.root.x - actor.facing * 30, this.chestY(target), actor.facing, false, CRESCENT_WAVE.color); this.sparksDir(target.root.x - actor.facing * 22, this.chestY(target), actor.facing, CRESCENT_WAVE.color, 20); } else if (thrown) this.sparksDir(target.root.x - actor.facing * 22, this.chestY(target), actor.facing, 0xffd76a, 20); }
+        } else { await wait(80); if (crescent) { this.slashArc(target.root.x - actor.facing * 30, this.chestY(target), actor.facing, false, CRESCENT_WAVE.color); this.sparksDir(target.root.x - actor.facing * 22, this.chestY(target), actor.facing, CRESCENT_WAVE.color, 20); } else if (thrown) this.sparksDir(target.root.x - actor.facing * 22, this.chestY(target), actor.facing, 0xcfe0ee, 20); } // #25-B 手斧銀色火花禁發黃
         this.onHit(actor, target, ev, big, onHp);
       } else this.onMiss(target);
       await wait(420);

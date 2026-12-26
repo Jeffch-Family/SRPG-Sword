@@ -269,6 +269,7 @@ export function ultStyleOf(def?: { ultStyle?: UltStyleLike } | null): UltStyleLi
 export function shouldShowCutIn(def?: { ultStyle?: UltStyleLike } | null): boolean {
   const u = ultStyleOf(def); return u.cutin && (u.tier === 'hero' || u.tier === 'boss');
 }
+export const STRIKE_RHYTHM = { windupMs: 145, strikeMs: 40, hitstopMs: 110, ghostLayers: 3, ghostAlphas: [0.38, 0.26, 0.16] } as const; // #25-B 尤特納不等速播幀
 export const GENERIC_CRIT_FX = { redFlashMs: 150, hitstopMs: 100, shakePx: 6, color: 0xff2a2a } as const;
 export const BOSS_ULT_FX = { dimColor: 0x2a0206, dimAlpha: 0.55, chargeMs: 240, hitstopMs: 150, shakePx: 11, color: 0xd81f2a, accent: 0xd8a83c } as const;
 export const CUTIN_EASE = 'cubic-bezier(.22,1,.36,1)';

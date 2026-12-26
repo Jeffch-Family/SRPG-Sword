@@ -7,10 +7,10 @@ const LEFT = ['idle', 'recovery', 'hurt'];
 const RIGHT = ['run1', 'run2', 'windup', 'strike', 'dodge'];
 
 describe('enemy_mage 全幀朝向修正', () => {
-  it('左向幀 idle/recovery/hurt 每側鏡像面朝敵人', () => {
+  it('#25-B 新8幀全朝右，idle/recovery/hurt 不再鏡像', () => {
     for (const fr of LEFT) {
-      expect(frameVisualSign('enemy_mage', fr, battleVisualSign('enemy_mage', 'left', true))).toBe(-1);
-      expect(frameVisualSign('enemy_mage', fr, battleVisualSign('enemy_mage', 'right', true))).toBe(1);
+      expect(frameVisualSign('enemy_mage', fr, battleVisualSign('enemy_mage', 'left', true))).toBe(1);
+      expect(frameVisualSign('enemy_mage', fr, battleVisualSign('enemy_mage', 'right', true))).toBe(-1);
     }
   });
   it('右向幀 run/windup/strike/dodge 不變', () => {

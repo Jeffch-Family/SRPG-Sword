@@ -128,7 +128,7 @@ export function battleVisualSign(charId: string, side: 'left' | 'right', hasAnim
  * 左向幀須額外鏡像，否則左位敵法師背對敵人。所有 img.scale 路徑必須經此派發。 */
 const LEFT_FACING_FRAMES: Record<string, ReadonlySet<string>> = {
   // 逐幀目視：idle/recovery/hurt 源圖朝左，run1/run2/windup/strike/dodge 朝右
-  enemy_mage: new Set(['idle', 'recovery', 'hurt']),
+  // #25-B enemy_mage新8幀全朝右（黑髮男性對齊立繪），無左向幀
 };
 export function frameVisualSign(charId: string, frame: string, baseSign: 1 | -1): 1 | -1 {
   return LEFT_FACING_FRAMES[charId]?.has(frame) ? (baseSign === 1 ? -1 : 1) : baseSign;

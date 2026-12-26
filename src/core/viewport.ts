@@ -85,7 +85,7 @@ export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   // #24-D docs版新幀 idle bbox 高
   kai: 312, barton: 318, nia: 270, sister_mio: 285, lise: 302, // 2026-12-26 audit6 idle bbox實測
   soldier: 240, // #25 新槍兵本體高（盔頂至腳底，矛尖不計；舊309含紅羽）
-  brigand: 318, enemy_archer: 301, enemy_mage: 284, boss_garem: 313, mio: 312,
+  brigand: 318, enemy_archer: 301, enemy_mage: 288, boss_garem: 312, mio: 312,
 };
 /** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
 export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 272 }; // #24-D docs版騎馬幀騎士頭頂至馬蹄（512x320量測）
@@ -162,7 +162,7 @@ export const STRIKE_LOCK_MS = 135; // #16 命中火花+hitstop期間鎖定貫穿
 /** #16 貼身迅捷突刺：騎兵與目標<260px（或模式B已收攏近中距）不助跑，壓肩120ms+前衝30~45px直接猛刺。 */
 export const QUICK_THRUST = { maxDistPx: 260, pressMs: 120, lungePx: 38 } as const;
 export function quickThrust(mounted: boolean, distPx: number, modeBClose = false): boolean {
-  return mounted && (distPx < QUICK_THRUST.maxDistPx || modeBClose);
+  void modeBClose; return mounted && distPx < QUICK_THRUST.maxDistPx; // #25-B 追擊已回home距離大，禁modeBClose強制貼身戳空氣
 }
 /** #16 擊殺後原地煞停不倒車；未擊殺才後跳回位。 */
 export function shouldRetreatAfterStrike(targetHpAfter: number): boolean { return targetHpAfter > 0; }
