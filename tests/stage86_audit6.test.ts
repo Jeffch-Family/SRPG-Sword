@@ -20,6 +20,10 @@ describe('audit6 六主角全面檢查', () => {
     expect(SPRITE_OPAQUE_HEIGHT).toMatchObject({ kai:312, mio:312, nia:270, barton:318, sister_mio:285, lise:302 });
     expect(HEIGHT_FACTOR.kai).toBeGreaterThan(HEIGHT_FACTOR.mio);
     expect(frameVisualScale('mio','dodge')).toBe(0.72);
+    // 2026-12-26 刀長修正：蒼真 windup 長刃佔高，逐幀補償人物體量；刀長比例量測入 WEAPON_STYLE
+    expect(frameVisualScale('kai','windup')).toBe(1.30);
+    const ws = readFileSync('docs/WEAPON_STYLE.md','utf8');
+    expect(ws).toContain('劍身約身高 55%'); expect(ws).toContain('薙刀（澪）總長約身高 110%');
   });
   it('弓拋物線再高+簡潔箭矢+瞳色文件', () => {
     expect(projectileTrajectory('bow',2).arcHeight).toBe(145);

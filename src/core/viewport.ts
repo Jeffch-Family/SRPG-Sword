@@ -112,7 +112,9 @@ export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94, kai: 1.03, mio
  * 巴頓 dodge 與 run 幀體量一致且騎兵閃避實際派發 idle 幀，不縮。
  */
 export const FRAME_VISUAL_SCALE: Record<string, Partial<Record<string, number>>> = {
-  mio: { dodge: 0.72 }, kai: { dodge: 0.72 }, nia: { dodge: 0.72 },
+  // kai windup x1.30：2026-12-26 刀長修正，長刃（劍身約身高55%）高舉使 opaque 高含刃尖，
+  // 若不補償人物體量僅 idle 約65%（alpha 10.1k vs 舊 windup 19.0k）；x1.30 後 alpha 等效約17k、頭部與 idle 對齊，刃尖高出頭頂為預期。
+  mio: { dodge: 0.72 }, kai: { dodge: 0.72, windup: 1.30 }, nia: { dodge: 0.72 },
 };
 export function frameVisualScale(charId: string, frame: string): number {
   return FRAME_VISUAL_SCALE[charId]?.[frame] ?? 1;

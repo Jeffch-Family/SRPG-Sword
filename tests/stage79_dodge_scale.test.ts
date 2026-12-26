@@ -22,7 +22,8 @@ describe('閃避幀體量正規化（澪突然變大張）', () => {
     for (const id of ['mio', 'kai', 'nia']) {
       expect(frameVisualScale(id, 'dodge'), id).toBe(0.72);
       for (const f of ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt'])
-        expect(frameVisualScale(id, f), `${id}/${f}`).toBe(1);
+        // 例外：蒼真 windup 2026-12-26 長刃修正 x1.30 補償人物體量（見 viewport 註解）
+        expect(frameVisualScale(id, f), `${id}/${f}`).toBe(id === 'kai' && f === 'windup' ? 1.30 : 1);
     }
     // 連帶檢查無膨脹：蕾娜/莉瑟 dodge 頭部與 idle 一致；巴頓騎兵閃避派發 idle
     for (const id of ['sister_mio', 'lise', 'barton'])
