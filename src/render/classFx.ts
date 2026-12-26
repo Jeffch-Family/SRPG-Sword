@@ -90,7 +90,7 @@ export function softSprite(tex: Texture, color: number, x: number, y: number,
   return s;
 }
 const fadeDestroy = (o: Container, ms: number, fn?: (t: number) => void) =>
-  void tween(ms, (t) => fn?.(t)).then(() => o.destroy());
+  void tween(ms, (t) => { if (!(o as any).destroyed) fn?.(t); }).then(() => { if (!(o as any).destroyed) o.destroy(); }); // #25-A5 已銷毀禁續寫width/position（null orig/set根因）
 
 /** 十字星芒 Lens Flare（杖尖/箭尖/劍尖）：橫豎光束＋光暈芯，銳利綻放後收束。 */
 export function starFlare(fx: Container, x: number, y: number, color: number, scale = 1, ms = 450) {
@@ -367,13 +367,14 @@ export function runeHalo(fx: Container, x: number, y: number, visual: MagicVisua
 export function mageChargeFx(fx: Container, x: number, groundY: number,
   staffX: number, staffY: number, visual: MagicVisual, ms = 460): () => void {
   const staffFx = STAFF_ELEMENT_FX[visual.element]; // #22-v3杖尖元素色，非火系刪火焰殘留
+  let alive = true; // #25-A5 clearCharge提早銷毀後tween續寫已銷毀Sprite=莉瑟null orig/set根因
   const seal = doubleSeal(fx, x, groundY, 92, staffFx.color, staffFx.coreColor, ms + 260);
   const parts: Sprite[] = [];
   for (let i = 0; i < 17; i++) { // 14~20顆螺旋收束
     const s = softSprite(softDiscTex(), i % 3 ? staffFx.color : staffFx.coreColor, x, groundY - 60, 24, 24, 0.9);
     fx.addChild(s); parts.push(s);
     const a0 = (i / 17) * Math.PI * 2, r0 = 120 + Math.random() * 70;
-    void tween(ms, (t) => {
+    void tween(ms, (t) => { if (!alive || (s as any).destroyed) return;
       const a = a0 + t * 4.6, r = r0 * (1 - easeIn(t));
       s.position.set(staffX + Math.cos(a) * r, staffY + Math.sin(a) * r * 0.72);
       s.alpha = 0.9 * (t < 0.88 ? 1 : 1 - (t - 0.88) / 0.12);
@@ -383,7 +384,7 @@ export function mageChargeFx(fx: Container, x: number, groundY: number,
   for (let i = 0; i < 3; i++) { // 周身細微上捲魔力氣流
     const s = softSprite(beamTex(), staffFx.color, x + (i - 1) * 44, groundY - 110, 34, 230, 0.3);
     fx.addChild(s); parts.push(s);
-    void tween(ms + 160, (t) => {
+    void tween(ms + 160, (t) => { if (!alive || (s as any).destroyed) return;
       s.alpha = 0.3 * Math.sin(Math.min(1, t * 1.1) * Math.PI);
       s.rotation = Math.sin(t * 7 + i * 2) * 0.16;
       s.y = groundY - 110 - t * 26;
@@ -408,18 +409,18 @@ export function mageChargeFx(fx: Container, x: number, groundY: number,
       }
       arc.stroke({ width: i % 2 ? 2.4 : 3.6, color: i % 2 ? staffFx.color : staffFx.coreColor, alpha: .95 });
       arc.blendMode = 'add'; fx.addChild(arc); parts.push(arc as unknown as Sprite);
-      void tween(ms, (t) => { arc.alpha = .95 * Math.sin(Math.min(1, t * 1.25) * Math.PI); }).then(() => arc.destroy());
+      void tween(ms, (t) => { if (!alive || (arc as any).destroyed) return; arc.alpha = .95 * Math.sin(Math.min(1, t * 1.25) * Math.PI); }).then(() => arc.destroy());
     }
-    void tween(ms, (t) => { const k = Math.min(1, t * 3); veil.alpha = .97 * k; veil.scale.set(.72 + .38 * k); glow.alpha = .72 * Math.sin(Math.min(1, t * 1.2) * Math.PI); }); // 遮罩全程不透明，禁淡出露橘火
+    void tween(ms, (t) => { if (!alive || (veil as any).destroyed) return; const k = Math.min(1, t * 3); veil.alpha = .97 * k; veil.scale.set(.72 + .38 * k); glow.alpha = .72 * Math.sin(Math.min(1, t * 1.2) * Math.PI); }); // 遮罩全程不透明，禁淡出露橘火
   }
   const emblem = softSprite(shardTex(), staffFx.coreColor, staffX, staffY, 74, 74, 0);
   emblem.rotation = Math.PI / 4; fx.addChild(emblem); parts.push(emblem);
-  void tween(ms, (t) => { // 蓄能峰值杖前立體旋轉小紋章
+  void tween(ms, (t) => { if (!alive || (emblem as any).destroyed) return; // 蓄能峰值杖前立體旋轉小紋章
     const k = Math.max(0, (t - 0.62) / 0.38);
     emblem.alpha = 0.95 * k; emblem.rotation = Math.PI / 4 + k * 2.4;
     const sc = 40 + k * 44; emblem.width = sc; emblem.height = sc;
   }).then(() => emblem.destroy());
-  return () => { seal.destroy(); for (const p of parts) p.destroy(); };
+  return () => { alive = false; if (!(seal as any).destroyed) seal.destroy(); for (const p of parts) if (!(p as any).destroyed) p.destroy(); };
 }
 /** 焦黑/元素引爆法陣預兆（命中前120~160ms）。 */
 export function telegraphSeal(fx: Container, x: number, groundY: number, rx: number, color: number, ms: number) {

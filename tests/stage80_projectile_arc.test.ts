@@ -14,7 +14,7 @@ describe('#25-A3 弓高速平射（普攻微弧/必殺弧0，斧魔法解耦維�
       expect(projectileTrajectory('bowSkill', d).arcHeight).toBe(0);
       expect(projectileTrajectory('bowSkill', d).risePx).toBe(0);
     }
-    expect(projectileTrajectory('bow', 2).arcHeight).toBe(12);
+    expect(projectileTrajectory('bow', 2).arcHeight).toBe(14);
     expect(projectileTrajectory('bow', 3).arcHeight).toBe(18);
     expect(projectileTrajectory('magic', 2).arcHeight).toBe(12);
     expect(projectileTrajectory('magic', 3).arcHeight).toBe(18);

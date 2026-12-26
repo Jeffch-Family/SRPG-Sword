@@ -20,7 +20,7 @@ import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -231,6 +231,7 @@ export class BattleScene {
         if (mountedOf(attacker) && mountedOf(defender)) return side === 'right' ? W - 150 : 150; // 雙騎乘雙邊起跑
         return side === chargerSide ? pairLayout.chargerHomeX : pairLayout.defenderHomeX;
       }
+      if (this.battleDist >= 2 && !opts?.forceSingle) return rangedHomeX(W, side); // #25-A5 遠距貼邊14/86%
       const base = battleHomeX(W, side, tid);
       const mounted = unit && mountedOf(unit);
       return mounted ? Math.max(110, Math.min(W - 110, base + (side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : base;
@@ -274,6 +275,7 @@ export class BattleScene {
       return;
     }
     // 入場：跑步幀交替衝入站位（#25-A2 騎兵同屏佈局入場起點 clamp 在畫面內，守方全程可見不隱形）
+    if (this.battleDist >= 2 && !opts?.forceSingle) { for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.y = f.groundY; f.root.alpha = 1; f.root.visible = true; } await wait(160); return; } // #25-A5 遠距直接就位禁往中間跑
     const jobs: Promise<void>[] = [];
     for (const f of this.fighters.values()) {
       const rawFrom = f.homeX - f.facing * 430;
@@ -383,10 +385,10 @@ export class BattleScene {
   private thrownGraphics(kind: ThrownWeaponKind): Graphics {
     const g = new Graphics();
     if (kind === 'axe') {
-      g.moveTo(-34, 30).lineTo(30, -30).stroke({ width: 9, color: 0x6b4423, alpha: 1 }) // 木柄
+      g.moveTo(-34, 30).lineTo(30, -30).stroke({ width: 9, color: 0x4a2f18, alpha: 1 }) // 暗木柄
         .moveTo(-34, 30).lineTo(30, -30).stroke({ width: 3, color: 0xa97a45, alpha: .95 })
-        .poly([8, -38, 48, -34, 54, -2, 34, 18, 12, 2, 22, -18]).fill({ color: 0xc9d6e2, alpha: 1 }) // 斧刃
-        .poly([42, -32, 54, -2, 38, 12, 30, -12]).fill({ color: 0xffffff, alpha: .95 })
+        .poly([8, -38, 48, -34, 54, -2, 34, 18, 12, 2, 22, -18]).fill({ color: 0x3a4149, alpha: 1 }).stroke({ width: 3, color: 0x14181e, alpha: 1 }) // #25-A5 深鐵灰斧刃禁白塊
+        .poly([42, -32, 54, -2, 38, 12, 30, -12]).fill({ color: 0x8fa3b5, alpha: .9 }) // 淡銀刃緣
         .circle(24, -24, 7).fill({ color: 0xffd76a, alpha: 1 });
     } else {
       g.rect(-78, -4, 118, 8).fill({ color: 0x7a5230, alpha: 1 }) // 長槍桿
@@ -557,10 +559,8 @@ export class BattleScene {
   /** #15-v2 B首擊後收攏至近中交戰距350：反擊/追擊就地接招，擊殺原地領EXP，不倒車回800px外。 */
   private settleModeBClose(actor: Fighter, target: Fighter) {
     if (this.cameraMode !== 'B' || this.modeBClose) return;
-    this.modeBClose = true;
-    const mid = (actor.root.x + target.root.x) / 2;
-    for (const f of [actor, target]) f.homeX = mid + (f.side === 'left' ? -MODE_B_COUNTER_GAP / 2 : MODE_B_COUNTER_GAP / 2);
-    this.camX = mid;
+    this.modeBClose = true; // #25-A5 禁改homeX至中場（巴頓貼臉不回位根因），home恆為起跑點
+    this.camX = W / 2;
     this.applyCamera();
   }
 
@@ -1231,7 +1231,7 @@ export class BattleScene {
       orb.position.set(cx + actor.facing * 56, GROUND - 168);
       orb.blendMode = staffFx && visual?.element !== 'fire' ? 'normal' : 'add';
       orb.scale.set(.2); this.fx.addChild(orb);
-      void tween(350, (t) => orb!.scale.set(.2 + easeOut(t) * 1.05));
+      void tween(350, (t) => { if (orb && !(orb as any).destroyed) orb.scale.set(.2 + easeOut(t) * 1.05); });
     }
     if (kind === 'knight') { // #14 巴頓蓄力：錨點騎手/槍尖（groundY-300），金白光暈+微粒匯聚，刪馬胸小圓環
       const tipX = cx + actor.facing * 120, tipY = actor.groundY - 300;

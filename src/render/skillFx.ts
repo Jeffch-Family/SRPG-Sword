@@ -131,7 +131,7 @@ export function resolveArcherTier(opts: { skillName?: string; crit?: boolean; ra
  * dualBg 射出/入畫各一段皆在規格內（exit/enter 分列）；斧/魔法飛行與拋物線解耦不共用此表。 */
 export const ARCHER_FX = {
   drawHoldMs: 140, reticleMs: 180,
-  flightMs: 160, exitMs: 150, enterMs: 160, // 普攻每段140~180ms
+  flightMs: 180, exitMs: 180, enterMs: 180, // #25-A5 普攻全程170~190ms
   skillFlightMs: 110, skillExitMs: 110, skillEnterMs: 110, // 必殺每段100~120ms
   trailColor: 0xe8f1ff, trailCoreColor: 0xffffff, // 銀白光軌
   sonicRingColor: 0xdceaff, sonicRingsAt: [0.38, 0.72], // 普攻破空氣環（沿途2環）

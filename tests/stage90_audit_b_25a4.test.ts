@@ -25,7 +25,7 @@ describe('B級全改＋#25-A4', () => {
   });
   it('A4 雙人同框廢單邊、弓弧12-18必殺0、巴頓跑道>=60%', () => {
     for (const d of [1, 2, 3]) expect(shouldDualBackground(d, 'plain', 'forest')).toBe(false);
-    expect(projectileTrajectory('bow', 2).arcHeight).toBe(12);
+    expect(projectileTrajectory('bow', 2).arcHeight).toBe(14);
     expect(projectileTrajectory('bow', 3).arcHeight).toBe(18);
     expect(projectileTrajectory('bowSkill', 3).arcHeight).toBe(0);
     const l = cavalryChargeLayout(1280, 'right');

@@ -9,6 +9,8 @@ export function logicalWidthForViewport(clientW: number, clientH: number): numbe
 }
 
 /** 戰鬥站位中央安全區：寬螢幕只擴背景，雙方距離不被拉散。 */
+/** #25-A5 遠距雙人同框站位：左14%/右86%，間距72%舞台。 */
+export function rangedHomeX(logicalW:number, side:'left'|'right'){ return logicalW*(side==='left'?0.14:0.86); }
 export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?: string): number {
   // 橋面背景是斜向木橋：站位收窄到橋面範圍內，禁止站在水邊石頭/橋外
   const half = terrainId === 'bridge' || terrainId === 'river' ? 280 : 365; // #13 中近景放大後站距外推
@@ -260,7 +262,7 @@ export type ProjectileKind = 'bow' | 'bowSkill' | 'magic' | 'lance' | 'axe' | 'c
 export function projectileTrajectory(kind: ProjectileKind, distance: number) {
   const far = distance >= 3;
   switch (kind) {
-    case 'bow': return { arcHeight: far ? 18 : 12, risePx: far ? 18 : 12, spinTurns: 0 }; // #25-A4 普攻弧12~18px（必殺仍0）
+    case 'bow': return { arcHeight: far ? 18 : 14, risePx: far ? 18 : 14, spinTurns: 0 }; // #25-A5 普攻淺弧14~18px（必殺仍0）
     case 'bowSkill': return { arcHeight: 0, risePx: 0, spinTurns: 0 }; // #25-A3 必殺弧0直線
     case 'lance': return { arcHeight: far ? 120 : 82, risePx: far ? 120 : 76, spinTurns: 0 };
     case 'axe': return { arcHeight: far ? 105 : 70, risePx: far ? 105 : 64, spinTurns: 2.5 };

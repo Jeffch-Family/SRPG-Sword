@@ -26,7 +26,7 @@ describe('audit6 六主角全面檢查', () => {
     expect(ws).toContain('劍身約身高 55%'); expect(ws).toContain('薙刀（澪）總長約身高 110%');
   });
   it('#25-A3弓高速平射微弧+簡潔箭矢+瞳色文件', () => {
-    expect(projectileTrajectory('bow',2).arcHeight).toBe(12);
+    expect(projectileTrajectory('bow',2).arcHeight).toBe(14);
     expect(projectileTrajectory('bow',3).arcHeight).toBe(18);
     expect(projectileTrajectory('bowSkill',3).arcHeight).toBe(0);
     const bs = readFileSync('src/render/battleScene.ts','utf8');
