@@ -120,6 +120,12 @@ export function countRevivePotions(campaign: Campaign): number {
   return n;
 }
 
+/** 取得目前可編成／可裝備的存活隊員（經典模式自動排除 deadUnits）。 */
+export function livingParty(campaign: Campaign): PartyMember[] {
+  const dead = new Set(campaign.deadUnits ?? []);
+  return campaign.party.filter((m) => !dead.has(m.charId));
+}
+
 export type ReviveResult = { ok: true; member: PartyMember } | { ok: false; reason: string };
 
 /** 檢查是否可於據點整備使用復活藥水復活指定陣亡隊友。 */
