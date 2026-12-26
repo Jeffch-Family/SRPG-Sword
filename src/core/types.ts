@@ -1,10 +1,11 @@
 export type StatKey = 'hp' | 'str' | 'mag' | 'skl' | 'spd' | 'lck' | 'def' | 'res' | 'cha' | 'con';
 export type Stats = Record<StatKey, number>;
-export type MovType = 'foot' | 'mounted' | 'flying' | 'armored';
+export type MovType = 'foot' | 'mounted' | 'flying' | 'armored' | 'stealth';
 export type Faction = 'player' | 'enemy';
+export type GameMode = 'casual' | 'classic';
 export type Trait = 'mounted' | 'flying' | 'armored' | 'undead' | 'demon' | 'beast' | 'dragon';
 export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon','beast','dragon'];
-export type MagicElementId = 'fire' | 'thunder' | 'wind' | 'dark' | 'light';
+export type MagicElementId = 'fire' | 'thunder' | 'wind' | 'ice' | 'dark' | 'light';
 export interface Pos { x: number; y: number }
 
 export type UltTier = 'generic' | 'hero' | 'boss';
@@ -22,7 +23,7 @@ export interface CharacterDef {
   wlv?: number; wlvGrowth?: number; weaponTypes?: string[]; traits?: Trait[];
   promotionStage?: number; promotionLine?: string[]; promotionRoute?: string;
   portrait: string; mapSprite?: string; battleSprite?: string;
-  colorTheme: string; ultStyle?: UltStyle; isLord?: boolean; isNamed?: boolean; defaultFacing?: 'left' | 'right';
+  colorTheme: string; ultStyle?: UltStyle; isLord?: boolean; isProtected?: boolean; isNamed?: boolean; defaultFacing?: 'left' | 'right';
   [key: string]: unknown;
 }
 export interface ClassDef {
@@ -39,6 +40,7 @@ export interface WeaponDef {
   effectiveAgainst?: string[]; magic?: boolean; healAmount?: number;
   reqWlv?: number; exclusiveCharId?: string; element?: MagicElementId;
   damageType?: 'physical' | 'magic'; passive?: string;
+  effect?: string; prepOnly?: boolean; classicOnly?: boolean;
   [key: string]: unknown;
 }
 export interface SkillDef {
@@ -96,7 +98,7 @@ export interface Unit {
 }
 /** 道具實例：同一種武器可有多把、各自耐久（商店/倉庫/存檔以此為單位）。 */
 export interface ItemInstance { itemId: string; uses: number }
-export interface ShopDef { chapterId: string; armory: string[]; itemShop: string[] }
+export interface ShopDef { chapterId: string; armory: string[]; itemShop: string[]; stockLimits?: Record<string, number> }
 export interface DialogueLine {
   speaker: string | null; text: string;
   side?: 'left' | 'right';

@@ -34,5 +34,43 @@
     "magic": false,
     "price": 2000,
     "passive": "guardian_charm"
+  },
+  {
+    "id": "chest_key",
+    "name": "寶箱鑰匙",
+    "type": "item",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 0,
+    "range": [
+      0,
+      0
+    ],
+    "uses": 2,
+    "reqWlv": 1,
+    "magic": false,
+    "price": 300,
+    "effect": "unlock"
+  },
+  {
+    "id": "revive_potion",
+    "name": "復活藥水",
+    "type": "item",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 0,
+    "range": [
+      0,
+      0
+    ],
+    "uses": 1,
+    "reqWlv": 1,
+    "magic": false,
+    "price": 3500,
+    "effect": "revive_ally",
+    "prepOnly": true,
+    "classicOnly": true
   }
 ]
