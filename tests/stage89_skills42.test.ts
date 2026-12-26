@@ -27,7 +27,7 @@ describe('SKILLS_42 最高規格', () => {
     }
   });
   it('獨立8幀+必殺幀、T1/T3/T5進化、姿勢/Canvas/Hex/頓幀/音效欄位、附錄被動、需擴充清單', () => {
-    expect(doc).toContain('每人獨立 8 幀＋2–3 必殺幀');
+    expect(doc).toContain('必殺幀分級（S 級 4–5／A 級 2–3／雜魚 0');
     expect(doc).toContain('T1→T3→T5進化重點');
     expect(doc).toContain('獨立動作姿勢描述');
     expect(doc).toContain('Canvas規格');

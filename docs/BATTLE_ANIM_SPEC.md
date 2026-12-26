@@ -1,6 +1,6 @@
 # 戰鬥動畫規格（42 具名獨立 8 幀＋必殺幀・T1/T3/T5 進化）
 
-> **最高規格定案（2026-12-26）**：取消前版「零額外幀／共用幀」規格。42 具名（C01–C27＋C29–C43；C28 佐倉 栞非戰鬥除外）**每人獨立 8 幀＋2–3 必殺幀**，T1／T3／T5 三形態進化，分批製作（Ch02 先行：白石 蓮 C04、賽拉斯 C17、黑羽 司 C14）。技能／姿勢／進化重點見 `docs/SKILLS_42.md`；畫風見 `docs/STYLE_LOCK.md`；辨識度見 `docs/CHARACTERS_43.md`。
+> **最高規格定案（2026-12-26）**：取消前版「零額外幀／共用幀」規格。42 具名（C01–C27＋C29–C43；C28 佐倉 栞非戰鬥除外）**每人獨立 8 幀＋必殺幀分級（S 級 4–5 幀／A 級 2–3 幀／雜魚 0 幀）**，T1／T3／T5 三形態進化，分批製作（Ch02 先行：白石 蓮 C04、賽拉斯 C17、黑羽 司 C14）。技能／姿勢／進化重點見 `docs/SKILLS_42.md`；畫風見 `docs/STYLE_LOCK.md`；辨識度見 `docs/CHARACTERS_43.md`。
 > 現行實裝：6 人（蒼真／澪／楓／巴頓／蕾娜／莉瑟）＋葛雷姆＋4 雜兵模板已有 8 幀（512×320），`battleScene` 狀態機 idle/charge/dash/attack/skill/hurt/dodge/return 對應下列幀；必殺幀與 T3／T5 形態待分批補齊【需擴充引擎：AnimFrame 新增 ult 幀＋tier 維度】。
 
 ## 鐵律
@@ -27,13 +27,21 @@
 | dash | run1／run2 | 2 交替 | 90–95ms | 步行疾走／騎兵奔騰（騰躍 5–7px、俯仰 ±0.03rad） |
 | charge | windup | 1 | 130–160ms | 後仰蓄力／舉弓／舉杖，武器發光點；騎兵四蹄壓低禁人立 |
 | attack | strike（騎乘加 strike_low） | 1（+1） | 40ms 切入 | 揮砍／突刺／放箭／施法最伸展姿勢含武器軌跡；騎兵對步兵俯刺 strike_low |
-| skill | ult_windup／ult_strike／ult_finish | 2–3【需擴充引擎派發】 | 90／70／110ms | 必殺專屬姿勢（各人定義見 SKILLS_42 表 B「獨立動作姿勢」），禁借普攻幀冒充 |
+| skill（S 級） | ult_windup／ult_strike1／ult_strike2／ult_finish（+ult_pose） | 4–5【需擴充引擎派發】 | 90／70／70／110ms | 招牌核心專屬多段必殺姿勢，禁借普攻幀冒充 |
+| skill（A 級） | ult_windup／ult_strike／ult_finish | 2–3【需擴充引擎派發】 | 90／70／110ms | 一般具名必殺專屬姿勢（各人定義見 SKILLS_42） |
+| skill（雜魚） | — | 0 | — | 無專屬必殺幀、無 Cut-in，僅紅光閃爍＋頓幀（#25-A 三級分層） |
 | hurt | hurt（騎兵用 idle 微後仰） | 1 | 80ms | 後仰、武器下垂；騎兵四蹄著地禁抬蹄定格 |
 | dodge | dodge（騎兵用 idle 微退） | 1 | 90ms | 後跳閃避衣襬揚起；屈身幀以 FRAME_VISUAL_SCALE 補償體量 |
 | return | recovery（騎兵：勒馬轉身拉開身位） | 1 | Ease-Out 急退緩停 | 收招回位；騎兵 recovery 明確為勒馬轉身拉開身位姿勢（非 idle 煞滑冒充），四蹄煞滑回起跑點 |
 | death | hurt（淡出） | 0（程式旋轉淡出） | — | 不另生圖；具名角色先遺言停格再消散 |
 
-合計：基礎 8 幀（idle／run1／run2／windup／strike／recovery／hurt／dodge）＋騎乘 strike_low＋必殺 2–3 幀；× T1／T3／T5 三形態。
+合計：基礎 8 幀（idle／run1／run2／windup／strike／recovery／hurt／dodge）＋騎乘 strike_low＋必殺幀（S 級 4–5／A 級 2–3／雜魚 0）；× T1／T3／T5 三形態。
+
+### 必殺幀分級定案（#25-DOC 最終版・2026-12-26）
+- **S 級（4–5 幀）**：招牌核心 8 人——神城 蒼真 C01、月見里 澪 C02、4 大宿敵（黑羽 司 C14、霧島 朔 C13、瓦爾哈特 C26、奧蕾莉亞 C27）、初代魔王神無月 零 C35、教皇塞拉菲姆 C43。幀組 `ult_windup→ult_strike1→ult_strike2→ult_finish`，可加 `ult_pose` 定格第 5 幀；多段複合特效＋強化 Cut-in（壓暗 0.55）。
+- **A 級（2–3 幀）**：其餘 34 名具名角色（我方／可說得與敵方幹部），幀組 `ult_windup／ult_strike／ult_finish`。
+- **雜魚（0 幀）**：無名小兵無專屬必殺幀、無 Cut-in，暴擊僅武器紅光 150ms＋頓幀 100ms。
+- **引擎自動偵測與降級**：引擎依角色實際存在的 `ult_*` 幀數自動判定演出段數（5→4→3→2→0），缺幀自動降級回退（缺 ult_finish 用 recovery、缺 ult_strike2 跳至 finish、全缺以 windup／strike＋程式特效演出），嚴禁破圖／隱形／報錯；補圖後自動升級、無需改程式。
 
 ## 生圖 Prompt 模板
 
@@ -47,7 +55,7 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 ## 幀數定案與引擎節奏（#25-DOC・2026-12-26 對標《尤特納》實務）
 
 ### 幀數定案（兼顧 42 人三形態產能）
-- 步兵／弓手／法師：鎖定**基礎 8 幀＋必殺 2～3 幀（共 10～11 幀）**，不強求拉高至 15～18 幀；流暢度靠下方不等速播幀＋程式特效補足，零額外畫圖成本。
+- 步兵／弓手／法師：鎖定**基礎 8 幀＋必殺幀分級（S 級 4–5 共 12–13 幀／A 級 2–3 共 10–11 幀／雜魚 0）**，不強求拉高至 15～18 幀；流暢度靠下方不等速播幀＋程式特效補足。
 - 騎兵系（巴頓等）例外補強：除 `strike_low`（俯刺）外，`recovery` 幀明確定義為**「勒馬轉身拉開身位」**姿勢；衝刺循環可視產能由 run1／run2 擴充為 **3 幀奔馳**。
 
 ### 不等速播幀（Variable Timing）

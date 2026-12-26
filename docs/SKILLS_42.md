@@ -1,13 +1,13 @@
 # 《異界流放戰記》42 具名技能總表（SKILLS_42）
 
-> **最高規格定案（2026-12-26，取代前版「零額外幀」）**：42 具名（C01–C27 可操作／可說得＋C29–C43 敵方專屬；C28 佐倉 栞為據點 NPC 非戰鬥，不入表）**每人獨立 8 幀＋2–3 必殺幀**，T1／T3／T5 進化分批製作（Ch02 先行：白石 蓮 C04、賽拉斯 C17、黑羽 司 C14）。
+> **最高規格定案（2026-12-26，取代前版「零額外幀」）**：42 具名（C01–C27 可操作／可說得＋C29–C43 敵方專屬；C28 佐倉 栞為據點 NPC 非戰鬥，不入表）**每人獨立 8 幀＋必殺幀分級（S 級 4–5／A 級 2–3／雜魚 0，見 BATTLE_ANIM_SPEC 必殺幀分級定案）**，T1／T3／T5 進化分批製作（Ch02 先行：白石 蓮 C04、賽拉斯 C17、黑羽 司 C14）。
 > 權威對照：名單／外型 `docs/CHARACTERS_43.md`、職業階級 `docs/CLASSES_27.md`、台詞 `docs/BATTLE_QUOTES_27.md`、武器／法術外觀 `docs/WEAPON_STYLE.md`、幀規格 `docs/BATTLE_ANIM_SPEC.md`、資料欄位 `docs/DATA_SCHEMA.md` §4＋ultStyle 節、現行數值 `data/skills.json`／`data/characters.json`。
 > 舊 `SKILLS_27` 不存在（已查無此檔），本表即唯一技能總表，不另立分表。
 
 ## 鐵律
 
 1. **雜兵禁專屬**：soldier／brigand／enemy_archer／enemy_mage 等泛用敵軍 `ultStyle.tier=generic`，暴擊僅紅光 150ms＋頓幀 100ms，**無 Cut-in、無專屬技能、無獨立幀**（共用職業模板幀）；僅可配附錄通用被動。
-2. **42 具名每人獨立幀**：`idle／run1／run2／windup／strike／recovery／hurt／dodge` 8 幀（騎乘加 `strike_low`）＋必殺幀 `ult_windup／ult_strike／ult_finish` 2–3 幀，512×320 透明、朝右、腳底 y=320、6–6.5 頭身（STYLE_LOCK）。禁止以他角幀換色冒充、禁止 Canvas 手繪人形。
+2. **42 具名每人獨立幀**：`idle／run1／run2／windup／strike／recovery／hurt／dodge` 8 幀（騎乘加 `strike_low`）＋必殺幀分級：S 級（蒼真／澪／4 宿敵／神無月 零／教皇）`ult_windup／ult_strike1／ult_strike2／ult_finish（+ult_pose）` 4–5 幀、A 級其餘具名 2–3 幀、雜魚 0 幀，512×320 透明、朝右、腳底 y=320、6–6.5 頭身（STYLE_LOCK）。禁止以他角幀換色冒充、禁止 Canvas 手繪人形。
 3. **T1／T3／T5 進化**：T1（Lv.1）初始形態、T3（Lv.12）轉職形態、T5（Lv.32）最終形態各一套幀（服裝／武器／特效規模進化，見各列「進化重點」）；T2／T4 沿用前階幀＋武器外觀升級。晚加入者以入隊階級形態入場，敵方以初登場→再戰→最終戰三形態對應。
 4. **分批製作**：Ch02 首批白石 蓮／賽拉斯／黑羽 司（敵方形態）先行，其後依加入／登場章節順序；現行 6 人（蒼真／澪／楓／巴頓／蕾娜／莉瑟＋葛雷姆）已有 8 幀，補必殺幀與 T3／T5 形態。
 5. **數值欄位對齊 DATA_SCHEMA §4**：`id／name／type／trigger／activation.formula(+bonus/rate)／value／weaponCondition／params／cutIn／description`（`weaponCondition` 技能武器條件、`params` 副效果參數，定義見【需擴充引擎】2／6 與 DATA_SCHEMA §4）；發動率公式 `skl／skl_half／level／lck／fixed`，引擎實作含測試調校 ×1.5（`src/core/skills.ts`）。現行 6 人 ID 原則保留；**2026-12-26 技能數值新定案取代前版**：蒼真裂空連斬總傷×1.3 三段拆分、莉瑟炎紋倍率 2.7／發動 skl、楓鷹眼 crit+30、澪月影・一閃 `damage_multiplier`／skl／×2 取代 `vantage`、葛雷姆鋼鐵重壓 `damage_multiplier`／skl／×2（表一A／表二A 為準，入庫需求見【需擴充引擎】1）。
