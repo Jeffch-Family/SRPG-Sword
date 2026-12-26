@@ -20,30 +20,34 @@ src/
   core/        純邏輯，零渲染依賴，可單元測試
     types.ts       資料型別（對應 data/*.json schema）
     rng.ts         可注入 seed 的亂數（測試可重現戰鬥）
-    grid.ts        地圖格、地形、移動範圍（Dijkstra）、攻擊範圍、路徑
-    combat.ts      戰前預測計算、戰鬥結算事件流（命中/必殺/技能/追擊）
+    grid.ts        地圖格、地形、移動範圍（Dijkstra）、攻擊範圍、路徑、再移動
+    combat.ts      戰前預測計算、2RN 命中、戰鬥結算事件流（命中/必殺/技能/追擊）
     skills.ts      技能發動判定與效果套用
-    growth.ts      經驗、升級、成長率擲骰
-    ai.ts          敵 AI（主動/待機/守衛：目標選擇與移動決策）
+    growth.ts      經驗、升級、成長率擲骰（待升級 Lv.40 與 statCaps 夾限）
+    ai.ts          敵 AI（主動/待機/守衛；待擴充治療/騎兵再動/三方仇恨）
     state.ts       遊戲狀態（單位、回合、階段）與指令套用
+    campaign.ts    章節推進、隊伍持久化、出擊編成與復活狀態
+    inventory.ts   4 武器＋4 道具分欄、輸送隊倉庫、裝備檢核
+    shop.ts        商店購買、耐久折價販賣（待補專武禁賣與限購）
+    save.ts        3 格章節存檔與戰場中斷存檔（localStorage）
+    prepHall.ts    據點大廳整備（軍議／編成／倉庫／商店／鍛冶／復活）
+    detail.ts      詳細面板數值計算與 5 階轉職路線推導
+    advanced.ts    遠程鏡頭、投射物與進階演出純邏輯
+    viewport.ts    舞台比例、地圖小人顯示高與軌跡單一來源
+    bossTalk.ts / deathQuotes.ts / expBar.ts  Boss 對話、遺言與經驗條純邏輯
   data/
-    loader.ts      載入並驗證 JSON（缺欄位/引用錯誤要報錯，不要默默壞掉）
-  render/      PixiJS 呈現
-    mapScene.ts    地圖、地形圖塊、青/紅格線、點陣角色、游標、鏡頭
-    battleScene.ts 戰鬥場景、動態角色、劍氣粒子、傷害數字、Cut-in
-    effects.ts     水晶碎片、發光、震動、轉場 wipe
-  ui/          HTML/CSS 疊加
-    hud.ts         左側頭像列表、右上數值卡、地形資訊
-    forecast.ts    戰前菱形對決面板
-    commands.ts    右下圓形指令按鈕
-    dialogue.ts    對話框、角色立繪進出
-    levelup.ts     升級菱形面板
+    loader.ts      載入並驗證 JSON（缺欄位/引用錯誤報錯）
+  render/      PixiJS v8 呈現
+    mapScene.ts    地圖底圖、青/紅格線、像素小人、路徑箭頭、準星、鏡頭
+    battleScene.ts 戰鬥場景、`2W` 全景 Pan、逐幀序列動畫、投射物、Cut-in
+    skillFx.ts / classFx.ts / warAtmosphere.ts  技能／元素特效、職業光效與戰場氛圍
   audio/
-    bgm.ts / sfx.ts  Web Audio 播放、淡入淡出、首次觸控 resume
-  main.ts      狀態機組裝、章節載入
-tests/         core 單元測試（移動範圍、預測公式、技能發動、成長、AI）
-data/          JSON 設定（見 DATA_SCHEMA.md）
-public/assets/ 立繪、點陣圖、背景、音樂音效（授權記錄見 ASSETS_NEEDED.md）
+    bgmLogic.ts / sfx.ts / warAmbience.ts  真實音檔播放、情境狀態機與環境音
+  assets/      外部化預載（spriteManifest.ts / chapterPreloader.ts）與過渡內嵌資源
+  main.ts      狀態機組裝、HTML/CSS UI（配合 index.html 面板層）與章節載入
+tests/         Vitest 單元測試（stage01～stage93+）
+data/          JSON 設定（characters/classes/weapons/items/skills/shops/terrain/deathQuotes/chapters/dialogues）
+public/assets/ 外部化 WebP 幀、音檔與授權記錄（LICENSES.md / audio/LICENSES_AUDIO.md）
 ```
 
 關鍵原則（延續三消專案驗證過的做法）：
@@ -87,70 +91,22 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 
 ## 6. 美術管線（精美不 low 的做法）
 
-### 6.1 半身立繪（菱形頭像/對話/Cut-in 共用一張）
-1. AI 生成原創角色立繪（依角色設定文字＋風格參考圖做風格引導，不生成參考圖角色本人）。
-2. 人工挑圖 → 去背（rembg/手動修邊）→ 統一色調與光影（同一套 LUT/曲線）→ 裁切三種用途：
-   全身/半身（對話、Cut-in）、頭部特寫（菱形頭像，CSS clip-path 菱形裁切）。
-3. 規格：立繪 1024×1536 PNG 透明底；頭像由立繪裁切，不另畫，確保一致。
-4. 表情差分：Vertical Slice 每人 1 張（一般），第二階段加笑/怒/悲差分（AI 局部重繪）。
+### 6.1 半身／全身立繪（對話／Cut-in 共用）
+- 規格定案：**864×1152** 透明底全身立繪（見 `docs/STYLE_LOCK.md` §2），頭像與 Cut-in 依 `CHARACTER_PORTRAIT_ANCHOR` 逐人校準裁切（取代舊版 1024×1536 草案）。
 
-### 6.2 地圖點陣角色（HD-2D 風格）
-- 規格：48×48 單格（顯示放大 2–3 倍、nearest-neighbor 保持銳利），每角色 4 方向×待機2幀＋移動2幀。
-- 製作：AI 生成點陣風格圖 → 降採樣/量化色板 → 手動修像素；或以立繪主色手繪簡化版。
-  Boss 佔格定案為 **1×1**（邏輯單格），美術可放大顯示但不佔多格。
-- 待機呼吸動畫（上下 1px＋陰影縮放）與選中光圈，低成本提升精緻感。
+### 6.2 地圖像素小人
+- 規格定案：**步兵 190×240／寬體敵軍與騎兵 256×240**、3.5–4 頭身粗深描邊戰棋風（取代舊版 48×48 4 方向草案）；Boss 邏輯佔格 **1×1**，顯示高 ×1.22。
 
-### 6.3 戰鬥動態角色（取捨結論）
-| 方式 | 成本 | 效果 | 結論 |
-|---|---|---|---|
-| 逐格手繪動畫 | 極高 | 最好 | 不採用 |
-| **分件骨骼式（立繪拆件＋程式驅動）** | 中 | 衝刺、揮斬、受擊、詠唱、必殺姿勢可做，配劍氣粒子與鏡頭運動很有感 | **Vertical Slice 採用** |
-| Spine/DragonBones | 中高（工具與綁骨時間） | 流暢 | 第二階段評估，介面相容 |
-| 3D 模型 | 極高 | 最接近參考圖 | 不採用 |
-
-做法：戰鬥角色用立繪全身圖分件（身體/持武手臂/武器/披風/頭髮），
-以 PixiJS 容器層級＋補間動畫驅動；攻擊時整體衝刺＋武器弧線光效＋粒子＋殘影，
-必殺時 Cut-in 特寫＋全屏光效。敵方雜兵共用素體換色/換武器，Boss 專屬。
+### 6.3 戰鬥動態角色（正式定案：逐幀序列 WebP）
+- 早期 Vertical Slice 曾評估「立繪分件骨骼式」，**已於階段 1.6 起正式改採「512×320 逐幀序列圖（基礎 8 幀＋S 級 4–5／A 級 2–3 必殺幀，配不等速播幀與離屏幾何特效）」**，完整規格見 `docs/BATTLE_ANIM_SPEC.md` 與下方 §8 外部化架構。
 
 ### 6.4 地圖與背景
-- 地形圖塊：AI 生成俯視地形素材 → 切 64×64 tile → 統一色調；森林/村莊/要塞以物件層疊加。
-- 戰鬥背景：AI 生成橫式場景圖（草原黃昏/森林/要塞大廳）1920×1080，微視差捲動＋光點粒子。
-- UI 素材：純 CSS/SVG（菱形 clip-path、漸層、發光 box-shadow、水晶切面 SVG 背景），不依賴圖片，銳利不糊。
+- 地圖底圖：採整張高解析 2x 繪製底圖（如 Ch.01 `1920×1440`，每格 `120×120`，詳見 `docs/MAP_BG_SPEC.md`），取代早期 64×64 拼塊草案。
+- 戰鬥背景：升級為 **`2560×720`（高解析 3840×1080）`2W` 連續全景圖**配跟箭平滑 Pan。
 
-## 7. 部署
-- **private repo 注意**：GitHub Pages 免費方案不支援 private repo 發布網站。
-  選項：(a) repo 改 public 後用 Pages（同三消專案做法，workflow 需使用者手動新增，
-  GitHub App 無 workflows 權限）；(b) 本機 `npm run dev` 試玩；(c) 之後 Capacitor 打包 APK 直接裝手機。
-- Vertical Slice 定案：**本機優先**試玩（`npm install && npm run dev`），`vite.config.ts` 用 `base: './'`，確定要分享再決定是否改 public。
-- **Debug 工具**：開發版 UI 提供強制技能發動/強制升級等開關，core 以 `forceSkill`、`forceLevelUp` 支援，不影響正式流程。
-- **騎兵再移動**：mounted 職業行動後以剩餘移動力再移動，core 以 `movementRange(..., movePoints)` + `pathCost` + `canCanto` 支援。
-- 階段 1 進行中：core 純邏輯與 tests 已完成，render/ui 依 core API 介接。
-
-## 第二階段系統（2026-12-18 完成）
-
-### 劇情對話系統
-- 全屏背景＋左右雙人立繪（說話者高亮、非說話者微暗）＋底部半透明文字框（打字機效果，點擊先顯示全文再下一句）。
-- 右上功能列：LOG（回看）、AUTO（自動播放）、FAST（倍速打字/自動間隔）、SKIP（跳過整段）。
-- 觸發點由章節 JSON `dialogues: {opening, boss, ending}` 與事件 `dialogueId` 驅動：章節開場、回合事件（增援）、Boss 首次交戰前、章節過關。
-- 對話行格式：`{speaker, side: left|right, expression: normal|smile|angry|sad, text}`；表情差分目前以 CSS 濾鏡微調同一立繪，正式差分圖到位後換圖即可。
-
-### 章節間整備
-- 出擊編成：選擇出擊成員（主角強制出擊，上限 `maxDeploy`）、小地圖顯示地形/敵軍/綠色出擊格，點成員後點綠格換位、點已站位者交換。
-- 道具管理：成員道具欄上限 5、第一件為裝備（點道具兩下裝備）、角色間給予、輸送隊倉庫存取（上限 100），顯示耐久與可否裝備（職業可用武器）。
-- 商店：武器屋/道具屋清單依 `data/shops.json` 章節設定；金錢（Gold）擊敗敵人掉落（章節敵人 `gold` 欄位）＋過關獎勵（`clearGold`）；購買送入倉庫、販賣依剩餘耐久折價（定價×耐久比例÷2）。
-
-### 存檔 / 中斷存檔
-- `localStorage` 3 格章節存檔：章節進度、角色等級/經驗/能力、道具與耐久、倉庫、金錢、存檔時間，含 `version`（目前 1，版本不符視為無存檔，未來在此遷移）。
-- 標題畫面：新遊戲 / 繼續遊戲（讀檔，整備存檔頁籤可換格）/ 繼續中斷戰鬥。
-- 戰場中斷存檔（Suspend）：戰鬥中隨時暫存，完整還原回合、階段、單位位置/HP/已行動/道具耐久、事件觸發與 Boss 對話狀態；勝敗後自動清除。
-
-### 完整流程
-標題 → 開場對話 → 出擊整備（編成/道具/商店/存檔）→ 戰鬥（增援對話、Boss 戰前對話）→ 過關結算＋章末對話 → 存檔 → 第二章整備（第二章為佔位地圖/敵人/對話/商店，可進入戰鬥）。
-
-### 音樂與音效（取捨說明）
-不複製《優特娜英雄戰記》原作版權音樂/音效。改為原創合成編曲致敬 PS1 SRPG 手法：
-弦樂群和聲、豎琴琶音、銅管主旋律、軍鼓/定音鼓、合成殘響；標題/整備/地圖/戰鬥四套 BGM，
-劍擊/命中/必殺/魔法/治療/Cut-in/升級/金幣/勝利號角音效重做。之後若換免費素材，需記錄授權（見 ASSETS_NEEDED）。
+## 7. 部署與階段狀態
+- **公開發布**：本專案已為 **Public Repo**，透過 `.github/workflows/pages.yml` 自動部署至 GitHub Pages（`https://jeffch-family.github.io/SRPG-Sword/`），`vite.config.ts` 使用 `base: './'`，同步相容本機 `npm run dev` 與日後 Capacitor Android 打包。
+- **已完成系統**：階段 1（第 1 章 Vertical Slice）與階段 2（劇情對話 LOG/AUTO/FAST/SKIP、整備編成／倉庫／商店、3 格存檔＋中斷存檔、真實管弦 BGM/SE、#26-A 外部預載器）已完成；核心功能細節統一收錄於 `docs/GDD.md`，本檔不再重複抄寫。
 
 ## 8. 素材載入架構演進藍圖（#25-DOC・2026-12-26）
 
@@ -170,8 +126,3 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - 路徑慣例與偵測純函數：`src/assets/spriteManifest.ts`（`externalSpriteUrl`／`CHAPTER_SPRITES`／`detectUltTier` 5→0／`runCycleFrames`／`tierFallbackChain`）。
 - 章節預載器：`src/assets/chapterPreloader.ts`（外部 WebP 優先探測、缺檔降級內嵌 base64、換章 `releaseChapterAssets` 釋放快取；探測逾時 2.5s 不卡章節）。
 - **部署限制（實測）**：snapshot push 僅 UTF-8，binary `.webp` 無法由 Muse 推送（`public/assets/anim/...` 遠端 404 為證）。外部幀已抽離至 `public/assets/sprites/{charId}/t1/*.webp`（89 檔）並打包供使用者經 GitHub 網頁上傳；上傳前引擎自動降級內嵌、遊戲不中斷。上傳驗證線上可載後，下一批移除內嵌 base64 完成 Bundle 瘦身。
-
-### 8.5 #26-B 實裝狀態（2026-12-26，方案2音檔+精靈一起移除）
-- 線上實測外部二進位全 404（snapshot 僅推文字），故不靠上傳 binary：`scripts/extract-assets.mjs` 於 build 時（vite plugin buildStart/closeBundle）由 base64 文字源 `src/assets/audio*.ts`、`anim.ts`、`heroAnim.ts`、`sprites.ts` 解碼產生 `assets/audio/*`（53）、`assets/sprites/{charId}/t1/*.webp`（91）、`assets/map/*.webp`（11）進 dist。
-- runtime 一律外部 URL（`src/assets/externalAssets.ts`、`audioSrcFor`），**禁止 import base64 源**；主 JS 13,154,100 -> 1,783,680 B。立繪 heroPortraits/mapBg 內嵌保留。
-- 缺檔降級：音檔靜默跳過、戰鬥幀退 idle/地圖小人/立繪、地圖小人退後備圖形、章節預載 missing 計數，皆不中斷遊戲。

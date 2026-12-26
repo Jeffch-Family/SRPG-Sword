@@ -3,40 +3,42 @@
 所有遊戲內容資料驅動：改 JSON 即可擴充，不改程式。id 一律小寫英文＋底線，
 引用關係由 loader 驗證（引用不存在的 id 直接報錯）。
 
-## 1. data/characters.json — 角色
+## 1. data/characters.json — 角色（對齊現行實作與 `ROSTER_ID_MASTER.md`）
 ```jsonc
 {
-  "id": "kai",                    // 唯一 id
-  "name": "凱",                   // 顯示名（原創）
+  "id": "souma",                  // 唯一正式 id（現行試玩版過渡用 "kai"，對照見 ROSTER_ID_MASTER.md）
+  "name": "蒼真",                 // 短顯示名
+  "fullName": "神城 蒼真",        // 全名（詳細頁與軍議顯示，現行已用）
   "title": "異鄉之劍",            // 稱號（狀態欄/對話顯示）
   "classId": "lord",              // 職業 → classes.json
-  "faction": "player",            // player | enemy | npc
+  "faction": "player",            // player | enemy | enemy2 | npc（佐倉栞應為 npc，現行過渡作 player）
   "level": 3,
-  "baseStats": {                  // 初始能力值
+  "baseStats": {                  // 初始能力值（含體格 con 與魅力 cha，供 §8 公式計算）
     "hp": 24, "str": 8, "mag": 2, "skl": 9, "spd": 10,
-    "lck": 7, "def": 6, "res": 3, "mov": 5
+    "lck": 7, "def": 6, "res": 3, "mov": 5, "con": 8, "cha": 10
   },
-  "growthRates": {                // 成長率 %（升級時逐項擲 0–99，小於成長率 +1；可超過 100 表示必定+1 再擲餘數）
+  "growthRates": {                // 成長率 %（實際成長率＝角色 growthRates + 職業 classDef.growthBonuses）
     "hp": 80, "str": 55, "mag": 20, "skl": 60, "spd": 65,
-    "lck": 50, "def": 40, "res": 30
+    "lck": 50, "def": 40, "res": 30, "con": 10, "cha": 45
   },
-  "weaponRanks": { "sword": "C" },// 武器熟練度 E/D/C/B/A/S
+  "wlv": 4, "wlvGrowth": 35,      // 武器等級（實際裝備門檻判定，與 weapons.json reqWlv 比較；舊 weaponRanks 僅備查、程式不讀）
+  "weaponTypes": ["sword"],       // 角色可用武器種（現行實作欄位）
+  "traits": [],                   // 單位特性（mounted | flying | armored | undead | demon | beast | dragon）
   "skillIds": ["azure_combo"],    // 技能 → skills.json
-  "inventory": ["iron_sword", "vulnerary"],  // 初始持有 → weapons.json / items
-  "portrait": "assets/portraits/kai.png",    // 半身立繪（頭像/Cut-in 由此裁切）
-  "mapSprite": "assets/sprites/kai.png",     // 地圖點陣圖
-  "battleSprite": "assets/battle/kai/",      // 戰鬥分件圖目錄
+  "inventory": ["iron_sword", "vulnerary"],  // 初始持有 → weapons.json / items.json
+  "portrait": "assets/portraits/soma.webp",  // 864×1152 全身立繪
+  "mapSprite": "assets/sprites/souma/map.webp",
   "colorTheme": "#3fa9f5",        // 代表色（UI 光暈/Cut-in 色帶）
-  "isLord": true,                 // 主角旗標（死亡即敗北）
-  "promotionRoute": [             // 五階職業路線（21 人待入庫清單見 SKILLS_42【需擴充引擎】3；階級名以 CLASSES_27 為準）
-    { "tier": 1, "levelReq": 1,  "className": "異界學生", "usableWeapons": ["sword"], "mov": 5, "movType": "foot" },
-    { "tier": 5, "levelReq": 32, "className": "創國劍王", "usableWeapons": ["sword"], "mov": 5, "movType": "foot" }
-    // …tier 2/3/4 同構，levelReq 5/12/22；五階齊全，晚加入者亦補齊加入前階級
-  ],
+  "isLord": true,                 // 主角旗標（倒下即觸發章節敗北）
+  "isProtected": true,            // 【需擴充引擎】核心保護 9+1 名單旗標（經典模式 HP 歸零重傷撤退不死；非保護 18 人為 false）
+  "promotionStage": 0,            // 現行初始階級索引（0–4）
+  "promotionLine": ["異界學生", "反抗劍士", "異鄉劍長", "解放將軍", "創國劍王"], // 現行字串陣列
+  "promotionRoute": "souma",      // 現行程式為字串鍵（對應 detail.ts PROMOTION_ROUTES）；未來重構目標為物件陣列 [{tier, levelReq, className, usableWeapons, mov, movType}]
   "joinTier": 1, "joinLevel": 3,  // 加入階級／等級（CLASSES_27「加入」欄）
-  "recruit": {                    // 說得切換（僅說得角色；規格見 SKILLS_42【需擴充引擎】5）
+  "recruit": {                    // 說得切換（僅 4 名宿敵；規格見 SKILLS_42【需擴充引擎】5）
     "recruitTier": 4, "enemyUltTier": "boss", "joinUltTier": "hero",
-    "keepLevel": true, "keepHpRatio": true
+    "keepLevel": true, "keepHpRatio": true,
+    "weaponSwap": { "from": "imperial_holy_sword", "to": "dawn_holy_lance" }
   }
 }
 ```
@@ -46,11 +48,13 @@
 ```jsonc
 {
   "id": "cavalier", "name": "騎士",
-  "movType": "mounted",           // foot | mounted | flying | armored
+  "movType": "mounted",           // foot | mounted | flying | armored | stealth（潛行新增，見 CLASSES_27 §一之三）
   "baseMov": 7,
   "usableWeapons": ["sword", "lance"],
-  "statCaps": { "hp": 60, "str": 25, "mag": 20, "skl": 26, "spd": 27, "lck": 30, "def": 25, "res": 25 },
-  "promotion": { "to": "paladin", "levelReq": 10, "bonuses": { "hp": 4, "str": 2, "spd": 2, "def": 2 } }  // 【廢棄】舊欄位不使用；現行 5 階等級制（Lv.5／12／22／32）以 characters.json 的 promotionRoute／promotionLine 為準
+  "traits": ["mounted"],          // 職業自帶特性（特效武器判定）
+  "growthBonuses": { "hp": 10, "str": 5, "spd": 5, "def": 5 }, // 現行已實裝：疊加至角色成長率
+  "statCaps": { "hp": 60, "str": 25, "mag": 20, "skl": 26, "spd": 27, "lck": 30, "def": 25, "res": 25, "con": 18, "cha": 25 }
+  // 舊 promotion 欄位已廢棄；現行 5 階等級自動轉職（Lv.5／12／22／32，保底加成見 CLASSES_27 §一之三，等級上限 Lv.40）
 }
 ```
 
@@ -73,9 +77,31 @@
   "statBonuses": { "str": 2 },    // 【需擴充引擎】專武屬性加成（可省略），裝備中生效
   "element": "fire",              // 魔法元素（可省略，預設同 type）；ice 歸理魔法群【需擴充引擎】
   "magic": false,                 // true 時用魔力/魔防計算
-  "healAmount": 0                 // 杖/傷藥用
+  "damageType": "physical",       // physical | magical | heal（現行 weapons.json 已用）
+  "healAmount": 0,                // 杖/傷藥用
+  "note": ""                      // 說明註記（現行 weapons.json 已用）
 }
 ```
+
+### 3.2 data/items.json — 獨立道具表（現行已存在，`loader.ts` 併入 weapons Map）
+```jsonc
+[
+  { "id": "vulnerary", "name": "傷藥", "type": "item", "uses": 3, "price": 300, "healAmount": 10 },
+  { "id": "guardian_charm", "name": "護身符", "type": "item", "uses": 1, "price": 2000, "passive": "guardian_charm" },
+  { "id": "chest_key", "name": "寶箱鑰匙", "type": "item", "uses": 2, "price": 300, "effect": "unlock" },
+  { "id": "revive_potion", "name": "復活藥水", "type": "item", "uses": 1, "price": 3500, "effect": "revive_ally", "prepOnly": true, "classicOnly": true }
+]
+```
+> 背包分欄（`src/core/inventory.ts`）須依 `type === 'item'` 判定道具欄（上限 4）與武器欄（上限 4），取代舊正則 `ITEM_ID_HINT`。
+
+### 3.3 data/deathQuotes.json — 戰敗／撤退遺言表（現行已存在）
+```jsonc
+{
+  "souma": { "retreat": "……可惡，我竟然會倒在這裡……" },
+  "kaede": { "retreat": "唔……拉不開弓了……", "death": "……弓弦斷了啊……" }
+}
+```
+（完整 27 我方＋15 敵方台詞見 `docs/BATTLE_QUOTES_27.md`。）
 武器系統規劃新欄位（規格見 WEAPONS_SPEC §6–§7，皆【需擴充引擎】，未實裝前不入庫）：
 - `data/forge.json`（新檔）：`forgeRecipe: [{ output, inputs: [{itemId, count}], altInputs?, gold, chapterReq }]` 鍛冶配方；
   素材為 item 類品項（鐵礦石／鋼錠／銀錠／秘銀錠／星鋼／炎紋原石／龍鱗／魔力結晶）。
@@ -123,8 +149,8 @@
 ```jsonc
 {
   "id": "forest", "name": "森林",
-  "moveCost": { "foot": 2, "mounted": 3, "flying": 1, "armored": 2 },  // 99 = 不可進入
-  "avoidBonus": 20, "defBonus": 1,
+  "moveCost": { "foot": 2, "mounted": 3, "flying": 1, "armored": 2, "stealth": 1 },  // 99 = 不可進入（補齊 stealth 與 ford 淺灘地形）
+  "avoidBonus": 20, "defBonus": 1, // defBonus 同時套用於物防與魔防（combat.ts 現行實作，UI 顯示須統一標示「雙防 +N」）
   "healPercent": 0,               // 回合開始回復 %（要塞/村莊 20）
   "tile": "assets/tiles/forest.png"
 }
@@ -145,8 +171,10 @@
     { "characterId": "soldier", "x": 8, "y": 5, "ai": "aggressive", "inventory": ["iron_lance"] },
     { "characterId": "boss_garem", "x": 13, "y": 2, "ai": "guard", "isBoss": true }
   ],
-  "victory": { "type": "defeat_boss" },       // defeat_boss | rout | seize | survive_turns
-  "defeat": { "type": "lord_falls" },
+  "victory": { "type": "defeat_boss" },       // defeat_boss | rout | seize | survive_turns | escape
+  "defeat": { "type": "lord_falls", "charIds": ["souma", "mio"] }, // 現行 chapter01.json 已用 charIds 陣列
+  "chests": [ { "x": 12, "y": 1, "itemId": "rusty_sword" } ],      // 【需擴充引擎】寶箱座標
+  "dropTable": [ { "characterId": "viktor", "itemId": "iron_whip", "rate": 1 } ], // 【需擴充引擎】敵掉落
   "events": [
     { "trigger": "turn_start", "turn": 3, "action": "reinforcement",
       "units": [ { "characterId": "lise", "x": 1, "y": 10, "faction": "player" } ],
@@ -177,12 +205,13 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 命中%        = 武器命中 + 技巧×2 + 幸運÷2 + 魅力 + 相剋命中修正(±15；魔法三剋同±15/傷害±2)
                − (對方攻速×2 + 幸運 + 魅力÷2 + 地形迴避) → 夾 0–100，2RN判定（#24-A）
 必殺%        = 武器必殺 + 技巧÷2 + 魅力÷2 − (對方幸運 + 魅力÷2) → 夾 0–100，必殺傷害×3（單擲）
+倍率不疊加   = 單擊同時觸發增傷技能與必殺時，倍率採 Math.max(1, skillMult, crit ? 3 : 1)（不累乘，combat.ts 現行規則）
 追擊         = AS 差 ≥ 4 者追加一擊
-順序         = 攻擊方 → 反擊(射程內) → 追擊；negate_counter 技能可改變順序
-技能         = 每擊判定一次，發動率見第 4 節（含 ×1.5 調校）
+順序         = 攻擊方 → 反擊(射程內) → 追擊；vantage（HP≤50% 受攻）先於敵方首擊反擊
+技能         = 每擊判定一次，發動率見第 4 節（現行試玩 ×1.5；正式版回歸 ×1.0）
 治療         = 杖 healAmount + floor(魔力/2) + floor(魅力/4)；heal_multiplier 技能倍率乘後向上取整，每擊最多一個治療技能、倍率不疊加，實際回復 = min(治療量, 目標 maxHp − 目前 HP)，不超過 maxHp
-經驗         = 命中 10 / 未命中 1 / 擊殺 30 + max(0, 敵等級−我等級)×3 / 治療 15 / Boss 擊殺 +60
-升級         = 經驗 ≥ 100，各能力依成長率擲骰 +1（HP 成長率通常最高）
+經驗         = 命中 10 / 未命中 1 / 擊殺 max(10, 30 + (敵等級−我等級)×3)（含高等級衰減，敵方回合反擊擊殺同套公式與 Boss +60）/ 治療 15 / 歌唱再動 15 / Boss 擊殺 +60
+升級         = 經驗 ≥ 100，各能力依（角色＋職業成長率）擲骰 +1 並受 statCaps 夾限；Lv.5/12/22/32 自動晉階並套用保底加成，等級上限 Lv.40
 ```
 戰前預測面板顯示：雙方 Lv、HP（目前→預估扣血後）、傷害×打擊次數、HIT%、CRT%；
 技能發動不預告。預估 HP 以「全命中、無必殺、無技能」計算。
@@ -197,12 +226,13 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
   與 `forceLevelUp(unit, rng)`（直接升級），供開發版 Debug UI 使用。
 - **部署**：本機優先，`vite.config.ts` `base: './'`；階段 1（Vertical Slice）進行中。
 
-## 第二階段資料格式補充
-- `data/shops.json`：`[{chapterId, armory: [weaponId], itemShop: [weaponId]}]`，武器定價在 `weapons.json` 的 `price` 欄位；Ch.01–14 上架節奏見 `docs/WEAPONS_SPEC.md` §6 表四（每章 armory 列全表、新增品項以該表為準，專武／敵方具名不上架）。
+## 第二階段與正式版資料格式補充
+- `data/shops.json`：`[{chapterId, armory: [weaponId], itemShop: [itemId], stockLimits?: { revive_potion: 1 }}]`，武器定價在 `weapons.json` 的 `price` 欄位；Ch.01–14 上架節奏見 `docs/WEAPONS_SPEC.md` §6 表四（專武／敵方具名不上架；`revive_potion` 限經典模式每章限購 1 瓶）。初始金錢 `STARTING_GOLD = 3000`（`campaign.ts`）。
 - 章節新增欄位：`deploySlots: [{x,y}]`（綠色出擊格）、`maxDeploy`、`clearGold`、`dialogues: {opening, boss, ending}`（對話 id）；敵人部署可加 `gold`（擊敗掉落）、`level`（高於基礎時依成長率期望補強）。
 - 對話檔 `data/dialogues/*.json`：`{id, lines: [{speaker, side, expression, text}]}`，speaker 為 characterId 或 null（旁白）。
-- 道具實例（程式內/存檔）：`{itemId, uses}`，同一武器多把各自耐久。
-- 存檔格式：`{version, savedAt, campaign: {chapterId, gold, party: [{charId, level, exp, stats, maxHp, inventory}], convoy, recruited}}`；
+- 道具實例（程式內/存檔）：`{itemId, uses}`，同一武器多把各自耐久；武器欄上限 4（`weapons[]`）＋道具欄上限 4（`items[]`），以 `equippedWeaponIndex` 指定裝備中武器。
+- 存檔格式：`{version, savedAt, mode: "casual"|"classic", campaign: {chapterId, gold, flags: Record<string,boolean>, deadUnits: string[], party: [{charId, level, exp, stats, maxHp, wlv, winPoints, traits, weapons, items, equippedWeaponIndex}], convoy, recruited}}`；
+  （經典模式戰死成員記於 `deadUnits`，其裝備自動轉移至 `convoy`；使用 `revive_potion` 後自 `deadUnits` 移除並歸隊。）
   中斷存檔另含 `turn, phase, units[], eventsDone, bossDialogueDone, goldEarned`。
 
 ## ultStyle 必殺風格（#25-A）
