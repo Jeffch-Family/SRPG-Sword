@@ -1051,7 +1051,8 @@
     "wlvGrowth": 60,
     "weaponTypes": [
       "sword",
-      "lance"
+      "lance",
+      "light"
     ],
     "traits": [
       "mounted"

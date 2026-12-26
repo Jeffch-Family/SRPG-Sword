@@ -9,11 +9,11 @@
       "ppppffpppppppffppppppp",
       "pppffppppppppppppmmppp",
       "ppppppppffpppppppmmppp",
-      "ppppppppffppvppppppppp",
-      "ppffppppppppppppppffpp",
-      "ppffppppppvpppffppffpp",
-      "ppppppffppppppffpppppp",
-      "ppppppffppvppppppprrpp",
+      "ppppppppffppxppppppppp",
+      "ppffpppppxxpppppppffpp",
+      "ppffppppppxpxpffppffpp",
+      "ppppppffpxppxpffpppppp",
+      "ppppppffppxppppppprrpp",
       "pppppppppppppppppprbpp",
       "pppvppppppffpppppprrpp",
       "ppppppppppffpppppppppp",
@@ -31,7 +31,8 @@
       "t": "fort",
       "m": "mountain",
       "g": "gate",
-      "w": "wall"
+      "w": "wall",
+      "x": "fire"
     }
   },
   "playerDeploy": [
@@ -69,10 +70,9 @@
     { "characterId": "enemy_mage", "x": 13, "y": 5, "ai": "stationary", "level": 5, "gold": 200, "inventory": ["thunder_tome"] },
     { "characterId": "soldier", "x": 11, "y": 3, "ai": "stationary", "level": 5, "gold": 200, "inventory": ["steel_lance"] },
     { "characterId": "brigand", "x": 14, "y": 4, "ai": "aggressive", "level": 5, "gold": 200, "inventory": ["iron_axe"] },
-    { "characterId": "soldier", "x": 9, "y": 2, "ai": "guard", "level": 6, "gold": 260, "inventory": ["steel_lance"] },
-    { "characterId": "tsukasa", "x": 10, "y": 1, "ai": "stationary", "level": 12, "isBoss": true, "retreatHpPercent": 30, "gold": 1200, "inventory": ["imperial_holy_sword"] }
+    { "characterId": "soldier", "x": 9, "y": 2, "ai": "guard", "level": 6, "gold": 260, "inventory": ["steel_lance"] }
   ],
-  "victory": { "type": "defeat_boss", "surviveTurns": 10 },
+  "victory": { "type": "rescue_escape", "surviveTurns": 10, "rescueCharId": "ren", "escapeMaxX": 1 },
   "defeat": { "type": "lord_falls", "charIds": ["kai", "mio", "ren"] },
   "events": [
     {
@@ -90,6 +90,7 @@
       "turn": 5,
       "action": "reinforcement",
       "units": [
+        { "characterId": "tsukasa", "x": 10, "y": 1, "faction": "enemy", "ai": "stationary", "level": 12, "isBoss": true, "retreatHpPercent": 30, "gold": 1200, "inventory": ["imperial_holy_sword"] },
         { "characterId": "soldier", "x": 9, "y": 0, "faction": "enemy", "ai": "aggressive", "level": 6, "gold": 220, "inventory": ["steel_lance"] },
         { "characterId": "enemy_archer", "x": 11, "y": 0, "faction": "enemy", "ai": "aggressive", "level": 6, "gold": 220, "inventory": ["steel_bow"] }
       ]

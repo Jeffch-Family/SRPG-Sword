@@ -164,7 +164,7 @@ describe('Phase 3：正版 Ch.02《焦土與叛旗》與企劃文件齊全', () 
     expect(data.characters.has('ren')).toBe(true);
     expect(data.characters.has('silas')).toBe(true);
     expect(data.characters.has('tsukasa')).toBe(true);
-    expect(data.chapter.enemies.some((e) => e.characterId === 'tsukasa' && e.isBoss)).toBe(true);
+    expect(data.chapter.events.some((e) => e.turn === 5 && (e.units ?? []).some((u) => u.characterId === 'tsukasa' && u.isBoss))).toBe(true); // B組：黑羽 Turn5 登場
     expect(data.dialogues.get('ch02_boss')?.lines.some((l) => l.speaker === 'tsukasa')).toBe(true);
   });
 

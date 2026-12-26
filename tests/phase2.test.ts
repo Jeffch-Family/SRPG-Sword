@@ -156,7 +156,7 @@ describe('save / suspend', () => {
     c.chapterId = 'chapter02';
     setChapter(data, 'chapter02');
     const state = createGame(data, 5, { party: c.party });
-    expect(state.units.some((u) => u.isBoss)).toBe(true);
+    expect(data.chapter.events.some((e) => e.turn === 5 && (e.units ?? []).some((u) => u.isBoss))).toBe(true); // B組黑羽Turn5登場
     expect(data.dialogues.get('ch02_opening')).toBeTruthy();
     expect(data.shops.get('chapter02')?.armory).toContain('steel_sword');
   });

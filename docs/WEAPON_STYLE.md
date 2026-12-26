@@ -73,3 +73,17 @@
 - 軌跡參數：`src/core/viewport.ts` `projectileTrajectory`／`projectilePoint`；測試 `tests/stage80_projectile_arc.test.ts`。
 - 人物持械基準圖：`art-src-27/<kai|mio>/`、`art-src-26/<nia|lise>/`、`art-src-24e/<barton|sister_mio>/`、敵軍 `art-src-25/soldier/`。
 - 新武器製圖指令：引用本檔對應類型段＋`STYLE_LOCK.md` 畫風段＋`CHARACTERS_43.md` 持械者欄位，逐圖目視材質／比例／特效色後才實裝。
+
+## 6. 副武器造型登記（2026-12-27 A組）
+
+| 角色 | 副武器 | 造型（依本檔既有類型規則衍生） |
+|---|---|---|
+| 黑羽司 | light | 白金光刃/光槍，銀白挑染同色系，禁暗色 |
+| 澪 | staff/light（T3起） | 白木杖身＋靛藍寶珠，巫女束袖同色 |
+| 陸 | lance | 方盾同材質短槍，厚重粗柄 |
+| 隼人/馬庫斯 | sword | 輕騎細劍，銀刃藍柄 |
+| 巴頓 | sword | 老騎士寬刃劍，磨損銀刃 |
+| 朔/奧蕾莉亞 | staff | 深淵咒杖（暗紫）/水晶杖（白金） |
+| 瓦爾哈特/加雷斯/羅蘭 | axe/lance | 巨劍同系重斧/重騎長槍/龍鱗戰斧 |
+
+繪製副武器照本表＋對應類型段，禁止自由發揮。

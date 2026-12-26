@@ -32,13 +32,13 @@
 - [ ] 新增一致性斷言到 tests（stage107 起），CI 必須能跑（禁讀本地 art-src 二進位）
 - [ ] npm test＋npm run build 全綠才推送，推送前再查遠端
 
-## 三、已知衝突登記（待總監裁決，勿擅自定案）
+## 三、已知衝突登記（2026-12-27 全採建議後更新）
 
-1. 必殺台詞雙版（楓／巴頓／蕾娜／莉瑟）：BATTLE_QUOTES_27 vs SKILLS_42 vs characters.json。
-2. 性別／年齡欄全員缺（教皇、葛雷姆、瑪爾斯、栞瞳色等）。
-3. T2 入隊造型標 T1、副武器有欄無造型、職業可用武器三套權威。
-4. Ch.02 勝利條件三版（劇本脫出救援／LEVEL 擊破隊長／data defeat_boss+生存10）。
-5. 城門 healPercent 20 是否設計、Flag 存檔格式、data 入庫範圍與舊 ID 遷移。
+1. ~~必殺台詞雙版~~ 已解決：characters.json ultStyle 為準，QUOTES/SKILLS 已對齊。
+2. 性別／瞳色已登記 CHARACTERS_43 §五（不可判定標待確認）；年齡未定不擋施工。
+3. ~~T2標籤/副武器/職業武器權威~~ 已解決：APPEARANCE §七、WEAPON_STYLE §6、CLASSES 權威順序+troubadour 入庫。
+4. ~~Ch.02 勝利三版~~ 已解決：rescue_escape 救蓮脫出或撐10回合，黑羽 Turn5 登場，火地形實裝。
+5. 城門不回血已定案；Flag 存檔格式待該章；data 入庫分批計畫：每章登場前入庫該章角色/職業/技能/遺言並加一致性測試，舊 ID（kai/nia/sister_mio/boss_garem）維持別名至全章遷移完成再淘汰，禁新資產用舊 ID。
 6. LEVEL_DESIGN Ch.03–14 逐章藍圖缺失。
 
 ## 四、自動化防線

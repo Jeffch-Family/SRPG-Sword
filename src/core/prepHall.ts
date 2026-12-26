@@ -5,13 +5,14 @@ import { countRevivePotions, type Campaign } from './campaign';
 
 export interface PrepBriefing { speaker: string; lines: string[] }
 
-export function shioriBriefing(chapterTitle: string, deployCount: number, maxDeploy: number, rosterNames: string[] = []): PrepBriefing {
+export function shioriBriefing(chapterTitle: string, deployCount: number, maxDeploy: number, rosterNames: string[] = [], chapterId = ''): PrepBriefing {
   const roster = rosterNames.filter(Boolean);
   return {
     speaker: '佐倉 栞',
     lines: roster.length ? [
       `${chapterTitle}：依本章目標出擊，奪回主動權。`,
       `編成 ${deployCount}/${maxDeploy}：${roster.join('・')}。前排壓制，遠程與治療勿過度前壓。`,
+      ...(chapterId === 'chapter02' ? ['黑羽司第 5 回合自北方登場，實力懸殊勿近身；救出蓮後向西脫出，或撐滿 10 回合。焦土火焰格每回合 -3 HP。'] : []),
       '裝備確認好就出發，老師等你們回來。',
     ] : [
       `${chapterTitle}：擊敗葛雷姆，奪回要塞。`,

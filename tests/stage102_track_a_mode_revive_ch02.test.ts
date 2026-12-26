@@ -61,10 +61,12 @@ describe('Track A：休閒／經典模式 UI、復活藥水接線與 Ch.02 生�
     expect(checkVictory(state)).toBe('defeat');
   });
 
-  it('Ch.02 黑羽司 HP <= 30% 觸發撤退並判定勝利，不殺死核心宿敵', () => {
+  it('Ch.02 黑羽司 Turn5 登場、HP <= 30% 撤退但不直接勝利（須脫出/撐滿）', () => {
     const data = loadGameData('chapter02');
     setChapter(data, 'chapter02');
     const state = createGame(data, 99);
+    expect(state.units.some((u) => u.charId === 'tsukasa')).toBe(false); // 開場不在場
+    state.turn = 5; applyReinforcements(state);
     const tsukasa = state.units.find((u) => u.charId === 'tsukasa')!;
 
     expect(tsukasa.isBoss).toBe(true);
@@ -76,11 +78,11 @@ describe('Track A：休閒／經典模式 UI、復活藥水接線與 Ch.02 生�
     expect(tsukasa.alive).toBe(true);
     expect(checkVictory(state)).toBeNull();
 
-    // 30% HP 以下觸發撤退 → 立即判定勝利
+    // 30% HP 以下觸發撤退 → 不直接勝利（rescue_escape）
     tsukasa.hp = Math.floor(tsukasa.maxHp * 0.30);
     expect(checkBossRetreat(tsukasa)).toBe(true);
     expect(tsukasa.alive).toBe(false);
-    expect(checkVictory(state)).toBe('victory');
+    expect(checkVictory(state)).toBeNull();
   });
 
   it('Ch.02 第 1 回合增援正常召喚白石蓮與賽拉斯，Ch.01 第 1 回合不受影響', () => {
@@ -96,6 +98,6 @@ describe('Track A：休閒／經典模式 UI、復活藥水接線與 Ch.02 生�
     expect(r2.dialogueId).toBe('ch02_reinforce');
     expect(victorySummaryText(ch01Data.chapter)).toBe('擊敗 Boss');
     expect(victorySummaryText(ch02Data.chapter)).toContain('生存 10 回合');
-    expect(victorySummaryText(ch02Data.chapter)).toContain('HP≤30%');
+    expect(victorySummaryText(ch02Data.chapter)).toContain('勿近身');
   });
 });

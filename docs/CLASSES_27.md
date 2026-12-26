@@ -107,3 +107,8 @@
 | Ch.14 破曉之劍，抑或歸鄉之門 | Lv.32 | — | T5 決戰 |
 
 曲線驗證：每章主力平均 +2 級（Ch.10–13 因宿敵決戰與大規模戰 +3），無跳級斷層；T2／T3／T4／T5 門檻分別落在 Ch.01 末、Ch.05 中、Ch.10 中、Ch.13 末，與新加入角色初始等級（加入章建議等級 +0～+3；黑羽 司 T5 入隊為例外，+5）銜接，Ch.12–14 自然達 Lv.32。經驗預算實裝原則：每章敵軍總經驗須使出擊主力（部署上限人數）平均升 2 級，Boss 與宿敵交戰給予額外經驗，治療／歌姬以行動經驗補齊。
+
+## 職業可用武器權威與 troubadour（2026-12-27 A組）
+
+- 權威順序：`data/characters.json` 角色 `weaponTypes`（實裝）＞ `data/classes.json` 職業 `usableWeapons`（模板預設）＞ 本檔描述；衝突同批對齊實裝值。
+- **騎乘醫官 `troubadour`**（莉莉絲 T3）：mounted、MV7、Canto、可用 `staff`，traits `mounted`；已入 `data/classes.json`，數值沿用 cleric 模板不新創平衡。

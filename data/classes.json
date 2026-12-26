@@ -262,5 +262,36 @@
       "cha": 10
     },
     "traits": []
+  },
+  {
+    "id": "troubadour",
+    "name": "騎乘醫官",
+    "movType": "mounted",
+    "baseMov": 7,
+    "usableWeapons": [
+      "staff"
+    ],
+    "statCaps": {
+      "hp": 52,
+      "str": 18,
+      "mag": 27,
+      "skl": 25,
+      "spd": 26,
+      "lck": 30,
+      "def": 20,
+      "res": 28,
+      "cha": 30,
+      "con": 20
+    },
+    "growthBonuses": {
+      "hp": 5,
+      "mag": 5,
+      "res": 10,
+      "lck": 5,
+      "cha": 5
+    },
+    "traits": [
+      "mounted"
+    ]
   }
 ]

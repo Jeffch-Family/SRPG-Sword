@@ -33,7 +33,7 @@
 | C12 | 神崎 凜 | `rin_shadow_sew` | 影縫一閃 | crit_boost | on_attack | skl | 35 | 必殺率+35並無視部分防禦【破防需擴充引擎】 | `sword` | 「影縫一閃，無聲無息。」 |
 | C13 | 霧島 朔 | `saku_abyss_drain` | 深淵吞噬 | heal_on_hit | on_attack | skl | 0.5 | 暗魔法傷害並回復造成傷害50% | `dark` | 「深淵啊，吞噬這偽光！」 |
 | C14 | 黑羽 司 | `tsukasa_dawn_lance` | 黎明聖騎貫穿 | damage_multiplier | on_attack | skl | 2 | 騎乘衝鋒傷害×2（雙支援 `sword／lance`：Ch.02/08/12 敵方聖劍與說得後入隊光槍皆可觸發） | `sword／lance` | 「黎明聖騎，貫穿黑暗！」 |
-| C15 | 巴頓 | `barton_charge（+aegis_guard）` | 破陣衝鋒 | damage_multiplier | on_attack | skl | 2 | 騎槍衝鋒傷害×2；被動盾之守護減傷【現行】 | `lance` | 「老騎士的槍，還沒鈍！」（現行短版：騎士突擊・破陣！） |
+| C15 | 巴頓 | `barton_charge（+aegis_guard）` | 破陣衝鋒 | damage_multiplier | on_attack | skl | 2 | 騎槍衝鋒傷害×2；被動盾之守護減傷【現行】 | `lance` | 「騎士突擊・破陣！」 |
 | C16 | 蕾娜 | `mio_holy（+miracle）` | 聖光奇蹟 | heal_multiplier／damage_multiplier | on_heal／on_attack | skl+5 | 1.8（治）／1.6（光） | 持杖治療量×1.8；持光魔法（含專武☆聖光修女杖）攻擊時傷害×1.6；被動祈禱（miracle）致命留HP1，每場戰鬥一次 | `staff／light` | 「聖輝降臨，驅散邪惡！」（現行短版：聖光啊，降下審判！） |
 | C17 | 賽拉斯 | `silas_forest_arrow`（+`terrain_affinity` 被動） | 林間無聲箭 | crit_boost | on_attack | skl_half+10 | 35 | 主動必殺率+35；森林地形命中／迴避+10 由獨立常駐被動 `terrain_affinity`（`trigger: always`）提供，不與 `on_attack` 混寫 | `bow` | 「林間一箭，無聲奪命。」 |
 | C18 | 艾琳娜 | `elena_old_lance` | 舊土長槍 | damage_multiplier | on_attack | skl | 1.8 | 槍傷害×1.8，對騎兵追加特效（`params.effectiveAgainst: ["mounted"]`） | `lance` | 「舊土長槍，絕不退讓！」 |

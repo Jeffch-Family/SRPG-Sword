@@ -1802,7 +1802,7 @@ function prepAsideHtml(): string {
       portraitUrl: portraitUrlById(m.charId) ?? '',
     });
   }
-  return prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length), deployment.map((d) => memberName(d.charId))), '');
+  return prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length), deployment.map((d) => memberName(d.charId)), data.chapter.id), '');
 }
 
 function renderPrep() {

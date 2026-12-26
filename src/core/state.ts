@@ -120,6 +120,15 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
   if (defeatIds?.length
     ? state.units.some((u) => defeatIds.includes(u.charId) && !u.alive)
     : state.units.some((u) => u.isLord && !u.alive)) return 'defeat';
+  // 2026-12-27 B組定案：rescue_escape 章（Ch.02）Boss 擊退/倒下不直接勝利，須救出指定角色全軍脫出或撐滿回合。
+  if (state.data.chapter.victory?.type === 'rescue_escape') {
+    const v = state.data.chapter.victory as { rescueCharId?: string; escapeMaxX?: number; surviveTurns?: number };
+    const players = state.units.filter((u) => u.faction === 'player' && u.alive);
+    const rescued = !v.rescueCharId || players.some((u) => u.charId === v.rescueCharId);
+    if (rescued && players.length > 0 && players.every((u) => u.x <= (v.escapeMaxX ?? 1))) return 'victory';
+    if (typeof v.surviveTurns === 'number' && state.turn > v.surviveTurns) return 'victory';
+    return null;
+  }
   const bosses = state.units.filter((u) => u.isBoss);
   if (bosses.length > 0 && bosses.every((u) => !u.alive)) return 'victory';
   if (state.data.chapter.victory?.type === 'rout'
@@ -144,7 +153,10 @@ export function checkBossRetreat(unit: Unit): boolean {
 /** 整備畫面與提示用勝利條件摘要。 */
 export function victorySummaryText(chapter: ChapterDef): string {
   const survive = typeof chapter.victory?.surviveTurns === 'number' ? chapter.victory.surviveTurns : null;
-  const retreatBoss = chapter.enemies.find((e) => e.isBoss && typeof e.retreatHpPercent === 'number');
+  const retreatBoss = [...chapter.enemies, ...chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.isBoss && typeof e.retreatHpPercent === 'number');
+  if (chapter.victory?.type === 'rescue_escape') {
+    return `救出白石 蓮後全軍撤至西側脫出點，或生存 ${survive ?? 10} 回合（黑羽司勿近身）`;
+  }
   if (survive && chapter.victory?.type === 'defeat_boss') {
     return retreatBoss
       ? `生存 ${survive} 回合，或擊退強敵（HP≤${retreatBoss.retreatHpPercent}%）`
@@ -196,6 +208,8 @@ export function startPlayerTurn(state: GameState): void {
     if (terrain.healPercent > 0) {
       u.hp = Math.min(u.maxHp, u.hp + Math.floor((u.maxHp * terrain.healPercent) / 100));
     }
+    // 焦土火焰地形：回合開始固定傷害（保底 1 HP，不因地形直接敗北）
+    if ((terrain.damagePerTurn ?? 0) > 0) u.hp = Math.max(1, u.hp - (terrain.damagePerTurn ?? 0));
   }
 }
 
@@ -235,7 +249,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       goldDrop: su.goldDrop,
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
-      retreatHpPercent: su.isBoss ? data.chapter.enemies.find((e) => e.characterId === su.charId && e.isBoss)?.retreatHpPercent : undefined,
+      retreatHpPercent: su.isBoss ? [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && e.isBoss)?.retreatHpPercent : undefined,
       acted: su.acted, alive: su.alive,
       growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
         (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0)])),

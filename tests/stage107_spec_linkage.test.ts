@@ -13,7 +13,7 @@ describe('stage107 規格聯動防再發',()=>{
   expect(read('docs/APPEARANCE_EVOLUTION_42.md')).toContain('帝國聖劍（敵方版');
   expect(read('docs/WEAPONS_SPEC.md')).toContain('imperial_holy_sword');
   const ch=json('data/chapters/chapter02.json');
-  const boss=ch.enemies.find((e:any)=>e.characterId==='tsukasa');
+  const boss=ch.events.flatMap((e:any)=>e.units??[]).find((e:any)=>e.characterId==='tsukasa');
   expect(boss.inventory).toContain('imperial_holy_sword');
   const w=json('data/weapons.json').find((x:any)=>x.id==='imperial_holy_sword');
   expect(w?.type).toBe('sword');

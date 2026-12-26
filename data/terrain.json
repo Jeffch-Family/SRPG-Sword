@@ -140,7 +140,7 @@
     "avoidBonus": 20,
     "defBonus": 2,
     "resBonus": 1,
-    "healPercent": 20,
+    "healPercent": 0,
     "tile": "assets/tiles/gate.png"
   },
   {
@@ -158,5 +158,22 @@
     "resBonus": 0,
     "healPercent": 0,
     "tile": "assets/tiles/wall.png"
+  },
+  {
+    "id": "fire",
+    "name": "焦土火焰",
+    "moveCost": {
+      "foot": 2,
+      "mounted": 2,
+      "flying": 1,
+      "armored": 2,
+      "stealth": 2
+    },
+    "avoidBonus": 0,
+    "defBonus": 0,
+    "resBonus": 0,
+    "healPercent": 0,
+    "damagePerTurn": 3,
+    "tile": "assets/tiles/village.png"
   }
 ]
