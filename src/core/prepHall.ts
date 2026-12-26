@@ -5,15 +5,32 @@ import { countRevivePotions, type Campaign } from './campaign';
 
 export interface PrepBriefing { speaker: string; lines: string[] }
 
-export function shioriBriefing(chapterTitle: string, deployCount: number, maxDeploy: number): PrepBriefing {
+export function shioriBriefing(chapterTitle: string, deployCount: number, maxDeploy: number, rosterNames: string[] = []): PrepBriefing {
+  const roster = rosterNames.filter(Boolean);
   return {
     speaker: '佐倉 栞',
-    lines: [
+    lines: roster.length ? [
+      `${chapterTitle}：依本章目標出擊，奪回主動權。`,
+      `編成 ${deployCount}/${maxDeploy}：${roster.join('・')}。前排壓制、遠程與治療勿離前線太遠。`,
+      '裝備確認好就出發，老師等你們回來。',
+    ] : [
       `${chapterTitle}：擊敗葛雷姆，奪回要塞。`,
       `編成 ${deployCount}/${maxDeploy}。澪鐵薙刀為槍類近戰（射程1、剋騎兵）、站中前排反擊；蕾娜勿離前線太遠。`,
       '裝備確認好就出發，老師等你們回來。',
     ],
   };
+}
+
+/** #26-A5 存檔槽辨識：手動存檔＋與目前章節關係（不改存檔結構，僅顯示推導）。 */
+export function saveSlotBadge(saveChapterId: string | null, currentChapterId: string, mode?: string, chapterOrder: string[] = []): string {
+  if (!saveChapterId) return '空槽・可存檔';
+  const modeLabel = mode === 'classic' ? '經典模式' : '休閒模式';
+  const si = chapterOrder.indexOf(saveChapterId), ci = chapterOrder.indexOf(currentChapterId);
+  const rel = saveChapterId === currentChapterId ? '本章整備點'
+    : si >= 0 && ci >= 0 && si > ci ? '跨章紀錄・後續章節整備點'
+    : si >= 0 && ci >= 0 && si < ci ? '跨章紀錄・先前章節整備點'
+    : '章節整備點';
+  return `手動存檔・${rel}・${modeLabel}`;
 }
 
 /** 據點側欄：栞立繪＋簡報對話框。 */

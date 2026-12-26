@@ -1920,3 +1920,19 @@ button{font-family:inherit}
 #battle-hud .bh-bar{width:14.5cqw!important;height:1.1cqh!important;margin:2px 0!important}
 #battle-hud .bh-meta{font-size:1.05cqw!important;padding:1px 6px!important;line-height:1.25!important}
 </style>
+<style>
+/* ===== #26-A5 軍議大廳一致性（最終覆寫層） ===== */
+#prep{--prep-card-h:52px;--prep-avatar:36px;--prep-card-pad:5px 9px;--prep-card-gap:8px;--prep-card-mb:5px}
+#prep .prep-roster-card{height:var(--prep-card-h)!important;min-height:var(--prep-card-h)!important;max-height:var(--prep-card-h)!important;padding:var(--prep-card-pad)!important;margin-bottom:var(--prep-card-mb)!important;gap:var(--prep-card-gap)!important;box-sizing:border-box!important;overflow:hidden!important;align-items:center!important}
+#prep .prep-roster-card img{width:var(--prep-avatar)!important;height:var(--prep-avatar)!important;flex:none!important}
+#prep .prep-roster-card .prep-member-main{flex:1 1 auto;min-width:0;overflow:hidden}
+#prep .prep-roster-card .sub{font-size:11px!important;line-height:1.25!important;white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+#prep .prep-roster-card .prep-hpbar{height:4px!important;margin-top:2px!important}
+#prep .prep-roster-card .right{flex:0 0 auto;min-width:74px;text-align:right;font-size:11px;line-height:1.3;white-space:nowrap}
+#prep .prep-roster-badge{display:inline-block;text-align:right;color:#e8cf8a;font-weight:700}
+#prep .prep-convoy-note{margin:2px 0 6px;font-size:11px}
+#prep .prep-save-badge{display:inline-block;margin-bottom:8px;padding:2px 8px;border:1px solid rgba(212,175,55,.55);border-radius:999px;color:#ffe9a8;font-size:11px;font-weight:700;white-space:normal;line-height:1.35}
+#prep .prep-col h4{white-space:normal!important;overflow:visible!important;text-overflow:clip}
+#prep #prep-foot{flex:none}
+@media (max-aspect-ratio:16/9){#prep{--prep-card-h:48px;--prep-avatar:32px}}
+</style>

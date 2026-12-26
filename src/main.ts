@@ -3,7 +3,7 @@ declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
-import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, normalizeCampaign, type Campaign, type PartyMember } from './core/campaign';
+import { newCampaign, syncPartyFromBattle, nextChapterId, applyClearGold, normalizeCampaign, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
@@ -30,7 +30,7 @@ import { deathQuoteFor, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from
 import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #26-B 外部地圖小人
 import { portraitFor, portraitStyle, dialogueFlipStyle } from './assets/portraits';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor } from './assets/backgrounds';
-import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml } from './core/prepHall';
+import { shioriBriefing, prepHallAsideHtml, promotionEntryHtml, saveSlotBadge } from './core/prepHall';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -1766,7 +1766,7 @@ function renderPrep() {
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
       <div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
-    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length)), '' /* #23-C 禁bust裁切，CSS最終層接管 */)}<div id="prep-body">${prepTabHtml()}</div></div>
+    <div id="prep-hall">${prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length), deployment.map((d) => memberName(d.charId))), '' /* #23-C 禁bust裁切，CSS最終層接管 */)}<div id="prep-body">${prepTabHtml()}</div></div>
     <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
@@ -1788,7 +1788,7 @@ function prepDeployHtml(): string {
   const rows = campaign.party.map((m) => {
     const dep = deployment.find((d) => d.charId === m.charId);
     const def = data.characters.get(m.charId)!;
-    return `<div class="prep-row prep-member-card ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
+    return `<div class="prep-row prep-roster-card prep-member-card ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
       <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'face')}">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
@@ -1812,9 +1812,11 @@ function prepItemsHtml(): string {
   prepSelMember = sel.charId;
   const members = campaign.party.map((m) => {
     const def = data.characters.get(m.charId)!;
-    return `<div class="prep-row prep-items-member ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
+    return `<div class="prep-row prep-roster-card prep-items-member ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
       <img src="${portraitUrlById(m.charId) ?? ''}" alt="" style="${portraitStyle(m.charId, 'face')}">
-      <div><b>${def.name}</b><div class="sub">${prepClassLabel(m)} Lv.${m.level}　武器 ${m.weapons?.length ?? 0}/4 道具 ${m.items?.length ?? 0}/4</div></div></div>`;
+      <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
+      <div class="prep-hpbar"><i style="width:100%"></i></div></div>
+      <div class="right"><span class="prep-roster-badge">武器 ${m.weapons?.length ?? 0}/4<br>道具 ${m.items?.length ?? 0}/4</span></div></div>`;
   }).join('');
   const unitLike = prepMemberUnitLike(sel);
   const bagRow = (item: typeof sel.inventory[number], kind: 'weapon' | 'item', slotIndex: number) => {
@@ -1841,10 +1843,10 @@ function prepItemsHtml(): string {
       <div class="right"><button class="prep-btn" data-withdraw="${i}">給${memberName(sel.charId)}</button></div></div>`;
   }).join('') || '<div class="sub prep-empty">（倉庫是空的）</div>';
   return `<div class="prep-col"><h4>成員（點道具再點其他成員＝交換／給予）</h4>${members}</div>
-    <div class="prep-col prep-bag-col prep-scroll-hint"><h4>${memberName(sel.charId)} 的背包</h4>
+    <div class="prep-col prep-bag-col prep-scroll-hint"><h4>${memberName(sel.charId)} 的個人背包</h4>
       <section class="prep-bag-section"><h5>武器欄（${sel.weapons?.length ?? 0}/4）</h5>${weaponRows}</section>
       <section class="prep-bag-section"><h5>道具・飾品欄（${sel.items?.length ?? 0}/4）</h5>${itemRows}</section>
-      <section class="prep-bag-section prep-convoy"><h5>輸送隊倉庫（${campaign.convoy.length}）</h5>${convoy}</section></div>`;
+      <section class="prep-bag-section prep-convoy"><h5>隊伍共用倉庫・輸送隊（${campaign.convoy.length}）</h5><div class="sub prep-convoy-note">共用物資，點「給${memberName(sel.charId)}」才歸入個人背包</div>${convoy}</section></div>`;
 }
 
 function prepShopHtml(): string {
@@ -1887,7 +1889,8 @@ function prepSaveHtml(): string {
       const chapter = s ? data.chapters.get(s.campaign.chapterId)?.title ?? s.campaign.chapterId : '尚無紀錄';
       const when = s ? new Date(s.savedAt).toLocaleString('zh-TW') : '—';
       return `<section class="prep-save-card ${s ? '' : 'empty'}"><div class="prep-save-no">紀錄 ${i + 1}</div>
-        <b>${chapter}</b><div class="sub">金幣 ${s?.campaign.gold ?? 0} G</div><div class="sub">${when}</div>
+        <div class="prep-save-badge">${saveSlotBadge(s?.campaign.chapterId ?? null, campaign.chapterId, s?.campaign.mode, CHAPTER_ORDER)}</div>
+        <b>${chapter}</b><div class="sub">隊伍 ${s?.campaign.party.length ?? 0} 人　金幣 ${s?.campaign.gold ?? 0} G</div><div class="sub">${when}</div>
         <div class="prep-save-actions"><button class="prep-btn" data-save="${i}">存檔</button>
         <button class="prep-btn" data-load="${i}" ${s ? '' : 'disabled'}>讀檔</button></div></section>`;
     }).join('')}</div>
