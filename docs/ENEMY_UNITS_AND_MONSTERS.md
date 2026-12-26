@@ -177,6 +177,6 @@ hollow glowing violet eyes, cursed spectral claws wreathed in soul-harvest flame
 
 ### 6.5 仍待引擎／裁決（本節未解，勿假裝已實裝）
 
-- 【需擴充引擎】AI：healer、cavalry_hit_run；武器入庫：dark_tome 系、harpy_talon、undead_claw、spider_fang、ogre_smash、ice／hammer／halberd 程式支援；dropTable 機率掉落；毒異常狀態。
-- 具名女性職能補位（艾琳娜重槍坦定位）屬具名角色調整，不在本節範圍，待總監裁決。
+- 【需擴充引擎】AI：cavalry_hit_run（healer 已於 2026-12-26 實裝並有 stage98 測試）；武器入庫：dark_tome 系、harpy_talon、undead_claw、spider_fang、ogre_smash、ice／hammer／halberd 程式支援；dropTable 機率掉落；毒異常狀態。
+- 具名女性職能補位已定案：艾琳娜 T3 重甲女槍將、莉莉絲 T3 騎乘醫官（同步 CHARACTERS_43／CLASSES_27／APPEARANCE_EVOLUTION_42／SKILLS_42／CHARACTER_STATS_43）。
 - 本節數值為首版定案，Ch.04 首批實裝（demon_shaman／harpy）後須以實機期望傷害回測微調，調整須回寫本節，不得只改 data。
