@@ -65,9 +65,11 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   enemy_archer: { x: 0.475, y: 0.120, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 8.0, defaultFacing: 'right' },
   brigand:      { x: 0.49,  y: 0.110, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 6.5, defaultFacing: 'right' },
   enemy_mage:   { x: 0.50,  y: 0.130, scale: 1.00, detailScale: 1.00, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 9.0, defaultFacing: 'right' },
-  ren:     { x: 0.50, y: 0.135, scale: 1.20, detailScale: 1.05, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 9.0, defaultFacing: 'right' },
-  silas:   { x: 0.56, y: 0.135, scale: 1.20, detailScale: 1.05, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 180, cutInPosY: 9.0, defaultFacing: 'right' },
-  tsukasa: { x: 0.50, y: 0.135, scale: 1.20, detailScale: 1.05, topPad: 10, dialogueScale: 1.10, cutInWidthCqh: 196, cutInPosY: 9.0, defaultFacing: 'left' },
+  // Track B 新角源圖為腰上半身大圖（人物佔寬~73%，舊角~45%），錨點逐張量測臉中軸/眼線；
+  // detailScale/scale/dialogueScale 須小於舊角，否則資訊欄頭像比舊角大近一倍（2026-12-27 錄影驗收）。
+  ren:     { x: 0.446, y: 0.160, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 12.0, defaultFacing: 'right' },
+  silas:   { x: 0.544, y: 0.180, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 14.4, defaultFacing: 'right' },
+  tsukasa: { x: 0.463, y: 0.190, scale: 0.95, shiftY: 5, detailScale: 0.64, topPad: 12, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 15.6, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];

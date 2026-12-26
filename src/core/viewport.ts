@@ -131,9 +131,10 @@ export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   kai: 312, barton: 318, nia: 270, sister_mio: 285, lise: 302, // 2026-12-26 audit6 idle bbox實測
   soldier: 240, // #25 新槍兵本體高（盔頂至腳底，矛尖不計；舊309含紅羽）
   brigand: 318, enemy_archer: 301, enemy_mage: 288, boss_garem: 312, mio: 312,
+  ren: 273, silas: 286, tsukasa: 300, // Track B idle bbox實測（缺登錄時ren/silas戰鬥矮15%、黑羽騎乘預設203放大26%）
 };
 /** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
-export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 272 }; // #24-D docs版騎馬幀騎士頭頂至馬蹄（512x320量測）
+export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 272, tsukasa: 250 }; // 黑羽騎士頭頂y≈70至馬蹄320 // #24-D docs版騎馬幀騎士頭頂至馬蹄（512x320量測）
 export const SPRITE_CANVAS_H = 320;
 export const INFANTRY_VISUAL_H = 274; // #13 中近景：232*1.181，頭頂距HUD仍有餘裕
 export const INFANTRY_CANVAS_H = INFANTRY_VISUAL_H;
@@ -178,10 +179,13 @@ export const MAP_CAVALRY_H = 104; // 81*1.28
 export const MAP_BOSS_SCALE = 1.28;
 export const MAP_SPRITE_H: Record<string, number> = {
   kai: 83, mio: 82, nia: 77, sister_mio: 82, lise: 81, barton: MAP_CAVALRY_H,
+  // Track B 新角小人為細身寫實比例（非舊角3.5頭身），同高體寬僅舊角約六成，拉高補視覺量
+  ren: 94, silas: 94,
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false): number {
   const base = MAP_SPRITE_H[charId] ?? (classId === 'cavalier' ? MAP_CAVALRY_H : MAP_INFANTRY_H);
-  return base * (isBoss ? MAP_BOSS_SCALE : 1); // #26-A2 Boss 1.28x步兵
+  // Boss 1.28x 僅步兵：騎兵已是1.28x，再乘變1.64x（黑羽司133px壓過巴頓104）
+  return base * (isBoss && classId !== 'cavalier' ? MAP_BOSS_SCALE : 1);
 }
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;

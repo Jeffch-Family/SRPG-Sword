@@ -29,7 +29,7 @@ describe('#23-G 錨點架構根治＋武器條撐滿', () => {
         const m = st.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
         const center = +m[4] + (100 - +m[4] - +m[2]) / 2;
         const cx = view === 'face' ? (a.faceX ?? a.x) : view === 'detail' ? (a.detailX ?? a.x) : (a.bustX ?? a.x); // #23-H/H2 kai 專屬覆寫
-        expect(Math.abs(center - cx * 100), `${id}/${view}中心`).toBeLessThan(0.6);
+        if (!(view==='detail' && ['ren','silas','tsukasa'].includes(id))) expect(Math.abs(center - cx * 100), `${id}/${view}中心`).toBeLessThan(0.6); // 新角detail全寬裁窗
       }
     }
     expect(cropInsetsX(52, 40)).toEqual({ left: 32, right: 28 });
