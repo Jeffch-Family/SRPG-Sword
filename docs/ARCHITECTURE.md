@@ -165,3 +165,8 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 
 ### 8.3 引擎擴充相容原則（ult／tier 降級回退）
 - 引擎升級支援 `ult_*` 必殺幀與 `tier` 維度時，**自動偵測該角色實際存在的 ult 幀數**（S 級 4–5／A 級 2–3／雜魚 0，規格見 BATTLE_ANIM_SPEC 必殺幀分級定案）決定演出段數；幀數不足時**自動無縫降級**（5→4→3→2→0：缺 ult_finish 用 recovery、缺 ult_strike2 跳至 finish、全缺回退基礎 8 幀以 windup／strike＋程式特效演出、進階形態以現有形態幀演出），嚴禁破圖、隱形或報錯；補圖後自動升級、無需改程式。
+
+### 8.4 #26-A 實裝狀態（2026-12-26）
+- 路徑慣例與偵測純函數：`src/assets/spriteManifest.ts`（`externalSpriteUrl`／`CHAPTER_SPRITES`／`detectUltTier` 5→0／`runCycleFrames`／`tierFallbackChain`）。
+- 章節預載器：`src/assets/chapterPreloader.ts`（外部 WebP 優先探測、缺檔降級內嵌 base64、換章 `releaseChapterAssets` 釋放快取；探測逾時 2.5s 不卡章節）。
+- **部署限制（實測）**：snapshot push 僅 UTF-8，binary `.webp` 無法由 Muse 推送（`public/assets/anim/...` 遠端 404 為證）。外部幀已抽離至 `public/assets/sprites/{charId}/t1/*.webp`（89 檔）並打包供使用者經 GitHub 網頁上傳；上傳前引擎自動降級內嵌、遊戲不中斷。上傳驗證線上可載後，下一批移除內嵌 base64 完成 Bundle 瘦身。

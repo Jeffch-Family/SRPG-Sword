@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
-import { battlePresentation, shouldDualBackgroundPresentation, monotonicHudHp, CUTIN_EYE_Y, CUTIN_POS_Y } from '../src/core/advanced';
+import { battlePresentation, shouldDualBackgroundPresentation, shouldPanPresentation, PAN_BG_WIDTH_RATIO, monotonicHudHp, CUTIN_EYE_Y, CUTIN_POS_Y } from '../src/core/advanced';
 import { standoffPx, meleeStopDistance } from '../src/core/viewport';
 const data = loadGameData();
 const w = (id: string) => data.weapons.get(id)!;
@@ -32,7 +32,7 @@ describe('總監#03 戰鬥演出重構', () => {
   });
   it('C 距離1法術不走近戰、治療單背景雙人同框', () => {
     expect(battlePresentation(1, w('fire_tome'))).toBe('magic-close');
-    expect(battlePresentation(2, w('fire_tome'), 'plain', 'plain')).toBe('ranged-dual'); // #23-A-Polish 同地形雙人同框
+    expect(battlePresentation(2, w('fire_tome'), 'plain', 'plain')).toBe('ranged-pan'); // #26-A 同地形亦2W全景Pan
     expect(battlePresentation(1, w('heal_staff'), 'plain', 'forest', true)).toBe('heal-single');
     const main = read('src/main.ts'), bs = read('src/render/battleScene.ts');
     expect(main).toContain('forceSingle: true');
@@ -40,14 +40,17 @@ describe('總監#03 戰鬥演出重構', () => {
     expect(bs).toContain('magicClose');
     expect(bs).toContain('healer.root.alpha = 1; target.root.alpha = 1');
   });
-  it('D 距離>=2一律dualBg遮罩、alpha契約、brigand 幀', () => {
-    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(false); // #23-A-Polish 同地形不切鏡
+  it('D 距離>=2一律ranged-pan、雙方alpha=1契約、brigand 幀', () => {
+    expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(false); // dualBg已廢
     expect(shouldDualBackgroundPresentation(2, 'plain', 'bridge')).toBe(false);
-    expect(battlePresentation(2, w('hand_axe'), 'plain', 'bridge')).toBe('ranged-dual');
+    expect(shouldPanPresentation(2)).toBe(true); expect(shouldPanPresentation(2, true)).toBe(false); // 治療forceSingle除外
+    expect(PAN_BG_WIDTH_RATIO).toBe(2.0); // 2倍寬全景背景
+    expect(battlePresentation(2, w('hand_axe'), 'plain', 'bridge')).toBe('ranged-pan');
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain('tween(70'); expect(bs).toContain('tween(80');
-    expect(bs).toContain('projectileEnter');
-    expect(bs).toContain('dualBgVisible(this.sideOf(actor), this.bgSide)'); // dualBg結算只當前鏡頭側alpha=1
+    expect(bs).toContain('prepareRanged(actor, target, flashColor)'); // 起手鏡頭停攻擊方側
+    expect(bs).toContain('panCamXAt(x0, x1, k, W)'); // 投射全程鏡頭跟隨至守方
+    expect(bs).not.toContain('projectileEnter'); expect(bs).not.toContain('this.dualBg');
+    expect(bs).toContain('actor.root.alpha = 1; target.root.alpha = 1'); // 結算含雙方alpha=1不藏人
     const anim = read('src/assets/anim.ts');
     expect(anim).toContain('brigand');
   });

@@ -17,6 +17,8 @@ import type { Pos, Unit } from './core/types';
 import { MapScene, TILE, MAP_X, MAP_Y, W, H, loadTexture, wait, setLogicalWidth } from './render/mapScene';
 import { battleSides, HP_ROLL_MS, hpRollValue, logicalWidthForViewport, availableCommandLabels, deploymentStatusLabel, NO_ATTACK_WEAPON_MESSAGE, partyDrawerModel, quickCardLevelLine, terrainInfoText, healDisplay, regretEnemyDecision, emptyTileDecision, detailOpenAllowed, toastAllowedIn } from './core/viewport';
 import { BattleScene } from './render/battleScene';
+import { preloadChapterAssets } from './assets/chapterPreloader'; // #26-A 章節素材Lazy Load（外部WebP優先、缺檔降級內嵌）
+import { BASE_FRAMES, CHAPTER_SPRITES } from './assets/spriteManifest';
 import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn, cutInQuoteFor } from './render/skillFx';
 import { bossTalkLines } from './core/bossTalk';
 import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
@@ -2176,6 +2178,7 @@ async function init() {
   mapScene.root.visible = false;
   battleScene = new BattleScene(data);
   void battleScene.preload(); // 預載戰鬥背景，進戰鬥不空白閃屏
+  void preloadChapterAssets('ch01', { embeddedFrames: Object.fromEntries(CHAPTER_SPRITES.ch01.map((c) => [c, BASE_FRAMES])) }).catch(() => null); // #26-A 不阻塞首頁
   app.stage.addChild(mapScene.root, battleScene.root);
   applyViewport();
   app.ticker.add((ticker) => {

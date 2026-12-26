@@ -14,9 +14,9 @@ const read = (p: string) => readFileSync(p, 'utf8');
 const HERO = ['kai','mio','nia','barton','sister_mio'];
 const FRAMES = ['idle','run1','run2','windup','strike','recovery','hurt','dodge'];
 describe('#24-D docs版5人8幀＋地圖小人', () => {
-  it('5人8幀webp內嵌覆蓋ANIM（含澪），敵軍不動，巴頓strike_low斜刺', () => {
+  it('5人8幀webp內嵌覆蓋ANIM（含澪），敵軍不動，巴頓strike_low+run3/run4共11幀', () => {
     for (const id of HERO) {
-      expect(Object.keys(HERO_ANIM[id]).sort(), id).toEqual([...FRAMES, ...(id === 'barton' ? ['strike_low'] : [])].sort());
+      expect(Object.keys(HERO_ANIM[id]).sort(), id).toEqual([...FRAMES, ...(id === 'barton' ? ['strike_low', 'run3', 'run4'] : [])].sort());
       for (const f of FRAMES) {
         const v = HERO_ANIM[id][f as keyof typeof HERO_ANIM[string]]!;
         expect(v.startsWith('data:image/webp;base64,'), `${id}/${f}`).toBe(true);
@@ -26,6 +26,10 @@ describe('#24-D docs版5人8幀＋地圖小人', () => {
       expect(HERO_MAP_SPRITES[id].startsWith('data:image/webp;base64,'), id).toBe(true);
     }
     expect(HERO_ANIM.barton.strike_low).toBe(HERO_ANIM.barton.windup);
+    for (const f of ['run3', 'run4'] as const) { // #26-A 騎兵4幀奔跑
+      expect(HERO_ANIM.barton[f]?.startsWith('data:image/webp;base64,'), f).toBe(true);
+      expect(ANIM.barton[f]).toBe(HERO_ANIM.barton[f]);
+    }
     expect(MIO_ANIM).toBe(HERO_ANIM.mio); expect(MIO_MAP_SPRITE).toBe(HERO_MAP_SPRITES.mio);
     for (const id of ['lise','soldier','brigand','enemy_archer','enemy_mage','boss_garem']) {
       expect(Object.keys(ANIM[id]), id).toHaveLength(8);

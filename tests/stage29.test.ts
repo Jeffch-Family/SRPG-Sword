@@ -33,11 +33,12 @@ describe('戰鬥 HP 同步', () => {
   });
 });
 describe('5.5-6 頭身戰鬥角色（全職業）', () => {
-  it('10 角色各 8 幀內嵌', () => {
+  it('10 角色各 8 幀內嵌，巴頓11幀（+strike_low/run3/run4）', () => {
     const ids = ['kai','nia','soldier','barton','brigand','enemy_archer','enemy_mage','lise','sister_mio','boss_garem'];
     for (const id of ids) {
       // public/ 二進位不進 repo（snapshot 文字推送），以內嵌 ANIM 為準
-      expect(Object.keys(ANIM[id] ?? {}).length, id).toBe(id === 'barton' ? 9 : 8); // #14 barton多strike_low俯刺幀
+      expect(Object.keys(ANIM[id] ?? {}).length, id).toBe(id === 'barton' ? 11 : 8); // #14 strike_low + #26-A run3/run4四幀奔跑
+      if (id === 'barton') expect(Object.keys(ANIM[id]!)).toEqual(expect.arrayContaining(['strike_low', 'run3', 'run4']));
       for (const v of Object.values(ANIM[id]!)) expect(v!.startsWith('data:image/webp;base64,')).toBe(true);
     }
   });

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
 import { CHARACTER_PORTRAIT_ANCHOR, battleVisualSign } from '../src/assets/portraits';
-import { shouldDualBackground } from '../src/core/advanced';
+import { shouldDualBackground, shouldPanPresentation } from '../src/core/advanced';
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('#23-A-Polish2 Cut-in 五官完整', () => {
@@ -37,14 +37,18 @@ describe('#23-A-Polish2 澪朝向與跨地形分鏡', () => {
     expect(bs).toContain('frameVisualSign(f.unit.charId'); // enemy_mage idle 逐幀鏡像
     expect(bs).not.toContain('img.scale.set(sc * actor.facing');
   });
-  it('2格異地形 dualBg 切守方、同地形同框；月牙加亮加粗', () => {
-    expect(shouldDualBackground(2, 'forest', 'bridge')).toBe(false);
+  it('2格同/異地形一律全景Pan雙方alpha=1；月牙加亮加粗', () => {
+    expect(shouldDualBackground(2, 'forest', 'bridge')).toBe(false); // dualBg已廢
     expect(shouldDualBackground(2, 'forest', 'forest')).toBe(false);
+    expect(shouldPanPresentation(2)).toBe(true);
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain('this.keepBothVisible = !this.dualBg');
-    expect(bs).toContain('if (!this.dualBg) target.root.alpha = 1');
-    expect(bs).toContain('if (!crescent || this.dualBg) await this.transitionToTarget');
-    expect(bs).toContain('(!crescent || this.dualBg)) await this.projectileEnter');
+    expect(bs).toContain('actor.root.alpha = 1; target.root.alpha = 1'); // prepareRanged/月牙皆雙方可見
+    expect(bs).toContain('actor.root.visible = true; target.root.visible = true');
+    expect(bs).toContain('panCameraTo(actor.root.x, 340)'); // 起手停攻擊方側
+    expect(bs).toContain('panCameraTo(target.root.x, 420)'); // transition停守方側
+    expect(bs).toContain('panCamXAt(x0, x1, k, W)'); // 投射全程跟隨
+    expect(bs).not.toContain('keepBothVisible'); expect(bs).not.toContain('this.dualBg');
+    expect(bs).not.toContain('projectileEnter'); expect(bs).not.toContain('whipPan');
     expect(bs).toContain('stroke({ width: 6, color: 0xd8f2ff');
     expect(bs).toContain('Math.cos(a) * 74, Math.sin(a) * 92');
   });

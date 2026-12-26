@@ -103,7 +103,10 @@ describe('#23-A-Fix 澪戰鬥演出', () => {
     expect(CRESCENT_WAVE.color).toBe(0x9fd0ff); // 銀藍
     const battle = read('src/render/battleScene.ts');
     expect(battle).toContain('crescentGraphics()');
-    expect(battle).toContain('keepBothVisible = !this.dualBg'); // 同地形同框不消失、異地形切鏡
+    expect(battle).toContain('// #26-A 月牙劍氣全景飛行，雙方alpha=1'); // 同/異地形皆Pan不消失
+    expect(battle).toContain('actor.root.alpha = 1; target.root.alpha = 1');
+    expect(battle).toContain('panCamXAt(x0, x1, k, W)'); // 投射鏡頭跟隨
+    expect(battle).not.toContain('keepBothVisible'); expect(battle).not.toContain('this.dualBg'); expect(battle).not.toContain('projectileEnter');
     expect(battle).toContain('actor.img.rotation = actor.facing * 0.16'); // 揮斬前傾
   });
   it('澪戰鬥畫布放大1.08x對齊身高（AllInOne）', () => {

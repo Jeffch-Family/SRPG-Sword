@@ -38,7 +38,7 @@ describe('#23-B-Complete',()=>{
     expect(main).toContain("portraitStyle(u.charId, 'bust')"); // 戰前預覽
     expect(main).toContain("portraitStyle(m.charId, 'face')"); // 出擊成員
   });
-  it('澪1.08x、8幀並行預載decode快取、火閃光降曝',()=>{
+  it('澪1.08x、8幀並行預載decode快取、火閃光降曝且廢閃爆切鏡',()=>{
     expect(MIO_BATTLE_SCALE).toBe(1.08); expect(battleCanvasHeight('mio',false)).toBe(273); // #25 正規化
     const bs=read('src/render/battleScene.ts');
     expect(bs).toContain('Promise.all([...urls]'); expect(bs).toContain('MIO_ANIM');
@@ -46,6 +46,8 @@ describe('#23-B-Complete',()=>{
     expect(read('src/render/mapScene.ts')).toContain('img.decode()');
     expect(MAGIC_FLASH.peakAlpha).toBeGreaterThanOrEqual(0.25);
     expect(MAGIC_FLASH.peakAlpha).toBeLessThanOrEqual(0.35);
-    expect(bs).toContain('alpha: .16'); // 白帶降曝
+    expect(bs).not.toContain('MAGIC_FLASH.peakAlpha'); // #26-A 廢閃爆切鏡（常數降曝規格如上）
+    expect(bs).toContain('this.flash = new Graphics().rect(-W * .2, -H * .2, W * 2.4, H * 1.4)'); // 閃光覆蓋2W全景
+    expect(bs).toContain("this.flash.alpha = 0; this.flash.label = 'magicFlash'"); // 預設不遮戰場
   });
 });

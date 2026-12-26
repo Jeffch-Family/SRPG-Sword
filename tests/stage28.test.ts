@@ -5,7 +5,7 @@ import { loadGameData, setChapter } from '../src/data/loader';
 import { createGame } from '../src/core/state';
 import { forecast, resolveCombat, attackSpeed } from '../src/core/combat';
 import { targetsInRange, equippedWeapon } from '../src/core/grid';
-import { shouldDualBackground, isRangedPresentation, WHIP_PAN_MS } from '../src/core/advanced';
+import { shouldDualBackground, shouldPanPresentation, isRangedPresentation } from '../src/core/advanced';
 import { newCampaign, nextChapterId } from '../src/core/campaign';
 import { saveToSlot, loadFromSlot } from '../src/core/save';
 import { derivedStats } from '../src/core/detail';
@@ -72,26 +72,34 @@ describe('武器平衡/公式', () => {
     expect(desc('deadeye')).toContain('×3');
   });
 });
-describe('遠程甩鏡4情境', () => {
+describe('遠程全景Pan 4情境（#26-A）', () => {
   const w = (id:string)=>data.weapons.get(id)!;
-  it('1 弓距離2不同地形切A/B，甩鏡0.14-0.20s', () => {
-    expect(shouldDualBackground(2, 'plain', 'forest')).toBe(false);
+  it('1 弓距離2不同地形一律2W全景Pan（廢dualBg切鏡）', () => {
+    expect(shouldDualBackground(2, 'plain', 'forest')).toBe(false); // dualBg已廢
+    expect(shouldPanPresentation(2)).toBe(true);
+    expect(shouldPanPresentation(1)).toBe(false);
     expect(isRangedPresentation(2, w('iron_bow'))).toBe(true);
-    expect(WHIP_PAN_MS).toBeGreaterThanOrEqual(140); expect(WHIP_PAN_MS).toBeLessThanOrEqual(200);
   });
-  it('2 魔法/投擲1-2距離2同地形雙人同框不切（#23-A-Polish）', () => {
+  it('2 魔法/投擲1-2距離2同地形亦全景Pan、雙方alpha=1（#26-A）', () => {
     expect(shouldDualBackground(2, 'plain', 'plain')).toBe(false);
+    expect(shouldPanPresentation(2)).toBe(true); // 同/異地形無例外
     expect(isRangedPresentation(2, w('fire_tome'))).toBe(true);
     expect(isRangedPresentation(2, w('javelin'))).toBe(true);
     expect(isRangedPresentation(1, w('fire_tome'))).toBe(false);
   });
-  it('3 反擊/追擊往返：甩鏡雙向 prepare/transition 存在', () => {
+  it('3 反擊/追擊往返：prepare停攻方側、投射Pan跟隨、transition停守方側', () => {
     const src = readFileSync('src/render/battleScene.ts', 'utf8');
-    expect(src).toContain('whipPan'); expect(src).toContain('prepareRanged'); expect(src).toContain('transitionToTarget');
+    expect(src).not.toContain('whipPan'); expect(src).not.toContain('projectileEnter'); expect(src).not.toContain('this.dualBg');
+    expect(src).toContain('prepareRanged'); expect(src).toContain('transitionToTarget');
+    expect(src).toContain('panCameraTo(actor.root.x, 340)'); // 起手/反擊回拉至攻擊方側
+    expect(src).toContain('panCameraTo(target.root.x, 420)'); // 抵達守方側
+    expect(src).toContain('panCamXAt(x0, x1, k, W)'); // 投射物鏡頭跟隨（反擊同函數回拉）
+    expect(src).toContain('actor.root.alpha = 1; target.root.alpha = 1'); // 雙方全程不隱藏
     expect(src).toContain("FighterState"); expect(src).not.toContain('circle(0, 0, 24).stroke');
   });
-  it('4 治療杖強制切 + 動畫OFF例外（地圖快速演出不進battleScene）', () => {
+  it('4 治療杖強制單背景不Pan + 動畫OFF例外（地圖快速演出不進battleScene）', () => {
     expect(isRangedPresentation(1, w('heal_staff'), true)).toBe(true);
+    expect(shouldPanPresentation(2, true)).toBe(false); // forceSingle治療不進Pan
     const main = readFileSync('src/main.ts', 'utf8');
     expect(main).toContain('playMapHeal');
     const bs = readFileSync('src/render/battleScene.ts', 'utf8');

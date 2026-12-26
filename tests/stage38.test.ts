@@ -68,7 +68,7 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     expect(read('src/render/battleScene.ts')).toContain('clampCamera(panCamX');
   });
 
-  it('距離>=2法術強光閃爆，>=3高仰角彈道+140ms', () => {
+  it('距離>=2法術Pan跟隨（廢閃爆切鏡），>=3高仰角彈道+140ms', () => {
     expect(magicFlashTransition(2, true)).toBe(true);
     expect(magicFlashTransition(3, true)).toBe(true);
     expect(magicFlashTransition(1, true)).toBe(false); // 貼臉不閃爆
@@ -84,7 +84,10 @@ describe('#15-v2 尤特納3模式鏡頭', () => {
     expect(rangedArcParams(2).extraFlightMs).toBe(0);
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('magicFlash');
-    expect(bs).toContain('MAGIC_FLASH.peakAlpha');
+    expect(bs).not.toContain('MAGIC_FLASH.peakAlpha'); // #26-A 廢閃爆切鏡，peakAlpha僅保留常數規格
+    expect(bs).not.toContain('whipPan'); expect(bs).not.toContain('projectileEnter'); expect(bs).not.toContain('this.dualBg');
+    expect(bs).toContain('panCamXAt(x0, x1, k, W)'); // 投射全程鏡頭跟隨
+    expect(bs).toContain('panCameraTo(target.root.x, 420)'); // 天降魔法Pan至守方側
     expect(bs).toContain('transitionToTarget(actor, target, flashColor)');
     expect(bs).toContain('留在守方空戰場'); // 擊殺留白不瞬移
     expect(bs).not.toContain('await this.whipPan(this.sideOf(actor), actor, target);\n      applyAlpha();');

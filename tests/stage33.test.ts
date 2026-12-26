@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import {
-  battlePresentation, shouldDualBackgroundPresentation, dualBgVisible, DUAL_BG_WIDTH_RATIO,
+  battlePresentation, shouldDualBackgroundPresentation, shouldPanPresentation, dualBgVisible, PAN_BG_WIDTH_RATIO,
   versionBadgeVisible, attackLabelForWeapon, magicProjectileStyle, CUTIN_POS_Y,
 } from '../src/core/advanced';
 const data = loadGameData();
@@ -11,25 +11,28 @@ const w = (id: string) => data.weapons.get(id)!;
 const read = (p: string) => readFileSync(p, 'utf8');
 
 describe('總監#04 P0/P1 精準修復', () => {
-  it('#23-A-Polish:距離>=2同地形雙人同框、異地形才dualBg', () => {
-    expect(battlePresentation(2, w('iron_bow'), 'plain', 'plain')).toBe('ranged-dual');
-    expect(battlePresentation(2, w('fire_tome'), 'forest', 'forest')).toBe('ranged-dual');
-    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-dual');
+  it('#26-A:距離>=2同/異地形一律ranged-pan全景', () => {
+    expect(battlePresentation(2, w('iron_bow'), 'plain', 'plain')).toBe('ranged-pan');
+    expect(battlePresentation(2, w('fire_tome'), 'forest', 'forest')).toBe('ranged-pan');
+    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-pan');
+    expect(shouldPanPresentation(2)).toBe(true); expect(shouldPanPresentation(1)).toBe(false);
     expect(battlePresentation(1, w('fire_tome'))).toBe('magic-close'); // 貼臉維持單畫面
     expect(shouldDualBackgroundPresentation(2, 'plain', 'plain')).toBe(false);
     expect(shouldDualBackgroundPresentation(2, 'plain', 'bridge')).toBe(false);
     expect(shouldDualBackgroundPresentation(1, 'plain', 'bridge')).toBe(false);
   });
-  it('3 dualBg背景不重疊+結算只當前鏡頭側alpha=1', () => {
-    expect(DUAL_BG_WIDTH_RATIO).toBe(1.0);
+  it('3 Pan背景2W鏡像拼接不重疊+雙方全程alpha=1', () => {
+    expect(PAN_BG_WIDTH_RATIO).toBe(2.0);
     expect(dualBgVisible('attacker', 'attacker')).toBe(true);
-    expect(dualBgVisible('defender', 'attacker')).toBe(false); // 結算不把異地形角色設alpha=1
-    expect(dualBgVisible('attacker', 'defender')).toBe(false);
+    expect(dualBgVisible('defender', 'attacker')).toBe(true); // #26-A 結算雙方alpha=1
+    expect(dualBgVisible('attacker', 'defender')).toBe(true);
     expect(dualBgVisible('defender', 'defender')).toBe(true);
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain('bg.width = W * DUAL_BG_WIDTH_RATIO');
+    expect(bs).toContain('if (this.panMode) { bg.width = W;'); // 左半W
+    expect(bs).toContain("bgR.label = 'bg-mirror'"); expect(bs).toContain('bgR.position.set(W * 1.5, H / 2)');
+    expect(bs).toContain('bgR.scale.x *= -1'); // 右半鏡像拼接無縫
     expect(bs).not.toContain('W / 2 + W'); // 不再雙圖並排重疊露右緣縫
-    expect(bs).toContain('this.bgSprites.defender.visible');
+    expect(bs).not.toContain('this.bgSprites'); expect(bs).not.toContain('this.dualBg'); // 無雙背景切換
     expect(bs).toContain('留在守方空戰場'); // #15-v2擊殺留守方空場EXP，不切回/不瞬移
   });
   it('5 版本浮水印非title隱藏', () => {

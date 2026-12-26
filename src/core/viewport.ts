@@ -11,6 +11,44 @@ export function logicalWidthForViewport(clientW: number, clientH: number): numbe
 /** 戰鬥站位中央安全區：寬螢幕只擴背景，雙方距離不被拉散。 */
 /** #25-A5 遠距雙人同框站位：左14%/右86%，間距72%舞台。 */
 export function rangedHomeX(logicalW:number, side:'left'|'right'){ return logicalW*(side==='left'?0.14:0.86); }
+/**
+ * #26-A 遠程全景 Pan（廢 dualBg 切鏡/隱藏人）：距離>=2 世界寬 2W，
+ * 左右站位世界座標 14%/86%（=0.28W/1.72W），背景單張 2W 鏡像拼接，
+ * 鏡頭平滑跟隨投射物、反擊同函數回拉，clamp 保證視口永遠落在世界內（0 黑邊），雙方全程 alpha=1。
+ */
+export const PAN_WORLD_RATIO = 2;
+export const panWorldWidth = (logicalW: number) => logicalW * PAN_WORLD_RATIO;
+export function panHomeX(logicalW: number, side: 'left' | 'right'): number {
+  return panWorldWidth(logicalW) * (side === 'left' ? 0.14 : 0.86);
+}
+/** 鏡頭中心 clamp：視口 [camX-W/2, camX+W/2] ⊆ 世界 [0,2W]。 */
+export function clampPanCamX(camX: number, logicalW: number): number {
+  return Math.max(logicalW / 2, Math.min(panWorldWidth(logicalW) - logicalW / 2, camX));
+}
+export const panCamXForFocus = (focusX: number, logicalW: number) => clampPanCamX(focusX, logicalW);
+export const panScreenX = (worldX: number, camX: number, logicalW: number) =>
+  worldX - clampPanCamX(camX, logicalW) + logicalW / 2;
+export function panViewportRange(camX: number, logicalW: number) {
+  const c = clampPanCamX(camX, logicalW);
+  const left = c - logicalW / 2, right = c + logicalW / 2;
+  return { camX: c, left, right, covers: left >= 0 && right <= panWorldWidth(logicalW) };
+}
+/**
+ * 投射物跟隨鏡頭：由 clamp(from) 平滑（smoothstep，兩端零速度）移至 clamp(to)。
+ * 正向攻擊與反擊回拉共用同一函數（from/to 互換即回拉），任一 t 皆 clamp 無黑邊，
+ * 投射物全程在畫面內（起點畫面 28%/72%、中點置中、終點 72%/28%）。
+ */
+export function panCamXAt(fromX: number, toX: number, t: number, logicalW: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  const smooth = k * k * (3 - 2 * k);
+  const a = clampPanCamX(fromX, logicalW), b = clampPanCamX(toX, logicalW);
+  return clampPanCamX(a + (b - a) * smooth, logicalW);
+}
+/** Pan 飛行時長下限：世界距離拉長後維持可跟隨的投射速度（px/ms），短程維持原規格不變。 */
+export function panFlightMs(baseMs: number, distPx: number, pxPerMs = 3.4): number {
+  return Math.max(baseMs, Math.round(Math.abs(distPx) / pxPerMs));
+}
+
 export function battleHomeX(logicalW: number, side: 'left' | 'right', terrainId?: string): number {
   // 橋面背景是斜向木橋：站位收窄到橋面範圍內，禁止站在水邊石頭/橋外
   const half = terrainId === 'bridge' || terrainId === 'river' ? 280 : 365; // #13 中近景放大後站距外推

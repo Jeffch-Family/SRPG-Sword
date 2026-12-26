@@ -10,17 +10,18 @@ import { ANIM, type AnimFrame } from '../assets/anim';
 import { HERO_ANIM } from '../assets/heroAnim'; // #24-D 結構準備：docs版5人新幀到位後綁定（目前空，勿綁舊圖）
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
-  resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, LIGHT_FX, type ThrownWeaponKind,
+  resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, THROWN_FX, type ThrownWeaponKind,
   clampStatusFloatY, STATUS_FLOAT_RISE_PX, MIO_SKILL_FX, mioSkillPlan, heroSkillPlan, isSkyStrikeMagic, STAFF_ELEMENT_FX, mountedRecoveryFrame, mountedDodgeFrame, skillLabelLayout, ultStyleOf, GENERIC_CRIT_FX, STRIKE_RHYTHM, BOSS_ULT_FX, CAVALRY_HOME_OFFSET_PX, cavalryChargeLayout, returnStateAfterStrike, type MagicVisual } from './skillFx';
 import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
-import { shouldDualBackgroundPresentation, terrainBgGroup, isRangedPresentation, dualBgVisible, magicProjectileStyle, PROJECTILE_FX, DUAL_BG_WIDTH_RATIO, rangedStrikeKind, CRESCENT_WAVE } from '../core/advanced';
+import { shouldPanPresentation, terrainBgGroup, isRangedPresentation, magicProjectileStyle, PROJECTILE_FX, PAN_BG_WIDTH_RATIO, rangedStrikeKind, CRESCENT_WAVE } from '../core/advanced';
+import { detectUltTier, runCycleFrames, ultSequence } from '../assets/spriteManifest'; // #26-A tier/ult/run自動偵測（主線純函數，勿重複實作）
 import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, MAGIC_FLASH, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, panHomeX, clampPanCamX, panCamXAt, panCamXForFocus, panFlightMs, panWorldWidth, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, INFANTRY_SKILL_AURA, isMountedVisual, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -33,6 +34,7 @@ interface Fighter {
   unit: Unit; root: Container; img: Sprite; homeX: number; facing: 1 | -1; state: FighterState; terrainId: string;
   height: number; dead: boolean; groundY: number; mounted: boolean; side: BattleSide; footOffsetY: number; frames: Partial<Record<AnimFrame, Texture>>;
   frame: AnimFrame; runClock: number; visualSign: 1 | -1;
+  ultSeq: AnimFrame[]; ultActive: boolean; ultStrikeCount: number; // #26-A 必殺幀自動偵測派發
 }
 const easeOut = (t: number) => 1 - (1 - t) * (1 - t);
 const easeIn = (t: number) => t * t;
@@ -55,8 +57,8 @@ export class BattleScene {
   private atmosphere = new WarAtmosphere(W, H);
   private bossBattle = false;
   private lastWeaponType = '';
-  private dualBg = false;
-  private bgSide: 'attacker' | 'defender' = 'defender';
+  private panMode = false; // #26-A 距離>=2 全景Pan（世界2W，廢dualBg切鏡/隱藏人）
+  private lastW = W; // relayout 時 Pan 世界座標等比縮放基準
   private attackerTerrainId = 'plain';
   private defenderTerrainId = 'plain';
   private battleDist = 1;
@@ -71,8 +73,6 @@ export class BattleScene {
   private bgRatio = 1.05;
   private modeBUsed = false;
   private modeBClose = false; // B首擊後近中交戰距，反擊/追擊不倒車
-  private bgSprites: Partial<Record<'attacker' | 'defender', Container>> = {}; // #22-v10 每端背景容器自帶暮霞漸層
-  private keepBothVisible = false; // #23-A-Fix 劍氣反擊同屏雙人可見，結算不藏人
   /** #19 遺言掛點（main注入）：致命傷停瀕死→藏HUD/duck/遺言框，點完才回來消散。 */
   onDeathQuote: ((unit: Unit) => Promise<void>) | null = null;
   constructor(private data: GameData) { this.root.visible = false; }
@@ -83,7 +83,22 @@ export class BattleScene {
     return p;
   }
 
-  private setFrame(f: Fighter, name: AnimFrame) {
+  /** #26-A 必殺幀派發：ultActive 期間 windup/strike/recovery 自動換 ult_windup/ult_strike1→2/ult_finish；
+   *  無 ult 幀（detectUltTier='none'，現有角色）seq 空、行為與基礎8幀+特效完全不變。 */
+  private ultFrameFor(f: Fighter, name: AnimFrame): AnimFrame {
+    if (!f.ultActive || !f.ultSeq.length) return name;
+    if (name === 'windup' && f.ultSeq.includes('ult_windup')) return 'ult_windup';
+    if (name === 'strike' || name === 'strike_low') { // 騎兵俯刺亦進ult_strike序列
+      f.ultStrikeCount++;
+      if (f.ultStrikeCount >= 2 && f.ultSeq.includes('ult_strike2')) return 'ult_strike2';
+      if (f.ultSeq.includes('ult_strike1')) return 'ult_strike1';
+      if (f.ultSeq.includes('ult_strike2')) return 'ult_strike2';
+    }
+    if (name === 'recovery' && f.ultSeq.includes('ult_finish')) return 'ult_finish';
+    return name;
+  }
+  private setFrame(f: Fighter, rawName: AnimFrame) {
+    const name = this.ultFrameFor(f, rawName);
     const t = f.frames[name] ?? f.frames.idle;
     if (!t) return;
     f.img.texture = t;
@@ -134,14 +149,6 @@ export class BattleScene {
     for (const u of [...Object.values(NEW_PORTRAITS), ...Object.values(SPRITES)]) if (u) urls.add(u); // #24-E 6人立繪/小人預載decode
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
   }
-  /** dualBg背景切換：嚴格1.0W單張visible切換（全黑遮罩下呼叫），絕不並排滑動露縫。 */
-  private setBgSide(side: 'attacker' | 'defender') {
-    this.bgSide = side;
-    this.bgLayer.x = 0;
-    if (this.bgSprites.attacker) this.bgSprites.attacker.visible = side === 'attacker';
-    if (this.bgSprites.defender) this.bgSprites.defender.visible = side === 'defender';
-  }
-
   async show(attacker: Unit, defender: Unit, terrainId: string,
     opts?: { attackerTerrainId?: string; distance?: number; forceSingle?: boolean; calmEntrance?: boolean }) {
     this.root.removeChildren();
@@ -156,9 +163,9 @@ export class BattleScene {
     this.attackerTerrainId = opts?.attackerTerrainId ?? terrainId;
     this.battleDist = opts?.distance ?? manhattan(attacker, defender);
     this.initialAttackerUid = attacker.uid; this.initialDefenderUid = defender.uid;
-    // #04：距離>=2一律dualBg兩段分鏡（同地形也切）；治療強制單背景
-    this.dualBg = !opts?.forceSingle
-      && shouldDualBackgroundPresentation(this.battleDist, this.attackerTerrainId, this.defenderTerrainId);
+    // #26-A：距離>=2一律2W全景Pan（廢dualBg切鏡/隱藏人）；治療強制單背景
+    this.panMode = shouldPanPresentation(this.battleDist, !!opts?.forceSingle);
+    this.lastW = W;
     // #15-v2 3模式：B僅單背景1格主動騎乘近戰（步兵先攻騎兵/步兵vs步兵=A，距離>=2=C）
     const atkWeapon = equippedWeapon(this.data, attacker);
     const atkMounted = isMountedVisual(attacker.charId, attacker.classId, this.data.classes.get(attacker.classId)?.movType);
@@ -166,63 +173,62 @@ export class BattleScene {
       forceSingle: opts?.forceSingle, attackerRangedOrMagic: !!atkWeapon && (!!atkWeapon.magic || atkWeapon.type === 'bow' || atkWeapon.type === 'staff') });
     this.modeBUsed = false; this.modeBClose = false;
     if (this.cameraMode !== 'B') this.camX = W / 2;
-    this.bgRatio = this.dualBg ? DUAL_BG_WIDTH_RATIO : this.cameraMode === 'B' ? MODE_B_BG_RATIO : 1.05;
-    this.bgSide = 'attacker';
+    this.bgRatio = this.panMode ? PAN_BG_WIDTH_RATIO : this.cameraMode === 'B' ? MODE_B_BG_RATIO : 1.05;
     const mkBg = async (tid: string) => {
       const wrap = new Container(); wrap.label = `bg-${tid}`;
       const bg = new Sprite(await this.tex(this.bgUrlFor(tid)));
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
       const grade = battleBgGrade(tid);
       bg.tint = grade.tint; // #22-v10 暖紫暮霞乘色壓正午天藍（僅背景 sprite）
-      if (this.dualBg) { bg.width = W * DUAL_BG_WIDTH_RATIO; bg.height = H; }
+      if (this.panMode) { bg.width = W; bg.height = H * 1.05; } // #26-A 左半W，右半鏡像拼接（下）
       else if (this.cameraMode === 'B') {
         const gy = (groundYForSide(terrainId, 'left') + groundYForSide(terrainId, 'right')) / 2;
         bg.anchor.set(0.5, gy / H); bg.position.set(W / 2, gy);
         bg.width = W * MODE_B_BG_RATIO; bg.height = H * MODE_B_BG_RATIO;
       } else { bg.width = W * 1.05; bg.height = H * 1.05; }
       wrap.addChild(bg);
-      // 天空暮霞漸層覆層：頂 skyAlpha → 底 duskAlpha，隨該端背景一起切換（dualBg 不串色），
+      if (this.panMode) { // #26-A 同圖鏡像拼接右半：接縫x=W兩側像素鏡像連續，單張2W全景無縫
+        const bgR = new Sprite(bg.texture);
+        bgR.anchor.set(0.5); bgR.position.set(W * 1.5, H / 2); bgR.label = 'bg-mirror';
+        bgR.tint = grade.tint; bgR.width = W; bgR.height = H * 1.05; bgR.scale.x *= -1;
+        wrap.addChild(bgR);
+      }
+      // 天空暮霞漸層覆層：頂 skyAlpha → 底 duskAlpha，覆蓋全景2W，
       // 只在 bgLayer 內、角色/特效之下，絕不壓暗精靈。
       const dusk = new Graphics(); dusk.label = 'dusk-grade';
       const bands = 28;
       for (let i = 0; i < bands; i++) {
         const t = i / (bands - 1);
         const alpha = grade.skyAlpha + (grade.duskAlpha - grade.skyAlpha) * t;
-        dusk.rect(-W * .6, -H * .6 + (H * 2.2 * i) / bands, W * 2.2, H * 2.2 / bands + 1)
+        dusk.rect(-W * .6, -H * .6 + (H * 2.2 * i) / bands, W * 3.2, H * 2.2 / bands + 1)
           .fill({ color: grade.skyColor, alpha });
       }
       // 地平暖金霞光帶
-      dusk.rect(-W * .6, H * .34, W * 2.2, H * .2).fill({ color: 0xd98a4e, alpha: grade.skyAlpha * .38 });
+      dusk.rect(-W * .6, H * .34, W * 3.2, H * .2).fill({ color: 0xd98a4e, alpha: grade.skyAlpha * .38 });
       wrap.addChild(dusk);
       return wrap;
     };
-    this.bgSprites = {};
-    if (this.dualBg) {
-      this.bgSprites.attacker = await mkBg(this.attackerTerrainId);
-      this.bgSprites.defender = await mkBg(this.defenderTerrainId);
-      this.bgLayer.addChild(this.bgSprites.attacker, this.bgSprites.defender);
-      this.setBgSide('attacker'); // 初始只攻方背景visible，守方visible=false
-    } else this.bgLayer.addChild(await mkBg(terrainId));
+    this.bgLayer.addChild(await mkBg(terrainId)); // #26-A 單張背景（Pan時2W鏡像拼接），永不切換
     this.bgLayer.x = 0;
     this.root.addChild(this.bgLayer);
-    this.atmosphere.setTerrain(this.dualBg ? this.attackerTerrainId : terrainId, this.bossBattle);
+    this.atmosphere.setTerrain(terrainId, this.bossBattle);
     this.root.addChild(this.atmosphere.back); // bgLayer → atmosphereBack → magicDim → shade → mid/behindFx → fighters
-    this.magicDim = new Graphics().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0x401106, alpha: 1 });
+    this.magicDim = new Graphics().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0x401106, alpha: 1 });
     this.magicDim.alpha = 0; this.magicDim.label = 'magicDim';
     this.root.addChild(this.magicDim);
-    const shade = new Graphics().rect(-W * .45, GROUND - 26, W * 1.9, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 }); // 寬幅滑鏡下仍覆蓋
+    const shade = new Graphics().rect(-W * .45, GROUND - 26, W * 2.9, H - GROUND + 26).fill({ color: 0x05070f, alpha: .28 }); // 寬幅滑鏡下仍覆蓋
     this.root.addChild(shade);
     this.root.addChild(this.atmosphere.mid); // 揚塵身後層
     this.behindFx = new Container(); this.behindFx.label = 'behindFx';
     this.root.addChild(this.behindFx);
     // 固定站位：敵左面右、我右面左（含敵回合）；補血同陣營治療者右、受治療者左
     const sides = battleSides(attacker.faction, defender.faction);
-    const aGround = this.dualBg ? this.attackerTerrainId : this.defenderTerrainId;
+    const aGround = this.defenderTerrainId; // 單張背景地面線，雙方共用（Pan亦同）
     const dGround = this.defenderTerrainId;
     const mountedOf = (u: Unit) => isMountedVisual(u.charId, u.classId, this.data.classes.get(u.classId)?.movType);
     // #25-A2 騎兵同屏佈局：模式B（巴頓主攻）與模式A任一騎乘（反擊/被攻）皆起跑貼邊、
-    // 守方同屏 alpha=1 可見、淨跑道>=半舞台；dualBg遠程分鏡與治療單背景不套用
-    const pairLayout = !this.dualBg && !opts?.forceSingle && (this.cameraMode === 'B' || mountedOf(attacker) || mountedOf(defender))
+    // 守方同屏 alpha=1 可見、淨跑道>=半舞台；Pan遠程與治療單背景不套用
+    const pairLayout = !this.panMode && !opts?.forceSingle && (this.cameraMode === 'B' || mountedOf(attacker) || mountedOf(defender))
       ? cavalryChargeLayout(W, this.cameraMode === 'B' || mountedOf(attacker) ? sides.attacker : sides.defender)
       : null;
     const homeFor = (side: BattleSide, tid: string, unit?: Unit) => {
@@ -231,22 +237,23 @@ export class BattleScene {
         if (mountedOf(attacker) && mountedOf(defender)) return side === 'right' ? W - 150 : 150; // 雙騎乘雙邊起跑
         return side === chargerSide ? pairLayout.chargerHomeX : pairLayout.defenderHomeX;
       }
-      if (this.battleDist >= 2 && !opts?.forceSingle) return rangedHomeX(W, side); // #25-A5 遠距貼邊14/86%
+      if (this.panMode) return panHomeX(W, side); // #26-A 世界座標14%/86%（0.28W/1.72W）
+      if (this.battleDist >= 2 && !opts?.forceSingle) return rangedHomeX(W, side); // 治療等強制單背景遠距貼邊
       const base = battleHomeX(W, side, tid);
       const mounted = unit && mountedOf(unit);
       return mounted ? Math.max(110, Math.min(W - 110, base + (side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : base;
     };
     await this.addFighter(attacker, homeFor(sides.attacker, aGround, attacker), sides.attacker, aGround);
     await this.addFighter(defender, homeFor(sides.defender, dGround, defender), sides.defender, dGround);
-    if (this.dualBg) { // A圖只見攻擊方，防守方在B圖
-      const a = this.fighters.get(attacker.uid)!, d = this.fighters.get(defender.uid)!;
-      a.homeX = this.aPos(a); a.root.x = a.homeX; d.root.alpha = 0;
+    if (this.panMode) { // #26-A 開場鏡頭停攻擊方側，雙方alpha=1（守方在全景另一端，投射時Pan過去）
+      for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.y = f.groundY; f.root.alpha = 1; f.root.visible = true; }
+      this.camX = panCamXForFocus(panHomeX(W, sides.attacker), W); this.camZoom = 1; this.applyCamera();
     }
     this.root.addChild(this.fx);
     this.root.addChild(this.atmosphere.front); // fxLayer → atmosphereFront（暗角/揚塵）
-    this.dip = new Graphics().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0x02040a, alpha: 1 });
+    this.dip = new Graphics().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0x02040a, alpha: 1 });
     this.dip.alpha = 0; this.root.addChild(this.dip);
-    this.flash = new Graphics().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xff8a3c, alpha: 1 });
+    this.flash = new Graphics().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xff8a3c, alpha: 1 });
     this.flash.alpha = 0; this.flash.label = 'magicFlash'; this.root.addChild(this.flash);
     this.root.visible = true;
     if (this.cameraMode === 'B') {
@@ -275,7 +282,7 @@ export class BattleScene {
       return;
     }
     // 入場：跑步幀交替衝入站位（#25-A2 騎兵同屏佈局入場起點 clamp 在畫面內，守方全程可見不隱形）
-    if (this.battleDist >= 2 && !opts?.forceSingle) { for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.y = f.groundY; f.root.alpha = 1; f.root.visible = true; } await wait(160); return; } // #25-A5 遠距直接就位禁往中間跑
+    if (this.panMode) { await wait(160); return; } // #26-A Pan直接就位，禁往中間跑
     const jobs: Promise<void>[] = [];
     for (const f of this.fighters.values()) {
       const rawFrom = f.homeX - f.facing * 430;
@@ -309,7 +316,7 @@ export class BattleScene {
     img.anchor.set(0.5, 1); img.y = footOffsetY;
     root.addChild(img);
     this.root.addChild(root);
-    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: battleCanvasHeight(unit.charId, mounted, unit.isBoss), dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0, visualSign: battleVisualSign(unit.charId, side, !!sheet) };
+    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: battleCanvasHeight(unit.charId, mounted, unit.isBoss), dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0, visualSign: battleVisualSign(unit.charId, side, !!sheet), ultSeq: [], ultActive: false, ultStrikeCount: 0 };
     this.setFrame(f, 'idle');
     this.fighters.set(unit.uid, f);
   }
@@ -317,23 +324,32 @@ export class BattleScene {
   hide() { this.root.visible = false; this.flash.alpha = 0; this.dip.alpha = 0; this.resetCamera(); warAmbience.stop(); }
   /** resize/旋轉：背景填滿新寬度，站位回中央安全區。 */
   relayout() {
-    for (const bg of this.bgLayer.children as Sprite[]) {
-      if (this.dualBg) { bg.width = W * DUAL_BG_WIDTH_RATIO; bg.height = H; bg.position.set(W / 2, H / 2); }
-      else if (this.cameraMode === 'B') {
-        const gy = (groundYForSide(this.defenderTerrainId, 'left') + groundYForSide(this.defenderTerrainId, 'right')) / 2;
-        bg.anchor.set(0.5, gy / H); bg.position.set(W / 2, gy);
-        bg.width = W * MODE_B_BG_RATIO; bg.height = H * MODE_B_BG_RATIO;
-      } else { bg.width = W * 1.05; bg.height = H * 1.05; bg.position.set(W / 2, H / 2); }
+    const ratio = this.lastW > 0 ? W / this.lastW : 1; // #26-A Pan世界座標隨W等比縮放
+    for (const wrap of this.bgLayer.children as Container[]) {
+      for (const bg of wrap.children as Sprite[]) {
+        if (bg.label === 'bg') {
+          if (this.panMode) { bg.width = W; bg.height = H * 1.05; bg.position.set(W / 2, H / 2); }
+          else if (this.cameraMode === 'B') {
+            const gy = (groundYForSide(this.defenderTerrainId, 'left') + groundYForSide(this.defenderTerrainId, 'right')) / 2;
+            bg.anchor.set(0.5, gy / H); bg.position.set(W / 2, gy);
+            bg.width = W * MODE_B_BG_RATIO; bg.height = H * MODE_B_BG_RATIO;
+          } else { bg.width = W * 1.05; bg.height = H * 1.05; bg.position.set(W / 2, H / 2); }
+        } else if (bg.label === 'bg-mirror' && this.panMode) {
+          bg.width = W; bg.height = H * 1.05; bg.position.set(W * 1.5, H / 2);
+          if (bg.scale.x > 0) bg.scale.x *= -1;
+        }
+      }
     }
     this.bgLayer.x = 0;
-    if (this.dualBg) this.setBgSide(this.bgSide);
+    if (this.panMode && ratio !== 1) this.camX = clampPanCamX(this.camX * ratio, W);
     const fighters = [...this.fighters.values()];
     const charger = fighters.find((f) => f.unit.uid === this.initialAttackerUid && (this.cameraMode === 'B' || f.mounted))
       ?? fighters.find((f) => f.mounted);
-    const layout = !this.dualBg && charger && (this.cameraMode === 'B' || fighters.some((f) => f.mounted))
+    const layout = !this.panMode && charger && (this.cameraMode === 'B' || fighters.some((f) => f.mounted))
       ? cavalryChargeLayout(W, charger.side) : null;
     for (const f of fighters) {
-      if (this.cameraMode === 'B' && this.modeBClose) { /* 近中交戰距維持 */ }
+      if (this.panMode) { f.homeX = panHomeX(W, f.side); if (ratio !== 1) f.root.x *= ratio; }
+      else if (this.cameraMode === 'B' && this.modeBClose) { /* 近中交戰距維持 */ }
       else if (layout && charger) {
         f.homeX = fighters.every((x) => x.mounted) ? (f.side === 'right' ? W - 150 : 150)
           : f.side === charger.side ? layout.chargerHomeX : layout.defenderHomeX;
@@ -341,45 +357,8 @@ export class BattleScene {
         f.homeX = f.mounted ? Math.max(110, Math.min(W - 110, b + (f.side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : b; }
       if (!this.busy && this.cameraMode !== 'B') { f.root.x = f.homeX; f.root.y = f.groundY; }
     }
+    this.lastW = W;
     this.applyCamera();
-  }
-  private sideOf(f: Fighter): 'attacker' | 'defender' {
-    return f.unit.uid === this.initialAttackerUid ? 'attacker' : 'defender';
-  }
-  private aPos(f: Fighter) { return f.facing === 1 ? W * 0.34 : W * 0.66; }
-  private bPos(f: Fighter) { return f.facing === 1 ? W * 0.34 : W * 0.66; }
-  /** 異地形遮罩轉場：70ms 壓暗→全黑下切背景/可見度→80ms 拉開，絕不露左右拼貼接縫。 */
-  private async whipPan(to: 'attacker' | 'defender', show: Fighter, hide: Fighter, flashColor?: number) {
-    if (!this.dualBg) { show.root.alpha = 1; hide.root.alpha = hide.dead ? hide.root.alpha : 1; return; }
-    if (this.bgSide === to) { show.root.alpha = 1; hide.root.alpha = 0; return; }
-    if (flashColor !== undefined) {
-      // #15-v2 模式C法術強光閃爆：全屏屬性光芒alpha0→0.92，峰值切背景/角色，再散開
-      this.resetCamera();
-      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: flashColor, alpha: 1 })
-        .rect(-W * .2, H * .18, W * 1.4, H * .64).fill({ color: 0xffffff, alpha: .16 }); // #23-B 白帶降曝
-      await tween(MAGIC_FLASH.riseMs, (u) => { this.flash.alpha = MAGIC_FLASH.peakAlpha * easeIn(u); });
-      this.setBgSide(to);
-      this.atmosphere.setTerrain(to === 'attacker' ? this.attackerTerrainId : this.defenderTerrainId, this.bossBattle);
-      hide.root.alpha = 0; show.root.alpha = 1;
-      await tween(MAGIC_FLASH.fallMs, (u) => { this.flash.alpha = MAGIC_FLASH.peakAlpha * (1 - easeOut(u)); });
-      this.flash.alpha = 0;
-      return;
-    }
-    // 速度線殘影（遮罩前短暫）
-    const dir = to === 'defender' ? -1 : 1;
-    for (let i = 0; i < 14; i++) {
-      const line = softSprite(shardTex(), 0xeaf6ff, 0, 0, 190 + Math.random() * 220, 7, .5);
-      line.position.set(Math.random() * W, 60 + Math.random() * (H - 120));
-      line.blendMode = 'add'; this.fx.addChild(line);
-      void tween(150, (u) => { line.x += dir * 420 * u; line.alpha = .5 * (1 - u); }).then(() => line.destroy());
-    }
-    this.resetCamera(); // dip切鏡瞬間鏡頭歸零
-    await tween(70, (u) => { this.dip.alpha = u; });
-    this.setBgSide(to);
-    this.atmosphere.setTerrain(to === 'attacker' ? this.attackerTerrainId : this.defenderTerrainId, this.bossBattle); // 全黑下visible切換背景，絕不露拼貼縫
-    hide.root.alpha = 0; show.root.alpha = 1;
-    await tween(80, (u) => { this.dip.alpha = 1 - u; });
-    this.dip.alpha = 0;
   }
   /** #22-v2 投擲武器實體圖形（離屏幾何繪製）：旋轉手斧／破風飛投槍，禁通用菱形光彈。 */
   private thrownGraphics(kind: ThrownWeaponKind): Graphics {
@@ -405,7 +384,7 @@ export class BattleScene {
   }
 
   /** #25 統一投射物圖形：大箭184px/粗桿/大箭頭+深色描邊（禁add混亮天洗白）；
-   * 魔法球半徑>=24+焰尾+深 rim；一般流光同規格。projectile/projectileEnter 共用單一來源。 */
+   * 魔法球半徑>=24+焰尾+深 rim；一般流光同規格。projectile 全程飛行單一來源（#26-A Pan跟隨）。 */
   private projectileGraphics(color: number, isBow: boolean,
     magic?: { radius: number }, thrown?: ThrownWeaponKind, crescent = false): Graphics {
     if (crescent) return this.crescentGraphics();
@@ -446,7 +425,6 @@ export class BattleScene {
       expandRing(this.fx, x, y, ARCHER_FX.sonicRingColor, 16, 50, 260, 0.85);
     }
   }
-  /** 投射物自畫面邊緣飛入守方；光魔法距>=2不飛白球（稜鏡閃爆後直接審判），投擲MISS掠過目標。 */
   /** 封板補丁 弓拉弦：箭尖聚光星芒＋120ms弦力抖動（普攻/必殺共用）。 */
   private async bowDrawTremble(actor: Fighter, tipDy = -168) {
     const tipX = actor.root.x + actor.facing * 66, tipY = actor.root.y + tipDy;
@@ -466,64 +444,17 @@ export class BattleScene {
       actor.root.x = x0 - actor.facing * ARCHER_FX.recoilPx * Math.sin(Math.min(1, t) * Math.PI);
     }).then(() => { actor.root.x = x0; });
   }
-  private async projectileEnter(actor: Fighter, target: Fighter, color: number, isBow: boolean,
-    magic?: { radius: number; enterMs: number; color?: number; flightMs?: number; closeMs?: number },
-    opts?: { weaponId?: string; weaponType?: string; hit?: boolean; element?: string; crescent?: boolean; bowSkill?: boolean }) {
-    if (isSkyStrikeMagic(opts?.element, this.battleDist) && LIGHT_FX.noHorizontalBall) return; // #22-v3雷/光刪水平球天降
-    if (!this.dualBg) return;
-    const thrown = resolveThrownWeapon(opts?.weaponId, opts?.weaponType);
-    const g = this.projectileGraphics(color, isBow, magic, thrown ?? undefined, !!opts?.crescent);
-    const arc = rangedArcParams(this.battleDist);
-    const kind: ProjectileKind = opts?.crescent ? 'crescent' : thrown ?? (isBow ? (opts?.bowSkill ? 'bowSkill' : 'bow') : magic ? 'magic' : 'other');
-    const traj = projectileTrajectory(kind, this.battleDist);
-    const x0 = actor.facing > 0 ? -90 : W + 90;
-    const hit = opts?.hit !== false;
-    const x1 = hit ? target.root.x - actor.facing * 18
-      : target.root.x + actor.facing * THROWN_FX.missOvershootPx; // MISS呼嘯掠過，不停胸口
-    const y1 = this.chestY(target) - (hit ? 0 : 34);
-    // 入畫段：槍/斧接續拋物線自高處斜降（解耦維持）；#25-A3 弓高速平射近水平入畫、必殺弧0直線，魔法近直線
-    const bowFlat = kind === 'bow' || kind === 'bowSkill';
-    const y0 = arc.highArc && kind !== 'magic' && !bowFlat
-      ? y1 - Math.tan(arc.enterAngleDeg * Math.PI / 180) * Math.abs(x1 - x0)
-      : y1 - traj.risePx;
-    const segArc = arc.highArc && kind !== 'magic' && !bowFlat ? 0 : traj.arcHeight * 0.35;
-    g.position.set(x0, y0); g.scale.x = actor.facing;
-    // #25 禁 add：白/亮綠箭在亮天背景被洗白（3805）；深描邊+正常混合全背景可見
-    await wait(70); // 切鏡後先讓守方站穩一拍，入畫箭不被dip吞掉
-    this.fx.addChild(g);
-    g.rotation = actor.facing * projectilePoint(x0, y0, x1, y1, 0, segArc).angle;
-    if (thrown) sfx.whoosh(); // 破風呼嘯
-    const baseEnterMs = isBow ? (opts?.bowSkill ? ARCHER_FX.skillEnterMs : ARCHER_FX.enterMs) // #25-A3 弓入畫普160/必殺110ms
-      : magic ? Math.max(PROJECTILE_FX.enterMs, magic.enterMs) : PROJECTILE_FX.enterMs;
-    const enterRingsAt = isBow ? (opts?.bowSkill ? ARCHER_FX.skillRingsAt : ARCHER_FX.sonicRingsAt) : [];
-    let enterRingIdx = 0;
-    await tween(baseEnterMs + (thrown ? 40 : 0) + (isBow ? 0 : arc.extraFlightMs) + (!hit && thrown ? 90 : 0), (t) => {
-      const k = isBow ? t : Math.pow(t, 1.15); // #25-A3 弓等速平射；其餘#25緩加速
-      const pt = projectilePoint(x0, y0, x1, y1, k, segArc);
-      g.position.set(pt.x, pt.y);
-      // 箭身/槍尖跟軌跡切線；手斧拋物線+旋轉
-      g.rotation = actor.facing * pt.angle + (thrown === 'axe' ? actor.facing * t * Math.PI * 2 * traj.spinTurns : 0);
-      const fxv = actor.facing * Math.cos(pt.angle), fyv = Math.sin(pt.angle);
-      const tw = Math.sin(t * Math.PI * 8) * 8;
-      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 22 : thrown ? 60 : 78) - fyv * tw, g.y - fyv * (magic ? magic.radius + 22 : thrown ? 60 : 78) + fxv * tw,
-        isBow ? (opts?.bowSkill ? ARCHER_FX.skillBeamColor : ARCHER_FX.trailColor) : thrown ? 0xd8f6ff : color, magic ? 52 : thrown ? 40 : PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // #25-A3 銀白光軌/必殺金光束沿軌跡後方
-      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 44 : 108) + fyv * tw, g.y - fyv * (magic ? magic.radius + 44 : 108) - fxv * tw,
-        isBow && opts?.bowSkill ? ARCHER_FX.skillBeamCoreColor : ARCHER_FX.trailCoreColor, 30, 0.6); // 必殺紅芯
-      if (enterRingIdx < enterRingsAt.length && t >= enterRingsAt[enterRingIdx]) { enterRingIdx++; this.bowSonicRing(g.x, g.y, !!opts?.bowSkill); } // 破空氣環/必殺雙環
-    });
-    g.destroy();
-  }
   /** 雷命中2幀短促閃白。 */
   private async thunderFlash() {
     for (let i = 0; i < 2; i++) {
-      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xe8e0ff, alpha: 1 });
+      this.flash.clear().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xe8e0ff, alpha: 1 });
       this.flash.alpha = 0.82; await wait(34); this.flash.alpha = 0; await wait(30);
     }
   }
   /** #18 環境壓暗分級：法術普.36~.42/高階必殺.48~.56、治療暖金.18~.24，收尾280~300ms淡回。 */
   private dimOn(color: number, alpha: number, ms = 200) {
     if (!warFxEnabled()) return;
-    this.magicDim.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color, alpha: 1 });
+    this.magicDim.clear().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color, alpha: 1 });
     const from = this.magicDim.alpha;
     void tween(ms, (t) => { this.magicDim.alpha = from + (alpha - from) * t; });
   }
@@ -537,28 +468,46 @@ export class BattleScene {
     if (from <= 0) return;
     void tween(fadeMs, (t) => { this.magicDim.alpha = from * (1 - t); });
   }
-  /** A圖：攻擊方全螢幕站位（自己地形groundY/橋面鎖定），防守方隱藏。 */
+  /** #26-A Pan 鏡頭平滑移至焦點（反擊回拉/天降魔法用）；雙方全程 alpha=1，永不隱藏。 */
+  private async panCameraTo(focusX: number, ms = 380) {
+    if (!this.panMode) return;
+    const from = this.camX, to = panCamXForFocus(focusX, W);
+    if (Math.abs(to - from) < 2) { this.camX = to; this.applyCamera(); return; }
+    await tween(ms, (t) => { this.camX = panCamXAt(from, to, t, W); this.applyCamera(); });
+    this.camX = to; this.applyCamera();
+  }
+  /** #26-A 遠程起手：雙方就位 alpha=1，鏡頭先停攻擊方側（反擊時即回拉至反擊者側）。 */
   private async prepareRanged(actor: Fighter, target: Fighter, flashColor?: number) {
-    if (!this.dualBg) { actor.root.alpha = 1; target.root.alpha = 1; return; }
-    actor.homeX = this.aPos(actor); actor.root.x = actor.homeX; actor.root.y = actor.groundY;
-    target.homeX = this.bPos(target); target.root.x = target.homeX; target.root.y = target.groundY;
-    if (this.bgSide !== this.sideOf(actor)) await this.whipPan(this.sideOf(actor), actor, target, flashColor);
-    else { actor.root.alpha = 1; target.root.alpha = 0; }
+    void flashColor;
+    actor.root.alpha = 1; target.root.alpha = 1;
+    actor.root.visible = true; target.root.visible = true;
+    if (this.panMode) await this.panCameraTo(actor.root.x, 340);
   }
-  /** 投射物射出邊緣後甩鏡到B圖防守方，胸口命中。 */
+  /** #26-A 投射物已全程飛行並帶鏡頭抵達守方；此處僅確保鏡頭停守方側（天降魔法無投射物時在此Pan過去）。 */
   private async transitionToTarget(actor: Fighter, target: Fighter, flashColor?: number) {
-    if (!this.dualBg) { target.root.alpha = 1; return; }
-    target.homeX = this.bPos(target); target.root.x = target.homeX; target.root.y = target.groundY;
-    await this.whipPan(this.sideOf(target), target, actor, flashColor);
+    void actor; void flashColor;
+    target.root.alpha = target.dead ? target.root.alpha : 1;
+    if (this.panMode) await this.panCameraTo(target.root.x, 420);
   }
+  /** 當前畫面中心的世界座標（Pan時=鏡頭中心），CRITICAL等置中浮字用。 */
+  private screenCenterWorldX() { return this.panMode ? clampPanCamX(this.camX, W) : W / 2; }
+  private worldWidth() { return this.panMode ? panWorldWidth(W) : W; }
   /** 鏡頭：以畫面中心為軸縮放，shake 疊加其上 */
   private applyCamera() {
     this.root.pivot.set(W / 2, H / 2);
+    if (this.panMode) { // #26-A 全景Pan：camX世界鏡頭中心clamp[W/2,3W/2]，shake疊加後再clamp偏移0黑邊
+      this.camX = clampPanCamX(this.camX, W);
+      const offsetX = Math.max(-W, Math.min(0, W / 2 - this.camX + this.shakeX));
+      const offsetY = Math.max(-H * 0.02, Math.min(H * 0.02, this.shakeY)); // 背景1.05H overscan內
+      this.atmosphere.setScreenOffset(-offsetX); // 暗角/環境層螢幕固定補償
+      this.root.position.set(W / 2 + offsetX, H / 2 + offsetY);
+      this.root.scale.set(1);
+      return;
+    }
     const focus = warFxEnabled() ? clampCameraOffset(this.camZoom, this.camFocusX, this.camFocusY, W, H) : { x: 0, y: 0 };
-    // #15-v2 clampCamera：橫移(camX)+推鏡(focus)+震動總偏移clamp，寬幅2.0W/單1.05/dual1.0皆四邊0黑邊
-    const panCamX = W / 2; // #25-A4 固定鏡頭
+    const panCamX = W / 2; // #25-A4 非Pan固定鏡頭
     const clamped = clampCamera(panCamX - focus.x / Math.max(1, this.camZoom), this.camZoom, W, H,
-      this.bgRatio, this.shakeX, this.shakeY + focus.y, this.dualBg ? 1 : this.bgRatio);
+      this.bgRatio, this.shakeX, this.shakeY + focus.y, this.bgRatio);
     this.atmosphere.setScreenOffset(panCamX - W / 2);
     this.root.position.set(W / 2 + clamped.offsetX, H / 2 + clamped.offsetY);
     this.root.scale.set(this.camZoom);
@@ -566,17 +515,18 @@ export class BattleScene {
   /** #13 微推鏡：root含bgLayer+atmosphere+fighters+fx整舞台，一般1.06/衝鋒必殺1.13，clamp不露邊，280ms彈回。舊背景沒動根因：1.04倍率被單背景1.05 overscan吸收、邊緣位移僅約2%，非套錯容器。 */
   private async zoomTo(z: number, ms: number, focusX = W / 2, focusY = H / 2) {
     void z; void ms; void focusX; void focusY;
-    this.camZoom = 1; this.camX = W / 2; this.applyCamera(); return; // #25-A4 固定鏡頭廢推鏡/跟隨
+    this.camZoom = 1; if (!this.panMode) this.camX = W / 2; this.applyCamera(); return; // #25-A4 廢推鏡；#26-A Pan保留camX禁跳回左緣
     if (!warFxEnabled()) z = 1;
     this.camFocusX = focusX; this.camFocusY = focusY;
     const from = this.camZoom;
     await tween(ms, (t) => { this.camZoom = from + (z - from) * easeOut(t); this.applyCamera(); });
   }
-  /** 鏡頭乾淨歸位 scale=1,x=0,y=0（dip切鏡/結算/離場）。 */
+  /** 鏡頭歸位：Pan保留當前側（結算EXP停守方側、反擊再回拉），非Pan歸中。 */
   private resetCamera() {
     this.camZoom = 1; this.shakeX = 0; this.shakeY = 0;
     this.camFocusX = W / 2; this.camFocusY = H / 2;
-    if (this.cameraMode !== 'B' || this.modeBClose) this.camX = W / 2;
+    if (this.panMode) this.camX = clampPanCamX(this.camX, W);
+    else if (this.cameraMode !== 'B' || this.modeBClose) this.camX = W / 2;
     this.applyCamera();
   }
   /** #15-v2 B首擊後收攏至近中交戰距350：反擊/追擊就地接招，擊殺原地領EXP，不倒車回800px外。 */
@@ -587,9 +537,11 @@ export class BattleScene {
     this.applyCamera();
   }
 
-  /** 跑步移動：run1/run2 交替 + 前傾，腳步節奏約 95ms/幀 */
+  /** 跑步移動：runCycleFrames自動偵測（有run3/run4播4幀、僅2幀相容）+前傾，腳步約90~95ms/幀 */
   private async runTo(f: Fighter, destX: number, ms: number, hoof: boolean | number = false, cameraFollowTo?: number, ghostColor?: number) {
     const from = f.root.x;
+    if (this.panMode) ms = panFlightMs(ms, destX - from, 2.6); // #26-A 全景長衝鋒維持可跟隨速度
+    const runCycle = runCycleFrames(new Set(Object.keys(f.frames))) as AnimFrame[]; // #26-A 巴頓4幀/其餘2幀相容
     if (Math.abs(destX - from) > 120) {
       this.atmosphere.dustBurst(f.root.x - (Math.sign(destX - from) || f.facing) * (f.mounted ? 80 : 30), f.groundY, Math.sign(destX - from) || f.facing, f.mounted ? 4 : 3, 0xa89880, 0.45, f.mounted ? 56 : 44);
       if (hoof && f.mounted) warAmbience.hoofbeats(f.terrainId, typeof hoof === 'number' ? hoof : 3, ms); // #16 馬蹄均勻展開配合衝刺時長
@@ -603,13 +555,16 @@ export class BattleScene {
       if (cameraFollowTo !== undefined) { // 鏡頭同步跟拍，敵人約半程滑進視野
         this.camX = camFrom + (cameraFollowTo - camFrom) * k;
         this.applyCamera();
+      } else if (this.panMode && Math.abs(destX - from) > W * 0.4) { // #26-A Pan長衝鋒鏡頭平滑跟隨
+        this.camX = panCamXAt(from, destX, k, W);
+        this.applyCamera();
       }
       // 騎兵奔騰起伏曲線幅度大於步兵
       const gallop = Math.sin(t * Math.PI * Math.max(2, ms / 190));
       f.root.y = f.groundY - Math.abs(gallop) * (f.mounted ? MODE_B_GALLOP_BOB_PX : 7); // #17 騰躍5~7px
-      const step = Math.floor(t * ms / (f.mounted ? MODE_B_RUN_FRAME_MS : 95)) % 2; // #17 跑幀90ms交替
+      const step = Math.floor(t * ms / (f.mounted ? MODE_B_RUN_FRAME_MS : 95)) % runCycle.length; // #26-A 4幀/2幀循環
       if (step !== last) {
-        last = step; this.setFrame(f, step ? 'run2' : 'run1');
+        last = step; this.setFrame(f, runCycle[step]);
       }
       if (ghostColor !== undefined) { // #18 劍士衝刺2層青銀殘影alpha.24→0
         const gStep = Math.floor(t * ms / 72);
@@ -659,11 +614,13 @@ export class BattleScene {
   /** 後跳回原位：小跳躍拋物線，禁止瞬移閃回。 */
   private async hopBack(f: Fighter, ms = 220) {
     const fromX = f.root.x;
+    if (this.panMode) ms = panFlightMs(ms, f.homeX - fromX, 3.0); // #26-A 全景回位鏡頭回拉不瞬移
     // #18 根因修復：騎兵非擊殺收招後跳誤切dodge/recovery抬蹄人立幀→一律四蹄idle滑退
     if (f.mounted) this.setFrame(f, mountedRecoveryFrame());
     else this.setState(f, 'return', 'dodge');
     await tween(f.mounted ? Math.max(ms, 260) : ms, (t) => {
       f.root.x = fromX + (f.homeX - fromX) * (f.mounted ? smoothStep(t) : easeOut(t));
+      if (this.panMode && Math.abs(f.homeX - fromX) > W * 0.4) { this.camX = panCamXAt(fromX, f.homeX, t, W); this.applyCamera(); } // 長回位才回拉，短位移鏡頭停守方側
       // #20 騎兵四蹄滑步退回（零騰空）；步兵小跳拋物線
       f.root.y = f.mounted ? f.groundY : f.groundY - Math.sin(t * Math.PI) * 44;
       f.img.rotation = -f.facing * Math.sin(t * Math.PI) * (f.mounted ? .02 : .06);
@@ -676,8 +633,7 @@ export class BattleScene {
     const actor = this.fighters.get(ev.actorUid);
     const target = this.fighters.get(ev.targetUid);
     if (!actor || !target) return;
-    this.busy = true;
-    this.keepBothVisible = true; // #25-A4 雙人同框
+    this.busy = true; // #26-A 雙方全程alpha=1（Pan/同框皆同）
     const actorUnit = units.get(ev.actorUid);
     // 武器來源契約：優先事件記錄的實際裝備武器，無傳入退回當前裝備欄位（equippedWeapon），非背包第一項
     const weapon = (ev.attackerWeaponId ? this.data.weapons.get(ev.attackerWeaponId) : undefined)
@@ -696,18 +652,13 @@ export class BattleScene {
     const flashColor = magicFlashTransition(this.battleDist, isMagic) ? visual.flashColor : undefined; // C法術閃爆色
     const modeBStrike = this.cameraMode === 'B' && !this.modeBUsed && ev.actorUid === this.initialAttackerUid && !isRanged && !magicClose;
     if (modeBStrike) this.modeBUsed = true;
-    // #25-A2 近戰衝鋒必殺（巴頓騎士突擊/澪月影/Boss/劍士）即使距>=2 dualBg 也改同屏：
-    // 舊路徑 prepareRanged 把守方 alpha=0，衝鋒斬向隱形敵人；改貼邊起跑+守方同屏可見
+    // #26-A 近戰衝鋒必殺距>=2：保留Pan全景站位，衝鋒跨全景+鏡頭跟隨（廢同屏瞬移佈局/隱形敵）
     const meleeChargeSkill = !!ev.skillName && !isBow && !isMagic && !isHeal;
-    if (meleeChargeSkill && this.dualBg) {
-      this.keepBothVisible = true;
-      const layout = cavalryChargeLayout(W, actor.side);
-      actor.homeX = layout.chargerHomeX; target.homeX = layout.defenderHomeX;
-      actor.root.x = actor.homeX; target.root.x = target.homeX;
-      actor.root.y = actor.groundY; target.root.y = target.groundY;
+    if (meleeChargeSkill && this.panMode) {
       actor.root.alpha = 1; target.root.alpha = 1;
       actor.root.visible = true; target.root.visible = true;
-    } else if (isRanged) await this.prepareRanged(actor, target, flashColor); // 雙背景遠攻分鏡
+      await this.panCameraTo(actor.root.x, 340); // 鏡頭先停衝鋒者側
+    } else if (isRanged) await this.prepareRanged(actor, target, flashColor); // #26-A Pan遠攻：鏡頭停攻擊方側
     else { actor.root.alpha = 1; target.root.alpha = 1; actor.root.visible = true; target.root.visible = true; }
     // 必殺技走專屬 4 拍演出（Cut-in 已由 main 播完），不接普攻
     if (ev.skillName && !isHeal) {
@@ -841,11 +792,8 @@ export class BattleScene {
       const projColor = mStyle0 ? mStyle0.color : isHeal ? 0x7dff9a : crescent ? CRESCENT_WAVE.color : 0xeaf6ff;
       const skyStrike = isSkyStrikeMagic(visual?.element, this.battleDist); // #22-v3 雷/光天降刪水平球
       if (thrown || crescent) sfx.whoosh();
-      if (crescent) {
-        // Polish2 同地形(dualBg=false)同屏雙人；異地形照正常遠程分鏡：攻方地形揮出→切守方地形受擊，
-        // 禁 keepBothVisible 把敵人硬拉進攻方背景憑空閃現一幀
-        this.keepBothVisible = !this.dualBg;
-        actor.root.alpha = 1; if (!this.dualBg) target.root.alpha = 1;
+      if (crescent) { // #26-A 月牙劍氣全景飛行，雙方alpha=1
+        actor.root.alpha = 1; target.root.alpha = 1;
         const ax0 = actor.root.x;
         this.afterimage(actor, CRESCENT_WAVE.color, .4, 320); // 揮刀殘影（起手）
         await tween(170, (t) => { const k = easeOut(t);
@@ -853,11 +801,9 @@ export class BattleScene {
           if (t > .45 && t < .55) this.afterimage(actor, CRESCENT_WAVE.color, .3, 300); });
         this.slashArc(actor.root.x + actor.facing * 66, this.chestY(actor), actor.facing, false, CRESCENT_WAVE.color);
       }
-      if (!skyStrike) await this.projectile(actor, target, projColor, isBow, this.dualBg, mStyle0, magicClose, visual, thrown ?? undefined, crescent, ev.hit);
-      // 光魔法：施法後直接白金稜鏡閃爆切守方，不飛水平白球
-      if (!crescent || this.dualBg) await this.transitionToTarget(actor, target, flashColor); // 光魔法flashColor=白金稜鏡閃爆；劍氣同地形同屏不切、異地形切守方
-      if (!skyStrike && (!crescent || this.dualBg)) await this.projectileEnter(actor, target, projColor, isBow, mStyle0,
-        { weaponId: weapon?.id, weaponType: weapon?.type, hit: ev.hit, element: visual?.element, crescent });
+      // #26-A 投射物全程飛行（弓拉弦/手斧旋轉/魔法軌跡保留），鏡頭平滑跟隨至守方；反擊同路徑回拉
+      if (!skyStrike) await this.projectile(actor, target, projColor, isBow, false, mStyle0, magicClose, visual, thrown ?? undefined, crescent, ev.hit);
+      await this.transitionToTarget(actor, target, flashColor); // 天降魔法在此Pan至守方；一般投射已抵達為no-op
       if (isHeal) {
         this.sparks(actor.root.x, chestY, 0x7dff9a, 12);
         if (ev.healed) this.floatText(actor.root.x, GROUND - 270, `+${ev.healed}`, 44, 0x7dff9a);
@@ -898,18 +844,10 @@ export class BattleScene {
       await tween(220, (t) => { target.root.x = tx0 + (target.homeX - tx0) * smoothStep(t); });
     }
     target.root.x = target.homeX; target.root.y = target.groundY;
-    // #04 可見度契約：單背景雙方alpha=1；dualBg只當前鏡頭側alpha=1，另一側保持0（禁結算瞬移）
+    // #26-A 可見度契約：結算/EXP雙方alpha=1（Pan鏡頭停守方側，不藏人、不瞬移）
     const applyAlpha = () => {
-      if (this.keepBothVisible) {
-        if (!target.dead) target.root.alpha = 1;
-        if (!actor.dead) actor.root.alpha = 1;
-      } else if (!this.dualBg) {
-        if (!target.dead) target.root.alpha = 1;
-        if (!actor.dead) actor.root.alpha = 1;
-      } else {
-        target.root.alpha = !target.dead && dualBgVisible(this.sideOf(target), this.bgSide) ? 1 : 0;
-        actor.root.alpha = !actor.dead && dualBgVisible(this.sideOf(actor), this.bgSide) ? 1 : 0;
-      }
+      if (!target.dead) target.root.alpha = 1;
+      if (!actor.dead) actor.root.alpha = 1;
     };
     if (returnStateAfterStrike({ actorDead: actor.dead, displacedPx: actor.root.x - actor.homeX }) === 'return-home')
       await this.hopBack(actor, 220); // #25-A4 回位狀態機：存活位移一律回home
@@ -1001,7 +939,7 @@ export class BattleScene {
     // #22-v11 ranged 真切鏡：暖金光爆全屏→施法者退場、目標置中承接天降聖光柱（非同屏站位）
     const rangedCut = healTier === 'ranged';
     if (rangedCut) {
-      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffe9a8, alpha: 1 });
+      this.flash.clear().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xffe9a8, alpha: 1 });
       this.flash.alpha = 0;
       await tween(180, (t) => { this.flash.alpha = 0.92 * t; });
       healer.root.alpha = 0; target.root.x = W / 2;
@@ -1018,7 +956,7 @@ export class BattleScene {
     if (healTier === 'ranged') { // #22遠癒之杖距>=2：暖金光爆切鏡＋遠距天降聖光柱（加寬GodRay+全屏暖閃）
       starFlare(this.fx, target.root.x, target.groundY - 170, 0xffd76a, 1.45, 620);
       godRay(this.fx, target.root.x, target.groundY, 340, 0xffe9a8, HEAL_FX.pillarMs + 220);
-      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffdf8a, alpha: 1 });
+      this.flash.clear().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xffdf8a, alpha: 1 });
       void tween(420, (t) => { this.flash.alpha = 0.55 * Math.sin(Math.min(1, t * 1.2) * Math.PI); })
         .then(() => { this.flash.alpha = 0; });
     }
@@ -1071,7 +1009,7 @@ export class BattleScene {
     if (ev.effective) this.floatText(target.root.x, (labelLayout?.labelY ?? this.floatBaseY(target)) - 52, '特效', 38, 0xffd76a, true); // #22受擊特效徽章
     else sfx.clash();
     sfx.impact(big, guarded ? 0.45 : 1); // impact 已含 hit 音，不再疊同音避免糊/破音
-    if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(W / 2, 170, 'CRITICAL', 52, 0xffd23c, true); } // #18 clamp至HUD下緣24px以下
+    if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(this.screenCenterWorldX(), 170, 'CRITICAL', 52, 0xffd23c, true); } // #26-A Pan置中=鏡頭中心；#18 clamp至HUD下緣24px以下
     if (big) restoreBgm(400); // Cut-in ducking 命中後0.4s恢復
     this.shake(big ? 5 : 4, big ? 300 : 220); // 微震 4~6px 衰減
     this.sparksDir(target.root.x - actor.facing * 38, this.chestY(target), actor.facing, ev.crit ? 0xffd23c : 0xffe9a8, big ? 26 : 15); // 接觸點火花
@@ -1082,7 +1020,7 @@ export class BattleScene {
     void tween(380, (t) => {
       target.img.tint = t < 0.045 ? 0xffffff : 0xffffff; target.img.alpha = t < 0.045 ? .55 : 1; // 閃白1幀
       // 擊退後平順滑回home（末段混入home偏移，禁then瞬移）
-      target.root.x = Math.max(96, Math.min(W - 96,
+      target.root.x = Math.max(96, Math.min(this.worldWidth() - 96, // #26-A Pan世界寬2W擊退clamp
         tx + actor.facing * Math.sin(Math.min(1, t * 1.2) * Math.PI) * (opts?.knockback ?? (big ? 42 : 28))
         + (target.homeX - tx) * easeOut(t)));
       target.img.rotation = actor.facing * Math.sin(t * Math.PI) * 0.13; // 大後仰
@@ -1163,19 +1101,28 @@ export class BattleScene {
     const color = hero ? hero.color : kind === 'archer' ? 0xffd76a : kind === 'sword' ? 0x54c8ff
       : kind === 'knight' ? 0xffd76a : visual.color;
     this.lastWeaponType = weapon?.type ?? '';
+    // #26-A tier/ult自動偵測：5/4幀=S、3/2幀=A（ultSequence實際存在幀）、0~1幀=none基礎8幀+特效降級（現有角色行為不變）
+    const available = new Set(Object.keys(actor.frames));
+    const ultTier = detectUltTier(available);
+    actor.ultSeq = ultSequence(available) as AnimFrame[];
+    actor.ultActive = ultTier !== 'none';
+    actor.ultStrikeCount = 0;
+    if (actor.ultActive && actor.ultSeq.includes('ult_pose')) { this.setFrame(actor, 'ult_pose'); await wait(160); } // pose定格後進蓄力（ult_windup）
     if (mioSkillPlan(actor.unit.charId, ev.skillName)) { // #23-C 澪專屬三段必殺，跳過騎士/劍士通用演出
       await this.skillMioMoon(actor, target, ev, onHp);
       this.magicDimOff();
       actor.img.rotation = 0;
-      if (!this.dualBg || this.keepBothVisible) { actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; }
+      actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; // #26-A 全程alpha=1
       if (shouldRetreatAfterStrike(ev.targetHpAfter) && Math.abs(actor.root.x - actor.homeX) > 4) { await wait(90); await this.hopBack(actor, 210); }
       else { actor.root.y = actor.groundY; this.setFrame(actor, 'idle'); }
+      actor.ultActive = false;
       await this.zoomTo(1, CAMERA_ZOOM.returnMs);
       return;
     }
     if (ultStyleOf(this.data.characters.get(actor.unit.charId)).tier === 'boss') { await this.skillBossCrush(actor, target, ev, onHp); this.magicDimOff(); actor.img.rotation = 0;
       if (shouldRetreatAfterStrike(ev.targetHpAfter) && Math.abs(actor.root.x - actor.homeX) > 4) { await wait(90); await this.hopBack(actor, 210); }
       else { actor.root.y = actor.groundY; this.setFrame(actor, 'idle'); }
+      actor.ultActive = false;
       await this.zoomTo(1, CAMERA_ZOOM.returnMs); return; }
     if (hero) this.dimOn(hero.dimColor, hero.dimAlpha, 120); // #24-C 階段1暗場40%（蓄力幀250ms規格，skillCharge pose同步）
     const orb = await this.skillCharge(actor, kind, color, visual, Math.abs(actor.root.x - target.root.x) < 260 || this.modeBClose); // 第2拍（貼身判定）
@@ -1188,13 +1135,10 @@ export class BattleScene {
     if (this.cameraMode === 'B' && actor.unit.uid === this.initialAttackerUid) this.settleModeBClose(actor, target);
     // 收勢：禁止瞬移回 homeX；位移者短暫收招後後跳/滑步回位（160~240ms）
     actor.img.rotation = 0;
-    if (!this.dualBg || this.keepBothVisible) { actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; }
-    else { // dualBg只當前鏡頭側可見，finishStrike再依結算規則處理
-      actor.root.alpha = dualBgVisible(this.sideOf(actor), this.bgSide) ? 1 : 0;
-      target.root.alpha = !target.dead && dualBgVisible(this.sideOf(target), this.bgSide) ? 1 : 0;
-    }
+    actor.root.alpha = 1; if (!target.dead) target.root.alpha = 1; // #26-A 全程alpha=1
     if (shouldRetreatAfterStrike(ev.targetHpAfter) && Math.abs(actor.root.x - actor.homeX) > 4) { await wait(90); await this.hopBack(actor, 210); } // #16 擊殺不倒車
     else { actor.root.y = actor.groundY; this.setFrame(actor, 'idle'); }
+    actor.ultActive = false; // 必殺幀派發結束，普攻/反擊回基礎幀
     await this.zoomTo(1, CAMERA_ZOOM.returnMs);
   }
 
@@ -1218,8 +1162,8 @@ export class BattleScene {
   /** 第2拍 蓄力 0.35s：專屬架勢＋腳下光圈＋聚集粒子＋鏡頭 Zoom-in；回傳能量光球（弓/法） */
   private async skillCharge(actor: Fighter, kind: SkillKind, color: number, visual?: MagicVisual, closeRange = false): Promise<Graphics | null> {
     sfx.charge(); if (kind==='archer') sfx.bowDraw(); if (kind==='knight') sfx.horse();
-    // #20 騎兵必殺蓄力一律四蹄踏地微壓身（idle），貼身/模式B起跑皆禁windup人立
-    if (kind === 'knight' && actor.mounted) this.setFrame(actor, 'idle');
+    // #20 騎兵必殺蓄力一律四蹄踏地微壓身（idle），貼身/模式B起跑皆禁windup人立；#26-A有ult_windup幀則播專屬蓄力
+    if (kind === 'knight' && actor.mounted && !actor.ultSeq.includes('ult_windup')) this.setFrame(actor, 'idle');
     else this.setFrame(actor, 'windup');
     const cx = actor.homeX;
     // 腳下塵土與流光線（拔白色同心圓）
@@ -1352,12 +1296,14 @@ export class BattleScene {
   /** 高速位移＋殘影軌跡（不換跑步幀，維持必殺架勢） */
   private async dashGhost(f: Fighter, destX: number, ms: number, color: number, arc = 0) {
     const fromX = f.root.x, fromY = f.root.y;
+    if (this.panMode) ms = panFlightMs(ms, destX - fromX, 3.2); // #26-A 全景突進鏡頭跟隨
     if (f.mounted) warAmbience.hoofbeats(f.terrainId);
     this.atmosphere.dustBurst(fromX - (Math.sign(destX - fromX) || f.facing) * (f.mounted ? 90 : 26), f.groundY, Math.sign(destX - fromX) || f.facing, f.mounted ? 7 : 4, 0xa89880, 0.45, f.mounted ? 58 : 44);
     let lastGhost = -1;
     await tween(ms, (t) => {
       const k = easeIn(t);
       f.root.x = fromX + (destX - fromX) * k;
+      if (this.panMode && Math.abs(destX - fromX) > W * 0.4) { this.camX = panCamXAt(fromX, destX, k, W); this.applyCamera(); }
       f.root.y = fromY + (f.groundY - fromY) * k - Math.sin(t * Math.PI) * arc;
       const step = Math.floor(t * ms / 30);
       if (step !== lastGhost) { lastGhost = step; this.afterimage(f, color); }
@@ -1380,7 +1326,7 @@ export class BattleScene {
     this.setState(target, 'hurt');
     await wait(opts?.hitstopMs ?? 100); // Hitstop：雙方定格，傷害數字尚未跳出
     if (opts?.heroFlash !== undefined) { // #24-C 階段3微反白+震屏（蕾娜flashAlpha上限0.30）
-      this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffffff, alpha: 1 });
+      this.flash.clear().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xffffff, alpha: 1 });
       this.flash.alpha = opts.heroFlash;
       void tween(160, (t) => { this.flash.alpha = opts.heroFlash! * (1 - t); });
       this.shake(opts.heroShake ?? 7, 320);
@@ -1417,8 +1363,8 @@ export class BattleScene {
     const arrow = this.projectileGraphics(ARCHER_FX.skillBeamColor, true);
     const x0 = actor.root.x + actor.facing * 62, yA = actor.root.y - 168;
     const trajA = projectileTrajectory('bowSkill', this.battleDist); // #25-A3 必殺弧0
-    const x1 = this.dualBg ? (actor.facing > 0 ? W + 90 : -90) : target.root.x - actor.facing * 14;
-    const y1 = this.dualBg ? yA - trajA.risePx : target.groundY - 152; // 直線平射射出／同屏直達胸口
+    const x1 = ev.hit ? target.root.x - actor.facing * 14 : target.root.x + actor.facing * 150; // #26-A 全程直達胸口，MISS掠過
+    const y1 = target.groundY - 152;
     const segArcA = trajA.arcHeight; // 0
     arrow.position.set(x0, yA);
     arrow.rotation = actor.facing * projectilePoint(x0, yA, x1, y1, 0, segArcA).angle;
@@ -1430,8 +1376,9 @@ export class BattleScene {
     const beamGold = softSprite(beamTex(), ARCHER_FX.skillBeamColor, x0, yA, 40, 300, 0.75) // w=束厚/梯度向，h=束長，旋轉90°成水平束;
     const beamRed = softSprite(beamTex(), ARCHER_FX.skillBeamCoreColor, x0, yA, 18, 300, 0.85);
     for (const b of [beamGold, beamRed]) { b.rotation = Math.PI / 2; b.blendMode = 'add'; this.fx.addChild(b); }
-    await tween(this.dualBg ? ARCHER_FX.skillExitMs : ARCHER_FX.skillFlightMs, (t) => { // #25-A3 必殺飛行110ms（100~120）
+    await tween(this.panMode ? panFlightMs(ARCHER_FX.skillFlightMs, x1 - x0, 5.0) : ARCHER_FX.skillFlightMs, (t) => { // #26-A Pan全景光束箭鏡頭跟隨（同屏維持110ms）
       const pt = projectilePoint(x0, yA, x1, y1, t, segArcA); // 弧0等速直線
+      if (this.panMode) { this.camX = panCamXAt(x0, x1, t, W); this.applyCamera(); }
       arrow.position.set(pt.x, pt.y);
       arrow.rotation = actor.facing * pt.angle;
       const fxv = actor.facing * Math.cos(pt.angle), fyv = Math.sin(pt.angle);
@@ -1442,8 +1389,7 @@ export class BattleScene {
     });
     beamGold.destroy(); beamRed.destroy();
     arrow.destroy();
-    await this.transitionToTarget(actor, target); // 弓箭dip轉場至防守方地形
-    await this.projectileEnter(actor, target, ARCHER_FX.skillBeamColor, true, undefined, { hit: ev.hit, bowSkill: true }); // #25-A3 入畫弧0金紅雙環110ms，MISS掠過不停胸口
+    await this.transitionToTarget(actor, target); // #26-A 鏡頭已隨箭抵達守方（no-op確認）
     if (ev.hit) {
       sfx.arrowPierce(true);
       void this.zoomTo(ARCHER_FX.zoom.pierce, 170, target.root.x, this.chestY(target) - 20);
@@ -1479,7 +1425,8 @@ export class BattleScene {
     await wait(BOSS_ULT_FX.chargeMs);
     const destX = target.homeX - actor.facing * standoffPx({ actorWidth: this.fighterWidth(actor), targetWidth: this.fighterWidth(target), actorMounted: false, targetMounted: target.mounted, weaponType: 'lance', skill: true });
     const fromX = actor.root.x; sfx.whoosh();
-    await tween(260, (t) => { actor.root.x = fromX + (destX - fromX) * easeIn(t);
+    await tween(this.panMode ? panFlightMs(260, destX - fromX, 3.2) : 260, (t) => { actor.root.x = fromX + (destX - fromX) * easeIn(t);
+      if (this.panMode && Math.abs(destX - fromX) > W * 0.4) { this.camX = panCamXAt(fromX, destX, easeIn(t), W); this.applyCamera(); }
       if (Math.floor(t * 6) !== (this as any)._bossStep) { (this as any)._bossStep = Math.floor(t * 6);
         this.atmosphere.dustBurst(actor.root.x, actor.groundY, actor.facing, 4, 0x8a6a5a, 0.55, 58); } });
     this.setFrame(actor, 'strike'); sfx.heavySlash();
@@ -1496,11 +1443,11 @@ export class BattleScene {
   private async skillMioMoon(actor: Fighter, target: Fighter, ev: StrikeEvent,
     onHp: (partialTargetHp?: number) => void) {
     const fx = MIO_SKILL_FX;
-    // #25-A2 確保實戰繪製：同屏雙人 alpha=1/visible（dualBg近戰必殺已轉同屏），月暈/花瓣/新月全掛 fx/behindFx 實繪
+    // #26-A 雙人alpha=1/visible，月暈/花瓣/新月全掛 fx/behindFx 實繪（Pan時月暈置衝鋒者前方）
     actor.root.alpha = 1; target.root.alpha = 1; actor.root.visible = true; target.root.visible = true;
     // 階段1 壓暗.55＋月暈（身後層大月盤+月環，不蓋臉）＋櫻花瓣飄落
     this.dimOn(0x02061a, fx.dimAlpha, 120);
-    const haloX = (actor.root.x + target.root.x) / 2, haloY = actor.groundY - 300;
+    const haloX = this.panMode ? actor.root.x + actor.facing * 200 : (actor.root.x + target.root.x) / 2, haloY = actor.groundY - 300;
     const moonHalo = softSprite(softDiscTex(), 0xcfe4ff, haloX, haloY, fx.moonHaloDiameter, fx.moonHaloDiameter, fx.moonHaloAlpha);
     moonHalo.label = 'mio-moon-halo'; moonHalo.blendMode = 'add'; this.behindFx.addChild(moonHalo);
     const moonRing = new Graphics().circle(0, 0, fx.moonHaloDiameter * 0.36).stroke({ width: 5, color: 0xeaf4ff, alpha: .8 });
@@ -1538,8 +1485,9 @@ export class BattleScene {
     const destX = target.homeX - actor.facing * standoffPx({ actorWidth: this.fighterWidth(actor), targetWidth: this.fighterWidth(target), actorMounted: false, targetMounted: target.mounted, weaponType: 'lance', skill: true });
     const fromX = actor.root.x;
     let ghostSpawned = 0;
-    await tween(190, (t) => {
+    await tween(this.panMode ? panFlightMs(190, destX - fromX, 3.4) : 190, (t) => {
       actor.root.x = fromX + (destX - fromX) * easeIn(t);
+      if (this.panMode && Math.abs(destX - fromX) > W * 0.4) { this.camX = panCamXAt(fromX, destX, easeIn(t), W); this.applyCamera(); }
       actor.root.y = actor.groundY - Math.sin(t * Math.PI) * 10;
       // #25-A2 恰3殘影：t=0.12/0.42/0.72 定格，alpha .5/.38/.26 遞減（舊版最多6層糊成一團）
       while (ghostSpawned < fx.ghostLayers && t >= [0.12, 0.42, 0.72][ghostSpawned]) {
@@ -1559,7 +1507,7 @@ export class BattleScene {
     // 階段3 頓幀＋震屏＋反白，再跳 CRITICAL/傷害
     this.setState(target, 'hurt');
     await wait(fx.hitstopMs);
-    this.flash.clear().rect(-W * .2, -H * .2, W * 1.4, H * 1.4).fill({ color: 0xffffff, alpha: 1 });
+    this.flash.clear().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xffffff, alpha: 1 });
     this.flash.alpha = fx.flashAlpha;
     void tween(160, (t) => { this.flash.alpha = fx.flashAlpha * (1 - t); });
     this.shake(fx.shakePx, 320);
@@ -1676,19 +1624,22 @@ export class BattleScene {
     this.atmosphere.dustBurst(fromX - actor.facing * 100, actor.groundY, actor.facing, 8, 0xa89880, 0.55, 62); // 馬蹄捲塵加大
     let lastGhost = -1;
     if (quick) await wait(QUICK_THRUST.pressMs); // #16 貼身必殺壓肩收力，不小奔跑
-    const chargeMs = modeB ? MODE_B_CHARGE_MS : quick ? 110 : 300;
+    const chargeMs = modeB ? MODE_B_CHARGE_MS : quick ? 110
+      : this.panMode ? panFlightMs(300, destX - fromX, 2.8) : 300; // #26-A 全景騎兵衝鋒
+    const runCycle = runCycleFrames(new Set(Object.keys(actor.frames))) as AnimFrame[]; // #26-A 巴頓run1-4
     const quickDestX = quick ? fromX + actor.facing * QUICK_THRUST.lungePx : destX;
     const camFrom = this.camX, camTo = modeBChargeCamTo(this.camX, fromX, quickDestX); // #17 鏡頭78%跟隨
     await tween(chargeMs, (t) => {
       const k = modeB ? modeBChargeEase(t) : easeIn(t); // #16 前穩後加速
       actor.root.x = fromX + (quickDestX - fromX) * k;
       if (modeB) { this.camX = camFrom + (camTo - camFrom) * k; this.applyCamera(); }
+      else if (this.panMode && !quick) { this.camX = panCamXAt(fromX, quickDestX, k, W); this.applyCamera(); }
       actor.root.y = actor.groundY - Math.abs(Math.sin(t * Math.PI * 3)) * MODE_B_GALLOP_BOB_PX; // #17 騰躍6px
       cone.position.set(actor.root.x - actor.facing * 120, actor.groundY - 150); // 馬尾後方拖出
       cone.rotation = 0; // 速度線保持橫向平行地面，不旋轉成斜線
-      if (modeB) { // #17 必殺衝鋒亦跑幀90ms交替，禁單幀滑行；接觸前切回俯刺幀
-        const runStep = Math.floor(t * chargeMs / MODE_B_RUN_FRAME_MS) % 2;
-        this.setFrame(actor, runStep ? 'run2' : 'run1');
+      if (modeB || (this.panMode && !quick)) { // #26-A 衝鋒跑幀循環（巴頓4幀），禁單幀滑行；接觸前切回俯刺幀
+        const runStep = Math.floor(t * chargeMs / MODE_B_RUN_FRAME_MS) % runCycle.length;
+        this.setFrame(actor, runCycle[runStep]);
         actor.img.rotation = actor.facing * (0.03 + Math.sin(t * Math.PI * 3) * MODE_B_GALLOP_PITCH_RAD);
       }
       const step = Math.floor(t * chargeMs / 30);
@@ -1722,9 +1673,8 @@ export class BattleScene {
   private async skillMage(actor: Fighter, target: Fighter, ev: StrikeEvent, color: number,
     orb: Graphics | null, onHp: (partialTargetHp?: number) => void, visual: MagicVisual) {
     // 詠唱已於skillCharge單發（魔王魂マジカル01），此處不疊掃頻
-    // 目標腳下雙層元素法陣（dualBg時先隱形，切鏡後亮起）
+    // 目標腳下雙層元素法陣（#26-A Pan全程可見，鏡頭隨火流星抵達）
     const seal = doubleSeal(this.fx, target.root.x, target.groundY, 150, visual.color, visual.coreColor, 1500); // #20 必殺雙層灼熱引爆大陣
-    seal.visible = !this.dualBg; // tween會覆寫alpha，dualBg以visible隔離
     await wait(300);
     this.setFrame(actor, 'strike'); // 法杖揮下，紋章震開衝擊光環
     expandRing(this.fx, actor.root.x + actor.facing * 62, actor.groundY - 205, visual.color, 80, 80, 400, 0.85);
@@ -1736,13 +1686,14 @@ export class BattleScene {
     if (!orb) this.fx.addChild(meteor);
     const mx0 = meteor.x, my0 = meteor.y;
     const arcM = rangedArcParams(this.battleDist);
-    const mx1 = this.dualBg ? (actor.facing > 0 ? W + 80 : -80) : target.root.x;
-    const my1 = arcM.highArc && this.dualBg ? my0 - Math.tan(arcM.launchAngleDeg * Math.PI / 180) * Math.abs(mx1 - mx0) : target.groundY - 120;
+    const mx1 = target.root.x; // #26-A 火流星全程飛至守方
+    const my1 = target.groundY - 120;
     if (!ev.hit) setTimeout(() => this.onMiss(target), 190);
     if (skyStrike) await wait(180); // 天降：杖尖元素光芒後直接閃爆切鏡，不水平飛入
-    else await tween(300 + arcM.extraFlightMs, (t) => {
+    else await tween(this.panMode ? panFlightMs(300 + arcM.extraFlightMs, mx1 - mx0, 4.2) : 300 + arcM.extraFlightMs, (t) => {
       const k = easeIn(t);
       const ptM = projectilePoint(mx0, my0, mx1, my1, k, projectileTrajectory('magic', this.battleDist).arcHeight);
+      if (this.panMode) { this.camX = panCamXAt(mx0, mx1, k, W); this.applyCamera(); }
       meteor.position.set(ptM.x, ptM.y); // 魔法近直線小弧
       meteor.scale.set(1.5 + t * 1.3);
       trailDot(this.fx, meteor.x - actor.facing * 34, meteor.y + Math.sin(t * Math.PI * 9) * 13, visual.color, 46, 0.55);
@@ -1750,11 +1701,7 @@ export class BattleScene {
     });
     if (!orb) meteor.destroy(); // orb由呼叫端銷毀，禁double-destroy null crash
     await this.transitionToTarget(actor, target,
-      magicFlashTransition(this.battleDist, true) ? visual.flashColor : undefined); // 全屏強光閃爆切鏡
-    if (!skyStrike) await this.projectileEnter(actor, target, visual.color, false,
-      { ...magicProjectileStyle(this.lastWeaponType, actor.unit.faction === 'enemy'), color: visual.color, radius: visual.radius },
-      { hit: ev.hit, element: visual.element });
-    seal.visible = true;
+      magicFlashTransition(this.battleDist, true) ? visual.flashColor : undefined); // #26-A 天降魔法在此Pan至守方，一般已隨流星抵達
     if (ev.hit) {
       void this.zoomTo(visual.zoom, 170, target.root.x, this.chestY(target) - 20); // 必殺1.14強微推鏡
       await elementBurst(this.fx, visual, target.root.x - actor.facing * 14, target.groundY, actor.facing);
@@ -1798,12 +1745,14 @@ export class BattleScene {
     g.position.set(x0, y0); g.scale.x = from.facing;
     g.rotation = from.facing * projectilePoint(x0, y0, x1, y1, 0, segArc).angle;
     this.fx.addChild(g); // #25 禁add洗白，深描邊正常混合
-    const ms = isBow ? (exitScreen ? ARCHER_FX.exitMs : ARCHER_FX.flightMs) // #25-A3 弓普攻飛行150/160ms（140~180）
-      : (magic ? (magicClose ? magic.closeMs : Math.max(PROJECTILE_FX.flightMs - 60, magic.flightMs)) : exitScreen ? PROJECTILE_FX.exitMs : PROJECTILE_FX.flightMs) + (exitScreen ? arc.extraFlightMs : 0); // 斧/魔法維持#25放慢
+    const baseMs = isBow ? (exitScreen ? ARCHER_FX.exitMs : ARCHER_FX.flightMs) // #25-A3 弓普攻飛行（同屏規格）
+      : (magic ? (magicClose ? magic.closeMs : Math.max(PROJECTILE_FX.flightMs - 60, magic.flightMs)) : exitScreen ? PROJECTILE_FX.exitMs : PROJECTILE_FX.flightMs) + (exitScreen ? arc.extraFlightMs : 0);
+    const ms = this.panMode ? panFlightMs(baseMs, x1 - x0, isBow ? 4.2 : 3.4) : baseMs; // #26-A 全景飛行鏡頭可跟隨
     let ringIdx = 0;
     await tween(ms, (t) => {
       const k = isBow ? t : Math.pow(t, 1.15); // #25-A3 弓等速平射；其餘緩加速
       const pt = projectilePoint(x0, y0, x1, y1, k, segArc);
+      if (this.panMode) { this.camX = panCamXAt(x0, x1, k, W); this.applyCamera(); } // #26-A 鏡頭平滑跟隨投射物，反擊回拉
       g.position.set(pt.x, pt.y);
       g.rotation = from.facing * pt.angle + (thrown === 'axe' ? from.facing * t * Math.PI * 2 * traj.spinTurns : 0); // 箭/槍跟切線，斧旋轉
       const fxv = from.facing * Math.cos(pt.angle), fyv = Math.sin(pt.angle);

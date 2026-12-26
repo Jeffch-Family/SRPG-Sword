@@ -125,13 +125,16 @@ export function terrainBgGroup(terrainId: string): string {
   return 'plain';
 }
 
-/** 遠攻雙背景條件：距離>=2 一律 A圖攻擊方→甩鏡→B圖防守方（同地形也切）。 */
+/** #26-A 遠程全景 Pan 條件：距離>=2 且非治療強制單背景，一律 2W 全景 Pan（同地形/異地形皆同）。 */
+export function shouldPanPresentation(dist: number, forceSingle = false): boolean {
+  return dist >= 2 && !forceSingle;
+}
+/** @deprecated #26-A dualBg 切鏡已廢，永遠 false；遠程改 shouldPanPresentation 全景 Pan。 */
 export function shouldDualBackground(dist: number, attackerTerrainId = 'plain', defenderTerrainId = 'plain'): boolean {
-  // #25-A4 廢單邊分鏡：雙人同框固定鏡頭，遠程投射物同屏飛行，雙方全程可見。
   void dist; void attackerTerrainId; void defenderTerrainId;
   return false;
 }
-/** 甩鏡時長（ms）：0.14-0.20s 內。 */
+/** @deprecated #26-A whipPan 隱藏人切鏡已廢；保留常數相容舊引用，Pan 跟隨見 viewport.panCamXAt。 */
 export const WHIP_PAN_MS = 170;
 /** 遠程演出判定：距離>=2 且武器可打到該距離（弓2-2/魔法投擲1-2/治療杖強制）。 */
 export function isRangedPresentation(dist: number, weapon: WeaponDef | null, force = false): boolean {
@@ -142,23 +145,26 @@ export function isRangedPresentation(dist: number, weapon: WeaponDef | null, for
 export const BATTLE_ANIM_KEY = 'srpg-battle-anim';
 export function parseBattleAnim(value: string | null): boolean { return value !== 'off'; }
 
-/** #04 呈現模式（覆寫#03）：距離>=2一律兩段式dualBg分鏡（同地形也切）、貼臉魔法法術、治療雙人同框。 */
-export type BattlePresentation = 'melee' | 'magic-close' | 'ranged-single' | 'ranged-dual' | 'heal-single';
+/** #26-A 呈現模式：距離>=2一律2W全景Pan（廢dualBg切鏡）、貼臉魔法法術、治療雙人同框。 */
+export type BattlePresentation = 'melee' | 'magic-close' | 'ranged-single' | 'ranged-pan' | 'heal-single';
 export function battlePresentation(dist: number, weapon: WeaponDef | null,
   attackerTerrainId = 'plain', defenderTerrainId = 'plain', heal = false): BattlePresentation {
   if (heal || weapon?.type === 'staff') return 'heal-single';
   const isMagic = !!weapon?.magic && weapon.type !== 'staff';
   if (isMagic && dist <= 1) return 'magic-close';
   if (dist >= 2 && weapon && weapon.range[1] >= 2)
-    return 'ranged-dual'; // 2026-12-26 距離>=2必雙背景長距離（同地形也切）
+    return 'ranged-pan'; // #26-A 距離>=2必2W全景Pan，鏡頭跟隨投射物、雙方alpha=1
   return 'melee';
 }
 export const shouldDualBackgroundPresentation = (dist: number, a = 'plain', d = 'plain') => shouldDualBackground(dist, a, d);
-/** dualBg背景嚴格單張全屏寬（1.0W）visible切換，禁止1.05W重疊露右緣縫。 */
+/** #26-A Pan 背景單張 2W（同圖鏡像拼接無縫），鏡頭 clamp 無黑邊。 */
+export const PAN_BG_WIDTH_RATIO = 2.0;
+/** @deprecated #26-A dualBg 已廢，保留相容。 */
 export const DUAL_BG_WIDTH_RATIO = 1.0;
-/** dualBg每一刻只允許當前鏡頭側角色可見（含finishStrike結算/EXP）。 */
+/** #26-A 可見度契約：Pan 全程雙方 alpha=1，永不隱藏任何一側（含結算/EXP）。 */
 export function dualBgVisible(fighterSide: 'attacker' | 'defender', bgSide: 'attacker' | 'defender'): boolean {
-  return fighterSide === bgSide;
+  void fighterSide; void bgSide;
+  return true;
 }
 /** 版本浮水印僅標題畫面顯示。 */
 export function versionBadgeVisible(mode: string): boolean { return mode === 'title'; }

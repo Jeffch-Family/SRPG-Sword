@@ -51,13 +51,16 @@ describe('#25-A2 巴頓同屏衝鋒', () => {
       expect(left.runPx).toBeGreaterThanOrEqual(W / 2);
     }
   });
-  it('battleScene 實派發：同屏佈局+守方 alpha/visible+煙塵速度線，dualBg近戰必殺不斬隱形敵', () => {
+  it('battleScene 實派發：同屏佈局+守方 alpha/visible+煙塵速度線，Pan近戰必殺不斬隱形敵', () => {
     const bs = read('src/render/battleScene.ts');
     expect(bs).toContain('cavalryChargeLayout(W,');
     expect(bs).toContain('模式B同屏開場');
     expect(bs).toContain('actor.root.visible = true; target.root.visible = true');
     expect(bs).toContain('meleeChargeSkill');
-    expect(bs).toContain('keepBothVisible = true');
+    expect(bs).toContain('meleeChargeSkill && this.panMode'); // #26-A 距>=2近戰必殺保留Pan全景站位
+    expect(bs).toContain('actor.root.alpha = 1; target.root.alpha = 1'); // 雙方不隱形
+    expect(bs).toContain('panCameraTo(actor.root.x, 340)'); // 鏡頭先停衝鋒者側
+    expect(bs).not.toContain('keepBothVisible'); expect(bs).not.toContain('this.dualBg');
     // runTo 煙塵+速度線（衝鋒距離>120 必觸發）
     expect(bs).toContain('atmosphere.dustBurst(f.root.x - dir * (f.mounted ? 95 : 30)');
     expect(bs).toContain('behindFx.addChild(line)'); // 速度線身後層

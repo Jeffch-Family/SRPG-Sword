@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
-import { rangedHomeX, projectileTrajectory } from '../src/core/viewport';
+import { rangedHomeX, panHomeX, projectileTrajectory } from '../src/core/viewport';
 import { ARCHER_FX, cavalryChargeLayout } from '../src/render/skillFx';
 const bs = readFileSync('src/render/battleScene.ts','utf8');
 const cf = readFileSync('src/render/classFx.ts','utf8');
@@ -16,11 +16,15 @@ describe('#25-A5',()=>{
     cb(); alive=false; s.destroyed=true;
     expect(()=>{cb();cb();}).not.toThrow();
   });
-  it('遠距站位14/86間距>65%且禁往中間跑',()=>{
-    expect(rangedHomeX(1280,'left')/1280).toBeCloseTo(0.14);
+  it('遠距Pan站位世界14/86（0.28W/1.72W）且禁往中間跑',()=>{
+    expect(rangedHomeX(1280,'left')/1280).toBeCloseTo(0.14); // 強制單背景相容站位
     expect(rangedHomeX(1280,'right')/1280).toBeCloseTo(0.86);
-    expect((rangedHomeX(1280,'right')-rangedHomeX(1280,'left'))/1280).toBeGreaterThan(0.65);
-    expect(bs).toContain('遠距直接就位禁往中間跑');
+    expect(panHomeX(1280,'left')).toBeCloseTo(1280*0.28); // #26-A 2W世界14%
+    expect(panHomeX(1280,'right')).toBeCloseTo(1280*1.72); // 2W世界86%
+    expect((panHomeX(1280,'right')-panHomeX(1280,'left'))/1280).toBeCloseTo(1.44);
+    expect(bs).toContain('panHomeX(W, side)');
+    expect(bs).toContain('Pan直接就位，禁往中間跑');
+    expect(bs).toContain('actor.root.alpha = 1; target.root.alpha = 1');
   });
   it('巴頓home不被改中場、回位狀態機',()=>{
     expect(bs).toContain('禁改homeX至中場');

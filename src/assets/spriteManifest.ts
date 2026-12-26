@@ -1,0 +1,44 @@
+// #26-A 素材外部化規格：外部 WebP 路徑慣例 + tier/ult/run 自動偵測（純函數，可測）
+// 目錄：public/assets/sprites/{charId}/{tier}/{frame}.webp（tier=t1|t3|t5）
+// binary 無法經 snapshot push 上傳：外部檔由使用者經 GitHub 網頁上傳後自動生效；
+// 未上傳/缺檔時 chapterPreloader 降級回內嵌 base64，遊戲不中斷、不破圖。
+export type SpriteTier = 't1' | 't3' | 't5';
+export const BASE_FRAMES = ['idle', 'run1', 'run2', 'windup', 'strike', 'strike_low', 'recovery', 'hurt', 'dodge'] as const;
+export const RUN_FRAMES = ['run1', 'run2', 'run3', 'run4'] as const;
+export const ULT_FRAMES = ['ult_pose', 'ult_windup', 'ult_strike1', 'ult_strike2', 'ult_finish'] as const;
+
+export function externalSpriteUrl(charId: string, tier: SpriteTier, frame: string): string {
+  return `assets/sprites/${charId}/${tier}/${frame}.webp`;
+}
+
+/** 章節登場單位（按章節 Lazy Load 清單；新章節在此登記，勿全量載入 42 人）。 */
+export const CHAPTER_SPRITES: Record<string, string[]> = {
+  ch01: ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise', 'boss_garem', 'brigand', 'enemy_archer', 'enemy_mage', 'soldier'],
+  // Ch.02 首批（白石蓮/賽拉斯/黑羽司）實裝時在此登記 charId
+  ch02: ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise'],
+};
+
+export type UltTier = 'S' | 'A' | 'none';
+/** 必殺幀自動偵測：4–5 幀=S 級完整演出、2–3 幀=A 級、0–1 幀=降級基礎 8 幀+程式特效。 */
+export function detectUltTier(available: ReadonlySet<string> | readonly string[]): UltTier {
+  const set = available instanceof Set ? available : new Set(available);
+  const n = ULT_FRAMES.filter((f) => set.has(f)).length;
+  if (n >= 4) return 'S';
+  if (n >= 2) return 'A';
+  return 'none';
+}
+/** 必殺播放序列：只播實際存在的幀（熱插拔補圖自動升級），none 回空陣列走基礎幀。 */
+export function ultSequence(available: ReadonlySet<string> | readonly string[]): string[] {
+  if (detectUltTier(available) === 'none') return [];
+  const set = available instanceof Set ? available : new Set(available);
+  return ULT_FRAMES.filter((f) => set.has(f));
+}
+/** 騎兵奔跑循環：具備 run3+run4 播 4 幀，否則向下相容 run1/run2。 */
+export function runCycleFrames(available: ReadonlySet<string> | readonly string[]): string[] {
+  const set = available instanceof Set ? available : new Set(available);
+  return set.has('run3') && set.has('run4') ? [...RUN_FRAMES] : ['run1', 'run2'];
+}
+/** tier 降級鏈：請求形態缺圖時依序回退 t5→t3→t1，永遠有圖可播。 */
+export function tierFallbackChain(tier: SpriteTier): SpriteTier[] {
+  return tier === 't5' ? ['t5', 't3', 't1'] : tier === 't3' ? ['t3', 't1'] : ['t1'];
+}

@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import { groundYsForTerrain, groundYForTerrain, groundYForSide } from '../src/core/viewport';
-import { shouldDualBackground, shouldDualBackgroundPresentation, battlePresentation, rangedStrikeKind } from '../src/core/advanced';
+import { shouldDualBackground, shouldDualBackgroundPresentation, shouldPanPresentation, battlePresentation, rangedStrikeKind } from '../src/core/advanced';
 import { CHARACTER_PORTRAIT_ANCHOR, portraitStyle, dialogueFlipStyle } from '../src/assets/portraits';
 import { shioriBriefing } from '../src/core/prepHall';
 
@@ -40,15 +40,16 @@ describe('#23-A-Polish 橋站位與 Cut-in 滿版', () => {
 });
 
 describe('#23-A-Polish 澪動作與 2 格不閃現', () => {
-  it('同地形 2 格單背景雙人同框、異地形才切鏡', () => {
+  it('同/異地形 2 格一律全景Pan不切鏡（#26-A）', () => {
+    expect(shouldPanPresentation(2)).toBe(true); expect(shouldPanPresentation(1)).toBe(false);
     expect(shouldDualBackground(2, 'bridge', 'bridge')).toBe(false);
     expect(shouldDualBackground(2, 'plain', 'plain')).toBe(false);
     expect(shouldDualBackgroundPresentation(2, 'forest', 'forest')).toBe(false);
     expect(shouldDualBackground(2, 'bridge', 'plain')).toBe(false);
     expect(shouldDualBackground(1, 'bridge', 'plain')).toBe(false);
     const w = (id: string) => data.weapons.get(id)!;
-    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-dual');
-    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'plain')).toBe('ranged-dual');
+    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'bridge')).toBe('ranged-pan');
+    expect(battlePresentation(2, w('hand_axe'), 'bridge', 'plain')).toBe('ranged-pan');
     expect(rangedStrikeKind(w('naginata'), null)).toBe('projectile');
   });
   it('澪近戰蓄力後拉/前傾/銀藍弧光/殘影派發，月牙揮刀殘影', () => {
@@ -59,7 +60,9 @@ describe('#23-A-Polish 澪動作與 2 格不閃現', () => {
     expect(bs).toContain('isSword || isMio ? CRESCENT_WAVE.color');
     expect(bs).not.toContain('actor.img.rotation = actor.facing * .18'); // Final 精靈 strike 幀自帶弧光，移除立繪前傾補丁
     expect(bs).toContain('this.afterimage(actor, CRESCENT_WAVE.color, .4, 320)');
-    expect(bs).toContain('keepBothVisible = !this.dualBg');
+    expect(bs).toContain('actor.root.alpha = 1; target.root.alpha = 1'); // #26-A Pan雙方不閃現不隱藏
+    expect(bs).toContain('panHomeX(W, side)'); // 世界座標站位
+    expect(bs).not.toContain('keepBothVisible'); expect(bs).not.toContain('this.dualBg');
   });
 });
 

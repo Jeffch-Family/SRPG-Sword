@@ -62,17 +62,21 @@ describe('#25-A3 弓高速平射（普攻微弧/必殺弧0，斧魔法解耦維�
     expect(ARCHER_FX.sonicRingsAt.length).toBeGreaterThanOrEqual(1); // 破空氣環
   });
 
-  it('battleScene 三路徑實際派發（普攻/入畫/必殺），弓不吃高仰額外時間、斧魔法路徑不變', () => {
+  it('battleScene 實際派發（普攻全程Pan跟隨/必殺弧0），弓不吃高仰額外時間、斧魔法路徑不變', () => {
     const src = readFileSync('src/render/battleScene.ts', 'utf8');
     expect(src).toContain("projectileTrajectory(kind, this.battleDist)");
     expect(src).toContain("projectileTrajectory('bowSkill', this.battleDist)");
     expect(src).toContain("projectileTrajectory('magic', this.battleDist)");
     expect(src).toContain('ARCHER_FX.flightMs');
-    expect(src).toContain('ARCHER_FX.skillEnterMs');
-    expect(src).toContain('bowSkill: true');
+    expect(src).not.toContain('ARCHER_FX.skillEnterMs'); // #26-A 廢入畫段，必殺全程飛行
+    expect(src).not.toContain('projectileEnter');
+    expect(src).toContain('panFlightMs(ARCHER_FX.skillFlightMs, x1 - x0, 5.0)'); // 必殺全景飛行時長
+    expect(src).toContain('panCamXAt(x0, x1, t, W)'); // 必殺鏡頭跟隨
+    expect(src).toContain('panCamXAt(x0, x1, k, W)'); // 普攻投射鏡頭跟隨
+    expect(src).toContain('const x1 = ev.hit ? target.root.x - actor.facing * 14 : target.root.x + actor.facing * 150;'); // MISS掠過
     expect(src).toContain('bowSonicRing'); // 破空氣環/必殺雙環
     expect(src).toContain('ARCHER_FX.skillBeamColor'); // 金紅光束
-    expect(src).toContain('g.rotation = actor.facing * pt.angle');
+    expect(src).toContain('g.rotation = from.facing * pt.angle'); // 普攻投射跟切線（參數from）
     expect(src).toContain('arrow.rotation = actor.facing * pt.angle');
     expect(src).not.toContain('420 + arcA.extraFlightMs'); // 舊必殺放慢拋射已廢
     expect(src).not.toContain('0x9fe8ff'); // 舊青色弓拖尾已廢，改銀白

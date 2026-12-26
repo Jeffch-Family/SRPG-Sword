@@ -1,0 +1,115 @@
+{
+ "boss_garem": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "brigand": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "enemy_archer": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "enemy_mage": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "lise": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "soldier": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "kai": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "mio": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "nia": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ],
+ "barton": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "run3",
+  "run4",
+  "strike",
+  "strike_low",
+  "windup"
+ ],
+ "sister_mio": [
+  "dodge",
+  "hurt",
+  "idle",
+  "recovery",
+  "run1",
+  "run2",
+  "strike",
+  "windup"
+ ]
+}

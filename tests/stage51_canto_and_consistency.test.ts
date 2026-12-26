@@ -65,14 +65,16 @@ describe('#22-v10 河道木橋與戰鬥暮色', () => {
     expect(map).not.toContain("wg.addColorStop(0, '#2a7fc4')");
   });
 
-  it('木橋/森林暖紫暮霞天空漸層夠強且不抹黑，覆層隨背景端切換', () => {
+  it('木橋/森林暖紫暮霞天空漸層夠強且不抹黑，覆層覆蓋2W全景不切換', () => {
     const bridge = battleBgGrade('bridge'), forest = battleBgGrade('forest');
     expect(bridge.skyAlpha).toBeLessThanOrEqual(0.1); // #23-A-Fix 新背景停用暮霞覆層
     expect(forest.skyAlpha).toBeLessThanOrEqual(0.1);
     expect(bridge.brightness).toBeGreaterThanOrEqual(0.65);
     expect(forest.brightness).toBeGreaterThanOrEqual(0.65);
     const battle = read('src/render/battleScene.ts');
-    expect(battle).toContain('每端背景容器自帶暮霞漸層');
+    expect(battle).toContain('天空暮霞漸層覆層'); expect(battle).toContain('覆蓋全景2W'); // #26-A 單張2W全景覆層
+    expect(battle).toContain('dusk.rect(-W * .6'); expect(battle).toContain("bgR.label = 'bg-mirror'");
+    expect(battle).not.toContain('this.dualBg'); // 無每端背景切換
     expect(battle).toContain('wrap.addChild(dusk);');
     expect(battle).toContain('bg.tint = grade.tint;');
   });

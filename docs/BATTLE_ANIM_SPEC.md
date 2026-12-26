@@ -56,7 +56,7 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 
 ### 幀數定案（兼顧 42 人三形態產能）
 - 步兵／弓手／法師：鎖定**基礎 8 幀＋必殺幀分級（S 級 4–5 共 12–13 幀／A 級 2–3 共 10–11 幀／雜魚 0）**，不強求拉高至 15～18 幀；流暢度靠下方不等速播幀＋程式特效補足。
-- 騎兵系（巴頓等）例外補強：除 `strike_low`（俯刺）外，`recovery` 幀明確定義為**「勒馬轉身拉開身位」**姿勢；衝刺循環可視產能由 run1／run2 擴充為 **3 幀奔馳**。
+- 騎兵系（巴頓等）例外補強：除 `strike_low`（俯刺）外，`recovery` 幀明確定義為**「勒馬轉身拉開身位」**姿勢；衝刺循環擴充為 **4 幀馬蹄奔跑循環（`run1`–`run4`）**（#26-A 定案，引擎自動偵測、缺圖降級 2 幀）。
 
 ### 不等速播幀（Variable Timing）
 1. `windup` 蓄勢拉長至 **130–160ms** 製造張力；
@@ -78,4 +78,4 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 ## 封板補丁演出（弓拉弦／騎兵煞車）
 - **弓手拉弦**：放箭前 **+120ms 弦力抖動**（`ARCHER_FX.drawTrembleMs`，振幅 2.5px 漸衰）＋**箭尖聚光**星芒/收束環，普攻與必殺共用 `bowDrawTremble`；放箭瞬間**後座** 10px 後挫回正（`bowRecoil`，不阻塞飛行）。
 - **騎兵命中/煞車**：命中與 `mountedBrake` 皆揚**煞車土煙**（馬蹄前後雙團）＋地面**錐形衝擊波**（`sonicCone` 土色）；騎兵命中頓幀 **100ms**。
-- **#26-A 預定**：騎兵奔馳擴充 **run1–run4 四幀循環**（現行 run1/run2 交替，補圖後引擎自動偵測幀數升級，缺圖降級 2 幀）。
+- **#26-A 已實裝**：騎兵奔馳 **run1–run4 四幀循環**（引擎自動偵測幀數升級，缺圖降級 run1/run2）；遠程鏡頭由第 1 章雙人同框穩定版升級為**單張 2 倍寬連續全景圖＋跟箭平滑橫移（Pan）**，反擊鏡頭平滑回拉，與 `docs/MAP_BG_SPEC.md` §6 一致。

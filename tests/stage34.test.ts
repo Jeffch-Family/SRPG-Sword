@@ -27,7 +27,7 @@ describe('#05 forecast地形歸屬',()=>{
   expect(main).toContain('ownTerr = terrainAt(data, data.chapter, u.x, u.y)');
   expect(main).toContain('不能反擊</div>${terrainDiv}');
  });
- it('Cut-in右緣/DEBUG inspected/更名/台詞/projectileEnter/遮罩/staff',()=>{
+ it('Cut-in右緣/DEBUG inspected/更名/台詞/Pan全程投射/遮罩/staff',()=>{
   const html=read('index.html'), main=read('src/main.ts'), bs=read('src/render/battleScene.ts');
   expect(html).toContain('#cutin .ci-band .ci-edge,#cutin .ci-band .ci-tint{display:none!important}');
   expect(html).toContain('rgba(2,6,18,.78)');
@@ -35,7 +35,9 @@ describe('#05 forecast地形歸屬',()=>{
   expect(main).toContain("inspected?.faction === 'player' ? inspected : null");
   expect(read('src/core/detail.ts')).toContain("w?.type === 'staff' ? `+${healAmountForWeapon(u, w)}`");
   expect(read('src/render/skillFx.ts')).toContain('炎紋啊，爆裂吧！'); // #20咒文移skillFx chantTextFor expect(bs).not.toContain('爆ぜよ'); expect(bs).not.toContain('轟け'); expect(bs).not.toContain('切り裂け'); expect(bs).not.toContain('集え');
-  expect(bs).toContain('magic ? Math.max(PROJECTILE_FX.enterMs, magic.enterMs) : PROJECTILE_FX.enterMs'); // #25 入畫放慢
+  expect(bs).toContain('Math.max(PROJECTILE_FX.flightMs - 60, magic.flightMs)'); // #26-A 魔法全程飛行放慢可跟隨（廢入畫段）
+  expect(bs).toContain('panFlightMs(baseMs, x1 - x0, isBow ? 4.2 : 3.4)'); // 全景飛行時長下限
+  expect(bs).toContain('panCamXAt(x0, x1, k, W)'); expect(bs).not.toContain('projectileEnter');
   expect(read('data/characters.json')).toContain('"name": "蕾娜"');
   expect(read('data/characters.json')).not.toContain('米歐');
  });
