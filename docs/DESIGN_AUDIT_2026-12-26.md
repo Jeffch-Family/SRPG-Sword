@@ -37,3 +37,25 @@
 - Ch.02 佔位資料與定案《焦土與叛旗》不一致（標題、蓮／賽拉斯／黑羽缺、澪敗北條件、葛雷姆 Lv9 再登場、synth 音訊殘留）。
 - Flag／Choice 無資料格式與存檔欄位；武器可用性三套來源矛盾；cavalier→paladin 孤兒引用；trait 特效無單位可觸發（flying/undead/demon 空轉）；DATA_SCHEMA 缺多個現行欄位。
 - 一般兵細節：劇本兵種（重甲／聖騎士／神官／咒術師／魔族步兵／飛龍騎士等）大半無模板；精銳／隊長中間層無定義；subFaction／仇恨欄位不存在；魔物武器無持有單位、登場章與劇本對不上。
+
+---
+
+## 第二次全面稽核（2026-12-26 同步 Antigravity 遠端後）
+
+> 本節取代上方舊結論中已被新檔修復者：一般兵／魔物已有 `ENEMY_UNITS_AND_MONSTERS.md`（14 種：男 6／女 3／中性 5，含帝國女修女 `imperial_cleric`、帝國女天馬騎士 `imperial_pegasus`、魔族女暗咒師 `demon_shaman`；魔物 8 種含黑翼妖鳥 `harpy`、哀嚎女靈 `banshee`），死亡保護／據點 NPC 出身／T5 稱號已有 `ROSTER_ID_MASTER.md`。同步時發現稽核推送曾覆蓋遠端 `ART_STYLE_GUIDE.md` 與 `ch12` 的女性普通兵標註，已由 Antigravity commit 還原合併；協作同步鐵律已寫入 `docs/README.md` 與 `STYLE_LOCK.md`。
+
+### 已直接修（小修）
+- 羅蘭 T3 職名銀翼騎士→飛龍騎士（APPEARANCE／SKILLS／ch08 舊稱號）；奧蕾莉亞 T5 髮型欄荊棘金冠→淡金光環冠；Boss 地圖倍率統一 1.28×（程式 `MAP_BOSS_SCALE` 為準）；ART 必殺幀改 S 級 4–5／A 級 2–3。
+- 職業計數 17→18 種（CHARACTER_STATS／README）；WEAPONS_SPEC 主幹 17→13 把；LEVEL_DESIGN healer 章節補 Ch.12/14。
+- SKILLS 鐵律 3 回寫敵方形態定案（僅神無月／教皇 2 形態、其餘 1 形態）與 S 級必殺幀待補齊註記；ENEMY 檔首加實裝缺口警告。
+- （未改）data／src 巴頓／蕾娜 T5 稱號仍舊名（皇家統領／大聖司），與新定案不一致，牽動 src/core/detail.ts 與多測，列待裁決批次。
+
+### 仍待總監裁決（大改，勿擅自定案）
+1. **數值權威**：CHARACTER_STATS_43 與 data 現行 6 人數值多處不一致，以何者為準整表重刷；敵方成長／wlv／多章縮放公式缺。
+2. **黑羽敵方武器種**劍 vs 聖騎長槍（牽動技能 weaponCondition）；多米尼克技能條件 staff vs 暗書；武器可用性單一來源（角色 weaponTypes／職業 usable／promotionRoute）。
+3. **一般兵／魔物實裝表**：18 種缺 classId／數值／trait／AI／掉落；5 種孤兒魔物去留與魔物從屬機制；女天馬戟、重甲槌、魔導兵暗／冰等武器種衝突；召喚上限；引擎 restoreSuspend 剝除敵方 flying/undead/demon trait 須先修。
+4. **ID 遷移**：kai/nia/sister_mio/boss_garem → souma/kaede/rena/graham 是否全面遷移；技能 ID 字根統一。
+5. **Ch.02 正版實裝**（data 仍佔位版）；Flag 前置入總表與礦工全救是否鎖真結局；死亡保護／雙模式／復活藥水 data 欄位。
+6. **女性同質化**：無我方女性騎兵／飛行／重甲／斧／劍坦，支援職過半，身高 156–171 窄帶、膚色單一；是否調整現有角色職能或新增女性變體／具名。
+7. **台詞與副武器**：琴音／莉莉絲等零台詞補量；必殺台詞雙版定案；澪杖光等副武器是否配技能；加入階造型錯位定案方向。
+8. **性別／年齡欄**全員缺（教皇、葛雷姆、瑪爾斯、大陸民女性、栞瞳色膚色待定）；地形／AI／勝敗引擎擴充與 data 格式。
