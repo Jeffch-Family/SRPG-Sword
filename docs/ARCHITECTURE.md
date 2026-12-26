@@ -131,3 +131,12 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - 線上實測外部二進位全 404（snapshot 僅推文字），故不靠上傳 binary：`scripts/extract-assets.mjs` 於 build 時（vite plugin buildStart/closeBundle）由 base64 文字源 `src/assets/audio*.ts`、`anim.ts`、`heroAnim.ts`、`sprites.ts` 解碼產生 `assets/audio/*`（53）、`assets/sprites/{charId}/t1/*.webp`（91）、`assets/map/*.webp`（11）進 dist。
 - runtime 一律外部 URL（`src/assets/externalAssets.ts`、`audioSrcFor`），**禁止 import base64 源**；主 JS 13,154,100 -> 1,783,680 B。立繪 heroPortraits/mapBg 內嵌保留。
 - 缺檔降級：音檔靜默跳過、戰鬥幀退 idle/地圖小人/立繪、地圖小人退後備圖形、章節預載 missing 計數，皆不中斷遊戲。
+
+## 9. 戰鬥演出防呆鐵律架構（#26-A6 定案）
+
+- **判定單一來源（純函式）**：演出分流判定一律抽純函式放 `src/render/skillFx.ts` 並以測試覆蓋，`battleScene.ts` 只負責派發與繪製，禁在派發處重寫一份條件。現行防呆純函式：`resolveThrownWeapon`／`thrownStrikePlan`／`resolveSkillKind`（投擲強制）、`splitDamage`（連斬拆傷）、`shouldShowCutIn`／`shouldShowChantBanner`（Cut-in 與 chant 去重）、`mountedRecoveryPlan`（騎兵 recovery 回位）、`THROWN_LANCE_FX`（飛投槍投射物規格常數）。
+- **1–2 格投擲距 ≥2 強制投擲 Pan、禁貼臉**：通用規則以武器資料判定（`range` 含 1 且 max ≥2、非魔法、`axe`／`lance`），**禁止**維護武器 id 白名單作為唯一判定（新投擲武器加進 `data/weapons.json` 即自動生效）；普攻／反擊／追擊／必殺共用同一 `StrikeEvent` 派發（`playStrike` 強制 `isRanged`、`playSkillStrike` kind=`thrown`→`skillThrown`），Boss／專屬分支不得凌駕。距離是唯一開關：距 1 近戰、距 ≥2 投擲＋Pan 跟鏡。
+- **連斬不飄 0**：拆傷函式保證總傷 >0 時無 0 段且總和不變（小總傷合併段數）；呼叫端以段索引映射揮斬次序，合併段不跳數字。任何多段傷害演出（連斬／連射）新增時比照辦理，禁各段獨立四捨五入造成 0 段或總和漂移。
+- **Cut-in 台詞防裁切去重**：台詞 CSS 單行 `nowrap`＋auto-fit 為最終覆寫層（`index.html` #26-A6 層，後加覆寫層不得移除）；chant 橫幅顯示與否由 `shouldShowChantBanner(def, ev.cutIn)` 決定並傳入 `skillCharge`，禁在法師分支無條件顯示。台詞文案單一來源 `ultStyle.quote`。
+- **立繪／精靈／武器統一（資料面）**：角色外觀以 `CHARACTERS_43.md`＋`STYLE_LOCK.md` 為權威、武器外觀以 `WEAPON_STYLE.md`＋`data/weapons.json`（`type`／`range`／`magic`）為權威；投射物圖形由裝備武器資料驅動（`resolveThrownWeapon` 結果決定飛槍／飛斧圖形），禁依角色寫死投射物、禁立繪持槍精靈持斧之類不一致。新增武器／角色時同步檢查立繪、戰鬥精靈、地圖小人、投射物四處。
+- **回歸測試**：上述鐵律由 `tests/stage100_26a6.test.ts` 覆蓋（純函式斷言＋實際派發接線字串斷言＋規格書關鍵句斷言）；改判定或規格時同步更新測試，`npm test`＋`npm run build` 全綠才可推送。

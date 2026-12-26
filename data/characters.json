@@ -779,7 +779,7 @@
     "ultStyle": {
       "tier": "boss",
       "cutin": true,
-      "quote": "「鋼鐵守將葛雷姆在此，要塞一步不退！」",
+      "quote": "「鋼鐵守將在此，一步不退！」",
       "themeColor": "#8a0f14",
       "accentColor": "#d8a83c",
       "fxPreset": "boss_heavy_crush",

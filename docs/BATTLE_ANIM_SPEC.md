@@ -96,3 +96,11 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 - **Top Safe-Zone Clamp**：戰鬥精靈畫布頂不得進入 HUD 區，安全線 `BATTLE_TOP_SAFE_Y=132`（邏輯座標，720 高）；`topSafeClampGroundY(groundY, canvasHeight)` 於進場派發，越界整體下移防擋頭，腳底錨點不變形。
 - **HUD 緊湊**：戰鬥 HUD 頭像 9.2→6.2cqw、姓名/HP/meta 字級與 HP 條高同步縮減（index.html #26-A2 覆寫層），HUD 底緣讓出 Top Safe-Zone。
 - **遠程擊殺回鏡結算**：Pan 遠程（距>=2）擊殺消散後，鏡頭 **300ms**（`RANGED_KILL_RETURN_MS`）平滑回拉至擊殺者側，再進 EXP 結算；禁停守方空場、禁瞬移。非擊殺/近戰維持原結算鏡頭。
+
+## 防呆鐵律（#26-A6 定案，違者視同演出 Bug）
+
+1. **1–2 格投擲武器距 ≥2 強制投擲 Pan、禁貼臉**：通用判定（`resolveThrownWeapon`／`thrownStrikePlan`，`src/render/skillFx.ts`）——`range` 含 1 且 max ≥2、非魔法、`axe`→飛斧／`lance`→飛槍（飛投槍、手斧及未來同型武器免加 id 名單）。距離 ≥2 時**普攻／反擊／追擊／必殺**一律原地實體投擲＋`2W` 全景 Pan 鏡頭跟隨投射物至守方（反擊回拉），**嚴禁**因武器 `type=lance` 或職業 `cavalier/knight` 落入騎士衝鋒、或步兵落入劍士突進貼臉（#26-A6 巴頓飛投槍必殺貼臉根因）。必殺走 `skillThrown`（巴頓飛槍貫穿投擲：出手破風環＋貫穿錐＋Pan 跟鏡；手斧旋轉斧頭 `spinTurns=2.5`），距 1 投擲武器維持近戰演出。Boss／專屬必殺分支亦不得凌駕 thrown 判定。
+2. **連斬不飄 0**：`splitDamage(total, parts)` 總傷 >0 時每段必 ≥1、總和恆等於結算傷害；小總傷合併段數（1→`[1]`、2→`[1,1]`、3→`[1,1,1]`、12→`[3,3,6]`），合併時前段只揮斬不跳傷害數字、傷害集中後段。嚴禁顯示 0 傷段、嚴禁保底灌水改變總和。
+3. **Cut-in 台詞防裁切＋去重**：台詞（`.ci-name`）單行 `nowrap`＋auto-fit 字級（`clamp(16px, min(4.4cqw, calc(90cqw/15)), 54px)`、`max-width:90cqw`），最長台詞亦不得折行／裁切；新台詞先縮短至單行可容（例葛雷姆「鋼鐵守將在此，一步不退！」）。有 Cut-in 的必殺**禁再跳金色台詞橫幅（chant banner）重複同句**（`shouldShowChantBanner`：僅無 Cut-in 才顯示；莉瑟炎紋 Cut-in 與 chant 同句為根因），雜魚／無 Cut-in 法師維持 chant 橫幅。
+4. **騎兵 recovery 回位銜接**：巴頓等騎兵近戰／必殺／投擲收招一律四蹄 `idle`（禁 `recovery` 人立幀）→煞滑→`hopBack` 回 `homeX`（擊殺／未擊殺皆回，`mountedRecoveryPlan` 判定、`finishStrike` 狀態機兜底），確認回位後才進反擊／EXP 結算。
+5. **立繪／精靈／武器統一**：同一角色立繪、戰鬥精靈、地圖小人的性別、髮型髮色、盔甲色系、頭盔造型、武器種類與持握方式必須一致（對 `CHARACTERS_43.md`／`STYLE_LOCK.md`／`WEAPON_STYLE.md`）；投射物外觀與實際裝備武器一致（飛投槍＝粗深木桿＋銀灰菱形長槍頭＋紅藍槍纓＋粗錐形破風、全長約弓箭 1.6–1.8 倍；手斧＝雙刃鐵斧旋轉），禁通用光彈／錯武器冒充。改任一處須同步檢查其餘三處並更新規格書。

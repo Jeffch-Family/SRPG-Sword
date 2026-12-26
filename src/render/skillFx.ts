@@ -1,9 +1,16 @@
-/** 三段連斬傷害拆分（總和恆等於結算傷害，末段最重） */
+/** 三段連斬傷害拆分（總和恆等於結算傷害，末段最重）。
+ * #26-A6 總傷>0 禁 0 段：小總傷合併段數（回傳長度 min(parts,total)），
+ * 每段保底 1、餘額依權重分配且餘數歸末段，總和不變（12→[3,3,6]、2→[1,1]、1→[1]）。 */
 export function splitDamage(total: number, parts = 3): number[] {
   if (total <= 0) return Array(parts).fill(0);
-  const weights = parts === 3 ? [0.3, 0.3, 0.4] : Array(parts).fill(1 / parts);
-  const out = weights.map((w) => Math.floor(total * w));
-  out[parts - 1] += total - out.reduce((a, b) => a + b, 0);
+  const effective = Math.max(1, Math.min(parts, Math.floor(total)));
+  const weights = effective === 3 ? [0.3, 0.3, 0.4]
+    : effective === 2 ? [0.4, 0.6]
+    : effective === 1 ? [1]
+    : Array(effective).fill(1 / effective);
+  const rest = Math.floor(total) - effective; // 保底每段 1 後的餘額
+  const out = weights.map((w) => 1 + Math.floor(rest * w));
+  out[effective - 1] += Math.floor(total) - out.reduce((a, b) => a + b, 0);
   return out;
 }
 /** #18 連擊3段固定大間距扇形分軌（段間160ms），三數字零重疊。 */
@@ -109,15 +116,61 @@ export const LIGHT_FX = {
   // #22-v2：距>=2刪水平實心白球，稜鏡閃爆直切守方→3審判光矛→1.7x審判柱
   noHorizontalBall: true, pillarWidthMult: 1.7, spearTail: true, lockSeal: true,
 } as const;
-/** #22-v2 物理投擲武器判定：手斧旋轉斧／飛投槍疾槍，距2必有實體投射物。 */
+/** #22-v2 物理投擲武器判定：手斧旋轉斧／飛投槍疾槍，距2必有實體投射物。
+ * #26-A6 通用判定：1-2格（range含1且max>=2）非魔法 axe→飛斧、lance→飛槍，
+ * 未來同型武器（投斧/投槍類）免加 id；已知 id 相容舊呼叫；弓/魔法/杖/劍不誤判。 */
 export type ThrownWeaponKind = 'axe' | 'lance';
-export function resolveThrownWeapon(weaponId?: string, weaponType?: string): ThrownWeaponKind | null {
+export function resolveThrownWeapon(
+  weaponId?: string, weaponType?: string,
+  opts?: { range?: number[]; magic?: boolean; name?: string },
+): ThrownWeaponKind | null {
+  if (opts?.magic) return null;
   if (weaponId === 'hand_axe') return 'axe';
   if (weaponId === 'javelin') return 'lance';
-  void weaponType;
+  const range = opts?.range;
+  const is12 = !!range && Math.min(...range) <= 1 && Math.max(...range) >= 2;
+  const namedThrown = /飛投槍|投槍|手斧|飛斧|投斧/.test(opts?.name ?? '');
+  if (!is12 && !namedThrown) return null;
+  if (weaponType === 'axe') return 'axe';
+  if (weaponType === 'lance') return 'lance';
   return null;
 }
+/** #26-A6 投擲強制演出計畫（純函式，普攻/反擊/追擊/必殺共用同一 StrikeEvent 派發）：
+ * 距>=2 且投擲武器 → 強制實體投擲 + Pan 跟鏡，禁貼臉衝鋒/突進；距1 維持近戰。 */
+export function thrownStrikePlan(opts: {
+  weaponId?: string; weaponType?: string; weaponRange?: number[]; magic?: boolean;
+  weaponName?: string; distance?: number;
+}) {
+  const kind = resolveThrownWeapon(opts.weaponId, opts.weaponType,
+    { range: opts.weaponRange, magic: opts.magic, name: opts.weaponName });
+  const forcedThrown = (opts.distance ?? 1) >= 2 && kind !== null;
+  return { kind, forcedThrown, pan: forcedThrown, meleeCharge: !forcedThrown };
+}
 export const THROWN_FX = { windTrail: true, whoosh: true, hitSparks: true, missOvershootPx: 280 } as const;
+/** #26-A6 飛投槍投射物規格（單一來源，battleScene.thrownGraphics 依此繪製）：
+ * 全長 300px ≈ 弓箭 168px 的 1.79x（PROJECTILE_FX.bowLength 184 的 1.63x，皆在 1.6~1.8x）；
+ * 粗深木桿、銀灰菱形長槍頭、槍頭基部紅藍槍纓、粗錐形破風（半寬 34px 錐體）。 */
+export const THROWN_LANCE_FX = {
+  lengthPx: 300, bowArrowPx: 168, lengthRatioVsBow: 300 / 168,
+  shaftWidthPx: 14, shaftColor: 0x2e1a0e, shaftHighlightColor: 0x6b4423,
+  headLengthPx: 76, headHalfWidthPx: 17, headColor: 0xaebfd0, headFacetColor: 0xe8f2ff, headShadeColor: 0x71808f,
+  tasselColors: [0xd8232a, 0x2456c8] as const, // 紅 / 藍槍纓
+  windConeHalfWidthPx: 34, windConeAlpha: 0.20,
+} as const;
+/** #26-A6 必殺演出 kind 判定（純函式）：距>=2 的飛投槍/手斧必走 thrown 遠程投擲，禁貼臉。
+ * 根因：javelin type='lance'、巴頓 classId='cavalier'，舊判定落入 knight 衝鋒貼臉；
+ * 手斧步兵舊判定落入 sword 突進同理。距 1 投擲武器維持近戰 kind（knight/sword）。 */
+export type SkillKind = 'archer' | 'sword' | 'knight' | 'mage' | 'thrown';
+export function resolveSkillKind(opts: {
+  weaponId?: string; weaponType?: string; weaponRange?: number[]; weaponName?: string;
+  magic?: boolean; classId?: string; distance?: number;
+}): SkillKind {
+  if (thrownStrikePlan(opts).forcedThrown) return 'thrown';
+  if (opts.weaponType === 'bow') return 'archer';
+  if (opts.magic) return 'mage';
+  if (opts.classId === 'cavalier' || opts.classId === 'knight' || opts.weaponType === 'lance') return 'knight';
+  return 'sword';
+}
 
 // ===== #18 弓手分級 =====
 export type ArcherTier = 'standard' | 'pierce' | 'rapid';
@@ -170,6 +223,15 @@ export const KNIGHT_FX = {
 } as const;
 /** 騎兵一切收招（含非擊殺）四蹄著地idle，嚴禁recovery人立幀。 */
 export const mountedRecoveryFrame = () => 'idle' as const;
+/** #26-A6 巴頓（騎兵）近戰 recovery→回位銜接（純函式）：煞滑收招用 idle 幀（禁 recovery 人立），
+ * 存活且位移>4px 一律回 home（擊殺/未擊殺皆同，finishStrike 狀態機為兜底）；陣亡不回。 */
+export function mountedRecoveryPlan(o: { actorDead?: boolean; displacedPx: number }) {
+  return {
+    frame: mountedRecoveryFrame(),
+    brake: !o.actorDead,
+    returnHome: !o.actorDead && Math.abs(o.displacedPx) > 4,
+  };
+}
 /** #battle-hud下緣估計（20:9：top2.5cqh＋菱形頭像8cqw≈146邏輯px）。 */
 export const BATTLE_HUD_BOTTOM_Y = 146;
 export const STATUS_FLOAT_GAP_PX = 24;
@@ -269,6 +331,16 @@ export const GENERIC_ULT: UltStyleLike = { tier: 'generic', cutin: false, quote:
 export function ultStyleOf(def?: { ultStyle?: UltStyleLike } | null): UltStyleLike { return def?.ultStyle ?? GENERIC_ULT; }
 export function shouldShowCutIn(def?: { ultStyle?: UltStyleLike } | null): boolean {
   const u = ultStyleOf(def); return u.cutin && (u.tier === 'hero' || u.tier === 'boss');
+}
+/** #26-A6 金色台詞橫幅（chant banner）去重（純函式）：僅無 Cut-in 的必殺才顯示。
+ * 有 Cut-in（hero/boss 且該擊 cutIn）台詞已在 Cut-in 呈現，禁再跳橫幅重複
+ * （莉瑟「炎紋啊，爆裂吧！」Cut-in 與 chant 同句為根因）；雜魚/無 Cut-in 法師維持橫幅。
+ * cutInFlag 未傳時以角色 ultStyle 推定 Cut-in 會顯示。 */
+export function shouldShowChantBanner(
+  def?: { ultStyle?: UltStyleLike } | null, cutInFlag?: boolean,
+): boolean {
+  const cutInShown = cutInFlag === undefined ? shouldShowCutIn(def) : cutInFlag && shouldShowCutIn(def);
+  return !cutInShown;
 }
 export const STRIKE_RHYTHM = { windupMs: 145, strikeMs: 40, hitstopMs: 110, ghostLayers: 3, ghostAlphas: [0.38, 0.26, 0.16] } as const; // #25-B 尤特納不等速播幀
 export const GENERIC_CRIT_FX = { redFlashMs: 150, hitstopMs: 100, shakePx: 6, color: 0xff2a2a } as const;

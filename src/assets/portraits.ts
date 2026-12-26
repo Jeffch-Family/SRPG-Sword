@@ -7,7 +7,7 @@ import shiori from './portraits/shiori.webp';
 import barton from './portraits/barton.webp';
 import rena from './portraits/rena.webp';
 import lise from './portraits/lise.webp';
-import graham from './portraits/graham.webp';
+import { GRAHAM_PORTRAIT as graham } from './grahamPortrait'; // #26-A6
 import imperialSpearman from './portraits/imperial_spearman.webp';
 import imperialArcher from './portraits/imperial_archer.webp';
 import banditAxe from './portraits/bandit_axe.webp';
