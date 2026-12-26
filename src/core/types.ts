@@ -52,7 +52,7 @@ export interface SkillDef {
 export interface TerrainDef {
   id: string; name: string;
   moveCost: Record<string, number>;
-  avoidBonus: number; defBonus: number; healPercent: number; tile?: string;
+  avoidBonus: number; defBonus: number; resBonus?: number; healPercent: number; tile?: string;
   [key: string]: unknown;
 }
 export interface DeployDef {

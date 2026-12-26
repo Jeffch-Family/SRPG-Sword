@@ -200,7 +200,7 @@ export function debugTraitBadges(unit: Unit): string[] {
   return out;
 }
 
-/** 技能發動公式中文說明（含目前實際發動率，已含 ×1.5 調整）。 */
+/** 技能發動公式中文說明（正式版 ×1.0 基準）。 */
 export function skillFormulaText(skill: SkillDef, unit: Unit): string {
   const a = skill.activation;
   const base = a.formula === 'skl' ? `技巧 ${unit.stats.skl}%`
@@ -226,7 +226,7 @@ export function expRecipientFor(attacker: Unit, defender: Unit, result: CombatRe
     return attacker.alive ? { unit: attacker, amount: result.expGained } : null;
   }
   if (defender.faction === 'player' && defender.alive) {
-    const killExp = 30 + Math.max(0, attacker.level - defender.level) * 3 + (attacker.isBoss ? 60 : 0);
+    const killExp = Math.max(5, 30 + (attacker.level - defender.level) * 3) + (attacker.isBoss ? 60 : 0);
     return {
       unit: defender,
       amount: result.attackerDied ? killExp

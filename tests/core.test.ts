@@ -136,10 +136,10 @@ describe('forecast', () => {
     expect(f.defenderAS).toBe(6); // 速6-max(0,重9-體格9)
     expect(f.attacker.strikes).toBe(2); // AS diff >= 4 follow-up
     expect(f.defender?.hpAfter).toBe(brigand.hp - 24); // 12x2追擊 // defender own HP after
-    expect(f.attacker.hpAfter).toBe(kai.hp - 10); // attacker own HP after counter
-    // counter: dmg=9+8-1-6=10; hit=70+8+0-15-(20+7)=36; crit=0+2-7->0
-    expect(f.defender?.damage).toBe(10);
-    expect(f.defender?.hit).toBe(33); // 含雙方魅力
+    expect(f.attacker.hpAfter).toBe(kai.hp - 11); // attacker own HP after counter (鐵斧威9: 9+9-1-6=11)
+    // counter: dmg=9+9-1-6=11; hit=75+8+0+0-15-(20+7+4)=37; crit=0+2+0-(7+4)->0
+    expect(f.defender?.damage).toBe(11);
+    expect(f.defender?.hit).toBe(37); // 含雙方魅力/2
     expect(f.defender?.crit).toBe(0);
     expect(f.defender?.strikes).toBe(1);
     expect(attackSpeed(kai, equippedWeapon(data, kai))).toBe(10);
@@ -320,13 +320,15 @@ describe('state: reinforcements / victory / turn', () => {
   });
 });
 
-describe('skill activation x1.5 (test tuning)', () => {
-  it('multiplies rate by 1.5 capped at 100', () => {
+describe('skill activation formal x1.0 (with optional mode mult)', () => {
+  it('uses x1.0 by default and supports optional rateMult capped at 100', () => {
     const { data, byUid } = setup();
     const kai = byUid('kai');
     const skl = { id:'t', name:'t', trigger:'on_attack', effect:'extra_strike', activation:{ formula:'skl' } } as never;
-    kai.stats.skl = 20; expect(activationRate(skl, kai)).toBe(30);
-    kai.stats.skl = 80; expect(activationRate(skl, kai)).toBe(100);
+    kai.stats.skl = 20;
+    expect(activationRate(skl, kai)).toBe(20);
+    expect(activationRate(skl, kai, 1.5)).toBe(30);
+    kai.stats.skl = 120; expect(activationRate(skl, kai)).toBe(100);
     expect(data.skills.size).toBeGreaterThan(0);
   });
 });

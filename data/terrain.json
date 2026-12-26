@@ -6,10 +6,12 @@
       "foot": 1,
       "mounted": 1,
       "flying": 1,
-      "armored": 1
+      "armored": 1,
+      "stealth": 1
     },
     "avoidBonus": 0,
     "defBonus": 0,
+    "resBonus": 0,
     "healPercent": 0,
     "tile": "assets/tiles/plain.png"
   },
@@ -20,10 +22,12 @@
       "foot": 2,
       "mounted": 3,
       "flying": 1,
-      "armored": 2
+      "armored": 2,
+      "stealth": 1
     },
     "avoidBonus": 20,
     "defBonus": 1,
+    "resBonus": 0,
     "healPercent": 0,
     "tile": "assets/tiles/forest.png"
   },
@@ -34,10 +38,12 @@
       "foot": 3,
       "mounted": 99,
       "flying": 1,
-      "armored": 99
+      "armored": 99,
+      "stealth": 2
     },
     "avoidBonus": 30,
     "defBonus": 2,
+    "resBonus": 0,
     "healPercent": 0,
     "tile": "assets/tiles/mountain.png"
   },
@@ -48,10 +54,28 @@
       "foot": 99,
       "mounted": 99,
       "flying": 1,
-      "armored": 99
+      "armored": 99,
+      "stealth": 99
     },
     "avoidBonus": 0,
     "defBonus": 0,
+    "resBonus": 0,
+    "healPercent": 0,
+    "tile": "assets/tiles/river.png"
+  },
+  {
+    "id": "ford",
+    "name": "淺灘",
+    "moveCost": {
+      "foot": 2,
+      "mounted": 3,
+      "flying": 1,
+      "armored": 3,
+      "stealth": 2
+    },
+    "avoidBonus": 0,
+    "defBonus": 0,
+    "resBonus": 0,
     "healPercent": 0,
     "tile": "assets/tiles/river.png"
   },
@@ -62,10 +86,12 @@
       "foot": 1,
       "mounted": 1,
       "flying": 1,
-      "armored": 1
+      "armored": 1,
+      "stealth": 1
     },
     "avoidBonus": 0,
     "defBonus": 0,
+    "resBonus": 0,
     "healPercent": 0,
     "tile": "assets/tiles/bridge.png"
   },
@@ -76,10 +102,12 @@
       "foot": 1,
       "mounted": 1,
       "flying": 1,
-      "armored": 1
+      "armored": 1,
+      "stealth": 1
     },
     "avoidBonus": 20,
     "defBonus": 2,
+    "resBonus": 0,
     "healPercent": 20,
     "tile": "assets/tiles/village.png"
   },
@@ -90,10 +118,12 @@
       "foot": 1,
       "mounted": 1,
       "flying": 1,
-      "armored": 1
+      "armored": 1,
+      "stealth": 1
     },
     "avoidBonus": 20,
     "defBonus": 2,
+    "resBonus": 0,
     "healPercent": 20,
     "tile": "assets/tiles/fort.png"
   },
@@ -104,10 +134,12 @@
       "foot": 1,
       "mounted": 1,
       "flying": 1,
-      "armored": 1
+      "armored": 1,
+      "stealth": 1
     },
     "avoidBonus": 20,
-    "defBonus": 3,
+    "defBonus": 2,
+    "resBonus": 0,
     "healPercent": 20,
     "tile": "assets/tiles/gate.png"
   },
@@ -117,11 +149,13 @@
     "moveCost": {
       "foot": 99,
       "mounted": 99,
-      "flying": 1,
-      "armored": 99
+      "flying": 99,
+      "armored": 99,
+      "stealth": 99
     },
     "avoidBonus": 0,
     "defBonus": 0,
+    "resBonus": 0,
     "healPercent": 0,
     "tile": "assets/tiles/wall.png"
   }

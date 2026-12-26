@@ -7,19 +7,21 @@
 
 ## 一、擴充職業表（`data/classes.json` 完整規格，含新增 8 種高階／特化職業）
 
-> 現行已有 9 種：`lord`、`cavalier`、`archer`、`cleric`、`mage`、`soldier`、`fighter`、`knight`、`mentor`。下方補齊全作 43 人所需之 9 種擴充職業（共 18 種）：
+> 現行已有 9 種：`lord`、`cavalier`、`archer`、`cleric`、`mage`、`soldier`、`fighter`、`knight`、`mentor`。下方補齊全作 43 人所需之 8 種擴充職業（共 17 種）：
 
 | `classId` | 名稱 | `movType` | MV | `usableWeapons` | `traits` | `statCaps`（HP/Str/Mag/Skl/Spd/Lck/Def/Res/Cha/Con） | `growthBonuses`（核心項） |
 | :--- | :--- | :--- | :---: | :--- | :--- | :--- | :--- |
-| `pegasus_knight` | 天馬騎士 | `flying` | 7 | `lance`, `sword` | `flying` | 54/24/20/28/30/30/22/28/28/16 | HP+20 Spd+20 Res+15 Skl+10 |
-| `wyvern_rider` | 飛龍騎士 | `flying` | 7 | `axe`, `lance` | `flying`, `dragon` | 64/30/16/25/25/26/28/20/24/22 | HP+35 Str+20 Def+15 Con+10 |
-| `rogue` | 潛行密探 | `stealth` | 6 | `sword` | — | 52/23/18/30/30/30/20/22/26/15 | HP+15 Skl+20 Spd+25 Lck+15 |
-| `singer` | 聖歌巫女 | `foot` | 5 | `song`, `staff` | — | 48/14/24/24/28/30/18/28/30/12 | HP+15 Spd+15 Lck+20 Cha+25 Res+15 |
-| `dark_mage` | 深淵術師 | `foot` | 5 | `dark`, `staff` | — | 54/16/30/26/24/24/22/28/24/16 | HP+20 Mag+25 Res+15 Skl+10 |
-| `berserker` | 狂戰士 | `foot` | 5 | `axe`, `hammer` | — | 66/30/12/24/26/26/22/18/22/22 | HP+40 Str+25 Spd+10 Con+10 |
-| `great_knight` | 重裝騎士 | `mounted` | 7 | `lance`, `axe`, `sword` | `mounted`, `armored` | 64/28/16/24/22/26/30/22/26/22 | HP+35 Str+15 Def+20 Con+10 |
-| `swordmaster` | 劍豪／決鬥士 | `foot` | 5 | `sword` | — | 56/26/18/30/30/28/22/22/26/17 | HP+25 Skl+20 Spd+20 Str+10 |
-| `saint` | 聖女／大教皇 | `foot` | 5 | `light`, `staff`, `dark` | — | 60/16/30/28/26/30/22/30/30/15 | HP+20 Mag+20 Res+20 Cha+20 |
+| `pegasus_knight` | 天馬騎士 | `flying` | 7 | `lance`, `sword` | `flying` | 54/24/20/28/30/30/22/28/28/16 | HP+10 Spd+10 Res+10 Skl+5 |
+| `wyvern_rider` | 飛龍騎士 | `flying` | 7 | `axe`, `lance` | `flying`, `dragon` | 64/30/16/25/25/26/28/20/24/22 | HP+15 Str+10 Def+10 Con+5 |
+| `rogue` | 潛行密探 | `stealth` | 6 | `sword` | — | 52/23/18/30/30/30/20/22/26/15 | HP+5 Skl+10 Spd+10 Lck+5 |
+| `singer` | 聖歌巫女 | `foot` | 5 | `song`, `staff` | — | 48/14/24/24/28/30/18/28/30/12 | HP+5 Spd+5 Lck+10 Cha+10 Res+5 |
+| `dark_mage` | 深淵術師 | `foot` | 5 | `dark`, `staff` | — | 54/16/30/26/24/24/22/28/24/16 | HP+5 Mag+10 Res+10 Skl+5 |
+| `berserker` | 狂戰士 | `foot` | 5 | `axe`, `hammer` | — | 66/30/12/24/26/26/22/18/22/22 | HP+15 Str+15 Spd+5 Con+5 |
+| `great_knight` | 重裝騎士 | `mounted` | 7 | `lance`, `axe`, `sword` | `mounted`, `armored` | 64/28/16/24/22/26/30/22/26/22 | HP+15 Str+5 Def+15 Con+5 |
+| `swordmaster` | 劍豪／決鬥士 | `foot` | 5 | `sword` | — | 56/26/18/30/30/28/22/22/26/17 | HP+10 Skl+10 Spd+10 Str+5 |
+| `saint` | 聖女／大教皇 | `foot` | 5 | `light`, `staff`, `dark` | — | 60/16/30/28/26/30/22/30/30/15 | HP+10 Mag+10 Res+10 Cha+10 |
+
+> **五階上限放寬規則（`src/core/growth.ts` `effectiveStatCaps`）**：T1–T3 套用基礎 `statCaps`；達 **T4（Lv.22+）** 全能力上限 +2（HP +4）；達 **T5（Lv.32+）** 全能力上限 +4（HP +8）。職業 `growthBonuses` 全面壓回 +5%～+15% 區間，避免雙重疊加導致 Lv.20 全面撞牆。
 
 ---
 
@@ -30,8 +32,8 @@
 | 編號 | `charId`（舊ID） | 姓名 | `classId` | 加入 Lv | Wlv／成長 | 初始屬性（HP/Str/Mag/Skl/Spd/Lck/Def/Res/Cha/Con） | 成長率%（HP/Str/Mag/Skl/Spd/Lck/Def/Res/Cha/Con） | 初始持有物 |
 | :--- | :--- | :--- | :--- | :---: | :---: | :--- | :--- | :--- |
 | C01 | `souma`（`kai`） | 神城 蒼真 | `lord` | 3 | 5 / 55 | 24/8/2/9/10/7/6/3/8/7 | 80/55/20/60/65/50/40/30/45/10 | `iron_sword`, `vulnerary`, `guardian_charm` |
-| C02 | `mio` | 月見里 澪 | `soldier` | 3 | 5 / 50 | 22/8/4/10/11/8/5/6/9/6 | 70/50/35/65/70/55/35/45/50/8 | `naginata`, `vulnerary` |
-| C03 | `kaede`（`nia`） | 早乙女 楓 | `archer` | 3 | 4 / 45 | 20/7/2/10/11/9/4/4/9/5 | 65/45/15/65/70/60/30/30/50/5 | `iron_bow`, `vulnerary` |
+| C02 | `mio` | 月見里 澪 | `soldier` | 3 | 5 / 55 | 23/8/4/10/10/8/6/6/9/6 | 75/50/35/60/60/55/40/45/50/10 | `naginata`, `vulnerary` |
+| C03 | `kaede`（`nia`） | 早乙女 楓 | `archer` | 3 | 5 / 50 | 20/7/1/11/11/8/4/4/7/5 | 70/50/15/70/70/55/30/35/40/5 | `iron_bow` |
 | C04 | `ren` | 白石 蓮 | `cleric` | 6 | 5 / 50 | 23/3/10/9/9/10/4/10/11/5 | 60/15/60/50/45/60/25/60/55/5 | `heal_staff`, `flash_light`, `vulnerary` |
 | C05 | `riku` | 結城 陸 | `knight` | 8 | 6 / 45 | 34/12/1/8/7/6/14/4/7/12 | 95/55/5/40/30/35/65/20/35/15 | `steel_axe`, `iron_lance`, `vulnerary` |
 | C06 | `suzu` | 朝比奈 鈴 | `mage` | 8 | 6 / 50 | 24/2/12/11/13/9/5/10/8/5 | 55/10/60/55/65/50/20/55/45/5 | `wind_tome`, `thunder_tome`, `vulnerary` |
@@ -43,15 +45,15 @@
 | C12 | `rin` | 神崎 凜 | `rogue` | 26 | 11 / 55 | 38/17/5/23/25/15/11/12/12/6 | 65/45/15/70/75/55/25/35/40/5 | `silver_sword`, `poison_dagger`, `elixir` |
 | C13 | `saku` | 霧島 朔 | `dark_mage` | 24 | 12 / 55 | 40/4/23/18/17/10/11/19/11/7 | 65/10/70/55/50/35/30/60/40/8 | `abyss_grimoire`, `mend_staff`, `elixir` |
 | C14 | `tsukasa` | 黑羽 司 | `cavalier` | 32 | 14 / 60 | 52/24/12/23/24/16/20/16/22/12 | 80/55/30/60/60/45/45/40/55/10 | `dawn_holy_lance`, `silver_sword`, `elixir` |
-| C15 | `barton` | 巴頓 | `cavalier` | 4 | 6 / 45 | 28/10/1/7/8/5/9/2/6/10 | 85/50/10/45/35/35/50/20/40/10 | `iron_lance`, `javelin`, `vulnerary` |
-| C16 | `rena`（`sister_mio`） | 蕾娜 | `cleric` | 3 | 4 / 45 | 20/2/8/7/8/9/3/9/10/5 | 55/10/55/45/45/55/20/60/55/5 | `heal_staff`, `flash_light`, `vulnerary` |
+| C15 | `barton` | 巴頓 | `cavalier` | 4 | 7 / 40 | 28/10/1/7/8/5/9/2/6/10 | 85/50/10/45/45/35/55/25/30/15 | `iron_lance`, `javelin` |
+| C16 | `rena`（`sister_mio`） | 蕾娜 | `cleric` | 3 | 5 / 45 | 19/2/9/6/9/10/3/10/10/4 | 65/15/65/45/55/70/25/65/55/5 | `heal_staff`, `vulnerary` |
 | C17 | `silas` | 賽拉斯 | `archer` | 6 | 5 / 50 | 25/9/2/12/11/8/6/4/7/7 | 70/50/10/65/55/45/35/25/35/10 | `steel_bow`, `vulnerary` |
 | C18 | `elena` | 艾琳娜 | `soldier` | 8 | 6 / 50 | 29/11/2/11/11/8/10/5/10/8 | 80/50/15/55/55/45/45/30/50/10 | `steel_lance`, `javelin`, `vulnerary` |
 | C19 | `gareth` | 加雷斯 | `great_knight` | 10 | 7 / 45 | 36/13/1/9/8/7/14/5/9/12 | 90/55/5/45/30/35/60/25/45/15 | `steel_lance`, `steel_axe`, `vulnerary` |
 | C20 | `lilith` | 莉莉絲 | `cleric` | 10 | 7 / 50 | 25/2/12/11/11/12/5/13/12/5 | 55/10/55/50/50/60/20/65/55/5 | `mend_staff`, `vulnerary` |
 | C21 | `marcus` | 馬庫斯 | `pegasus_knight` | 12 | 8 / 50 | 30/12/3/13/16/11/9/12/11/8 | 70/45/15/55/65/50/35/50/45/8 | `silver_lance`, `iron_sword`, `vulnerary` |
 | C22 | `noah` | 諾亞 | `rogue` | 14 | 8 / 50 | 30/11/3/16/18/14/8/7/10/7 | 65/40/10/60/70/65/30/30/45/8 | `steel_sword`, `vulnerary` |
-| C23 | `lise` | 莉瑟 | `mage` | 4 | 4 / 50 | 21/2/9/8/9/7/4/8/8/5 | 60/10/60/50/55/45/25/55/45/5 | `fire_tome`, `vulnerary` |
+| C23 | `lise` | 莉瑟 | `mage` | 4 | 6 / 50 | 21/2/11/8/9/6/4/7/7/4 | 70/10/70/55/60/40/30/50/40/5 | `fire_tome` |
 | C24 | `roland` | 羅蘭 | `wyvern_rider` | 19 | 10 / 50 | 44/19/2/15/15/9/17/7/11/13 | 85/60/10/50/50/35/55/25/40/12 | `silver_axe`, `javelin`, `elixir` |
 | C25 | `kain` | 凱恩 | `swordmaster` | 21 | 11 / 55 | 41/18/4/22/22/13/13/10/13/9 | 75/50/15/65/65/45/35/30/45/8 | `silver_sword`, `starsteel_katana`, `elixir` |
 | C26 | `valhart` | 瓦爾哈特 | `lord` | 26 | 13 / 55 | 50/24/4/20/18/14/21/12/20/14 | 85/60/10/55/45/40/55/30/55/12 | `oldland_greatsword`, `silver_axe`, `elixir` |
@@ -74,7 +76,7 @@
 | C33 | `saya` | 鷹宮 沙耶 | `rogue` | 21 / 31 | 44/17/10/23/24/13/13/19/12/6 | `soul_chain_whip` |
 | C34 | `homura` | 真田 炎 | `mage` | 19 / 24 | 44/5/23/17/17/8/11/16/10/7 | `scorched_fire_chain` |
 | C35 | `kannazuki` | 神無月 零 | `lord` | 26（Ch.10） | 64/25/14/23/22/14/20/18/20/13 | `dark_greatsword` |
-| C36 | `graham`（`boss_garem`） | 葛雷姆 | `knight` | 5（Ch.01） | 34/11/2/8/6/5/12/4/8/12 | `steel_lance`, `vulnerary`（現行值不動） |
+| C36 | `graham`（`boss_garem`） | 葛雷姆 | `knight` | 6（Ch.01） | 34/12/1/7/4/3/10/6/5/13 | `steel_lance`, `vulnerary`（防 10＋城門 2＝12、魔防 6，對齊現行平衡） |
 | C37 | `viktor` | 維克托 | `knight` | 9（Ch.03） | 38/13/2/9/8/6/12/5/7/12 | `spiked_iron_whip` |
 | C38 | `mars` | 瑪爾斯 | `great_knight` | 11 / 24 | 54/22/3/17/14/11/22/10/14/15 | `siege_halberd` |
 | C39 | `barto` | 巴爾托 | `berserker` | 13 / 19 | 56/23/2/15/14/9/16/7/11/16 | `beast_king_axe` |

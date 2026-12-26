@@ -7,9 +7,9 @@
     "activation": {
       "formula": "skl"
     },
-    "value": 1.3,
+    "value": 1.6,
     "cutIn": true,
-    "description": "該擊化作連續3段斬擊，總傷害×1.3分3下跳出（不追加額外攻擊）"
+    "description": "該擊化作連續3段斬擊，總傷害×1.6分3下跳出（不追加額外攻擊）"
   },
   {
     "id": "flame_burst",
@@ -19,9 +19,9 @@
     "activation": {
       "formula": "skl"
     },
-    "value": 2.7,
+    "value": 2,
     "cutIn": true,
-    "description": "該擊傷害×2.7"
+    "description": "該擊傷害×2"
   },
   {
     "id": "deadeye",
@@ -34,7 +34,7 @@
     },
     "value": 30,
     "cutIn": true,
-    "description": "必殺率+30；必殺時傷害×3"
+    "description": "必殺率+30（必殺傷害×3；未必殺時保底傷害×1.25）"
   },
   {
     "id": "aegis_guard",
@@ -159,7 +159,7 @@
     },
     "value": 35,
     "cutIn": true,
-    "description": "必殺率+35（林間狙擊）"
+    "description": "必殺率+35（必殺傷害×3；未必殺時保底傷害×1.25）"
   },
   {
     "id": "tsukasa_dawn_lance",

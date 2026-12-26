@@ -115,8 +115,8 @@ describe('#22-v3 魔法 Cut-in/天降/倍率', () => {
     const { data, by, foe } = setup();
     expect(CRITICAL_DAMAGE_MULT).toBe(3);
     const main = read('src/main.ts');
-    expect(main).toContain('一般必殺傷害×${CRITICAL_DAMAGE_MULT}');
-    expect(main).toContain('傷害技能（裂空×1.3/炎紋×2.7/破陣×2）與必殺取較大者、不疊加（上限×3）'); // #22-v5 禁×6
+    expect(main).toContain('一般必殺傷害×${CRITICAL_DAMAGE_MULT}（雜兵×2）');
+    expect(main).toContain('傷害技能（裂空×1.6/炎紋×2/破陣×2）與必殺不相乘（同發軟上限×3.5）');
     const kai = by('kai'); const target = foe();
     kai.skillIds = []; target.skillIds = [];
     kai.x = 5; kai.y = 11; target.x = 6; target.y = 11;
@@ -136,7 +136,7 @@ describe('#22-v3 魔法 Cut-in/天降/倍率', () => {
     const skill = resolveCombat(data, data.chapter, lise, target, { roll100: () => 0 } as any, { forceSkill: true });
     expect(skill.events[0].skillName).toBe('炎紋爆裂');
     expect(skill.events[0].crit).toBe(false);
-    expect(skill.events[0].damage).toBe(Math.floor(skillBase * 2.7)); // B級炎紋x2.7
+    expect(skill.events[0].damage).toBe(Math.floor(skillBase * 2)); // 平衡定案：炎紋×2.0
   });
 });
 

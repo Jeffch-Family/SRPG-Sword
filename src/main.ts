@@ -371,8 +371,8 @@ function showUnitDetail(u: Unit) {
     <b>戰鬥公式（敵我同一公式）</b><br>
     攻擊=力量/魔力+武器威力（物理三剋 劍&gt;斧&gt;槍 命中±15/傷害±1；魔法三剋 光&gt;暗&gt;理&gt;光 命中±15/傷害±2；特效威力×2）<br>
     攻速 Spd=速度−max(0,武器重量−體格)${burden > 0 ? `（目前負重 ▼ 攻速-${burden}）` : ''}；攻速差≥4 追擊<br>
-    命中=武器命中+技巧×2+幸運/2+魅力+相剋−對方迴避（夾0–100），以 2RN 判定（兩次隨機平均，100%必中/0%必不中，顯示80%實戰約92%）；迴避=攻速×2+幸運+魅力/2+地形迴避（森林+20）<br>
-    傷害=max(0,攻擊+相剋傷害−對方防禦/魔防−地形防禦)；必殺=武器必殺+技巧/2+魅力/2−對方必避（幸運+魅力/2），一般必殺傷害×${CRITICAL_DAMAGE_MULT}；傷害技能（裂空×1.3/炎紋×2.7/破陣×2）與必殺取較大者、不疊加（上限×3）<br>
+    命中=武器命中+技巧×2+幸運/2+魅力/2+相剋−對方迴避（夾0–100），以 2RN 判定（兩次隨機平均，100%必中/0%必不中，顯示80%實戰約92%）；迴避=攻速×2+幸運+魅力/2+地形迴避（森林+20）<br>
+    傷害=max(0,攻擊+相剋傷害−對方防禦/魔防−地形物防)；必殺=武器必殺+技巧/2+魅力/2−對方必避（幸運+魅力/2），一般必殺傷害×${CRITICAL_DAMAGE_MULT}（雜兵×2）；傷害技能（裂空×1.6/炎紋×2/破陣×2）與必殺不相乘（同發軟上限×3.5）；鷹眼類未必殺保底×1.25<br>
     Wlv 達武器 reqWlv 且武器種相符、☆專屬本人才能裝備；W.P.=擊破數
     <div style="margin-top:6px;color:#8df3ff">點擊關閉</div></div>
   <button class="ud-close" id="ud-close" style="z-index:5">✕</button>`;
@@ -1076,7 +1076,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
     let ups: LevelUpResult[] = [];
     if (rec && rec.amount > 0) {
       const expBefore = rec.unit.exp;
-      ups = gainExp(rec.unit, rec.amount, state.rng);
+      ups = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps);
       await playExpBar($('map-exp'), rec.unit, rec.amount, ups, expBefore);
     }
     if (ups.length && rec) await showLevelUps(rec.unit, ups); // EXP→升級後才金幣
@@ -1142,7 +1142,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   let levelUps: LevelUpResult[] = [];
   if (rec && rec.amount > 0) {
     const expBefore = rec.unit.exp;
-    levelUps = gainExp(rec.unit, rec.amount, state.rng);
+    levelUps = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps);
     if (anyDeath) {
       await playExpBar($('map-exp'), rec.unit, rec.amount, levelUps, expBefore);
     } else {
@@ -1189,7 +1189,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const amount = healEv?.healed ?? 0;
   const critHeal = !!healEv?.skillName;
   const expBefore = healer.exp;
-  const ups = gainExp(healer, healResult.expGained, state.rng);
+  const ups = gainExp(healer, healResult.expGained, state.rng, data.classes.get(healer.classId)?.statCaps);
   if (!battleAnimOn) { // 地圖簡易治療
     hpOverride = new Map(state.units.map((u) => [u.uid, u.hp]));
     hpOverride.set(target.uid, hpBefore);
@@ -2316,7 +2316,7 @@ async function init() {
       ?? state.units.find((x) => x.faction === 'player' && x.alive);
     if (inspected && inspected.faction !== 'player') toast('查看中為敵軍，改升目前選中我方');
     if (!u) { toast('強制升級僅限我方角色'); return; }
-    const r = forceLevelUp(u, state.rng);
+    const r = forceLevelUp(u, state.rng, data.classes.get(u.classId)?.statCaps);
     refreshHud(); showUnitCard(u);
     await showLevelUps(u, [r]);
   };

@@ -13,8 +13,8 @@ const byId = (id: string) => skills.find((s: any) => s.id === id);
 
 describe('B級全改＋#25-A4', () => {
   it('B4 技能參數：蒼真x1.3/炎紋x2.7 skl/楓crit+30', () => {
-    expect(byId('azure_combo')).toMatchObject({ type: 'damage_multiplier', value: 1.3 });
-    expect(byId('flame_burst')).toMatchObject({ value: 2.7, activation: { formula: 'skl' } });
+    expect(byId('azure_combo')).toMatchObject({ type: 'damage_multiplier', value: 1.6 });
+    expect(byId('flame_burst')).toMatchObject({ value: 2, activation: { formula: 'skl' } });
     expect(byId('deadeye').value).toBe(30);
   });
   it('B5 澪月影一閃取代vantage、葛雷姆必殺可觸發', () => {
