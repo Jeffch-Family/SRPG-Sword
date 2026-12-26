@@ -14,7 +14,8 @@ import { deathQuoteFor, ALLY_DEATH_BGM } from '../core/deathQuotes';
 import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlash, sonicCone,
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
 import { shouldPanPresentation, terrainBgGroup, isRangedPresentation, magicProjectileStyle, PROJECTILE_FX, PAN_BG_WIDTH_RATIO, rangedStrikeKind, CRESCENT_WAVE } from '../core/advanced';
-import { detectUltTier, runCycleFrames, ultSequence } from '../assets/spriteManifest'; // #26-A tier/ult/run自動偵測（主線純函數，勿重複實作）
+import { detectUltTier, runCycleFrames, ultSequence } from '../assets/spriteManifest';
+import { raceReadyGate, READY_GATE_TIMEOUT_MS } from '../assets/chapterPreloader'; // #26-A4 Ready Gate // #26-A tier/ult/run自動偵測（主線純函數，勿重複實作）
 import { battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
@@ -25,6 +26,10 @@ import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, panHome
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
 const GROUND = 652; // #26-A2 groundY降40
 export const RANGED_KILL_RETURN_MS = 300; // #26-A2 遠程擊殺回鏡結算
+export const ENTRANCE_RUN_MIN_PX = 40; // #26-A4 入場位移<=40px不播run（防守騎兵原地跑步根因）
+export function shouldPlayEntranceRun(fromX: number, homeX: number): boolean {
+  return Math.abs(homeX - fromX) > ENTRANCE_RUN_MIN_PX;
+}
 const FIGHTER_H = 274; // #13 中近景步兵畫布高（232*1.181）
 // #13 騎兵以馬蹄到騎士頭頂378px=1.38x步兵反推畫布高596，含槍尖570px
 
@@ -149,7 +154,7 @@ export class BattleScene {
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
   }
   async show(attacker: Unit, defender: Unit, terrainId: string,
-    opts?: { attackerTerrainId?: string; distance?: number; forceSingle?: boolean; calmEntrance?: boolean }) {
+    opts?: { attackerTerrainId?: string; distance?: number; forceSingle?: boolean; calmEntrance?: boolean; onReady?: () => void }) {
     this.root.removeChildren();
     this.resetCamera();
     this.atmosphere.setEnabled(warFxEnabled());
@@ -173,9 +178,18 @@ export class BattleScene {
     this.modeBUsed = false; this.modeBClose = false;
     if (this.cameraMode !== 'B') this.camX = W / 2;
     this.bgRatio = this.panMode ? PAN_BG_WIDTH_RATIO : this.cameraMode === 'B' ? MODE_B_BG_RATIO : 1.05;
+    // #26-A4 Ready Gate：背景+雙方精靈就緒（800ms保底）前root保持不可見、HUD不先畫，禁黑屏/地圖上疊HUD
+    this.root.visible = false;
+    const gateUrls = new Set<string>([this.bgUrlFor(terrainId)]);
+    for (const u of [attacker, defender]) {
+      const sheet = ANIM[u.charId] ?? (u.charId === 'mio' ? MIO_ANIM : undefined);
+      if (sheet) for (const url of Object.values(sheet)) if (url) gateUrls.add(url);
+      else if (SPRITES[u.charId]) gateUrls.add(SPRITES[u.charId]);
+    }
+    await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), READY_GATE_TIMEOUT_MS);
     const mkBg = async (tid: string) => {
       const wrap = new Container(); wrap.label = `bg-${tid}`;
-      const bg = new Sprite(await this.tex(this.bgUrlFor(tid)));
+      const bg = new Sprite(await this.tex(this.bgUrlFor(tid)).catch(() => Texture.EMPTY)); // #26-A4 缺圖降級不中斷
       bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
       const grade = battleBgGrade(tid);
       bg.tint = grade.tint; // #22-v10 暖紫暮霞乘色壓正午天藍（僅背景 sprite）
@@ -257,6 +271,7 @@ export class BattleScene {
     this.flash = new Graphics().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xff8a3c, alpha: 1 });
     this.flash.alpha = 0; this.flash.label = 'magicFlash'; this.root.addChild(this.flash);
     this.root.visible = true;
+    opts?.onReady?.(); // #26-A4 背景+精靈就緒才一次性顯示HUD，與舞台同步
     if (this.cameraMode === 'B') {
       // #25-A2 模式B同屏開場（取代#17敵畫面外）：巴頓貼右緣、敵人左側同屏 alpha=1 可見，
       // 鏡頭置中微推1.15（右緣約94%W、敵約11%W），衝鋒跑道>=半舞台+煙塵速度線（runTo）
@@ -288,8 +303,9 @@ export class BattleScene {
     for (const f of this.fighters.values()) {
       const rawFrom = f.homeX - f.facing * 430;
       const from = pairLayout ? Math.max(70, Math.min(W - 70, rawFrom)) : rawFrom;
-      f.root.x = from; f.root.alpha = 1; f.root.visible = true;
-      jobs.push(this.runTo(f, f.homeX, 460));
+      f.root.alpha = 1; f.root.visible = true;
+      if (shouldPlayEntranceRun(from, f.homeX)) { f.root.x = from; jobs.push(this.runTo(f, f.homeX, 460)); }
+      else { f.root.x = f.homeX; this.setFrame(f, 'idle'); } // #26-A4 位移<=40px直接idle，禁原地run
     }
     await Promise.all(jobs);
     await wait(160);

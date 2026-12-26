@@ -1097,10 +1097,10 @@ async function doBattle(attacker: Unit, defender: Unit) {
   syncDebugBgm();
   warAmbience.setEnabled(warFxEnabled()); warAmbience.start(attacker.isBoss || defender.isBoss);
   enterBattlePresentation(); // #22-v6 我方攻擊/反擊/Cut-in 前強隱地圖覆蓋層
-  battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0], !!fc.defender, hpBefore); // #23-C HUD先掛載與舞台同步淡入，禁0.5s空檔
-  await battleScene.show(attacker, defender, terr.id, { // 背景先解碼顯示再藏地圖，消空白閃屏
+  await battleScene.show(attacker, defender, terr.id, { // #26-A4 Ready Gate就緒才畫HUD，禁HUD搶先疊黑屏/地圖
     attackerTerrainId: terrainAt(data, data.chapter, attacker.x, attacker.y).id,
     distance: manhattan(attacker, defender),
+    onReady: () => battleHud(attacker, defender, [fc.attacker.hit, fc.defender?.hit ?? 0], [fc.attacker.crit, fc.defender?.crit ?? 0], !!fc.defender, hpBefore),
   });
   mapScene.root.visible = false;
   const hudShown = new Map<string, number>();
@@ -2178,7 +2178,7 @@ async function init() {
   mapScene.root.visible = false;
   battleScene = new BattleScene(data);
   void battleScene.preload(); // 預載戰鬥背景，進戰鬥不空白閃屏
-  void preloadChapterAssets('ch01', { embeddedFrames: Object.fromEntries(CHAPTER_SPRITES.ch01.map((c) => [c, BASE_FRAMES])) }).catch(() => null); // #26-A 不阻塞首頁
+  void preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.plainFortress, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] }).catch(() => null); // #26-A4 背景+全登場單位(含增援莉瑟)預載decode，不阻塞首頁
   app.stage.addChild(mapScene.root, battleScene.root);
   applyViewport();
   app.ticker.add((ticker) => {

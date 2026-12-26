@@ -11,6 +11,8 @@ export interface ChapterAssetReport {
   missing: number;
   /** charId -> 實際可用幀名集合（供 ult/run 自動偵測） */
   availableFrames: Map<string, Set<string>>;
+  /** #26-A4 戰鬥背景預載成功數（平原/森林/木橋等2倍寬全景） */
+  backgroundsLoaded: number;
 }
 
 const cache = new Map<string, FrameSource>();
@@ -25,7 +27,10 @@ const defaultProbe: Probe = (url) => new Promise((resolve) => {
   if (typeof Image === 'undefined') { resolve(false); return; }
   const img = new Image();
   const timer = setTimeout(() => resolve(false), 2500); // 缺檔/慢網不卡章節進入
-  img.onload = () => { clearTimeout(timer); resolve(img.naturalWidth > 0); };
+  img.onload = () => { // #26-A4 載入後decode完成才算就緒，首次進戰鬥不臨時解碼頓卡
+    const done = () => { clearTimeout(timer); resolve(img.naturalWidth > 0); };
+    try { if (img.decode) img.decode().then(done).catch(done); else done(); } catch { done(); }
+  };
   img.onerror = () => { clearTimeout(timer); resolve(false); };
   img.src = url;
 });
@@ -36,14 +41,22 @@ const defaultProbe: Probe = (url) => new Promise((resolve) => {
  */
 export async function preloadChapterAssets(
   chapter: string,
-  opts?: { tier?: SpriteTier; embeddedFrames?: Record<string, readonly string[]>; probe?: Probe },
+  opts?: { tier?: SpriteTier; embeddedFrames?: Record<string, readonly string[]>; probe?: Probe; backgroundUrls?: readonly string[] },
 ): Promise<ChapterAssetReport> {
   const chars = CHAPTER_SPRITES[chapter] ?? [];
   const tier = opts?.tier ?? 't1';
   const probe = opts?.probe ?? defaultProbe;
   const frames = [...BASE_FRAMES, ...RUN_FRAMES.slice(2), ...ULT_FRAMES];
-  const report: ChapterAssetReport = { chapter, external: 0, embeddedFallback: 0, missing: 0, availableFrames: new Map() };
-  await Promise.all(chars.map(async (charId) => {
+  const report: ChapterAssetReport = { chapter, external: 0, embeddedFallback: 0, missing: 0, availableFrames: new Map(), backgroundsLoaded: 0 };
+  // #26-A4 背景與精靈並行預載+decode（probe內含decode），缺圖降級不中斷
+  await Promise.all([
+    Promise.all((opts?.backgroundUrls ?? []).map(async (url) => {
+      const hit = cache.get(url);
+      const ok = hit === 'external' ? true : hit ? false : await probe(url).catch(() => false);
+      if (!hit) cache.set(url, ok ? 'external' : 'missing');
+      if (ok) report.backgroundsLoaded++;
+    })),
+    ...chars.map(async (charId) => {
     const avail = new Set<string>();
     void opts?.embeddedFrames;
     await Promise.all(frames.map(async (frame) => {
@@ -59,6 +72,18 @@ export async function preloadChapterAssets(
       else report.missing++; // #26-B 缺檔降級，embeddedFallback 恆 0
     }));
     report.availableFrames.set(charId, avail);
-  }));
+    }),
+  ]);
   return report;
+}
+
+/** #26-A4 開戰 Ready Gate：等背景+雙方精靈就緒，超時保底放行絕不卡死。回傳是否在時限內就緒。 */
+export const READY_GATE_TIMEOUT_MS = 800;
+export async function raceReadyGate(loads: Promise<unknown>, timeoutMs = READY_GATE_TIMEOUT_MS): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<false>((r) => { timer = setTimeout(() => r(false), timeoutMs); });
+  const ready = Promise.resolve(loads).then(() => true as const).catch(() => true as const); // 缺圖降級亦放行
+  const ok = await Promise.race([ready, timeout]);
+  if (timer) clearTimeout(timer);
+  return ok;
 }
