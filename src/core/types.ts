@@ -22,6 +22,7 @@ export interface CharacterDef {
   skillIds: string[]; inventory: string[]; fullName?: string;
   wlv?: number; wlvGrowth?: number; weaponTypes?: string[]; traits?: Trait[];
   promotionStage?: number; promotionLine?: string[]; promotionRoute?: string;
+  promotionUnlocks?: Record<number, { weaponTypes?: string[]; skillIds?: string[] }>;
   portrait: string; mapSprite?: string; battleSprite?: string;
   colorTheme: string; ultStyle?: UltStyle; isLord?: boolean; isProtected?: boolean; isNamed?: boolean; defaultFacing?: 'left' | 'right';
   [key: string]: unknown;

@@ -899,8 +899,23 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
   for (const r of results) {
     const after = r.statsAfter ?? { ...unit.stats, hp: unit.maxHp };
     const el = $('levelup');
-    el.innerHTML = `<div class="lu-panel"><h2>LEVEL UP!</h2>
-      <div class="gain">${unit.name}　Lv.${r.level - 1} ▶ <b>Lv.${r.level}</b></div>
+    const promoHtml = (() => {
+      if (!r.promoted) return '';
+      const cls = data.classes.get(unit.classId);
+      const line = resolvePromotionLine(unit, cls);
+      const title = line[r.promoted.tier - 1] ?? `T${r.promoted.tier}`;
+      const unlockParts: string[] = [];
+      if (r.promoted.unlockedWeapons?.length) {
+        unlockParts.push(`解鎖武器：${r.promoted.unlockedWeapons.map((w) => WEAPON_TYPE_NAMES[w] ?? w).join('、')}`);
+      }
+      if (r.promoted.unlockedSkills?.length) {
+        unlockParts.push(`習得技能：${r.promoted.unlockedSkills.map((id) => data.skills.get(id)?.name ?? id).join('、')}`);
+      }
+      const sub = unlockParts.length ? `<div style="font-size:12px;color:#fde68a;margin-top:2px">${unlockParts.join('｜')}</div>` : '';
+      return `<div class="lu-promo" style="margin:6px 0 8px;padding:6px 10px;border-radius:8px;border:1px solid #f5c542;background:rgba(133,77,14,0.35);color:#fef08a;font-weight:700">★ 自動晉階 T${r.promoted.tier}：${title}（Wlv +${r.promoted.wlvBonus}）${sub}</div>`;
+    })();
+    el.innerHTML = `<div class="lu-panel"><h2>${r.promoted ? 'CLASS PROMOTION!' : 'LEVEL UP!'}</h2>
+      <div class="gain">${unit.name}　Lv.${r.level - 1} ▶ <b>Lv.${r.level}</b></div>${promoHtml}
       <div class="lu-grid">${keys.map((k) => {
         const gain = r.gains[k] ?? 0;
         return `<div class="lu-stat" data-stat="${k}"><span class="lu-dia"></span>
@@ -1100,7 +1115,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
     let ups: LevelUpResult[] = [];
     if (rec && rec.amount > 0) {
       const expBefore = rec.unit.exp;
-      ups = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps);
+      ups = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps, data.characters.get(rec.unit.charId)?.promotionUnlocks);
       await playExpBar($('map-exp'), rec.unit, rec.amount, ups, expBefore);
     }
     if (ups.length && rec) await showLevelUps(rec.unit, ups); // EXP→升級後才金幣
@@ -1172,7 +1187,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   let levelUps: LevelUpResult[] = [];
   if (rec && rec.amount > 0) {
     const expBefore = rec.unit.exp;
-    levelUps = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps);
+    levelUps = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps, data.characters.get(rec.unit.charId)?.promotionUnlocks);
     if (anyDeath) {
       await playExpBar($('map-exp'), rec.unit, rec.amount, levelUps, expBefore);
     } else {
@@ -1225,7 +1240,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const amount = healEv?.healed ?? 0;
   const critHeal = !!healEv?.skillName;
   const expBefore = healer.exp;
-  const ups = gainExp(healer, healResult.expGained, state.rng, data.classes.get(healer.classId)?.statCaps);
+  const ups = gainExp(healer, healResult.expGained, state.rng, data.classes.get(healer.classId)?.statCaps, data.characters.get(healer.charId)?.promotionUnlocks);
   if (!battleAnimOn) { // 地圖簡易治療
     hpOverride = new Map(state.units.map((u) => [u.uid, u.hp]));
     hpOverride.set(target.uid, hpBefore);
@@ -2521,7 +2536,7 @@ async function init() {
       ?? state.units.find((x) => x.faction === 'player' && x.alive);
     if (inspected && inspected.faction !== 'player') toast('查看中為敵軍，改升目前選中我方');
     if (!u) { toast('強制升級僅限我方角色'); return; }
-    const r = forceLevelUp(u, state.rng, data.classes.get(u.classId)?.statCaps);
+    const r = forceLevelUp(u, state.rng, data.classes.get(u.classId)?.statCaps, data.characters.get(u.charId)?.promotionUnlocks);
     refreshHud(); showUnitCard(u);
     await showLevelUps(u, [r]);
   };
