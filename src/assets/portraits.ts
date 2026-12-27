@@ -30,6 +30,7 @@ export const NEW_PORTRAITS: Record<string, string> = {
   brigand: banditAxe,
   enemy_mage: imperialMage,
   ren: 'assets/portraits/ren.webp', silas: 'assets/portraits/silas.webp', tsukasa: 'assets/portraits/tsukasa.webp',
+  riku: 'assets/portraits/riku.webp', suzu: 'assets/portraits/suzu.webp', elena: 'assets/portraits/elena.webp', viktor: 'assets/portraits/viktor.webp',
   ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
@@ -70,6 +71,11 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   ren:     { x: 0.446, y: 0.160, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 12.0, defaultFacing: 'right' },
   silas:   { x: 0.544, y: 0.180, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 14.4, defaultFacing: 'right' },
   tsukasa: { x: 0.463, y: 0.190, scale: 0.95, shiftY: 5, detailScale: 0.64, topPad: 12, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 15.6, defaultFacing: 'left' },
+  // Ch.03 新角全身立繪（人物佔寬~70%），錨點依臉部裁切量測
+  riku:   { x: 0.47, y: 0.130, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 7.0, defaultFacing: 'right' },
+  suzu:   { x: 0.47, y: 0.170, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 12.0, defaultFacing: 'right' },
+  elena:  { x: 0.52, y: 0.150, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.6, defaultFacing: 'right' },
+  viktor: { x: 0.52, y: 0.130, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 7.0, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined => NEW_PORTRAITS[charId];
