@@ -265,7 +265,7 @@ export function healDispatchFor(healer: Unit, target: Unit, staff: WeaponDef | n
  */
 export function resolveCombat(
   data: GameData, chapter: ChapterDef, attacker: Unit, defender: Unit,
-  rng: Rng, opts?: { forceSkill?: boolean },
+  rng: Rng, opts?: { forceSkill?: boolean; playerInvincible?: boolean },
 ): CombatResult {
   const events: StrikeEvent[] = [];
   const atkW = equippedWeapon(data, attacker);
@@ -336,8 +336,11 @@ export function resolveCombat(
         }
         // negate_counter (vantage)：順序本已是反擊先於追擊，不需處理
       }
-      // #22護身符（道具欄被動）：致命傷自動留1HP、碎裂消耗1個，跳過陣亡流程
-      if (damage >= target.hp && target.hp > 0) {
+      // QA 測試鎖血不死模式（?qa=1）：我方最低鎖在 1 HP，不消耗護身符、不觸發 Game Over，戰鬥演出照常播放
+      if (opts?.playerInvincible && target.faction === 'player' && damage >= target.hp && target.hp > 0) {
+        damage = Math.max(0, target.hp - 1);
+      } else if (damage >= target.hp && target.hp > 0) {
+        // #22護身符（道具欄被動）：致命傷自動留1HP、碎裂消耗1個，跳過陣亡流程
         const { items } = ensureBag(data, target);
         const ci = items.findIndex((i) => i.itemId === 'guardian_charm' && i.uses > 0);
         if (ci >= 0) {

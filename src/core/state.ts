@@ -345,7 +345,7 @@ export function applyReinforcements(state: GameState, party?: PartyMember[]): { 
  * 注意：turn 不在此 +1，由外部（敵方階段結束時）先 +1 再呼叫本函式，
  * 以便 applyReinforcements 以新 turn 檢查。
  */
-export function startPlayerTurn(state: GameState): void {
+export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: boolean }): void {
   state.phase = 'player';
   for (const u of state.units) {
     if (u.faction !== 'player' || !u.alive) continue;
@@ -357,7 +357,7 @@ export function startPlayerTurn(state: GameState): void {
     // 焦土火焰地形：回合開始固定傷害（保底 1 HP，不因地形直接敗北）
     if ((terrain.damagePerTurn ?? 0) > 0) u.hp = Math.max(1, u.hp - (terrain.damagePerTurn ?? 0));
   }
-  tickMinerCages(state);
+  if (!opts?.skipMinerExecution) tickMinerCages(state);
 }
 
 /**
