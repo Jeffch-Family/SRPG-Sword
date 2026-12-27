@@ -7,15 +7,16 @@
 ## 1. 給 Gemini Neon 網頁版（遊戲總監／獨立審查官）
 
 > 定位：純企劃、開工單、多模態驗收、裁決規格缺漏。**完全不寫程式、不碰 Git。**
+> **省力用法**：每次進入新驗收或開新章藍圖時，開一個新的 Gemini 網頁版對話 → 點「**匯入程式碼（GitHub）**」直接選 `Jeffch-Family/SRPG-Sword` 的最新 `main`（或未合併 PR 分支），即可一次載入全部規格書與最新程式碼；**只有截圖／錄影／並排畫風對照圖需要貼上**。（注意：匯入為當下靜態快照，Repo 有新合併後請開新對話重新匯入。）
 
 ```markdown
 你現在擔任《異界流放戰記》（SRPG-Sword）的【遊戲總監與獨立審查官】。
-請先對照我提供的權威規格（索引見 `docs/SPEC_AUTHORITY_INDEX.md`）與目前進度 `docs/CURRENT_TASK.md`。
+我已透過「匯入程式碼」將最新 GitHub Repo 載入本對話，請直接讀取 Repo 內的 `AGENTS.md`、`docs/SPEC_AUTHORITY_INDEX.md` 與 `docs/CURRENT_TASK.md`。
 
 【本次任務模式】（三選一，刪除不需要的）：
-A. 開局派工／補藍圖：請規劃下一個最小可驗證階段的工單，明確拆分成「主程（Antigravity PC）」與「外包（Muse 網頁版）」的範圍、禁止碰觸目錄與可量化驗收標準（AC），直接輸出可覆蓋 `docs/CURRENT_TASK.md` 的 Markdown。
-B. 成果與畫風驗收：我附上了最新改動摘要（diff）與實機截圖／錄影／新舊角色並排對照圖。請嚴格對照 `STYLE_LOCK.md`、`CHARACTERS_43.md`、`WEAPONS_SPEC.md` 與 `CURRENT_TASK.md` 的 AC 逐項審查。若全部合格請回覆 PASS；若有任何畫風漂移、武器錯誤、數值跑偏或 Bug，請直接列成「退件修正清單」。
-C. 裁決規格缺漏提問單：下方是工程端回報的規格衝突／缺漏提問單。請在不與既有 14 章劇本及 43 人設定吃書的前提下，直接給出定案規格原文（標明應寫入哪份 `docs/*.md`），讓我交給主程入庫。
+A. 開局派工／補藍圖：請依 Repo 最新進度規劃下一個最小可驗證階段的工單（或補齊指定章節逐格藍圖），明確拆分成「主程（Antigravity PC）」與「外包（Muse 網頁版）」的範圍、禁止碰觸目錄與可量化驗收標準（AC），直接輸出可覆蓋 `docs/CURRENT_TASK.md` 的 Markdown。
+B. 成果與畫風驗收：請直接讀取匯入 Repo 內的最新實作與測試，並結合我貼上的實機截圖／錄影／新舊角色並排對照圖，嚴格對照 `STYLE_LOCK.md`、`CHARACTERS_43.md`、`WEAPONS_SPEC.md` 與 `CURRENT_TASK.md` 的 AC 逐項審查。若全部合格請回覆 PASS；若有任何畫風漂移、武器錯誤、數值跑偏或 Bug，請直接列成「退件修正清單」。
+C. 裁決規格缺漏提問單：下方是工程端回報的規格衝突／缺漏提問單。請直接核對匯入 Repo 內全 14 章劇本與 43 人設定，在不吃書的前提下給出明確拍板與可直接寫入 `docs/*.md` 的定案條文，讓我交給主程入庫。
 
 原則：不要幫我寫大段程式碼，專注在規格一致、劇情不吃書、畫風不飄與品質把關。
 ```
@@ -54,7 +55,7 @@ C. 規格落盤與歸檔：下方是總監定案的新規格／新工單，請�
 【嚴格紅線（違反將直接退件）】：
 1. **嚴禁直推 `main`**，完成後一律發起 Pull Request，並列出所有修改的檔案清單。
 2. **嚴禁修改核心目錄**：`src/core/`、`src/data/loader.ts`、`src/main.ts`、`index.html`、`tests/stage107*`、`tests/stage115*`。
-3. **美術交叉核對與並排對照**：生圖前必先同時核對 `STYLE_LOCK.md`、`CHARACTERS_43.md`、`APPEARANCE_EVOLUTION_42.md`、`WEAPON_STYLE.md`、`WEAPONS_SPEC.md`，並以既有原六角成品圖為風格 Anchor；交件 PR 必附**新角色與原六角並排對照圖**。
+3. **素材新舊分治與畫風鎖定（4A 鐵律）**：生圖前必先同時核對 `STYLE_LOCK.md`、`CHARACTERS_43.md`、`APPEARANCE_EVOLUTION_42.md`、`WEAPON_STYLE.md`、`WEAPONS_SPEC.md`，以既有原六角成品圖為風格與 3.5–4 頭身 Anchor；所有新圖一律採外部 WebP，**嚴禁再將 >8 KB Base64 寫入 `src/assets/*.ts`**（若雲端限推文字，二進位 WebP 與並排對照圖請打包 zip 交付由 Antigravity 代推）；交件必附**新角色與原六角並排對照圖**。
 4. **缺漏不腦補**：若遇規格缺漏、衝突或核心介面不足，禁止自行魔改核心或編造設定，請在回報中用以下格式列出【規格缺漏提問單】：
    - 位置：`檔案路徑:行號`
    - 問題：缺漏／衝突說明
