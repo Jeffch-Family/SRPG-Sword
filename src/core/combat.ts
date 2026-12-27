@@ -2,6 +2,7 @@ import type { ChapterDef, GameData, TerrainDef, Unit, WeaponDef } from './types'
 import { equippedItem, equippedWeapon, manhattan, terrainAt, unitTraits } from './grid';
 import { ensureBag, syncInventory } from './inventory';
 import { rollSkill, unitSkills, activationRate } from './skills';
+import { applyStatus, onUnitDamagedStatuses, isWeaponBlockedByStatus } from './status';
 import type { Rng } from './rng';
 
 const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
@@ -351,9 +352,15 @@ export function resolveCombat(
         }
       }
       target.hp = Math.max(0, target.hp - damage);
+      if (damage > 0) onUnitDamagedStatuses(target, damage);
       if (target.hp <= 0) {
         target.alive = false;
         actor.winPoints = (actor.winPoints ?? 0) + 1; // #22 W.P.擊破+1
+      } else if (weapon.inflictStatus) {
+        applyStatus(target, weapon.inflictStatus.id, {
+          turns: weapon.inflictStatus.turns,
+          sealScope: weapon.inflictStatus.sealScope,
+        });
       }
       if (actor === attacker) attackerHitAny = true;
       if (skill?.type === 'heal_on_hit' && damage > 0) {
@@ -377,7 +384,7 @@ export function resolveCombat(
 
   const defW = equippedWeapon(data, defender);
   const dist = manhattan(attacker, defender);
-  const canCounter = !!defW && defW.type !== 'staff'
+  const canCounter = !!defW && defW.type !== 'staff' && !isWeaponBlockedByStatus(defender, defW)
     && dist >= defW.range[0] && dist <= defW.range[1];
   const atkAS = getEffectiveSpeed(attacker, atkW);
   const defAS = getEffectiveSpeed(defender, defW);

@@ -1,7 +1,8 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, endFactionTurnStatuses, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
+import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { isQaMode, buildQaChapterCampaign } from './core/qaMode';
@@ -472,6 +473,21 @@ function showCommands(u: Unit) {
   if (labels.includes('攻擊')) mk(cmdSvg('M4 20 L16 4 M13 3 L17 3 L17 7 M6 14 L10 18 M20 20 L8 4 M11 3 L7 3 L7 7'), '攻擊', () => startTarget('attack'), false, 'cmd-attack');
   if (labels.includes('治療')) mk(cmdSvg('M12 3 V21 M7 8 H17 M9 5 C9 2 15 2 15 5'), '治療', () => startTarget('heal'), false, 'cmd-heal');
   if (labels.includes('傷藥')) mk(cmdSvg('M9 3 H15 V8 L18 12 V21 H6 V12 L9 8 Z M9 15 H15'), '傷藥', useItem, false, 'cmd-item');
+  if (canUseAntidote(u, u.inventory)) {
+    mk(cmdSvg('M10 3 H14 V7 L18 13 V20 H6 V13 L10 7 Z M9 14 L15 14 M12 11 L12 17'), '解毒', () => {
+      const it = (u.items ?? u.inventory).find((i) => i.itemId === 'antidote' && i.uses > 0);
+      const res = useAntidoteItem(u, it);
+      if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+      if (it && it.uses <= 0) {
+        u.items = (u.items ?? []).filter((x) => x !== it);
+        syncInventory(u);
+      }
+      sfx.heal();
+      toast(`${u.name} 使用解毒藥，解除${res.removed.map((id) => STATUS_META[id].label).join('／')}`);
+      hideCommands(); refreshHud();
+      void afterAction(u);
+    }, false, 'cmd-heal');
+  }
   if (canOpenChest(state, u).ok) {
     mk(cmdSvg('M4 9 H20 V19 H4 Z M4 9 L7 5 H17 L20 9 M11 13 H13 V16 H11 Z'), '開箱', () => {
       const res = openChest(state, campaign, u);
@@ -1419,8 +1435,10 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
 }
 
 async function enemyPhase() {
+  endFactionTurnStatuses(state, 'player');
   mode = 'enemy';
   deselectSilent();
+  startEnemyTurnStatuses(state);
   refreshHud();
   await showPhaseBanner('enemy'); // 每回合播完橫幅才移動第一隻敵人（氛圍關閉時仍切敵方曲）
   if (!warFxEnabled()) { toast('敵方階段', 1200); if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn(); await wait(800); }
@@ -1449,6 +1467,7 @@ async function enemyPhase() {
     refreshHud();
   }
   // 新回合
+  endFactionTurnStatuses(state, 'enemy');
   state.turn++;
   startPlayerTurn(state, { skipMinerExecution: qaGodMode });
   const reinf = applyReinforcements(state, campaign.party);

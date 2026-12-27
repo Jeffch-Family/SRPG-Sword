@@ -5,6 +5,13 @@ export type Faction = 'player' | 'enemy';
 export type GameMode = 'casual' | 'classic';
 export type Trait = 'mounted' | 'flying' | 'armored' | 'undead' | 'demon' | 'beast' | 'dragon';
 export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon','beast','dragon'];
+export type StatusId = 'poison' | 'freeze' | 'seal';
+export type SealScope = 'skill' | 'magic' | 'skill_and_magic';
+export interface UnitStatus {
+  id: StatusId;
+  turns: number;
+  sealScope?: SealScope;
+}
 export type MagicElementId = 'fire' | 'thunder' | 'wind' | 'ice' | 'dark' | 'light';
 export interface Pos { x: number; y: number }
 
@@ -41,6 +48,7 @@ export interface WeaponDef {
   reqWlv?: number; exclusiveCharId?: string; element?: MagicElementId;
   damageType?: 'physical' | 'magic'; passive?: string;
   effect?: string; prepOnly?: boolean; classicOnly?: boolean;
+  inflictStatus?: { id: StatusId; turns?: number; sealScope?: SealScope };
   [key: string]: unknown;
 }
 export interface SkillDef {
@@ -115,6 +123,8 @@ export interface Unit {
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   retreatHpPercent?: number;
   acted: boolean; alive: boolean; goldDrop: number;
+  statuses?: UnitStatus[];
+  sealCooldown?: number;
   growthRates: Record<string, number>; portrait: string;
 }
 /** 道具實例：同一種武器可有多把、各自耐久（商店/倉庫/存檔以此為單位）。 */

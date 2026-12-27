@@ -1,5 +1,6 @@
 import type { GameData, SkillDef, Unit } from './types';
 import type { Rng } from './rng';
+import { isSkillSealed } from './status';
 
 /** 依 DATA_SCHEMA 第4節公式計算發動率 %（0-100）；正式版回歸 ×1.0（可選傳 rateMult 如休閒 ×1.25）。 */
 export function activationRate(skill: SkillDef, unit: Unit, rateMult = 1): number {
@@ -30,6 +31,7 @@ export function unitSkills(data: GameData, unit: Unit, trigger?: string): SkillD
 export function rollSkill(
   data: GameData, unit: Unit, trigger: string, rng: Rng, force = false,
 ): SkillDef | null {
+  if (isSkillSealed(unit)) return null;
   for (const skill of unitSkills(data, unit, trigger)) {
     if (force) return skill;
     if (rng.roll100() < activationRate(skill, unit)) return skill;
