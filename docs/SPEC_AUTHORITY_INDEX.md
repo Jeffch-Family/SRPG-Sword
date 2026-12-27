@@ -24,6 +24,7 @@
 | 數值公式與資料格式 | `docs/GDD.md`＋`docs/DATA_SCHEMA.md`＋程式 | 含新手引導、敗北重試與存檔版本遷移契約 |
 | 音樂音效來源與全 15 章氣氛表 | `docs/BGM_TRACKS.md`＋`public/assets/audio/LICENSES_AUDIO.md` | 魔王魂唯一指定；§五～七管 15 章 BGM 與 7 大氣氛 |
 | 素材路徑／預載／過場 CG 清冊 | `docs/ARCHITECTURE.md`＋`docs/ASSET_MANIFEST.md`＋`docs/ASSETS_NEEDED.md`＋`docs/MAP_BG_SPEC.md` §8 | `docs/DESIGN_AUDIT_2026-12-26.md` 僅作歷史稽核歸檔 |
+| 實機 QA 驗收與美術審查拼貼規範 | `docs/QA_PLAYTEST_SPEC.md` | 搭配 `docs/SESSION_PROMPTS.md` §3B 執行每章封板實機測試與 3 張聯絡表送審 |
 
 ## 二、施工前核對清單（每批次必填，缺一不可開工）
 
