@@ -163,6 +163,6 @@ describe('Stage 127 (W2-01): Lv.40 上限＋Lv.5/12/22/32 自動五階轉職與 
     const src = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8');
     expect(src).toContain('CLASS PROMOTION!');
     expect(src).toContain('r.promoted.unlockedWeapons');
-    expect(src).toContain('promotionUnlocks');
+    expect(src).toContain('r.promoted.unlockedSkills');
   });
 });

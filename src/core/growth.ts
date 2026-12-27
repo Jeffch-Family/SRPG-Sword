@@ -192,7 +192,7 @@ function rollLevelUp(
     unit.wlv = (unit.wlv ?? 1) + promo.wlvBonus;
     wlvGain += promo.wlvBonus;
     unit.promotionStage = Math.max(unit.promotionStage ?? 0, promo.tier - 1);
-    const unlocks = applyTierUnlocks(unit, promotionUnlocksForUnit(unit, unit.level, customUnlocks));
+    const unlocks = applyTierUnlocks(unit, promotionUnlocksForUnit(unit, unit.level, customUnlocks ?? unit.promotionUnlocks));
     promoted = {
       tier: promo.tier,
       bonuses: applied,

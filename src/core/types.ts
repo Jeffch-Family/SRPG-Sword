@@ -110,6 +110,7 @@ export interface Unit {
   equippedWeaponIndex?: number;
   wlv: number; wlvGrowth: number; winPoints: number;
   traits: Trait[]; weaponTypes: string[]; promotionStage: number; promotionLine?: string[]; promotionRoute?: string; fullName?: string;
+  promotionUnlocks?: Record<number, { weaponTypes?: string[]; skillIds?: string[] }>;
   /** #22-v2 DEBUG人為標記（與天生traits分開，速查/預測顯示[魔物]/[飛行]）。 */
   debugTags?: string[];
   skillIds: string[]; colorTheme: string;

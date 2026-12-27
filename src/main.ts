@@ -1115,7 +1115,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
     let ups: LevelUpResult[] = [];
     if (rec && rec.amount > 0) {
       const expBefore = rec.unit.exp;
-      ups = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps, data.characters.get(rec.unit.charId)?.promotionUnlocks);
+      ups = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps);
       await playExpBar($('map-exp'), rec.unit, rec.amount, ups, expBefore);
     }
     if (ups.length && rec) await showLevelUps(rec.unit, ups); // EXP→升級後才金幣
@@ -1187,7 +1187,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   let levelUps: LevelUpResult[] = [];
   if (rec && rec.amount > 0) {
     const expBefore = rec.unit.exp;
-    levelUps = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps, data.characters.get(rec.unit.charId)?.promotionUnlocks);
+    levelUps = gainExp(rec.unit, rec.amount, state.rng, data.classes.get(rec.unit.classId)?.statCaps);
     if (anyDeath) {
       await playExpBar($('map-exp'), rec.unit, rec.amount, levelUps, expBefore);
     } else {
@@ -1240,7 +1240,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const amount = healEv?.healed ?? 0;
   const critHeal = !!healEv?.skillName;
   const expBefore = healer.exp;
-  const ups = gainExp(healer, healResult.expGained, state.rng, data.classes.get(healer.classId)?.statCaps, data.characters.get(healer.charId)?.promotionUnlocks);
+  const ups = gainExp(healer, healResult.expGained, state.rng, data.classes.get(healer.classId)?.statCaps);
   if (!battleAnimOn) { // 地圖簡易治療
     hpOverride = new Map(state.units.map((u) => [u.uid, u.hp]));
     hpOverride.set(target.uid, hpBefore);
@@ -2536,7 +2536,7 @@ async function init() {
       ?? state.units.find((x) => x.faction === 'player' && x.alive);
     if (inspected && inspected.faction !== 'player') toast('查看中為敵軍，改升目前選中我方');
     if (!u) { toast('強制升級僅限我方角色'); return; }
-    const r = forceLevelUp(u, state.rng, data.classes.get(u.classId)?.statCaps, data.characters.get(u.charId)?.promotionUnlocks);
+    const r = forceLevelUp(u, state.rng, data.classes.get(u.classId)?.statCaps);
     refreshHud(); showUnitCard(u);
     await showLevelUps(u, [r]);
   };
