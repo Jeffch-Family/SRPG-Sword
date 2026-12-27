@@ -4,6 +4,7 @@ import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
+import { isQaMode, buildQaChapterCampaign } from './core/qaMode';
 import { buyItem, sellItem, canSellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
@@ -1080,7 +1081,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const terr = terrainAt(data, data.chapter, defender.x, defender.y);
   const hpBefore = new Map(state.units.map((u) => [u.uid, u.hp]));
   const forceSkill = ($('dbg-skill') as HTMLInputElement).checked;
-  const result = resolveCombat(data, data.chapter, attacker, defender, state.rng, { forceSkill });
+  const result = resolveCombat(data, data.chapter, attacker, defender, state.rng, { forceSkill, playerInvincible: qaGodMode });
   if (!battleAnimOn) { // 地圖簡易戰鬥模式：不切戰鬥場景，地圖上快速結算
     if (bossFirst) await playBossTalk((attacker.isBoss ? defender : attacker).charId, (attacker.isBoss ? attacker : defender).charId);
     const byUidM = new Map(state.units.map((u) => [u.uid, u]));
@@ -1449,7 +1450,7 @@ async function enemyPhase() {
   }
   // 新回合
   state.turn++;
-  startPlayerTurn(state);
+  startPlayerTurn(state, { skipMinerExecution: qaGodMode });
   const reinf = applyReinforcements(state, campaign.party);
   if (applyPendingLiseGrant(data, state.units, pendingDebugGrant22Lise)) {
     pendingDebugGrant22Lise = false; // 莉瑟登場即補落雷+Wlv8
@@ -2657,7 +2658,7 @@ async function init() {
     titleBg.visible = false;
     mapScene.root.visible = true;
     mode = state.phase === 'enemy' ? 'idle' : 'idle';
-    if (state.phase === 'enemy') { state.turn++; startPlayerTurn(state); }
+    if (state.phase === 'enemy') { state.turn++; startPlayerTurn(state, { skipMinerExecution: qaGodMode }); }
     playBgm('map_player');
     sfx.confirm();
     toast(`中斷存檔還原：第 ${state.turn} 回合`);
@@ -2681,7 +2682,95 @@ async function init() {
     toast('中斷存檔完成，回到標題畫面');
     setTimeout(() => location.reload(), 900);
   };
+  setupQaModeUi();
   refreshHud();
+}
+
+const qaModeEnabled = isQaMode();
+let qaGodMode = qaModeEnabled;
+
+/** 僅網址帶 ?qa=1 時掛載迷你 QA 控制條與 window.__SRPG_QA__，一般玩家完全不可見。 */
+function setupQaModeUi() {
+  if (!qaModeEnabled) return;
+  const qaJumpChapter = (chapterId: string) => {
+    if (!CHAPTER_ORDER.includes(chapterId)) return;
+    unlockAudio();
+    try { endDialogue(); } catch { /* ignore */ }
+    $('title-screen').style.display = 'none';
+    $('title-load-modal').style.display = 'none';
+    $('prep').style.display = 'none';
+    $('result').style.display = 'none';
+    $('stage').classList.remove('in-title', 'in-prep', 'in-result', 'in-dialogue');
+    campaign = buildQaChapterCampaign(data, chapterId, campaign?.mode ?? selectedGameMode ?? 'casual');
+    sfx.confirm();
+    toast(`QA 跳轉：${data.chapters.get(chapterId)?.title ?? chapterId}`, 2000);
+    void chapterFlow(false);
+  };
+  const qaHealAll = () => {
+    if (!state) return;
+    for (const u of state.units) if (u.faction === 'player' && u.alive) u.hp = u.maxHp;
+    sfx.heal();
+    refreshHud();
+    if (selected) showUnitCard(selected);
+    toast('QA：我方全員回復滿血', 1600);
+  };
+  const qaWinChapter = () => {
+    if (!state || mode === 'over' || mode === 'prep' || mode === 'battle') {
+      toast('QA：請先在戰場我方階段使用「立即過關」', 2000);
+      return;
+    }
+    deselectSilent();
+    void resolveEnd('victory');
+  };
+
+  (window as unknown as Record<string, unknown>).__SRPG_QA__ = {
+    enabled: true,
+    chapters: [...CHAPTER_ORDER],
+    isGodMode: () => qaGodMode,
+    setGodMode: (on: boolean) => { qaGodMode = Boolean(on); syncGodBtn(); },
+    healAll: qaHealAll,
+    winChapter: qaWinChapter,
+    jumpChapter: qaJumpChapter,
+  };
+
+  const bar = document.createElement('div');
+  bar.id = 'qa-bar';
+  bar.style.cssText = 'position:fixed;left:8px;bottom:42px;z-index:9999;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 6px;background:rgba(12,18,32,0.88);border:1px solid #f5c542;border-radius:8px;font:600 12px/1.2 sans-serif;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.5);';
+  const mkBtn = (label: string, onClick: () => void) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.style.cssText = 'padding:3px 7px;border-radius:5px;border:1px solid #6b7aa1;background:#1e293b;color:#f8fafc;cursor:pointer;font:inherit;';
+    b.onclick = (e) => { e.stopPropagation(); onClick(); };
+    return b;
+  };
+  const body = document.createElement('span');
+  body.style.cssText = 'display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;';
+  const toggleBtn = mkBtn('🛠 QA', () => {
+    body.style.display = body.style.display === 'none' ? 'inline-flex' : 'none';
+  });
+  toggleBtn.style.background = '#854d0e';
+  toggleBtn.style.borderColor = '#f5c542';
+  const godBtn = mkBtn('', () => {
+    qaGodMode = !qaGodMode;
+    syncGodBtn();
+    toast(qaGodMode ? 'QA 鎖血不死：ON（我方最低 1 HP）' : 'QA 鎖血不死：OFF（正常判定）', 1800);
+  });
+  const syncGodBtn = () => {
+    godBtn.textContent = `不死:${qaGodMode ? 'ON' : 'OFF'}`;
+    godBtn.style.background = qaGodMode ? '#14532d' : '#7f1d1d';
+    godBtn.style.borderColor = qaGodMode ? '#4ade80' : '#f87171';
+  };
+  syncGodBtn();
+  body.appendChild(godBtn);
+  body.appendChild(mkBtn('全補', qaHealAll));
+  body.appendChild(mkBtn('立即過關', qaWinChapter));
+  CHAPTER_ORDER.forEach((id, idx) => {
+    body.appendChild(mkBtn(`Ch.0${idx + 1}`, () => qaJumpChapter(id)));
+  });
+  bar.appendChild(toggleBtn);
+  bar.appendChild(body);
+  document.body.appendChild(bar);
 }
 
 void init();
