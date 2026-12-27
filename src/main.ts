@@ -21,7 +21,7 @@ import { preloadChapterAssets } from './assets/chapterPreloader'; // #26-A/B 章
 import { BASE_FRAMES, CHAPTER_SPRITES } from './assets/spriteManifest';
 import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn, cutInQuoteFor } from './render/skillFx';
 import { bossTalkLines } from './core/bossTalk';
-import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm } from './audio/sfx';
+import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm, resolveCueBgm, playCueSfx } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed, phaseBannerResidualClasses } from './render/warAtmosphere';
@@ -1519,6 +1519,11 @@ function renderDialogueLine() {
   const line = dlg.lines[dlg.idx];
   if (!line) { endDialogue(); return; }
   if (line.bg) dlg.bg = line.bg;
+  if (line.bgm) {
+    const cueBgm = resolveCueBgm(line.bgm);
+    if (cueBgm) { playBgm(cueBgm); syncDebugBgm(); }
+  }
+  if (line.sfx) playCueSfx(line.sfx);
   if (line.speaker) {
     const side = line.side ?? (data.characters.get(line.speaker)?.faction === 'enemy' ? 'right' : 'left');
     if (side === 'left') dlg.left = line.speaker; else dlg.right = line.speaker;

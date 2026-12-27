@@ -190,12 +190,12 @@ AI 類型：`aggressive`（主動索敵）、`stationary`（進入射程才動�
 {
   "id": "ch01_opening",
   "lines": [
-    { "speaker": "kai", "expression": "normal", "text": "（佔位劇本）要塞就在前方。" },
-    { "speaker": null, "text": "旁白：黎明時分，異鄉人一行抵達邊境。" }
+    { "speaker": "kai", "expression": "normal", "bg": "plainFortress", "bgm": "prep", "text": "（佔位劇本）要塞就在前方。" },
+    { "speaker": null, "sfx": "phaseHorn", "text": "旁白：黎明時分，異鄉人一行抵達邊境。" }
   ]
 }
 ```
-speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
+speaker 為 null 是旁白；expression 對應立繪差分；可選 `bg`（場景背景 key，延續至下一次切換）、`bgm`（氣氛配樂 key，支援 `BGM_TRACKS.md` §五～七 15 章擴充鍵並自動降級）、`sfx`（該行觸發一次演出音效 key，缺檔靜默略過）。
 
 ## 8. 戰鬥公式（core/combat.ts 實作，數值皆可由 JSON 參數調整）
 ```
@@ -229,7 +229,7 @@ speaker 為 null 是旁白；expression 對應立繪差分（第二階段）。
 ## 第二階段與正式版資料格式補充
 - `data/shops.json`：`[{chapterId, armory: [weaponId], itemShop: [itemId], stockLimits?: { revive_potion: 1 }}]`，武器定價在 `weapons.json` 的 `price` 欄位；Ch.01–14 上架節奏見 `docs/WEAPONS_SPEC.md` §6 表四（專武／敵方具名不上架；`revive_potion` 限經典模式每章限購 1 瓶）。初始金錢 `STARTING_GOLD = 3000`（`campaign.ts`）。
 - 章節新增欄位：`deploySlots: [{x,y}]`（綠色出擊格）、`maxDeploy`、`clearGold`、`dialogues: {opening, boss, ending}`（對話 id）；敵人部署可加 `gold`（擊敗掉落）、`level`（高於基礎時依成長率期望補強）。
-- 對話檔 `data/dialogues/*.json`：`{id, lines: [{speaker, side, expression, text}]}`，speaker 為 characterId 或 null（旁白）。
+- 對話檔 `data/dialogues/*.json`：`{id, lines: [{speaker, side, expression, bg?, bgm?, sfx?, text}]}`，speaker 為 characterId 或 null（旁白），`bg`/`bgm`/`sfx` 皆為可選過場切換與氣氛音效欄位（詳見 `docs/BGM_TRACKS.md` §五～七）。
 - 道具實例（程式內/存檔）：`{itemId, uses}`，同一武器多把各自耐久；武器欄上限 4（`weapons[]`）＋道具欄上限 4（`items[]`），以 `equippedWeaponIndex` 指定裝備中武器。
 - 存檔格式：`{version, savedAt, mode: "casual"|"classic", campaign: {chapterId, gold, flags: Record<string,boolean>, deadUnits: string[], party: [{charId, level, exp, stats, maxHp, wlv, winPoints, traits, weapons, items, equippedWeaponIndex}], convoy, recruited}}`；
   （經典模式戰死成員記於 `deadUnits`，其裝備自動轉移至 `convoy`；使用 `revive_potion` 後自 `deadUnits` 移除並歸隊。）

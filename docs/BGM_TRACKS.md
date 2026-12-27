@@ -57,3 +57,46 @@
 5. **試聽驗收**：新曲／新 SE 交付時附曲名、來源與試聽連結供總監親自試聽把關；未實聽者明標「僅看波形／規格未實聽」，不得宣稱已驗收。響度依 §三標準（BGM -16.0 LUFS／-1.5 dBTP，SE 分級）。
 6. **標題畫面不顯示音樂來源**：依總監既定指示，標題畫面不放音樂來源 credit；授權標示於製作名單／片尾與授權紀錄檔（見 §三.3 合規原則），公開 repo 再配布限制處理依 §三.3。
 7. **入庫路徑**：音檔以 base64 文字源存 `src/assets/audio*.ts`／`audioSe.ts`，build 由 `scripts/extract-assets.mjs` 解碼至 `assets/audio/*`；runtime 禁 import base64 源。缺檔靜默降級不中斷、不跳紅框。
+
+## 五、Ch.00～Ch.14 全 15 章逐章 BGM 分配表（2026-12-27 定案，告別全篇同曲）
+
+> 原則：依章節情緒與三幕遞進分派專屬情境鍵；擴充曲目未下載入庫前，由 `src/audio/bgmLogic.ts` 的 `resolveCueBgm()` 自動降級至最貼近氣氛的既有真實曲目（絕不靜默、不退回合成、不讓焦土撤退關播明朗冒險曲）。
+
+| 章節 | 氣氛定調 | 過場／軍議 BGM | 我方地圖 BGM | 敵方地圖 BGM | 一般戰鬥 BGM | Boss／宿敵／高潮 BGM |
+|---|---|---|---|---|---|---|
+| **Ch.00 序章《最後的班會與白光》** | 校園夕陽 → 白光殘酷分流 | `story_school` → `story_dark` | —（純劇情） | — | — | — |
+| **Ch.01 邊境要塞突圍**（已封存） | 破曉起義・明朗冒險 | `prep` | `map_player` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（葛雷姆） |
+| **Ch.02 焦土與叛旗** | 火海焚村・緊急救人撤退 | `story_dark` → `map_urgent` | `map_urgent` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（黑羽司 Turn 5 追擊） |
+| **Ch.03 血色礦坑** | 地下礦道・礦工處決倒數 | `story_dark` | `map_underground` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（維克托） |
+| **Ch.04 黎明堡之夜** | 夜戰守城・宿敵 #2 初現 | `prep` → `story_dark` | `map_night` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（瑪爾斯）／`battle_rival`（霧島朔） |
+| **Ch.05 斷罪的十字路** | 第二幕開幕・三方混戰護送 | `prep` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss` |
+| **Ch.06 聖痕的真相** | 潛行救俘 → 靈魂熔爐超載 | `story_dark` | `map_night` → `map_urgent` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss` |
+| **Ch.07 舊土的鐵騎** | 騎兵大道防線・舊土覺醒 | `prep` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（葛雷姆伏筆回收） |
+| **Ch.08 雙星墜落・大平原會戰** | 血色黃昏大型會戰・雙宿敵 | `story_dark` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（黑羽司＆霧島朔） |
+| **Ch.09 黎明堡陷落與反擊** | 基地陷落救援 → 立國反擊 | `map_urgent` → `victory` | `map_urgent` → `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss` |
+| **Ch.10 焦土的彼端** | 第三幕北伐・霧島朔終局＋初代魔王 | `story_dark` | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（朔）→ `battle_zero`（神無月零） |
+| **Ch.11 鐵血的誓約** | 冬季要塞炮台・宿敵 #3 決斷 | `prep` | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（瓦爾哈特）／`battle_boss`（蓋烏斯） |
+| **Ch.12 碎裂的誓言** | 白銀長橋決戰・點名簿解咒 | `story_dark` → `story_school`（栞現身） | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（黑羽司過載＆說得） |
+| **Ch.13 虛偽的聖光** | 帝都聖堂・宿敵 #4 奧蕾莉亞 | `story_dark` | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（奧蕾莉亞） |
+| **Ch.14 破曉之劍，抑或歸鄉之門** | 熔爐中樞終戰・三結局分歧 | `story_dark` → `ending_a/b/c` | `map_finale` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_seraphim`（教皇雙階段） |
+
+> 新增 4 首特化地圖情境鍵（與 §二 原 8 組共 12 組擴充曲）：`map_urgent`（焦土撤退／倒數危機）、`map_underground`（血色礦坑地下壓迫）、`map_night`（夜戰守城／潛行滲透）、`map_finale`（終章神殿決戰）。
+
+## 六、7 大氣氛 → BGM＋環境音＋過場音效（SE Cue）與選曲指引
+
+| 氣氛代號 | 適用橋段 | 目標 BGM（未補檔自動降級） | 建議環境音層 | 過場／事件 SE Cue（`DialogueLine.sfx`） | 魔王魂／効果音ラボ優先挑選分類 |
+|---|---|---|---|---|---|
+| `school` | Ch.00 聖櫻高校、Ch.12 栞舉點名簿回憶 | `story_school`（降級 `battle_heal`） | 夕陽微風／教室安靜底噪 | 學校鐘聲（`se_bell`）、白光轉移（`se_magic_burst`） | 魔王魂：ピアノ／アコースティック |
+| `scorched_escape` | Ch.02 焦土焚村、Ch.09 陷落救援、Ch.10 焦土 | `map_urgent`（降級 `map_enemy`） | 火焰燃燒劈啪＋遠方號角 | 警戒號角（`phaseHorn`）、火焰灼燒（`fire`）、馬蹄急奔（`hoofbeat`） | 魔王魂：オーケストラ／バトル；効果音ラボ：火・警報 |
+| `dark_conspiracy` | Ch.01 地窖方尖碑、Ch.06 靈魂熔爐、魔紋發作 | `story_dark`（降級 `map_enemy`） | 低頻符文嗡鳴 | 暗黑魔紋（`magicDark`）、封印鎖鏈（`se_seal`） | 魔王魂：オーケストラ暗調／ダンジョン |
+| `night_stealth` | Ch.04 黎明堡之夜、Ch.06 前 2 回合潛行 | `map_night`（降級 `map_enemy`） | 夜風蟲鳴 | 輕步潛行（`move`）、開鎖開柵（`se_unlock`）、警戒鼓（`phaseDrum`） | 魔王魂：ダンジョン／ミステリー；効果音ラボ：金屬開鎖 |
+| `underground_mine` | Ch.03 血色礦坑、礦工處決倒數 | `map_underground`（降級 `map_enemy`） | 洞窟回音／礦車鐵軌 | 金屬撞擊（`clash`）、重步（`se_heavy_step`）、警報號角（`phaseHorn`） | 魔王魂：ダンジョン；効果音ラボ：洞窟・金屬 |
+| `epic_rival` | Ch.08 大平原、Ch.10–13 四大宿敵對決與說得 | `map_act2/3`＋`battle_rival`（降級 `battle_boss`） | `warAmbience` 戰場低噪 | 馬蹄衝鋒（`hoofbeat`）、戰鼓（`phaseDrum`）、解咒碎鏈（`se_seal`／`ding`） | 魔王魂：オーケストラ／戦闘曲（疾走・悲壯） |
+| `sacred_finale` | Ch.10 神無月零、Ch.14 教皇偽神審判、三結局 | `map_finale`＋`battle_zero/seraphim`＋`ending_a/b/c`（降級 `battle_boss`／`victory`） | 聖堂共鳴 | 聖堂巨鐘（`se_bell`）、反制結界（`heal`／`ding`）、光塵消散（`magicBurst`） | 魔王魂：オーケストラ合唱／ピアノ終曲 |
+
+## 七、對話行音訊 Cue 規格（`DialogueLine.bgm`／`DialogueLine.sfx`）
+
+- `data/dialogues/*.json` 每一行除 `bg`（切場景圖）外，支援可選欄位：
+  - `bgm?: string`：切換過場背景音樂（支援全部 10 首既有鍵與 14 個擴充鍵，由 `resolveCueBgm()` 安全解析並自動降級，不卡頓、不報錯）。
+  - `sfx?: string`：該台詞出現當下播放一次演出音效（由 `playCueSfx()` 解析 `SE_FILE` 鍵名或 `se_*` 別名，缺檔靜默略過）。
+- 實裝範例：`data/dialogues/ch02_opening.json`（景 1 `story_dark` → 景 2 焦土火海 `map_urgent`＋`phaseHorn`）與 `data/dialogues/ch02_tsukasa_arrive.json`（黑羽司登場 `battle_rival`＋`hoofbeat`）。

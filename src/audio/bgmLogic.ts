@@ -41,6 +41,40 @@ export const isMapScene = (m: BgmMode): m is 'map_player' | 'map_enemy' =>
   m === 'map_player' || m === 'map_enemy';
 export const isBattleScene = (m: BgmMode): boolean => m.startsWith('battle_');
 
+/** 現行已實裝之 10 首真實 BGM 情境鍵（不含 off）。 */
+export const IMPLEMENTED_BGM_KEYS: ReadonlySet<string> = new Set([
+  'title', 'prep', 'victory',
+  'map_player', 'map_enemy', 'battle_player', 'battle_enemy', 'battle_boss', 'battle_heal', 'ally_death',
+]);
+
+/** 全 15 章擴充 BGM 鍵 → 現行最貼近氣氛之後備曲（未下載新檔前安全降級，避免焦土／黑幕播明朗曲）。 */
+export const EXPANDED_BGM_FALLBACK: Record<string, BgmMode> = {
+  story_school: 'battle_heal',
+  story_dark: 'map_enemy',
+  map_urgent: 'map_enemy',
+  map_underground: 'map_enemy',
+  map_night: 'map_enemy',
+  map_act2: 'map_player',
+  map_act3: 'map_enemy',
+  map_finale: 'map_enemy',
+  battle_rival: 'battle_boss',
+  battle_zero: 'battle_boss',
+  battle_seraphim: 'battle_boss',
+  ending_a: 'victory',
+  ending_b: 'ally_death',
+  ending_c: 'victory',
+};
+
+/** 解析對話行或章節指定之 BGM cue：已入庫直接播放，尚未入庫之擴充鍵自動降級至同氣氛現有曲目。 */
+export function resolveCueBgm(
+  cue: string | undefined,
+  availableKeys: ReadonlySet<string> = IMPLEMENTED_BGM_KEYS,
+): BgmMode | null {
+  if (!cue || cue === 'off') return cue === 'off' ? 'off' : null;
+  if (availableKeys.has(cue)) return cue as BgmMode;
+  return EXPANDED_BGM_FALLBACK[cue] ?? null;
+}
+
 /** 切曲規則：地圖→戰鬥記住地圖進度並硬切；戰鬥→地圖從暫停處續播；地圖回合切換橫幅瞬間切。 */
 export function bgmTransition(from: BgmMode, to: BgmMode) {
   return {
