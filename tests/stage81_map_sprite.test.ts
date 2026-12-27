@@ -26,7 +26,7 @@ describe('地圖小人敵我統一', () => {
 
   it('mapScene 實際派發 mapSpriteHeight，STYLE_LOCK 規格同步', () => {
     const src = readFileSync('src/render/mapScene.ts', 'utf8');
-    expect(src).toContain('mapSpriteHeight(u.charId, u.classId, u.isBoss)');
+    expect(src).toContain('mapSpriteHeight(u.charId, u.classId, u.isBoss,');
     const lock = readFileSync('docs/STYLE_LOCK.md', 'utf8');
     expect(lock).toContain('敵我統一像素戰棋風');
     expect(lock).toContain('art-src-28');

@@ -66,7 +66,7 @@ describe('#22-v3追加 全職業5階轉職表', () => {
     expect(PROMOTION_ROUTES.magic_student).toEqual(['異界學生', '魔導士', '賢者', '魔導將', '大賢者']);
     expect(PROMOTION_ROUTES.magic_native).toEqual(['見習法師', '魔導士', '賢者', '魔導將', '大賢者']); // #22-v9 泛用去專屬化
     expect(PROMOTION_ROUTES.magic_lise).toEqual(['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者']);
-    expect(PROMOTION_ROUTES.healer_native).toEqual(['見習修女', '巡禮修女', '祭司', '主教', '大聖司']);
+    expect(PROMOTION_ROUTES.healer_native).toEqual(['見習修女', '巡禮修女', '祭司', '主教', '聖光修女長']);
     for (const line of Object.values(PROMOTION_ROUTES)) {
       expect(line).toHaveLength(5);
       for (const placeholder of PLACEHOLDERS) expect(line.join()).not.toContain(placeholder);

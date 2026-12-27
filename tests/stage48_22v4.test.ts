@@ -136,7 +136,7 @@ describe('#22-v4 槽序、命名、陣營與職業同源', () => {
     const barton = by('barton');
     expect(barton.title).toBe('誓約老騎士');
     expect(resolvePromotionLine(barton, data.classes.get(barton.classId))).toEqual([
-      '見習騎士', '輕騎兵', '退役騎士', '聖騎士', '皇家統領',
+      '見習騎士', '輕騎兵', '退役騎士', '聖騎士', '曉之鐵騎統領',
     ]);
     expect(promotionStageForUnit(barton)).toBe(2);
     expect(currentClassLabel(barton, '', data.classes.get(barton.classId))).toBe('退役騎士');

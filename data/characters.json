@@ -138,7 +138,7 @@
                               "輕騎兵",
                               "退役騎士",
                               "聖騎士",
-                              "皇家統領"
+                              "曉之鐵騎統領"
                           ],
         "promotionRoute": "barton",
         "ultStyle": {
@@ -361,7 +361,7 @@
                               "巡禮修女",
                               "祭司",
                               "主教",
-                              "大聖司"
+                              "聖光修女長"
                           ],
         "promotionRoute": "healer_native",
         "ultStyle": {
