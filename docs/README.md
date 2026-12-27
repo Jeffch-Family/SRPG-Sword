@@ -10,8 +10,8 @@
 - `docs/CLASSES_27.md`：27 名可操作／可說得角色五階職業總表（T1 Lv.1→T5 Lv.32）、自動晉階保底加成、Lv.40 上限、`stealth` 移動類型與全 14 章建議等級曲線。
 - `docs/CHARACTER_STATS_43.md`：全 43 位具名角色完整數值表（初始能力、成長率、Wlv、Con/Cha、初始裝備）與 18 種完整職業能力上限總表。
 - `docs/ENEMY_UNITS_AND_MONSTERS.md`：敵方普通兵 14 種（男 6：女 3：中性覆面 5，含帝國女修女、帝國女天馬騎士、魔族女暗咒師）與魔物 8 種（無性別 5：偏男 1：女性輪廓 2，含黑翼妖鳥、哀嚎女靈）外型、比例、模板 ID、生圖提示詞與 §6 22 種實裝總表（classId／基準值／成長／MV／trait／AI／武器／掉落／素材路徑、healer AI 規格）唯一權威。
-- `docs/LEVEL_DESIGN_CH02_14.md`：Ch.02–Ch.14 全 13 章關卡設計企劃（敵軍等級帶、經驗與金幣預算、寶箱／機制）與 9 種擴充 AI 行為規則總表。
-- `docs/UI_STYLE_GUIDE.md`：UI 介面、字體授權、17 武器／狀態／勢力紋章圖示、復活藥水與點名簿 UI 及手機安全區規格。
+- `docs/LEVEL_DESIGN_CH02_14.md`：Ch.02–Ch.14 全 13 章關卡設計企劃（含 Ch.02／Ch.03 逐格詳細藍圖、全章經驗與金幣預算、寶箱／機制）與 9 種擴充 AI 行為規則總表。
+- `docs/UI_STYLE_GUIDE.md`：UI 介面、字體授權、17 武器／狀態／勢力紋章圖示、復活藥水與點名簿 UI、設定選單與製作名單（Credits）及手機安全區規格。
 - `docs/BATTLE_QUOTES_27.md`：27 名可操作／可說得角色戰場台詞表（關鍵角色重傷撤退、一般角色雙版本、每人必殺 Cut-in 台詞，對齊現行 `deathQuotes`）。
 - `docs/EPILOGUES_28.md`：27 名可操作角色＋佐倉 栞（C28）個別後日談（三結局分歧＋4 組配對後日談）。
 - `docs/STORY_FLAGS_AND_ROSTER_CHECK.md`：43 人全章節登場／入隊／退場矩陣，以及 4 條宿敵線說得條件與三大結局分歧 `Flag ID` 判定總表。
@@ -43,16 +43,16 @@
 - `docs/ARCHITECTURE.md`：程式架構與模組劃分。
 - `docs/STYLE_LOCK.md`：唯一畫風精簡版（製圖指令引用本檔＋CHARACTERS_43 欄位）。
 - `docs/WEAPON_STYLE.md`：武器與法術外觀唯一權威（各武器類型、投射物軌跡／外觀、元素法術／詠唱法陣、特效色、禁用項、Anchor 路徑；不另立 MAGIC_STYLE）。
-- `docs/WEAPONS_SPEC.md`：武器數值與取得管道唯一權威（現行 27 把 ID／數值不動全表、17 種 type、通用武器 5 階 E／D／B／A／S × 10 類矩陣＋C 階變體、專武 12 件含初陽太刀與破曉之劍 Ch.09 重鑄、敵方具名 15 件＋宿敵敵方版 4 件、Ch.01–14 商店／寶箱／掉落／鍛冶取得管道、【需擴充引擎】清單與現行衝突檢查）。
+- `docs/WEAPONS_SPEC.md`：武器數值與取得管道唯一權威（現行 29 把 ID／數值全表、17 種 type、通用武器 5 階 E／D／B／A／S × 10 類矩陣＋C 階變體、專武 12 件含初陽太刀與破曉之劍 Ch.09 重鑄、敵方具名 15 件＋宿敵敵方版 4 件、Ch.01–14 商店／寶箱／掉落／鍛冶取得管道、【需擴充引擎】清單與現行衝突檢查）。
 - `docs/ART_STYLE_GUIDE.md`：美術風格補充說明與生成提示詞（與 STYLE_LOCK 衝突時以 STYLE_LOCK 為準）。
 - `docs/SKILLS_42.md`：42 具名技能總表（C01–C27＋C29–C43，C28 栞非戰鬥除外；每人 1 招＋Cut-in 台詞、獨立動作姿勢、Canvas／Hex／頓幀／音效、T1→T3→T5 進化重點、通用被動附錄、【需擴充引擎】清單、Ch02 首批清單）。雜兵禁專屬技能／Cut-in。
 - `docs/APPEARANCE_EVOLUTION_42.md`：全 42 人造型進化規格（前期 T1／T3／T5、中後期加入階級→T5、終盤 T5、敵方 15 初登場＋覺醒形態、黑羽／霧島敵方版；每階段髮型／外型神態／服裝／武器四要素）。
 - `docs/BATTLE_ANIM_SPEC.md`：戰鬥動畫幀規格（最高規格：42 具名每人獨立 8 幀＋2–3 必殺幀、T1／T3／T5 三形態進化、分批 Ch02 先白石 蓮／賽拉斯／黑羽 司；雜兵共用模板）。
-- `docs/MAP_BG_SPEC.md`：地圖與背景規格。
+- `docs/MAP_BG_SPEC.md`：地圖與背景規格（含 §7 全 15 章地圖底圖規劃與 §8 全 15 章 25 張過場背景 CG 清冊）。
 - `docs/ASSETS_NEEDED.md`／`docs/ASSET_MANIFEST.md`：素材需求與清單。
-- `docs/BGM_TRACKS.md`：音樂曲目與授權紀錄。
-
-- `docs/SPEC_AUTHORITY_INDEX.md`：**單一權威索引＋施工前核對清單＋已知衝突登記**（施工前必讀，stage107 測試鎖定）。
+- `docs/BGM_TRACKS.md`：音樂曲目、授權鐵律、§五全 15 章逐章 BGM 分配表與 §六 7 大氣氛音效總表。
+- `docs/DESIGN_AUDIT_2026-12-26.md`：早期企劃全盤審查紀錄（歷史歸檔，供追溯缺口修復脈絡）。
+- `docs/SPEC_AUTHORITY_INDEX.md`：**單一權威索引＋施工前核對清單＋已知衝突登記**（施工前必讀，`stage107`＋`stage115` 測試雙重鎖定全目錄交叉引用）。
 
 ## 協作同步鐵律（2026-12-26 定案）
 

@@ -240,3 +240,8 @@ speaker 為 null 是旁白；expression 對應立繪差分；可選 `bg`（場�
 - `tier`: `generic`（雜魚，暴擊無 Cut-in，紅光150ms+頓幀100ms）｜`hero`（我方具名，專屬 Cut-in）｜`boss`（敵方具名，暗紅黑金 Cut-in+重裝必殺）
 - `cutin`: 僅 hero/boss 為 true；`quote` 必殺台詞；`themeColor/accentColor` 代表/輔色；`fxPreset` 特效模板代號；`cutinOffsetY` Cut-in 橫條 Y 微調（%）。
 - 渲染讀取：`ultStyleOf/shouldShowCutIn`（skillFx），禁止在 battleScene 散落 if/else 寫死角色參數。
+
+## 存檔版本遷移契約（Save Schema Versioning & Migration）
+- 存檔外層固定攜帶整數 `version`（現行 `v1`）；每當 `Campaign`／`PartyMember`／`SuspendData` 新增必填結構（如 Ch.03 `flags` 擴充、Ch.04 鍛冶強化欄位 `forgedBonus`）時遞增 `version`。
+- **向後相容鐵律**：`normalizeCampaign()` 與 `restoreSuspend()` 必須能無損讀取任意舊版 `version` 存檔，缺欄位一律補齊預設值（`mode ?? 'casual'`、`deadUnits ?? []`、`flags ?? {}`、`shopPurchased ?? {}`），舊角色 ID（`kai`/`nia`/`sister_mio`/`boss_garem`）保留讀取映射不遺失進度。
+- **壞檔保護**：`localStorage` 解析失敗（JSON 損毀或版本過高）時不得造成標題畫面白屏，必須捕捉異常、標示「損毀存檔」並允許覆寫或開新局。
