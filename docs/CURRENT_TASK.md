@@ -1,66 +1,63 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.04《黎明堡之夜》藍圖定稿 ＆ Wave 2 核心引擎開發**
-- **上一階段成果**：Wave 1（W1-01～W1-06）、Ch.03 美術 56 份外部 WebP 與 Ch.03 全關卡組裝（PR #22～#31，`stage117`–`stage123`）皆已全綠合併至 `main`；Muse 網頁版現正進行 Ch.01–Ch.03 線上全流程實機 QA。
-- **本輪目標**：完成 Ch.04 逐格藍圖校對寫入（階段一），待總監確認後依序實作 Wave 2 六張引擎工單（`W2-01` → `W2-06`），為 Ch.04 關卡組裝鋪路。
+- **目前階段**：Milestone — **Ch.04《黎明堡之夜》美術製作與關卡組裝準備**
+- **上一階段成果**：
+  - Ch.01–Ch.03 實機 QA 全 7 項 P0 Hotfix（PR #43，`stage133`）、`?qa=1` 隱藏測試模式（PR #36，`stage126`）、敗北三鈕重試流程（`stage124`）、Ch.04 藍圖與 1A/2A 總監定案（PR #35）皆已合入 `main`。
+  - **Wave 2 核心引擎 6 張工單（`W2-01`～`W2-06`，`stage127`–`stage132`）全部完成並合入 `main`**。
+- **本輪目標**：派工 Muse 產出 Ch.04 美術（外部 WebP＋並排畫風對照圖）與劇本對話 JSON，待總監視覺驗收 PASS 後進行 `chapter04.json` 關卡組裝與實機驗收。
 
 ---
 
 ## 【共用紅線（所有工單必守）】
 1. **素材新舊分治（4A）**：Ch.03 起嚴禁將 **>8 KB 之 Base64 圖像字串**寫入 `src/assets/*.ts` 或 JS/TS Bundle（小型內聯 UI SVG 除外），所有新立繪／小人／戰鬥幀／CG／底圖一律走外部 WebP。
 2. **向後相容**：保持 Ch.01–Ch.03 舊存檔讀取（`normalizeCampaign()` 缺省補齊）與通關流程完全相容。
-3. **小步獨立 PR 與測試防線**：每張工單獨立分支、獨立 PR、附對應 `stage12X` 測試，並通過 `PR CI Check`（`npm ci && npm test && npm run build`）。
-4. **QA 期間不更動線上 `main`**：Muse 進行線上 GitHub Pages 實機 QA 期間，已完成的 PR 先行保持綠燈暫緩合併，待 QA 結束後批次合併。
+3. **小步獨立 PR 與測試防線**：每張工單獨立分支、獨立 PR、附對應 `stage1XX` 測試，並通過 `PR CI Check`（`npm ci && npm test && npm run build`）。
+4. **QA 截圖必打包**：跑實機 QA 時每張截圖須實體存成 PNG 並打包成 `qa_screenshots.zip` 提供下載（詳見 `docs/SESSION_PROMPTS.md` §3B）。
 
 ---
 
-## 【主程任務 — Wave 2 引擎工單】（Antigravity PC 版｜階段二依序實作）
+## 【外包任務】（Muse AI Agent 網頁版｜強制分支 `feat/muse-ch04-art` 發 PR）
+- **本輪主線：Ch.04《黎明堡之夜》美術批次與 4 份劇本對話 JSON**
+  - **禁止修改**：`src/core/`、`src/data/loader.ts`、`src/main.ts`、`tests/`（僅新增／更新 Ch.04 外部素材註冊與 `data/dialogues/ch04_*.json`）。
+  - **新角色與魔物外部 WebP（對齊 `docs/CHARACTERS_43.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md`、`docs/STYLE_LOCK.md`）**：
+    - 我方 3 新角：`hayato`（橘 隼人，輕騎兵）、`gareth`（加雷斯，舊王國重騎士）、`lilith`（莉莉絲，邊境草藥醫）
+    - 敵方具名 2 角：`mars`（瑪爾斯，重裝魔騎士）、`saku`（霧島 朔，宿敵 #2 步兵暗法）
+    - 魔王軍首波女性兵與魔物：`demon_shaman`（魔族女暗咒師）、`harpy`（黑翼妖鳥），以及 `demon_warrior`、`demon_archer`、`demon_dark_knight`、`dark_wyvern`、`dire_wolf`、`skeleton`
+  - **場景底圖與過場 CG（外部 WebP）**：
+    - `public/assets/bg/bg_ch04_map.webp`（`2640×2160`，22×18 夜間黎明堡、中央旗幟、雙城門與石柱）
+    - `public/assets/bg/bg_ch04_fort_night.webp`（`1280×720`，`ch04FortNight` 過場 CG）
+  - **Ch.04 劇本對話 JSON（對齊 `docs/scripts/ch04_dawn_and_night.md`）**：
+    - `data/dialogues/ch04_opening.json`、`ch04_saku_ren_talk.json`、`ch04_boss.json`、`ch04_ending.json`
+  - **交付驗收圖**：產出與 Ch.01–Ch.03 既有角色並排之**畫風對照圖**，並打包所有外部 `.webp` 為 `ch04-assets.zip` 供總監（Gemini 網頁版）視覺審查。
 
-- **建議順序**：`W2-01` → `W2-02` → `W2-03` → `W2-04` → `W2-05` → `W2-06`
-- [ ] **W2-01（`feat/w2-01-level40-auto-promo-caps`）**：等級上限擴充至 Lv.40、Lv.5/12/22/32 自動五階轉職（T1→T5 紅利與技能／武器解鎖）、`statCaps` 屬性上限夾限。（註：`src/core/growth.ts` 已有 `LEVEL_CAP = 40`、`AUTO_PROMOTION_LEVELS` 與 `effectiveStatCaps` 基礎，本單補齊實戰夾限驗證、轉職演出／武器解鎖接線與 `stage12X` 測試）
-- [ ] **W2-02（`feat/w2-02-forge-system`）**：鍛冶工坊系統（武器 `forgeLevel?: number` 0～3、強化加成計算、Ch.04 整備大廳解鎖、存檔持久化，並預留 `WEAPONS_SPEC.md` 專武合成／主幹升級介面）。
-- [ ] **W2-03（`feat/w2-03-status-effects`）**：異常狀態統一框架（`poison` / `freeze` / `seal` 生效、回合遞減自動解除、`antidote` 解毒道具清除與 UI 圖示）。（註：核心純邏輯 `src/core/status.ts`＋`stage125` 已於 PR #34 完成，本單接線回合結算、道具清除與 UI 顯示）
-- [ ] **W2-04（`feat/w2-04-drop-table`）**：敵軍 `dropTable` 擊殺掉落系統（必掉／機率掉落、背包滿自動進隊伍倉庫、敵軍詳情顯示必掉標記）。
-- [ ] **W2-05（`feat/w2-05-stealth-movement`）**：`stealth` 潛行移動類型（地形消耗表與通行規則、尋路高亮與詳情頁支援；註：`data/terrain.json` 已含 `stealth` 欄位，本單補齊型別／尋路／詳情顯示與測試）。
-- [ ] **W2-06（`feat/w2-06-ai-wave2-behaviors`）**：擴充 AI 行為（`cavalry_hit_run` 再移動撤退、`ally_npc_escort` 護衛撤離、`third_party_hate` 第三方仇恨）。
-
----
-
-## 【外包任務】（Muse AI Agent 網頁版｜強制分支 `feat/muse-*` 發 PR）
-- **進行中**：Ch.01–Ch.03 GitHub Pages 線上實機全流程 QA（動畫 ON、逐章截圖與 Console/Network 檢查，見 `docs/SESSION_PROMPTS.md` §3B）。
-- **QA 後待命**：
-  - 候選 A：Ch.04 新角美術（`hayato`／`gareth`／`lilith`／`mars`／`saku`、`demon_shaman`、`harpy` 等）與夜間黎明堡底圖 `bg_ch04_map.webp`／過場 CG `bg_ch04_fort_night.webp`（外部 WebP＋並排對照圖）。
-  - 候選 B：`#26-A-legacy` 將 Ch.01–Ch.02 舊內嵌 Base64 抽離成外部 WebP。
+## 【主程任務】（Antigravity PC 版）
+- **待 Muse 完成 Ch.04 美術 PR 與總監視覺 PASS 後**：
+  - [ ] 審查並合併 Muse 的 `feat/muse-ch04-art` PR，入庫經總監核准之 Ch.04 外部 `.webp`
+  - [ ] 組裝 `data/chapters/chapter04.json`（對齊 `docs/LEVEL_DESIGN_CH02_14.md` §五＋總監 1A/2A 定案）與 `data/shops.json`（含 `antidote` 與 `naginata` 前 3 位）、`data/characters.json`、`data/weapons.json`、`CHAPTER_ORDER`、`mapScene.ts` `drawChapter04Bg()` 及回歸測試
 
 ---
 
 ## 【驗收標準 AC】（Gemini Neon 網頁版 獨立審查）
-- [ ] `docs/LEVEL_DESIGN_CH02_14.md` §五 Ch.04 藍圖之角色 ID、魔王軍敵兵 ID、武器／道具 ID、BGM、CG 與不回血城門規則完全對齊專案權威規格。
-- [ ] Wave 2 各工單（`W2-01`～`W2-06`）皆為獨立分支 PR、附 `stage12X` 測試、`PR CI Check` 全綠，且不破壞 Ch.01–Ch.03 既有流程與存檔。
-- [ ] 線上實機 QA 報告經總監複核，阻斷型異常全數收斂後才進入 Ch.04 關卡組裝。
-
----
-
-## 【待合併綠燈 PR（QA 期間暫緩合併）】
-- PR #33（`feat/defeat-retry-flow`）：`GDD.md` §8.2 三鈕敗北重試流程（`stage124`，CI 全綠）
-- PR #34（`feat/w2-status-effects-core`）：Wave 2 異常狀態核心純邏輯 `src/core/status.ts`（`stage125`，CI 全綠）
-- PR #35（`docs/ch04-blueprint-and-w2`）：Ch.04 逐格藍圖與 Wave 2 工單排程（純文件，待確認合併）
+- [ ] Ch.04 全部新角／魔物立繪、地圖小人、戰鬥幀與夜間黎明堡底圖／CG 畫風對照圖經總監確認 **PASS**（零 >8 KB Base64 寫入 `.ts`）。
+- [ ] `chapter04.json` 組裝完成後，守旗 10 回合／瑪爾斯 HP ≤ 30% 撤退／霧島朔與白石蓮接觸寫入 `FLAG_RIVAL2_CH04_REN_TALK`／鍛冶工坊解鎖／`antidote` 上架皆通過自動化測試與 `?qa=1` 實機驗證。
 
 ---
 
 ## 【交接備忘 / 已完成歸檔】
-- **Wave 1 全部完成（PR #22～#27，`stage117`–`stage122`）**：
-  - [x] W1-01 Campaign `pairSorties`＋15 個權威 `STORY_FLAG_IDS`＋舊存檔遷移
-  - [x] W1-02 `wind_tome`／`iron_whip`／`spiked_iron_whip`＋`whip` SVG＋專武禁賣雙重防呆
-  - [x] W1-03 `rail` 礦車軌道 0.5 移動耗＋地形資訊條顯示
-  - [x] W1-04 `chests` 寶箱＋`chest_key` 開鎖獎勵＋中斷存檔持久化
-  - [x] W1-05 `minerCages` Turn 6/9/12/15 處決倒數＋救援＋`FLAG_RIVAL3_CH03_SAVE_MINERS`
-  - [x] W1-06 `objective_hunter` AI 目標鎖定推進＋無目標安全降級
-- **Ch.03 美術與關卡組裝完成（PR #28～#32，`stage123`）**：
-  - [x] Muse PR #28：Ch.03 四新角外部 URL 註冊與 `ch03_opening/reinforce/boss/ending.json`
-  - [x] PR #29／#32：`docs/SESSION_PROMPTS.md` 補齊 Gemini GitHub 匯入模式與 §3B Muse QA 驗收模板
-  - [x] PR #30：總監視覺 PASS，56 份 Ch.03 外部 `.webp` 入庫 `public/assets/`
-  - [x] PR #31：Ch.03 武器／道具／技能／6 名角色／遺言／商店／`chapter03.json`／`loader.ts`／`CHAPTER_ORDER`／`mapScene.ts` 全數組裝接線完成
+- **Wave 1 全部完成（PR #22～#27，`stage117`–`stage122`）**
+- **Ch.03 美術與關卡組裝完成（PR #28～#32，`stage123`）**
+- **QA 設施與 Ch.01–Ch.03 P0 修復全部完成（PR #36、#43，`stage124`/`stage126`/`stage133`）**：
+  - [x] `?qa=1` 隱藏實機測試模式（鎖血不死＋跨章跳轉）
+  - [x] `GDD.md` §8.2 敗北三鈕重試流程（回戰前整備快照／讀檔／回標題）
+  - [x] Ch.01–Ch.03 實機 QA 7 項 P0 Hotfix（中斷存檔重建、首擊必殺預測不計反擊、澪資產提取與延遲回寫＋投槍縮放、`imperial_knight` 精靈映射與切章清層、Ch.02/03 戰鬥底圖與地形條／分頁標題同步、出擊名單捲動與 Ch.02 鏡頭底色、Ch.02 白石蓮開局移至 `(20,6)`）
+  - [x] `docs/SESSION_PROMPTS.md` §3B 補齊 `?qa=1` 與 `qa_screenshots.zip` 截圖防呆規則
+- **Wave 2 核心引擎全部完成（PR #35、#37～#42＋整合 PR，`stage127`–`stage132`）**：
+  - [x] W2-01 Lv.40 上限＋Lv.5/12/22/32 自動五階轉職解鎖（澪 T3）與 `statCaps` 夾限
+  - [x] W2-02 鍛冶工坊系統（+1～+3 強化、Ch.04 解鎖、戰鬥同源套用與存檔持久化）
+  - [x] W2-03 異常狀態統一框架（`poison`/`freeze`/`seal`、`antidote` 解毒藥、戰場解毒與 UI 徽章）
+  - [x] W2-04 敵軍 `dropTable` 擊殺掉落系統（必掉／機率、背包滿自動進倉庫、必掉標記）
+  - [x] W2-05 `stealth` 潛行移動類型（地形耗、尋路高亮與詳情頁「潛行・潛行系」徽章）
+  - [x] W2-06 擴充 AI 行為（`cavalry_hit_run` Canto 撤退、`ally_npc_escort`、`third_party_hate`）
 - **延後排程**：
   - `LEVEL_DESIGN_CH02_14.md` 中 Ch.05–Ch.14 逐章藍圖
   - `#26-A-legacy`（Ch.01–Ch.02 既有 Base64 外部化）

@@ -1,6 +1,7 @@
 import type { ChapterDef, GameData, ItemInstance, Pos, TerrainDef, Unit, WeaponDef } from './types';
 import { canEquip, ensureBag } from './inventory';
 import { effectiveWeaponDef } from './forge';
+import { isFrozen } from './status';
 
 export const keyOf = (x: number, y: number): string => `${x},${y}`;
 export const manhattan = (a: Pos, b: Pos): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -70,7 +71,7 @@ export interface MoveTile { x: number; y: number; cost: number; path: Pos[] }
 export function movementRange(
   data: GameData, chapter: ChapterDef, units: Unit[], unit: Unit, movePoints?: number,
 ): Map<string, MoveTile> {
-  const budget = movePoints ?? unit.mov;
+  const budget = isFrozen(unit) ? 0 : (movePoints ?? unit.mov);
   const { width, height } = chapter.map;
   const occupied = new Map<string, Unit>();
   for (const u of units) if (u.alive && u.uid !== unit.uid) occupied.set(keyOf(u.x, u.y), u);

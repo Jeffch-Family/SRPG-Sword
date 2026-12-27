@@ -4,6 +4,8 @@ import { effectiveWeaponDef } from './forge';
 import { combatStatsForWeapon, healAmountForWeapon, type CombatResult } from './combat';
 import { canEquip, ensureBag } from './inventory';
 import { activationRate } from './skills';
+import { statusBadgesHtml } from './status';
+import { guaranteedDropBadgesHtml } from './drops';
 import { quickCardLevelLine } from './viewport';
 
 export const GAME_TITLE = '異界流放戰記';
@@ -283,6 +285,8 @@ export function describeInventoryItem(def: WeaponDef, uses: number): string {
     return `${def.name}（經典模式專用）：於章節間整備復活 1 名陣亡隊友｜耐久 ${uses}/${def.uses}`;
   if (def.id === 'chest_key' || def.effect === 'unlock')
     return `${def.name}（消耗品）：開啟戰場寶箱或牢門｜耐久 ${uses}/${def.uses}`;
+  if (def.id === 'antidote' || def.effect === 'cleanse_status')
+    return `${def.name}（消耗品）：解除中毒與凍結狀態｜耐久 ${uses}/${def.uses}`;
   if ((def.healAmount ?? 0) > 0)
     return `${def.name}（消耗品）：回復 HP ${def.healAmount}｜耐久 ${uses}/${def.uses}`;
   return `${def.name}（道具）：持有型道具｜耐久 ${uses}/${def.uses}`;
@@ -394,7 +398,7 @@ export function quickCardHtml(data: GameData, u: Unit, portrait: string, portrai
       <div class="uc-class">${currentClassLabel(u, cls?.name ?? '', cls)}</div>
       <div class="uc-lvmv">${quickCardLevelLine(u.level, unitMov(u))}</div>
       ${epithet ? `<div class="uc-title">稱號「${epithet}」</div>` : ''}
-      <div class="uc-faction-row"><span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
+      <div class="uc-faction-row"><span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>${statusBadgesHtml(u)}${guaranteedDropBadgesHtml(data, u)}
       <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
     </div><img class="uc-portrait" src="${portrait}" alt="" style="${portraitStyleAttr}"></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>

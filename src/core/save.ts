@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign';
-import type { MinerCageStatus, Unit } from './types';
+import type { DropEntry, MinerCageStatus, Unit, UnitStatus } from './types';
 
 export const SAVE_VERSION = 1;
 export const SAVE_SLOTS = 3;
@@ -16,6 +16,8 @@ export interface SuspendUnit {
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
   isBoss: boolean; isNamed?: boolean; ai?: string; acted: boolean; alive: boolean; goldDrop: number;
+  statuses?: UnitStatus[]; sealCooldown?: number;
+  dropTable?: DropEntry[];
 }
 
 export interface SuspendData {
@@ -78,6 +80,9 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     equippedWeaponIndex: u.equippedWeaponIndex,
     wlv: u.wlv, winPoints: u.winPoints, traits: [...(u.traits ?? [])],
     isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai, acted: u.acted, alive: u.alive, goldDrop: u.goldDrop,
+    ...(u.statuses?.length ? { statuses: u.statuses.map((s) => ({ ...s })) } : {}),
+    ...(typeof u.sealCooldown === 'number' && u.sealCooldown > 0 ? { sealCooldown: u.sealCooldown } : {}),
+    ...(u.dropTable?.length ? { dropTable: u.dropTable.map((d) => ({ ...d })) } : {}),
   }));
 }
 
