@@ -119,8 +119,8 @@ export interface Unit {
   acted: boolean; alive: boolean; goldDrop: number;
   growthRates: Record<string, number>; portrait: string;
 }
-/** 道具實例：同一種武器可有多把、各自耐久（商店/倉庫/存檔以此為單位）。 */
-export interface ItemInstance { itemId: string; uses: number }
+/** 道具實例：同一種武器可有多把、各自耐久與鍛冶等級（0–3）（商店/倉庫/存檔以此為單位）。 */
+export interface ItemInstance { itemId: string; uses: number; forgeLevel?: number }
 export interface ShopDef { chapterId: string; armory: string[]; itemShop: string[]; stockLimits?: Record<string, number> }
 export interface DialogueLine {
   speaker: string | null; text: string;

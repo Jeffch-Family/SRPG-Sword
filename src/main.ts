@@ -6,6 +6,7 @@ import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapo
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { isQaMode, buildQaChapterCampaign } from './core/qaMode';
 import { buyItem, sellItem, canSellItem } from './core/shop';
+import { isForgeUnlocked, canForgeWeapon, forgeWeapon, formatForgedWeaponName, effectiveWeaponDef, nextForgeUpgrade, clampForgeLevel, MAX_FORGE_LEVEL } from './core/forge';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine, GameMode } from './core/types';
@@ -1858,7 +1859,7 @@ function startBattle() {
 }
 
 // ===== 整備畫面 =====
-type PrepTab = 'deploy' | 'items' | 'shop' | 'save';
+type PrepTab = 'deploy' | 'items' | 'shop' | 'forge' | 'save';
 let prepTab: PrepTab = 'deploy';
 let prepSelMember: string | null = null;
 let prepSelItem: { from: 'member' | 'convoy'; index: number } | null = null;
@@ -1878,9 +1879,9 @@ function prepMemberUnitLike(m: PartyMember) {
   const def = data.characters.get(m.charId)!;
   return { charId: m.charId, classId: def.classId, wlv: m.wlv, weaponTypes: def.weaponTypes ?? [] };
 }
-const itemLabel = (item: { itemId: string; uses: number }) => {
+const itemLabel = (item: { itemId: string; uses: number; forgeLevel?: number }) => {
   const def = data.weapons.get(item.itemId)!;
-  return `${def.name}（${item.uses}/${def.uses}）`;
+  return `${formatForgedWeaponName(def.name, item.forgeLevel)}（${item.uses}/${def.uses}）`;
 };
 
 function placeDebug(where: 'sys' | 'stage') {
@@ -1920,7 +1921,15 @@ function prepAsideHtml(): string {
 
 function renderPrep() {
   const el = $('prep');
-  const tabs: [PrepTab, string][] = [['deploy', '出擊編成'], ['items', '道具・倉庫'], ['shop', '軍需商店'], ['save', '戰況存檔']];
+  const forgeOpen = isForgeUnlocked(campaign.chapterId);
+  if (!forgeOpen && prepTab === 'forge') prepTab = 'deploy';
+  const tabs: [PrepTab, string][] = [
+    ['deploy', '出擊編成'],
+    ['items', '道具・倉庫'],
+    ['shop', '軍需商店'],
+    ...(forgeOpen ? ([['forge', '鍛冶工坊']] as [PrepTab, string][]) : []),
+    ['save', '戰況存檔'],
+  ];
   const isClassic = (campaign.mode ?? 'casual') === 'classic';
   const modeBadge = `<span class="prep-mode-badge ${isClassic ? 'classic' : 'casual'}">${isClassic ? '經典模式' : '休閒模式'}</span>`;
   const prepBg = prepBgFor(campaign.chapterId);
@@ -1945,7 +1954,36 @@ function prepTabHtml(): string {
   if (prepTab === 'deploy') return prepDeployHtml();
   if (prepTab === 'items') return prepItemsHtml();
   if (prepTab === 'shop') return prepShopHtml();
+  if (prepTab === 'forge') return prepForgeHtml();
   return prepSaveHtml();
+}
+
+function prepForgeHtml(): string {
+  if (!isForgeUnlocked(campaign.chapterId)) {
+    return '<div class="prep-col"><h4>鍛冶工坊</h4><div class="sub">鍛冶工坊將於 Ch.04《黎明堡之夜》起正式開放。</div></div>';
+  }
+  const forgeRow = (item: typeof campaign.convoy[number], ownerLabel: string, refKey: string) => {
+    const raw = data.weapons.get(item.itemId);
+    if (!raw || raw.type === 'item' || raw.type === 'monster' || raw.type === 'staff') return '';
+    const eff = effectiveWeaponDef(raw, item)!;
+    const lv = clampForgeLevel(item.forgeLevel);
+    const next = nextForgeUpgrade(lv);
+    const chk = canForgeWeapon(data, campaign, item);
+    const nextDesc = next
+      ? `→ +${next.level}（威+${next.might} 命+${next.hit} 必+${next.crit}｜${next.cost} G）`
+      : `已達最大強化 (+${MAX_FORGE_LEVEL})`;
+    return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(raw.type)}</span>
+      <div class="prep-item-main"><b>${raw.exclusiveCharId ? '☆' : ''}${itemLabel(item)}</b>
+      <div class="sub">${ownerLabel}｜威${eff.might} 命${eff.hit} 必${eff.crit}｜${nextDesc}</div></div>
+      <div class="right"><button class="prep-btn" data-forge="${refKey}" ${chk.ok ? '' : 'disabled'} title="${chk.ok ? '' : chk.reason}">${next ? `強化 +${next.level}` : '已滿級'}</button></div></div>`;
+  };
+  const partyRows = livingParty(campaign).flatMap((m) =>
+    (m.weapons ?? []).map((item, i) => forgeRow(item, `${memberName(m.charId)} 持有`, `member:${m.charId}:${i}`)),
+  ).filter(Boolean).join('');
+  const convoyRows = campaign.convoy.map((item, i) => forgeRow(item, '倉庫', `convoy:${i}`)).filter(Boolean).join('');
+  return `<div class="prep-col prep-scroll-hint"><h4>成員裝備鍛冶（+1～+3）</h4>${partyRows || '<div class="sub">（沒有可強化的武器）</div>'}</div>
+    <div class="prep-col prep-scroll-hint"><h4>倉庫武器鍛冶</h4>${convoyRows || '<div class="sub">（倉庫中沒有可強化的武器）</div>'}
+    <div class="sub prep-shop-note">強化加成：+1（威+1 命+5｜400G）、+2（威+2 命+10 必+5｜800G）、+3（威+3 命+15 必+10｜1400G）。</div></div>`;
 }
 
 function prepDeployHtml(): string {
@@ -2251,6 +2289,22 @@ function bindPrepBody() {
       unlockAudio();
       const r = buyItem(data, campaign, (b as HTMLElement).dataset.buy!);
       if (r.ok) { sfx.coin(); toast('購買完成，已送入倉庫'); } else { sfx.cancel(); toast(r.reason); }
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-forge]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const [where, a, bIdx] = (b as HTMLElement).dataset.forge!.split(':');
+      let target: typeof campaign.convoy[number] | undefined;
+      if (where === 'convoy') target = campaign.convoy[Number(a)];
+      else {
+        const m = campaign.party.find((x) => x.charId === a);
+        target = m?.weapons?.[Number(bIdx)];
+      }
+      const res = forgeWeapon(data, campaign, target);
+      if (res.ok) { sfx.confirm(); toast(`鍛冶成功：${res.effectiveDef.name}（-${res.cost} G）`); }
+      else { sfx.cancel(); toast(res.reason); }
       renderPrep();
     };
   });
