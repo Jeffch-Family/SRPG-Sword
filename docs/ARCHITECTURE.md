@@ -47,7 +47,7 @@ src/
   main.ts      狀態機組裝、HTML/CSS UI（配合 index.html 面板層）與章節載入
 tests/         Vitest 單元測試（stage01～stage93+）
 data/          JSON 設定（characters/classes/weapons/items/skills/shops/terrain/deathQuotes/chapters/dialogues）
-public/assets/ 外部化 WebP 幀、音檔與授權記錄（LICENSES.md / audio/LICENSES_AUDIO.md）
+public/assets/ 外部化 WebP 幀、音檔與授權記錄（audio/LICENSES_AUDIO.md、sprites/manifest.json）
 ```
 
 關鍵原則（延續三消專案驗證過的做法）：
@@ -152,3 +152,10 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **戰鬥中禁重建地圖 DOM**：`refreshHud` 於戰鬥覆蓋層隱藏期間直接返回，離場統一刷新；逐擊只更新戰鬥 HUD。
 - **頭像臉部特寫用實體裁切圖**：`object-view-box` 實機未生效，軍議／隊伍側欄改用逐人錨點裁切的 256×256 臉圖（`assets/face/{charId}.webp`，build 由 `faceCropData.ts` 解碼，runtime 禁 import base64 源），64px 方框、取消菱形 clip-path。
 - **新音樂／音效來源鐵律**：新增／替換 BGM 與 SE 一律先至魔王魂 https://maou.audio/ 找真實音檔，**禁止 Web Audio 合成替代**（含佔位）；下載不可用停項回報預期路徑／格式／曲名／試聽連結由總監供檔。每首入庫同批更新 `public/assets/audio/LICENSES_AUDIO.md` 與 `docs/BGM_TRACKS.md` §四授權紀錄（曲名／來源 URL／作者／條款／下載日／裁切響度），無紀錄不得推送；標題畫面不顯示音樂來源。
+
+## 11. 效能、記憶體與資源釋放預算（商業發布基準）
+
+- **幀率目標**：桌機端穩定 **60 FPS**；主流行動端瀏覽器（橫式 16:9／20:9）地圖操作與戰鬥演出穩定 **≥ 30 FPS**（目標 60 FPS），進戰鬥 Ready Gate **≤ 150ms**。
+- **單章資源常駐上限**：嚴禁一次預載全 43 人資源；換章進入新章節時須呼叫 `releaseChapterAssets(currentChapter)` 釋放非本章精靈快取，並僅預載本章與下一章關鍵素材。
+- **主 Bundle 瘦身紅線**：Runtime 禁止 import base64 音檔／精靈／臉部裁切文字源（一律由 `scripts/extract-assets.mjs` 於 build 時期解碼至 `dist/assets/`），防止首屏下載膨脹。
+- **可觀測性**：戰鬥切換透過 `window.__battlePerf` 持續監測 `gateMs`／`firstFrameMs`／`gateCached`；CI 每次提交皆須通過 `npm test`＋`npm run build` 零錯誤。

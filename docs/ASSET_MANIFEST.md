@@ -18,7 +18,7 @@
 | `src/assets/mapBg.ts` | Ch.01 1920×1440 地圖底圖 WebP（base64） | 現行使用中 |
 | `src/assets/audio.ts`～`audio4.ts`、`audioSe.ts` | 10 首 BGM＋43 個 SE（`se_chant.ogg` 未接線，待清理） | 現行試玩內嵌版（SE 規劃遷移 `.m4a`/`.mp3`） |
 | `src/assets/battle.ts`、`src/assets/sprites/mio/*.png`（9 檔） | 階段 1.5 舊全身圖與廢棄 `mio` 孤兒 PNG | **已廢棄，待安全清理瘦身** |
-| `public/assets/` | 目前 Repo 僅存 3 份文字檔（`LICENSES.md`、`audio/LICENSES_AUDIO.md`、`sprites/manifest.json`） | 待透過正式 git／網頁上傳外部 `.webp` 與跨平台音檔 |
+| `public/assets/` | 目前 Repo 存 `audio/LICENSES_AUDIO.md` 與 `sprites/manifest.json`（build 由 `extract-assets.mjs` 自動解碼產出外部 `.webp` 與音檔至 `dist/assets/`） | 現行外部化管線運作中 |
 
 ---
 
@@ -42,7 +42,4 @@ kai 巴頓 barton 妮雅 nia 蕾娜 sister_mio 莉瑟 lise / soldier brigand ene
   10 名角色各 8 幀：idle/run1/run2/windup/strike/recovery/hurt/dodge，
   原圖 public/assets/anim/{id}/{frame}.png，sheet 在 art-src/anim/，
   切幀工具 tools_slice_anim.py，嵌入 src/assets/anim.ts。
-- 音訊全面真實音檔：public/assets/audio/（bgm_title/map/battle/boss/victory/prep.mp3、
-  se_*.ogg），OpenGameArt CC0，授權與來源見 public/assets/audio/LICENSES_AUDIO.md。
-  系統優先讀外部檔案，線上版以 base64 內嵌後備（src/assets/audio.ts），
-  使用者把同名檔案放進 public/assets/audio/ 即播。程式合成音訊已移除。
+- 音訊全面真實音檔：歷史 1.6 曾試用 OpenGameArt CC0，**現行已全面汰換為魔王魂／効果音ラボ真實音檔**（詳見 `docs/BGM_TRACKS.md` 與 `public/assets/audio/LICENSES_AUDIO.md`）。程式合成音訊已移除。

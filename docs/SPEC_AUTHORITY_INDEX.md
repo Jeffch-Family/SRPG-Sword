@@ -7,19 +7,23 @@
 
 | 領域 | 唯一權威 | 其他文件角色 |
 |---|---|---|
-| 角色 ID／稱號／保護分級 | `docs/ROSTER_ID_MASTER.md` | CHARACTERS_43 只管辨識外觀 |
-| 角色辨識（髮色／體型／記憶點） | `docs/CHARACTERS_43.md` | APPEARANCE 只管各階造型 |
-| 各階造型／武器外觀 | `docs/APPEARANCE_EVOLUTION_42.md` | 武器種類以 WEAPONS_SPEC 定案為準 |
-| 武器數值／種類／取得 | `docs/WEAPONS_SPEC.md`＋`data/weapons.json`（實裝值） | WEAPON_STYLE 只管外觀軌跡 |
-| 技能／動作姿勢 | `docs/SKILLS_42.md`＋`data/skills.json` | 台詞以 characters.json ultStyle 為準 |
-| 畫風／比例／地圖小人 | `docs/STYLE_LOCK.md` | ART_STYLE_GUIDE 為補充，衝突以 STYLE_LOCK 為準 |
-| 戰鬥演出／投射物 | `docs/BATTLE_ANIM_SPEC.md` | — |
-| 一般兵／魔物 | `docs/ENEMY_UNITS_AND_MONSTERS.md` | — |
-| 關卡編成／勝利條件 | `docs/LEVEL_DESIGN_CH02_14.md`＋`data/chapters/*.json`（實裝） | 劇本 scripts 只管敘事，衝突列入待裁決登記 |
-| 劇情／世界觀 | `docs/STORY_BIBLE.md`＋`docs/scripts/` | 已實裝章節以實裝為準 |
-| 數值公式 | `docs/GDD.md`＋`docs/DATA_SCHEMA.md`＋程式 | CHARACTER_STATS_43 為企劃值，實裝以 data 為準 |
-| 音樂音效來源 | `docs/BGM_TRACKS.md`（魔王魂唯一指定） | — |
-| 素材路徑／預載 | `docs/ARCHITECTURE.md`＋`docs/ASSET_MANIFEST.md`＋`docs/MAP_BG_SPEC.md` §8（全 15 章過場 CG 清冊） | — |
+| 文件總目錄與協作鐵律 | `docs/README.md` | 本檔為權威索引與衝突仲裁 |
+| 角色 ID／稱號／保護分級 | `docs/ROSTER_ID_MASTER.md` | `docs/CHARACTERS_43.md` 只管辨識外觀 |
+| 角色辨識（髮色／體型／記憶點／性別瞳色） | `docs/CHARACTERS_43.md` | `docs/APPEARANCE_EVOLUTION_42.md` 只管各階造型 |
+| 角色基礎數值與成長率 | `docs/CHARACTER_STATS_43.md`＋`data/characters.json`（實裝值） | `docs/GDD.md` 管公式；實裝以 `data/` 為準 |
+| 職業五階樹與上限 | `docs/CLASSES_27.md`＋`data/classes.json`（實裝值） | 職業可用武器衝突時以 `data/` 為準 |
+| 各階造型／武器外觀 | `docs/APPEARANCE_EVOLUTION_42.md` | 武器種類以 `docs/WEAPONS_SPEC.md` 定案為準 |
+| 武器數值／種類／取得 | `docs/WEAPONS_SPEC.md`＋`data/weapons.json`（實裝值） | `docs/WEAPON_STYLE.md` 只管外觀與投射物軌跡 |
+| 技能／動作姿勢／戰場遺言 | `docs/SKILLS_42.md`＋`docs/BATTLE_QUOTES_27.md`＋`data/skills.json` | 必殺台詞以 `data/characters.json` `ultStyle` 為準 |
+| 畫風／比例／地圖小人 | `docs/STYLE_LOCK.md` | `docs/ART_STYLE_GUIDE.md` 為補充，衝突以 `STYLE_LOCK.md` 為準 |
+| 戰鬥演出／投射物 | `docs/BATTLE_ANIM_SPEC.md` | `docs/WEAPON_STYLE.md` 管投射物外觀與色盤 |
+| UI 介面／字體／設定與製作名單 | `docs/UI_STYLE_GUIDE.md` | 行動端安全區、點名簿、設定選單與 Credit 規範 |
+| 一般兵／魔物（22 種） | `docs/ENEMY_UNITS_AND_MONSTERS.md` | 含性別比例與 §6 實裝數值總表 |
+| 關卡編成／勝利條件 | `docs/LEVEL_DESIGN_CH02_14.md`＋`data/chapters/*.json`（實裝） | `docs/scripts/` 只管敘事，衝突列入本表登記 |
+| 劇情／世界觀／Flag／後日談 | `docs/STORY_BIBLE.md`＋`docs/STORY_FLAGS_AND_ROSTER_CHECK.md`＋`docs/EPILOGUES_28.md`＋`docs/scripts/` | 已實裝章節以實裝為準 |
+| 數值公式與資料格式 | `docs/GDD.md`＋`docs/DATA_SCHEMA.md`＋程式 | 含新手引導、敗北重試與存檔版本遷移契約 |
+| 音樂音效來源與全 15 章氣氛表 | `docs/BGM_TRACKS.md`＋`public/assets/audio/LICENSES_AUDIO.md` | 魔王魂唯一指定；§五～七管 15 章 BGM 與 7 大氣氛 |
+| 素材路徑／預載／過場 CG 清冊 | `docs/ARCHITECTURE.md`＋`docs/ASSET_MANIFEST.md`＋`docs/ASSETS_NEEDED.md`＋`docs/MAP_BG_SPEC.md` §8 | `docs/DESIGN_AUDIT_2026-12-26.md` 僅作歷史稽核歸檔 |
 
 ## 二、施工前核對清單（每批次必填，缺一不可開工）
 
@@ -43,6 +47,4 @@
 
 ## 四、自動化防線
 
-`tests/stage107_spec_linkage.test.ts` 鎖定：本索引存在且被 README 引用、黑羽司聖劍跨文件一致、
-地圖小人 3.5–4 頭身、Ch.02 焦土標題與勝利資料、角色武器 ID 存在於 weapons.json、
-廢棄地名「霧嶺」不得出現在 data/src。新增定案時同步加斷言，衝突即 CI 紅燈擋部署。
+`tests/stage107_spec_linkage.test.ts` 與 `tests/stage115_docs_crossref_guard.test.ts` 共同鎖定：全 `docs/` 43 份文件交叉引用零遺漏、無斷裂 `.md` 檔名、黑羽司聖劍跨文件一致、地圖小人 3.5–4 頭身、Ch.02 焦土標題與勝利資料、角色武器 ID 存在於 `weapons.json`、廢棄地名「霧嶺」不得出現在 `data/src`。新增文件或定案時同步更新索引與斷言，衝突即 CI 紅燈擋部署。
