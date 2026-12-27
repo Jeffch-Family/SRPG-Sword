@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, canOpenChest, openChest, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem, canSellItem } from './core/shop';
@@ -481,6 +481,15 @@ function showCommands(u: Unit) {
       toast(parts.join('、') || '開啟了寶箱！');
       finishUnit();
     }, false, 'cmd-item');
+  }
+  if (canRescueMinerCage(state, u).ok) {
+    mk(cmdSvg('M12 4 A4 4 0 1 0 12 12 A4 4 0 1 0 12 4 M5 20 C5 16 19 16 19 20 M16 7 L20 11 M20 7 L16 11'), '救援', () => {
+      const res = rescueMinerCage(state, u);
+      if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+      sfx.confirm();
+      toast(res.allRescued ? `全數礦工（${res.rescuedCount}/${res.totalCount}）已成功救出！` : `救出礦工俘虜（${res.rescuedCount}/${res.totalCount}）`);
+      finishUnit();
+    }, false, 'cmd-heal');
   }
   mk(cmdSvg('M7 3 H17 M7 21 H17 M8 3 C8 9 16 9 16 3 M8 21 C8 15 16 15 16 21'), '待機', () => finishUnit(), false, 'cmd-wait');
   mk(cmdSvg('M6 6 L18 18 M18 6 L6 18'), '取消', cancelToMove, false, 'cmd-cancel');
@@ -1371,6 +1380,7 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   refreshHud(); // 發獎當下立即同步 #gold-bar，不等結算窗（#06）
   syncPartyFromBattle(campaign, state.units);
   recordPairSorties(campaign, campaign.chapterId, state.units);
+  settleMinerCageFlags(state, campaign);
   playBgm('victory');
   await playDialogueById(data.chapter.dialogues?.ending, 'story');
   const next = nextChapterId(campaign.chapterId);
@@ -2661,6 +2671,7 @@ async function init() {
       units: snapshotUnits(state.units),
       eventsDone: [...state.reinforcementsDone],
       openedChests: [...state.openedChests],
+      minerCages: { ...state.minerCages },
       bossDialogueDone, goldEarned,
     });
     sfx.confirm();

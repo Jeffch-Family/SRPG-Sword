@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign';
-import type { Unit } from './types';
+import type { MinerCageStatus, Unit } from './types';
 
 export const SAVE_VERSION = 1;
 export const SAVE_SLOTS = 3;
@@ -28,6 +28,7 @@ export interface SuspendData {
   units: SuspendUnit[];
   eventsDone: number[];
   openedChests?: string[];
+  minerCages?: Record<string, MinerCageStatus>;
   bossDialogueDone: boolean;
   goldEarned: number;
 }

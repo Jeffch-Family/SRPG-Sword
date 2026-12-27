@@ -73,6 +73,14 @@ export interface ChestDef {
   itemId?: string;
   gold?: number;
 }
+export interface MinerCageDef {
+  id: string;
+  x: number;
+  y: number;
+  executeTurn: number;
+  label?: string;
+}
+export type MinerCageStatus = 'trapped' | 'rescued' | 'executed';
 export interface ChapterDef {
   id: string; title: string;
   map: { width: number; height: number; terrain: string[]; legend: Record<string, string> };
@@ -81,6 +89,8 @@ export interface ChapterDef {
   defeat: { type: string; [key: string]: unknown };
   events: ChapterEvent[];
   chests?: ChestDef[];
+  minerCages?: MinerCageDef[];
+  allRescuedFlag?: string;
   deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
   dialogues?: { opening?: string; boss?: string; ending?: string };
   bgm?: { opening?: string; map?: string; mapEnemy?: string; battle?: string; boss?: string };
