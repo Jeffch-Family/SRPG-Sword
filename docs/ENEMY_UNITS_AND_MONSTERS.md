@@ -123,7 +123,7 @@ hollow glowing violet eyes, cursed spectral claws wreathed in soul-harvest flame
 > **地位**：本節為 14 一般兵＋8 魔物的**可實裝數值權威**，取代上文「實裝缺口警告」中「缺總表」部分（警告其餘項見 §6.5）。
 > **縮放規則**：表列「基準值」為模板 `baseStats`（含基準 Lv）；章節部署以 `level` 覆寫時，依 `growthRates` 期望值補強（現行引擎規則，見 `DATA_SCHEMA.md`），**不逐章手寫數值**。成長率為角色成長，實際再疊職業 `growthBonuses`（新 classId 入庫時比照同系職業，見 §6.4）。
 > **掉落**：`gold` 為擊敗掉落金（章節部署欄位，現行支援）；道具掉落率為 `dropTable`【需擴充引擎】，未實裝前以章節指定掉落者（`dropItem` 固定掉落）代替，不得全員機率掉落洗經濟。
-> **素材路徑**：立繪 `assets/portraits/{id}.webp`（864×1152）、地圖小人 `assets/sprites/{id}/map.webp`（3.5–4 頭身，騎兵／重甲 Boss 級 1.28×、其餘步兵級）、戰鬥幀 `assets/sprites/{id}/t1/{frame}.webp`（基礎 8 幀 512×320，騎兵含 run1–run4；雜兵 0 必殺幀、無 Cut-in）。已實裝 4 種沿用現行路徑，不遷移改名。
+> **素材路徑與 6 級體型規範（對齊 `BATTLE_ANIM_SPEC.md` 與 `viewport.ts`）**：立繪 `public/assets/portraits/{id}.webp`（864×1152）、地圖小人 `public/assets/map/{id}.webp`（3.5 頭身像素戰棋風：四足魔狼／魔蛛 `68px`、步兵／無坐騎飛行 `81px`、飛翼魔龍 `92px`、魔獸巨人 `94px`、騎兵／天馬騎／飛龍騎／Boss `104px`）、戰鬥幀 `public/assets/sprites/{id}/t1/{frame}.webp`（512×320 基礎 8 幀；戰鬥可視高：四足 `0.82×`／步兵＆無坐騎魔物 `1.00×`／天馬騎 `1.30×`／魔獸巨人 `1.32×`／飛翼魔龍＆飛龍騎 `1.35–1.36×`／騎兵 `1.38×`；雜兵 0 必殺幀、無 Cut-in）。
 
 ### 6.1 一般兵 14 種
 

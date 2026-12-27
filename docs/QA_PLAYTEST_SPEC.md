@@ -63,9 +63,11 @@
 
 1. **第一軌｜CI 數值硬紅線（自動化鎖死，零人工漏判，`tests/stage135_ch04_qa_polish.test.ts`）**：
    - 全體角色由測試套件自動核驗 `mapSpriteHeight(charId, classId, isBoss, movType)`：
-     - **步兵／一般人型／飛行**：`77–84px`（立姿步兵 Boss 單次 `1.28×` 落於 **`98–108px`**，例蒼真 `83×1.28 = 106.24`）。
-     - **騎乘單位**（優先依 `classDef.movType === 'mounted'` 自動判定，含 `cavalier`／`great_knight`／`troubadour`／`paladin`）：`98–106px`，騎兵 Boss **嚴禁雙重放大**。
-     - **四足橫幅魔物**（如 `dire_wolf`）：高度收斂至 `64–72px`，渲染寬度不超過約 `76px`（不跨格壓蓋鄰格）。
+     - **步兵／無坐騎飛行**（含 `harpy`／`evil_eye`／`banshee`／`skeleton`）：`77–84px`（立姿步兵 Boss 單次 `1.28×` 落於 **`98–108px`**，例蒼真 `83×1.28 = 106.24`）。
+     - **騎乘單位與飛行坐騎騎士**（`movType === 'mounted'` 或 `pegasus_knight`／`wyvern_rider`）：`98–106px`，Boss **嚴禁雙重放大**。
+     - **大型巨獸／野生魔龍**（`monster_giant` `ogre_beast`、`monster_dragon` `dark_wyvern`）：`88–98px`（介於步兵與 Boss 之間，具巨獸壓迫感且不跨格壓人）。
+     - **四足小型魔物**（`dire_wolf`、`jail_spider`）：`64–72px`，渲染寬度不超過約 `76px`。
+   - **戰鬥 6 級體型倍率硬紅線（`battleCanvasHeight`）**：同步鎖定四足野獸 `0.82×`（`225px`）、步兵 `1.00×`（`274px`）、立姿 Boss `1.18×`（`323px`）、天馬／神無月零覺醒 `1.30×`（`356px`）、魔獸巨人 `1.32×`（`362px`）、魔龍／飛龍騎 `1.35–1.36×`（`370–373px`）、騎兵 `1.38×`（`378px`），詳見 `docs/BATTLE_ANIM_SPEC.md` 全作 6 級體型表。
    - 戰鬥精靈同步鎖定 `isMountedVisual` 不得誤將步行重甲（`knight`）拉成騎乘視覺高度 `378px`，且嚴禁殘留過時的角色專屬硬編碼高度補丁（如舊版 `ren: 94`）。
 
 2. **第二軌｜五大區域人物比例全檢表（實機目視＋同基線並排）**：

@@ -6,7 +6,7 @@ import { makeUnit } from '../src/core/state';
 import { factionLabelForUnit, epithetForUnit, resolvePromotionLine } from '../src/core/detail';
 import { buildQaChapterCampaign } from '../src/core/qaMode';
 import { livingParty } from '../src/core/campaign';
-import { mapSpriteHeight, isMountedVisual, MAP_CAVALRY_H, MAP_INFANTRY_H } from '../src/core/viewport';
+import { mapSpriteHeight, isMountedVisual, battleCanvasHeight, MAP_CAVALRY_H, MAP_INFANTRY_H, MAP_GIANT_H, MAP_DRAGON_H, MAP_QUADRUPED_H, FLYING_MOUNT_CLASSES, GIANT_MAP_CLASSES, DRAGON_MAP_CLASSES, QUADRUPED_MAP_IDS } from '../src/core/viewport';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -68,20 +68,22 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     expect(mapSpriteHeight('gareth', 'great_knight')).toBe(MAP_CAVALRY_H);
     expect(mapSpriteHeight('mars', 'great_knight', true)).toBe(MAP_CAVALRY_H);
 
-    // 全角色 CI 數值硬紅線（QA_PLAYTEST_SPEC 鐵律 8）：任何新角／新職業超標即擋合併
+    // 全角色 CI 數值硬紅線（QA_PLAYTEST_SPEC 鐵律 8 全作 6 級體型表）：任何新角／新職業超標即擋合併
     const data = loadGameData('chapter04');
-    const QUADRUPED_IDS = new Set(['dire_wolf']);
     for (const c of data.characters.values()) {
       const cls = data.classes.get(c.classId);
       const h = mapSpriteHeight(c.id, c.classId, false, cls?.movType);
       const hBoss = mapSpriteHeight(c.id, c.classId, true, cls?.movType);
-      if (QUADRUPED_IDS.has(c.id)) {
+      if (QUADRUPED_MAP_IDS.has(c.id)) {
         expect(h, `quadruped:${c.id}`).toBeGreaterThanOrEqual(64);
         expect(h, `quadruped:${c.id}`).toBeLessThanOrEqual(72);
-      } else if (cls?.movType === 'mounted') {
-        expect(h, `mounted:${c.id}`).toBeGreaterThanOrEqual(98);
-        expect(h, `mounted:${c.id}`).toBeLessThanOrEqual(106);
+      } else if (cls?.movType === 'mounted' || FLYING_MOUNT_CLASSES.has(c.classId)) {
+        expect(h, `mountedOrFlyMount:${c.id}`).toBeGreaterThanOrEqual(98);
+        expect(h, `mountedOrFlyMount:${c.id}`).toBeLessThanOrEqual(106);
         expect(hBoss, `mountedBoss:${c.id}`).toBeLessThanOrEqual(106);
+      } else if (GIANT_MAP_CLASSES.has(c.classId) || DRAGON_MAP_CLASSES.has(c.classId)) {
+        expect(h, `giantOrDragon:${c.id}`).toBeGreaterThanOrEqual(88);
+        expect(h, `giantOrDragon:${c.id}`).toBeLessThanOrEqual(98);
       } else {
         expect(h, `infantry:${c.id}`).toBeGreaterThanOrEqual(77);
         expect(h, `infantry:${c.id}`).toBeLessThanOrEqual(84);
@@ -126,5 +128,33 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     const ext = read('scripts/extract-assets.mjs');
     expect(ext).toContain('PUBLIC_MAP_OVERRIDES');
     expect(ext).toContain('public/assets/map/mio.webp');
+  });
+
+  it('Fix 8: 全作 6 級體型比例（魔物／天馬／飛龍／覺醒魔王）、神無月零瞳色對齊與 Ch.05 邪眼＋魔獸巨人規格鎖定', () => {
+    // 地圖 6 級
+    expect(mapSpriteHeight('jail_spider', 'monster_beast')).toBe(MAP_QUADRUPED_H);
+    expect(mapSpriteHeight('ogre_beast', 'monster_giant')).toBe(MAP_GIANT_H);
+    expect(mapSpriteHeight('dark_wyvern', 'monster_dragon')).toBe(MAP_DRAGON_H);
+    expect(mapSpriteHeight('marcus', 'pegasus_knight', false, 'flying')).toBe(MAP_CAVALRY_H);
+    expect(mapSpriteHeight('tsubasa', 'pegasus_knight', true, 'flying')).toBe(MAP_CAVALRY_H);
+    expect(mapSpriteHeight('roland', 'wyvern_rider', false, 'flying')).toBe(MAP_CAVALRY_H);
+    expect(mapSpriteHeight('serene', 'wyvern_rider', true, 'flying')).toBe(MAP_CAVALRY_H);
+    // 戰鬥 6 級
+    expect(battleCanvasHeight('dire_wolf', false)).toBe(225);
+    expect(battleCanvasHeight('jail_spider', false)).toBe(225);
+    expect(battleCanvasHeight('marcus', false)).toBe(356);
+    expect(battleCanvasHeight('tsubasa', false, true)).toBe(356);
+    expect(battleCanvasHeight('kannazuki_awake', false, true)).toBe(356);
+    expect(battleCanvasHeight('ogre_beast', false)).toBe(362);
+    expect(battleCanvasHeight('dark_wyvern', false)).toBe(370);
+    expect(battleCanvasHeight('roland', false)).toBe(373);
+    expect(battleCanvasHeight('serene', false, true)).toBe(373);
+    // 規格書連動鎖定
+    expect(read('docs/BATTLE_ANIM_SPEC.md')).toContain('全作 6 級體型比例總表');
+    const evo = read('docs/APPEARANCE_EVOLUTION_42.md');
+    expect(evo).toContain('虛無銀灰瞳（魔化暗金裂紋');
+    const ch05 = read('docs/scripts/ch05_crossroads.md');
+    expect(ch05).toContain('evil_eye');
+    expect(ch05).toContain('ogre_beast');
   });
 });
