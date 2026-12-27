@@ -1,7 +1,7 @@
-import type { ChapterDef, DeployDef, Faction, GameData, Pos, Stats, Unit } from './types';
-import type { PartyMember } from './campaign';
+import type { ChapterDef, ChestDef, DeployDef, Faction, GameData, ItemInstance, Pos, Stats, Unit } from './types';
+import type { Campaign, PartyMember } from './campaign';
 import type { SuspendData } from './save';
-import { makeItem, splitInventory, syncInventory } from './inventory';
+import { addToBag, bagFullFor, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
 import { Rng } from './rng';
 import { moveCostOf, terrainAt } from './grid';
 
@@ -12,6 +12,7 @@ export interface GameState {
   phase: 'player' | 'enemy';
   rng: Rng;
   reinforcementsDone: Set<number>; // 已觸發的 events 索引
+  openedChests: Set<string>;       // 已開啟的寶箱鍵（chest.id 或 "x,y"）
 }
 
 export function makeUnit(
@@ -110,8 +111,87 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   ];
   return {
     data, units, turn: 1, phase: 'player',
-    rng: new Rng(seed), reinforcementsDone: new Set<number>(),
+    rng: new Rng(seed), reinforcementsDone: new Set<number>(), openedChests: new Set<string>(),
   };
+}
+
+/** 寶箱唯一識別鍵（優先 chest.id，否則 "x,y"）。 */
+export function chestKeyOf(chest: Pick<ChestDef, 'id' | 'x' | 'y'>): string {
+  return chest.id ?? `${chest.x},${chest.y}`;
+}
+
+/** 查詢座標上尚未開啟的寶箱。 */
+export function chestAt(state: GameState, x: number, y: number): ChestDef | null {
+  const list = state.data.chapter.chests ?? [];
+  for (const c of list) {
+    if (c.x === x && c.y === y && !state.openedChests.has(chestKeyOf(c))) return c;
+  }
+  return null;
+}
+
+/** 檢查單位目前位置是否可開箱（潛行職業免費開鎖，其餘需持有耐久 > 0 之 chest_key）。 */
+export function canOpenChest(
+  state: GameState, unit: Unit,
+): { ok: true; chest: ChestDef; free: boolean } | { ok: false; chest?: ChestDef; reason: string } {
+  if (unit.faction !== 'player' || !unit.alive) return { ok: false, reason: '僅存活我方單位可開箱' };
+  const chest = chestAt(state, unit.x, unit.y);
+  if (!chest) return { ok: false, reason: '此格沒有可開啟的寶箱' };
+  const isStealth = state.data.classes.get(unit.classId)?.movType === 'stealth';
+  if (isStealth) return { ok: true, chest, free: true };
+  const hasKey = (unit.items ?? unit.inventory).some((i) => i.itemId === 'chest_key' && i.uses > 0);
+  if (!hasKey) return { ok: false, chest, reason: '需要寶箱鑰匙或潛行職業' };
+  return { ok: true, chest, free: false };
+}
+
+export type OpenChestResult =
+  | { ok: true; chest: ChestDef; consumedKey: boolean; itemId?: string; gold: number; deliveredTo?: 'unit' | 'convoy' | 'full' }
+  | { ok: false; reason: string };
+
+/**
+ * 開啟單位腳下寶箱：非潛行單位消耗 1 次 chest_key 耐久（歸零自動移除），
+ * 標記 openedChests，並將道具優先發放至單位背包（滿欄轉輸送隊倉庫）或入帳金錢。
+ */
+export function openChest(state: GameState, campaign: Campaign, unit: Unit): OpenChestResult {
+  const chk = canOpenChest(state, unit);
+  if (!chk.ok) return { ok: false, reason: chk.reason };
+
+  let consumedKey = false;
+  if (!chk.free) {
+    const idx = (unit.items ?? []).findIndex((i) => i.itemId === 'chest_key' && i.uses > 0);
+    if (idx >= 0) {
+      unit.items[idx].uses -= 1;
+      if (unit.items[idx].uses <= 0) unit.items.splice(idx, 1);
+      syncInventory(unit);
+      consumedKey = true;
+    } else {
+      const invIdx = unit.inventory.findIndex((i) => i.itemId === 'chest_key' && i.uses > 0);
+      if (invIdx < 0) return { ok: false, reason: '沒有可用的寶箱鑰匙' };
+      unit.inventory[invIdx].uses -= 1;
+      if (unit.inventory[invIdx].uses <= 0) unit.inventory.splice(invIdx, 1);
+      consumedKey = true;
+    }
+  }
+
+  const { chest } = chk;
+  state.openedChests.add(chestKeyOf(chest));
+
+  let deliveredTo: 'unit' | 'convoy' | 'full' | undefined;
+  if (chest.itemId) {
+    const reward = makeItem(state.data, chest.itemId);
+    if (!bagFullFor(state.data, unit, chest.itemId)) {
+      addToBag(state.data, unit, reward);
+      deliveredTo = 'unit';
+    } else if (campaign.convoy.length < MAX_CONVOY) {
+      campaign.convoy.push(reward);
+      deliveredTo = 'convoy';
+    } else {
+      deliveredTo = 'full';
+    }
+  }
+  const gold = chest.gold ?? 0;
+  if (gold > 0) campaign.gold += gold;
+
+  return { ok: true, chest, consumedKey, itemId: chest.itemId, gold, deliveredTo };
 }
 
 /** boss 死/退=勝；生存回合達標=勝；敗北角色（chapter.defeat.charIds）HP歸零重傷撤退=敗（同時發生時敗北優先）。 */
@@ -263,5 +343,6 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
   return {
     data, units, turn: suspend.turn, phase: suspend.phase,
     rng: new Rng(seed), reinforcementsDone: new Set(suspend.eventsDone),
+    openedChests: new Set(suspend.openedChests ?? []),
   };
 }

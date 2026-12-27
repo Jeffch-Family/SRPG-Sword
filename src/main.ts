@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, canOpenChest, openChest, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem, canSellItem } from './core/shop';
@@ -471,6 +471,17 @@ function showCommands(u: Unit) {
   if (labels.includes('攻擊')) mk(cmdSvg('M4 20 L16 4 M13 3 L17 3 L17 7 M6 14 L10 18 M20 20 L8 4 M11 3 L7 3 L7 7'), '攻擊', () => startTarget('attack'), false, 'cmd-attack');
   if (labels.includes('治療')) mk(cmdSvg('M12 3 V21 M7 8 H17 M9 5 C9 2 15 2 15 5'), '治療', () => startTarget('heal'), false, 'cmd-heal');
   if (labels.includes('傷藥')) mk(cmdSvg('M9 3 H15 V8 L18 12 V21 H6 V12 L9 8 Z M9 15 H15'), '傷藥', useItem, false, 'cmd-item');
+  if (canOpenChest(state, u).ok) {
+    mk(cmdSvg('M4 9 H20 V19 H4 Z M4 9 L7 5 H17 L20 9 M11 13 H13 V16 H11 Z'), '開箱', () => {
+      const res = openChest(state, campaign, u);
+      if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+      sfx.coin();
+      const itemName = res.itemId ? (data.weapons.get(res.itemId)?.name ?? res.itemId) : '';
+      const parts = [itemName ? `獲得 ${itemName}${res.deliveredTo === 'convoy' ? '（送入倉庫）' : ''}` : '', res.gold > 0 ? `獲得 ${res.gold} G` : ''].filter(Boolean);
+      toast(parts.join('、') || '開啟了寶箱！');
+      finishUnit();
+    }, false, 'cmd-item');
+  }
   mk(cmdSvg('M7 3 H17 M7 21 H17 M8 3 C8 9 16 9 16 3 M8 21 C8 15 16 15 16 21'), '待機', () => finishUnit(), false, 'cmd-wait');
   mk(cmdSvg('M6 6 L18 18 M18 6 L6 18'), '取消', cancelToMove, false, 'cmd-cancel');
   box.style.display = 'flex';
@@ -2649,6 +2660,7 @@ async function init() {
       turn: state.turn, phase: state.phase,
       units: snapshotUnits(state.units),
       eventsDone: [...state.reinforcementsDone],
+      openedChests: [...state.openedChests],
       bossDialogueDone, goldEarned,
     });
     sfx.confirm();
