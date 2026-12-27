@@ -10,7 +10,7 @@
 | 類別 | 待補內容 | 參考規格書 |
 |---|---|---|
 | **Ch.01–Ch.04 角色與魔物（✅ 已完工封板）** | Ch.02（`ren`/`silas`/`tsukasa`）、Ch.03（`riku`/`suzu`/`elena`/`viktor`/`valhart`/`imperial_knight`）、Ch.04（`hayato`/`gareth`/`lilith`/`mars`/`saku`＋`demon_shaman`/`harpy` 等 8 種魔王軍魔物）之外部 WebP 已全數入庫封板 | `STYLE_LOCK.md`、`ENEMY_UNITS_AND_MONSTERS.md` |
-| **Ch.05 首批新角與重繪待辦** | Ch.05 角色（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`＋視排程 `evil_eye`/`ogre_beast`）＋**重繪 3.5 頭身 `map/mio.webp`**（修正 Ch.01 遺留 5.5 頭身視覺偏細小問題） | `STYLE_LOCK.md` §2、`QA_PLAYTEST_SPEC.md` 鐵律 8 |
+| **Ch.05 首批新角** | Ch.05 角色（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`＋視排程 `evil_eye`/`ogre_beast`）之立繪、3.5 頭身地圖小人與戰鬥 8 幀（Ch.01–Ch.04 15 張 3.5 頭身地圖小人重繪已於 2026-12-28 ✅ 完工封板） | `STYLE_LOCK.md` §2、`QA_PLAYTEST_SPEC.md` 鐵律 8 |
 | **Ch.01 進階補完（延後）** | 月見里 澪（`mio`）T1 薙刀部道服全套重繪（取代現行巫女束袖過渡版）＋ 既有角色補必殺幀（Wave 3） | `STYLE_LOCK.md` §5、`BATTLE_ANIM_SPEC.md` |
 | **立繪表情差分與 Ch.00 日常服** | `normal/smile/angry/sad` 正式差分（取代 CSS 濾鏡）＋ Ch.00 優先 7 人聖櫻高校完整制服 | `CHARACTERS_43.md` §四 |
 | **地圖與戰鬥全景** | Ch.01–Ch.04 地圖底圖與 5 張原生 `2560×720` `2W` 戰鬥背景皆已 ✅ 完工；待補 **Ch.05–Ch.14** 地圖底圖、`2W` 戰鬥全景與過場 CG | `MAP_BG_SPEC.md` §6–§8 |
