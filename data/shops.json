@@ -47,10 +47,11 @@
   {
     "chapterId": "chapter03",
     "armory": [
-      "iron_sword",
       "steel_sword",
-      "iron_lance",
       "steel_lance",
+      "naginata",
+      "iron_sword",
+      "iron_lance",
       "javelin",
       "iron_axe",
       "steel_axe",

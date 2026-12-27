@@ -26,7 +26,8 @@ describe('campaign / shop', () => {
     expect(c.party.map((m) => m.charId)).toEqual(['kai', 'barton', 'nia', 'sister_mio', 'mio']);
     expect(c.gold).toBeGreaterThan(0);
     expect(nextChapterId('chapter01')).toBe('chapter02');
-    expect(nextChapterId('chapter02')).toBeNull();
+    expect(nextChapterId('chapter02')).toBe('chapter03');
+    expect(nextChapterId('chapter03')).toBeNull();
   });
   it('buy deducts gold and sends item to convoy; insufficient gold fails', () => {
     const data = loadGameData();
