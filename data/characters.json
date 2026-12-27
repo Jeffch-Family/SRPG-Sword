@@ -1,1517 +1,2487 @@
 [
-  {
-    "id": "kai",
-    "name": "蒼真",
-    "title": "異鄉之劍",
-    "classId": "lord",
-    "faction": "player",
-    "level": 3,
-    "baseStats": {
-      "hp": 24,
-      "str": 8,
-      "mag": 2,
-      "skl": 9,
-      "spd": 10,
-      "lck": 7,
-      "def": 6,
-      "res": 3,
-      "mov": 5,
-      "cha": 8,
-      "con": 7
+    {
+        "id":  "kai",
+        "name":  "蒼真",
+        "title":  "異鄉之劍",
+        "classId":  "lord",
+        "faction":  "player",
+        "level":  3,
+        "baseStats":  {
+                          "hp":  24,
+                          "str":  8,
+                          "mag":  2,
+                          "skl":  9,
+                          "spd":  10,
+                          "lck":  7,
+                          "def":  6,
+                          "res":  3,
+                          "mov":  5,
+                          "cha":  8,
+                          "con":  7
+                      },
+        "growthRates":  {
+                            "hp":  80,
+                            "str":  55,
+                            "mag":  20,
+                            "skl":  60,
+                            "spd":  65,
+                            "lck":  50,
+                            "def":  40,
+                            "res":  30,
+                            "cha":  45,
+                            "con":  10
+                        },
+        "weaponRanks":  {
+                            "sword":  "C"
+                        },
+        "skillIds":  [
+                         "azure_combo"
+                     ],
+        "inventory":  [
+                          "iron_sword",
+                          "vulnerary",
+                          "guardian_charm"
+                      ],
+        "portrait":  "assets/portraits/kai.png",
+        "mapSprite":  "assets/sprites/kai.png",
+        "battleSprite":  "assets/battle/kai/",
+        "colorTheme":  "#1d2f52",
+        "isLord":  true,
+        "fullName":  "神城 蒼真",
+        "wlv":  5,
+        "wlvGrowth":  55,
+        "weaponTypes":  [
+                            "sword"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionLine":  [
+                              "異界學生",
+                              "反抗劍士",
+                              "異鄉劍長",
+                              "解放將軍",
+                              "創國劍王"
+                          ],
+        "promotionRoute":  "souma",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「裂空・連斬！」",
+                         "themeColor":  "#54c8ff",
+                         "accentColor":  "#ffffff",
+                         "fxPreset":  "cross_slash",
+                         "cutinOffsetY":  0
+                     }
     },
-    "growthRates": {
-      "hp": 80,
-      "str": 55,
-      "mag": 20,
-      "skl": 60,
-      "spd": 65,
-      "lck": 50,
-      "def": 40,
-      "res": 30,
-      "cha": 45,
-      "con": 10
+    {
+        "id":  "barton",
+        "name":  "巴頓",
+        "title":  "誓約老騎士",
+        "classId":  "cavalier",
+        "faction":  "player",
+        "level":  4,
+        "baseStats":  {
+                          "hp":  28,
+                          "str":  10,
+                          "mag":  1,
+                          "skl":  7,
+                          "spd":  8,
+                          "lck":  5,
+                          "def":  9,
+                          "res":  2,
+                          "mov":  7,
+                          "cha":  6,
+                          "con":  10
+                      },
+        "growthRates":  {
+                            "hp":  85,
+                            "str":  50,
+                            "mag":  10,
+                            "skl":  45,
+                            "spd":  45,
+                            "lck":  35,
+                            "def":  55,
+                            "res":  25,
+                            "cha":  30,
+                            "con":  15
+                        },
+        "weaponRanks":  {
+                            "sword":  "D",
+                            "lance":  "C"
+                        },
+        "skillIds":  [
+                         "barton_charge",
+                         "aegis_guard"
+                     ],
+        "inventory":  [
+                          "iron_lance",
+                          "javelin"
+                      ],
+        "portrait":  "assets/portraits/barton.png",
+        "mapSprite":  "assets/sprites/barton.png",
+        "battleSprite":  "assets/battle/barton/",
+        "colorTheme":  "#f5b83f",
+        "wlv":  7,
+        "wlvGrowth":  40,
+        "weaponTypes":  [
+                            "lance",
+                            "sword"
+                        ],
+        "traits":  [
+                       "mounted"
+                   ],
+        "promotionStage":  2,
+        "promotionLine":  [
+                              "見習騎士",
+                              "輕騎兵",
+                              "退役騎士",
+                              "聖騎士",
+                              "皇家統領"
+                          ],
+        "promotionRoute":  "barton",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「騎士突擊・破陣！」",
+                         "themeColor":  "#ffb03c",
+                         "accentColor":  "#ff5a3c",
+                         "fxPreset":  "cavalry_charge",
+                         "cutinOffsetY":  0
+                     }
     },
-    "weaponRanks": {
-      "sword": "C"
+    {
+        "id":  "nia",
+        "name":  "楓",
+        "title":  "弓道部射手",
+        "classId":  "archer",
+        "faction":  "player",
+        "level":  3,
+        "baseStats":  {
+                          "hp":  20,
+                          "str":  7,
+                          "mag":  1,
+                          "skl":  11,
+                          "spd":  11,
+                          "lck":  8,
+                          "def":  4,
+                          "res":  4,
+                          "mov":  5,
+                          "cha":  7,
+                          "con":  5
+                      },
+        "growthRates":  {
+                            "hp":  70,
+                            "str":  50,
+                            "mag":  15,
+                            "skl":  70,
+                            "spd":  70,
+                            "lck":  55,
+                            "def":  30,
+                            "res":  35,
+                            "cha":  40,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+                            "bow":  "C"
+                        },
+        "skillIds":  [
+                         "deadeye"
+                     ],
+        "inventory":  [
+                          "iron_bow"
+                      ],
+        "portrait":  "assets/portraits/nia.png",
+        "mapSprite":  "assets/sprites/nia.png",
+        "battleSprite":  "assets/battle/nia/",
+        "colorTheme":  "#1d2f52",
+        "fullName":  "早乙女 楓",
+        "wlv":  5,
+        "wlvGrowth":  50,
+        "weaponTypes":  [
+                            "bow"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionLine":  [
+                              "異界學生",
+                              "弓手",
+                              "狙擊手",
+                              "弓箭達人",
+                              "蒼穹神射手"
+                          ],
+        "promotionRoute":  "bow",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「鷹眼・貫穿！」",
+                         "themeColor":  "#3fe08a",
+                         "accentColor":  "#eafff2",
+                         "fxPreset":  "piercing_arrow",
+                         "cutinOffsetY":  12
+                     }
     },
-    "skillIds": [
-      "azure_combo"
-    ],
-    "inventory": [
-      "iron_sword",
-      "vulnerary",
-      "guardian_charm"
-    ],
-    "portrait": "assets/portraits/kai.png",
-    "mapSprite": "assets/sprites/kai.png",
-    "battleSprite": "assets/battle/kai/",
-    "colorTheme": "#1d2f52",
-    "isLord": true,
-    "fullName": "神城 蒼真",
-    "wlv": 5,
-    "wlvGrowth": 55,
-    "weaponTypes": [
-      "sword"
-    ],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionLine": [
-      "異界學生",
-      "反抗劍士",
-      "異鄉劍長",
-      "解放將軍",
-      "創國劍王"
-    ],
-    "promotionRoute": "souma",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「裂空・連斬！」",
-      "themeColor": "#54c8ff",
-      "accentColor": "#ffffff",
-      "fxPreset": "cross_slash",
-      "cutinOffsetY": 0
+    {
+        "id":  "mio",
+        "name":  "澪",
+        "title":  "祈願薙士",
+        "classId":  "soldier",
+        "faction":  "player",
+        "level":  3,
+        "baseStats":  {
+                          "hp":  23,
+                          "str":  8,
+                          "mag":  4,
+                          "skl":  10,
+                          "spd":  10,
+                          "lck":  8,
+                          "def":  6,
+                          "res":  6,
+                          "mov":  5,
+                          "cha":  9,
+                          "con":  6
+                      },
+        "growthRates":  {
+                            "hp":  75,
+                            "str":  50,
+                            "mag":  35,
+                            "skl":  60,
+                            "spd":  60,
+                            "lck":  55,
+                            "def":  40,
+                            "res":  45,
+                            "cha":  50,
+                            "con":  10
+                        },
+        "weaponRanks":  {
+                            "lance":  "C"
+                        },
+        "skillIds":  [
+                         "mio_moon_flash"
+                     ],
+        "inventory":  [
+                          "naginata",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/mio.webp",
+        "mapSprite":  "assets/sprites/mio.png",
+        "battleSprite":  "assets/battle/mio/",
+        "colorTheme":  "#1d2f52",
+        "fullName":  "月見里 澪",
+        "wlv":  5,
+        "wlvGrowth":  55,
+        "weaponTypes":  [
+                            "lance",
+                            "staff"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionLine":  [
+                              "異界學生",
+                              "祈願薙士",
+                              "戰地巫女",
+                              "黎明女武神",
+                              "蒼穹聖女"
+                          ],
+        "promotionRoute":  "mio",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「月影・一閃！」",
+                         "themeColor":  "#2b4acb",
+                         "accentColor":  "#cfe6ff",
+                         "fxPreset":  "moon_flash",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "sister_mio",
+        "name":  "蕾娜",
+        "title":  "聖光祈禱者",
+        "classId":  "cleric",
+        "faction":  "player",
+        "level":  3,
+        "baseStats":  {
+                          "hp":  19,
+                          "str":  2,
+                          "mag":  9,
+                          "skl":  6,
+                          "spd":  9,
+                          "lck":  10,
+                          "def":  3,
+                          "res":  10,
+                          "mov":  5,
+                          "cha":  10,
+                          "con":  4
+                      },
+        "growthRates":  {
+                            "hp":  65,
+                            "str":  15,
+                            "mag":  65,
+                            "skl":  45,
+                            "spd":  55,
+                            "lck":  70,
+                            "def":  25,
+                            "res":  65,
+                            "cha":  55,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+                            "staff":  "C"
+                        },
+        "skillIds":  [
+                         "mio_holy",
+                         "miracle"
+                     ],
+        "inventory":  [
+                          "heal_staff",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/sister_mio.png",
+        "mapSprite":  "assets/sprites/sister_mio.png",
+        "battleSprite":  "assets/battle/sister_mio/",
+        "colorTheme":  "#f7e08a",
+        "wlv":  5,
+        "wlvGrowth":  45,
+        "weaponTypes":  [
+                            "staff",
+                            "light"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  1,
+        "promotionLine":  [
+                              "見習修女",
+                              "巡禮修女",
+                              "祭司",
+                              "主教",
+                              "大聖司"
+                          ],
+        "promotionRoute":  "healer_native",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「聖光啊，降下審判！」",
+                         "themeColor":  "#ffd76a",
+                         "accentColor":  "#fff6d8",
+                         "fxPreset":  "holy_pillar",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "lise",
+        "name":  "莉瑟",
+        "title":  "炎紋魔導士",
+        "classId":  "mage",
+        "faction":  "player",
+        "level":  4,
+        "baseStats":  {
+                          "hp":  21,
+                          "str":  2,
+                          "mag":  11,
+                          "skl":  8,
+                          "spd":  9,
+                          "lck":  6,
+                          "def":  4,
+                          "res":  7,
+                          "mov":  5,
+                          "cha":  7,
+                          "con":  4
+                      },
+        "growthRates":  {
+                            "hp":  70,
+                            "str":  10,
+                            "mag":  70,
+                            "skl":  55,
+                            "spd":  60,
+                            "lck":  40,
+                            "def":  30,
+                            "res":  50,
+                            "cha":  40,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+                            "fire":  "C",
+                            "thunder":  "D"
+                        },
+        "skillIds":  [
+                         "flame_burst"
+                     ],
+        "inventory":  [
+                          "fire_tome"
+                      ],
+        "portrait":  "assets/portraits/lise.png",
+        "mapSprite":  "assets/sprites/lise.png",
+        "battleSprite":  "assets/battle/lise/",
+        "colorTheme":  "#f56a6a",
+        "wlv":  6,
+        "wlvGrowth":  50,
+        "weaponTypes":  [
+                            "fire",
+                            "thunder",
+                            "wind"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  1,
+        "promotionLine":  [
+                              "見習法師",
+                              "魔導士",
+                              "炎紋賢者",
+                              "魔導將",
+                              "大賢者"
+                          ],
+        "promotionRoute":  "magic_lise",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「炎紋啊，爆裂吧！」",
+                         "themeColor":  "#a8325e",
+                         "accentColor":  "#ff8a3c",
+                         "fxPreset":  "flame_pillar",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "soldier",
+        "name":  "帝國槍兵",
+        "title":  "",
+        "classId":  "soldier",
+        "faction":  "enemy",
+        "level":  2,
+        "baseStats":  {
+                          "hp":  22,
+                          "str":  7,
+                          "mag":  0,
+                          "skl":  5,
+                          "spd":  5,
+                          "lck":  2,
+                          "def":  5,
+                          "res":  1,
+                          "mov":  5,
+                          "cha":  2,
+                          "con":  7
+                      },
+        "growthRates":  {
+                            "hp":  70,
+                            "str":  40,
+                            "mag":  5,
+                            "skl":  35,
+                            "spd":  35,
+                            "lck":  20,
+                            "def":  35,
+                            "res":  15,
+                            "cha":  15,
+                            "con":  10
+                        },
+        "weaponRanks":  {
+                            "lance":  "E"
+                        },
+        "skillIds":  [
+
+                     ],
+        "inventory":  [
+                          "iron_lance"
+                      ],
+        "portrait":  "assets/portraits/soldier.png",
+        "mapSprite":  "assets/sprites/soldier.png",
+        "battleSprite":  "assets/battle/soldier/",
+        "colorTheme":  "#c0392b",
+        "wlv":  3,
+        "wlvGrowth":  30,
+        "weaponTypes":  [
+                            "lance"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionRoute":  "spear_native",
+        "promotionLine":  [
+                              "帝國槍兵",
+                              "帝國重槍兵",
+                              "鐵衛士",
+                              "鐵壁將軍",
+                              "鋼鐵霸鎧"
+                          ],
+        "ultStyle":  {
+                         "tier":  "generic",
+                         "cutin":  false,
+                         "quote":  "",
+                         "themeColor":  "#b03a3a",
+                         "accentColor":  "#ffd76a",
+                         "fxPreset":  "generic_crit",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "brigand",
+        "name":  "山賊",
+        "title":  "",
+        "classId":  "fighter",
+        "faction":  "enemy",
+        "level":  2,
+        "baseStats":  {
+                          "hp":  26,
+                          "str":  9,
+                          "mag":  0,
+                          "skl":  4,
+                          "spd":  6,
+                          "lck":  1,
+                          "def":  4,
+                          "res":  0,
+                          "mov":  5,
+                          "cha":  1,
+                          "con":  9
+                      },
+        "growthRates":  {
+                            "hp":  85,
+                            "str":  55,
+                            "mag":  5,
+                            "skl":  30,
+                            "spd":  40,
+                            "lck":  15,
+                            "def":  30,
+                            "res":  10,
+                            "cha":  10,
+                            "con":  15
+                        },
+        "weaponRanks":  {
+                            "axe":  "E"
+                        },
+        "skillIds":  [
+
+                     ],
+        "inventory":  [
+                          "iron_axe"
+                      ],
+        "portrait":  "assets/portraits/brigand.png",
+        "mapSprite":  "assets/sprites/brigand.png",
+        "battleSprite":  "assets/battle/brigand/",
+        "colorTheme":  "#c0392b",
+        "wlv":  3,
+        "wlvGrowth":  30,
+        "weaponTypes":  [
+                            "axe"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionRoute":  "heavy_native",
+        "promotionLine":  [
+                              "見習戰士",
+                              "戰士",
+                              "鐵衛士",
+                              "鐵壁將軍",
+                              "鋼鐵霸鎧"
+                          ],
+        "ultStyle":  {
+                         "tier":  "generic",
+                         "cutin":  false,
+                         "quote":  "",
+                         "themeColor":  "#b03a3a",
+                         "accentColor":  "#ffd76a",
+                         "fxPreset":  "generic_crit",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "enemy_archer",
+        "name":  "帝國弓兵",
+        "title":  "",
+        "classId":  "archer",
+        "faction":  "enemy",
+        "level":  3,
+        "baseStats":  {
+                          "hp":  20,
+                          "str":  7,
+                          "mag":  0,
+                          "skl":  8,
+                          "spd":  7,
+                          "lck":  3,
+                          "def":  4,
+                          "res":  2,
+                          "mov":  5,
+                          "cha":  2,
+                          "con":  5
+                      },
+        "growthRates":  {
+                            "hp":  65,
+                            "str":  45,
+                            "mag":  5,
+                            "skl":  55,
+                            "spd":  50,
+                            "lck":  25,
+                            "def":  25,
+                            "res":  20,
+                            "cha":  15,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+                            "bow":  "E"
+                        },
+        "skillIds":  [
+
+                     ],
+        "inventory":  [
+                          "iron_bow"
+                      ],
+        "portrait":  "assets/portraits/enemy_archer.png",
+        "mapSprite":  "assets/sprites/enemy_archer.png",
+        "battleSprite":  "assets/battle/enemy_archer/",
+        "colorTheme":  "#c0392b",
+        "wlv":  3,
+        "wlvGrowth":  30,
+        "weaponTypes":  [
+                            "bow"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionRoute":  "bow_native",
+        "promotionLine":  [
+                              "見習弓手",
+                              "弓手",
+                              "狙擊手",
+                              "弓箭達人",
+                              "蒼穹神射手"
+                          ],
+        "ultStyle":  {
+                         "tier":  "generic",
+                         "cutin":  false,
+                         "quote":  "",
+                         "themeColor":  "#b03a3a",
+                         "accentColor":  "#ffd76a",
+                         "fxPreset":  "generic_crit",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "enemy_mage",
+        "name":  "帝國魔導兵",
+        "title":  "",
+        "classId":  "mage",
+        "faction":  "enemy",
+        "level":  3,
+        "baseStats":  {
+                          "hp":  19,
+                          "str":  1,
+                          "mag":  8,
+                          "skl":  6,
+                          "spd":  7,
+                          "lck":  2,
+                          "def":  3,
+                          "res":  6,
+                          "mov":  5,
+                          "cha":  3,
+                          "con":  4
+                      },
+        "growthRates":  {
+                            "hp":  60,
+                            "str":  5,
+                            "mag":  55,
+                            "skl":  40,
+                            "spd":  45,
+                            "lck":  20,
+                            "def":  20,
+                            "res":  40,
+                            "cha":  20,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+                            "fire":  "E"
+                        },
+        "skillIds":  [
+
+                     ],
+        "inventory":  [
+                          "fire_tome"
+                      ],
+        "portrait":  "assets/portraits/enemy_mage.png",
+        "mapSprite":  "assets/sprites/enemy_mage.png",
+        "battleSprite":  "assets/battle/enemy_mage/",
+        "colorTheme":  "#c0392b",
+        "wlv":  4,
+        "wlvGrowth":  35,
+        "weaponTypes":  [
+                            "fire",
+                            "dark"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionRoute":  "magic_native",
+        "promotionLine":  [
+                              "見習法師",
+                              "魔導士",
+                              "賢者",
+                              "魔導將",
+                              "大賢者"
+                          ],
+        "ultStyle":  {
+                         "tier":  "generic",
+                         "cutin":  false,
+                         "quote":  "",
+                         "themeColor":  "#6a3acb",
+                         "accentColor":  "#d8c8ff",
+                         "fxPreset":  "generic_crit",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "boss_garem",
+        "name":  "葛雷姆",
+        "title":  "鋼鐵守將",
+        "classId":  "knight",
+        "faction":  "enemy",
+        "level":  6,
+        "baseStats":  {
+                          "hp":  34,
+                          "str":  12,
+                          "mag":  1,
+                          "skl":  7,
+                          "spd":  4,
+                          "lck":  3,
+                          "def":  10,
+                          "res":  8,
+                          "mov":  4,
+                          "cha":  5,
+                          "con":  13
+                      },
+        "growthRates":  {
+                            "hp":  90,
+                            "str":  55,
+                            "mag":  10,
+                            "skl":  40,
+                            "spd":  25,
+                            "lck":  20,
+                            "def":  60,
+                            "res":  25,
+                            "cha":  20,
+                            "con":  15
+                        },
+        "weaponRanks":  {
+                            "lance":  "C"
+                        },
+        "skillIds":  [
+                         "aegis_guard",
+                         "garem_crush"
+                     ],
+        "inventory":  [
+                          "steel_lance",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/boss_garem.png",
+        "mapSprite":  "assets/sprites/boss_garem.png",
+        "battleSprite":  "assets/battle/boss_garem/",
+        "colorTheme":  "#8e44ad",
+        "wlv":  8,
+        "wlvGrowth":  35,
+        "weaponTypes":  [
+                            "lance"
+                        ],
+        "traits":  [
+                       "armored"
+                   ],
+        "promotionStage":  1,
+        "promotionRoute":  "heavy_native",
+        "promotionLine":  [
+                              "見習戰士",
+                              "戰士",
+                              "鐵衛士",
+                              "鐵壁將軍",
+                              "鋼鐵霸鎧"
+                          ],
+        "ultStyle":  {
+                         "tier":  "boss",
+                         "cutin":  true,
+                         "quote":  "「鋼鐵守將在此，一步不退！」",
+                         "themeColor":  "#8a0f14",
+                         "accentColor":  "#d8a83c",
+                         "fxPreset":  "boss_heavy_crush",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "shiori",
+        "name":  "佐倉栞",
+        "title":  "導師",
+        "classId":  "mentor",
+        "faction":  "player",
+        "level":  1,
+        "baseStats":  {
+                          "hp":  18,
+                          "str":  1,
+                          "mag":  5,
+                          "skl":  6,
+                          "spd":  6,
+                          "lck":  9,
+                          "def":  3,
+                          "res":  8,
+                          "mov":  5,
+                          "cha":  12,
+                          "con":  4
+                      },
+        "growthRates":  {
+                            "hp":  50,
+                            "str":  10,
+                            "mag":  40,
+                            "skl":  40,
+                            "spd":  40,
+                            "lck":  60,
+                            "def":  20,
+                            "res":  50,
+                            "cha":  70,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+
+                        },
+        "skillIds":  [
+
+                     ],
+        "inventory":  [
+
+                      ],
+        "portrait":  "assets/portraits/shiori.webp",
+        "mapSprite":  "assets/sprites/shiori.png",
+        "battleSprite":  "assets/battle/shiori/",
+        "colorTheme":  "#e8a0b4",
+        "fullName":  "佐倉 栞",
+        "wlv":  1,
+        "wlvGrowth":  30,
+        "weaponTypes":  [
+
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  0,
+        "promotionLine":  [
+                              "導師",
+                              "軍議參謀",
+                              "據點總管",
+                              "王國宰輔",
+                              "曉之賢者"
+                          ],
+        "promotionRoute":  "mentor",
+        "ultStyle":  {
+                         "tier":  "generic",
+                         "cutin":  false,
+                         "quote":  "",
+                         "themeColor":  "#e8a0b8",
+                         "accentColor":  "#ffffff",
+                         "fxPreset":  "generic_crit",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "ren",
+        "name":  "蓮",
+        "fullName":  "白石 蓮",
+        "title":  "聖光司祭",
+        "classId":  "cleric",
+        "faction":  "player",
+        "level":  6,
+        "baseStats":  {
+                          "hp":  23,
+                          "str":  3,
+                          "mag":  10,
+                          "skl":  9,
+                          "spd":  9,
+                          "lck":  10,
+                          "def":  4,
+                          "res":  10,
+                          "mov":  5,
+                          "cha":  11,
+                          "con":  5
+                      },
+        "growthRates":  {
+                            "hp":  60,
+                            "str":  15,
+                            "mag":  60,
+                            "skl":  50,
+                            "spd":  45,
+                            "lck":  60,
+                            "def":  25,
+                            "res":  60,
+                            "cha":  55,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+                            "staff":  "D",
+                            "light":  "E"
+                        },
+        "skillIds":  [
+                         "ren_holy_light"
+                     ],
+        "inventory":  [
+                          "heal_staff",
+                          "flash_light",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/ren.webp",
+        "mapSprite":  "assets/sprites/ren.png",
+        "battleSprite":  "assets/battle/ren/",
+        "colorTheme":  "#ffd76a",
+        "isProtected":  true,
+        "wlv":  5,
+        "wlvGrowth":  50,
+        "weaponTypes":  [
+                            "staff",
+                            "light"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  1,
+        "promotionLine":  [
+                              "異界學生",
+                              "見習司祭",
+                              "祭司",
+                              "主教",
+                              "淨光大聖司"
+                          ],
+        "promotionRoute":  "ren",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「聖光啊，撫平所有傷痛！」",
+                         "themeColor":  "#ffd76a",
+                         "accentColor":  "#fff6d8",
+                         "fxPreset":  "holy_pillar",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "silas",
+        "name":  "賽拉斯",
+        "fullName":  "賽拉斯",
+        "title":  "邊境獵人",
+        "classId":  "archer",
+        "faction":  "player",
+        "level":  6,
+        "baseStats":  {
+                          "hp":  25,
+                          "str":  9,
+                          "mag":  2,
+                          "skl":  12,
+                          "spd":  11,
+                          "lck":  8,
+                          "def":  6,
+                          "res":  4,
+                          "mov":  5,
+                          "cha":  7,
+                          "con":  7
+                      },
+        "growthRates":  {
+                            "hp":  70,
+                            "str":  50,
+                            "mag":  10,
+                            "skl":  65,
+                            "spd":  55,
+                            "lck":  45,
+                            "def":  35,
+                            "res":  25,
+                            "cha":  35,
+                            "con":  10
+                        },
+        "weaponRanks":  {
+                            "bow":  "D"
+                        },
+        "skillIds":  [
+                         "silas_forest_arrow"
+                     ],
+        "inventory":  [
+                          "steel_bow",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/silas.webp",
+        "mapSprite":  "assets/sprites/silas.png",
+        "battleSprite":  "assets/battle/silas/",
+        "colorTheme":  "#5a8a4a",
+        "isProtected":  false,
+        "wlv":  5,
+        "wlvGrowth":  50,
+        "weaponTypes":  [
+                            "bow"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  1,
+        "promotionLine":  [
+                              "見習弓手",
+                              "弓手",
+                              "狙擊手",
+                              "弓箭達人",
+                              "林影神射手"
+                          ],
+        "promotionRoute":  "silas",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「林間一箭，無聲奪命。」",
+                         "themeColor":  "#5a8a4a",
+                         "accentColor":  "#eafff2",
+                         "fxPreset":  "wind_arrow",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "tsukasa",
+        "name":  "黑羽 司",
+        "fullName":  "黑羽 司",
+        "title":  "帝國聖騎士",
+        "classId":  "cavalier",
+        "faction":  "enemy",
+        "level":  12,
+        "baseStats":  {
+                          "hp":  38,
+                          "str":  16,
+                          "mag":  6,
+                          "skl":  15,
+                          "spd":  16,
+                          "lck":  10,
+                          "def":  13,
+                          "res":  10,
+                          "mov":  7,
+                          "cha":  15,
+                          "con":  11
+                      },
+        "growthRates":  {
+                            "hp":  80,
+                            "str":  55,
+                            "mag":  30,
+                            "skl":  60,
+                            "spd":  60,
+                            "lck":  45,
+                            "def":  45,
+                            "res":  40,
+                            "cha":  55,
+                            "con":  10
+                        },
+        "weaponRanks":  {
+                            "sword":  "A",
+                            "lance":  "A"
+                        },
+        "skillIds":  [
+                         "tsukasa_dawn_lance"
+                     ],
+        "inventory":  [
+                          "imperial_holy_sword"
+                      ],
+        "portrait":  "assets/portraits/tsukasa.webp",
+        "mapSprite":  "assets/sprites/tsukasa.png",
+        "battleSprite":  "assets/battle/tsukasa/",
+        "colorTheme":  "#d8e6ff",
+        "isProtected":  true,
+        "isNamed":  true,
+        "wlv":  11,
+        "wlvGrowth":  60,
+        "weaponTypes":  [
+                            "sword",
+                            "lance",
+                            "light"
+                        ],
+        "traits":  [
+                       "mounted"
+                   ],
+        "promotionStage":  2,
+        "promotionLine":  [
+                              "異界學生",
+                              "輕騎兵",
+                              "聖騎士",
+                              "蒼穹聖騎士",
+                              "黎明聖騎王"
+                          ],
+        "promotionRoute":  "tsukasa",
+        "ultStyle":  {
+                         "tier":  "boss",
+                         "cutin":  true,
+                         "quote":  "「黎明聖騎，貫穿黑暗！」",
+                         "themeColor":  "#ffffff",
+                         "accentColor":  "#ffd76a",
+                         "fxPreset":  "boss_lance",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "riku",
+        "name":  "結城 陸",
+        "fullName":  "結城 陸",
+        "title":  "鋼鐵壁壘",
+        "classId":  "knight",
+        "faction":  "player",
+        "level":  8,
+        "baseStats":  {
+                          "hp":  34,
+                          "str":  12,
+                          "mag":  1,
+                          "skl":  8,
+                          "spd":  7,
+                          "lck":  6,
+                          "def":  14,
+                          "res":  4,
+                          "mov":  4,
+                          "cha":  7,
+                          "con":  12
+                      },
+        "growthRates":  {
+                            "hp":  95,
+                            "str":  55,
+                            "mag":  5,
+                            "skl":  40,
+                            "spd":  30,
+                            "lck":  35,
+                            "def":  65,
+                            "res":  20,
+                            "cha":  35,
+                            "con":  15
+                        },
+        "weaponRanks":  {
+                            "axe":  "D",
+                            "lance":  "D"
+                        },
+        "skillIds":  [
+                         "riku_iron_wall"
+                     ],
+        "inventory":  [
+                          "steel_axe",
+                          "iron_lance",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/riku.webp",
+        "mapSprite":  "assets/map/riku.webp",
+        "battleSprite":  "assets/sprites/riku/t1/",
+        "colorTheme":  "#54c8ff",
+        "isProtected":  false,
+        "isNamed":  true,
+        "wlv":  6,
+        "wlvGrowth":  45,
+        "weaponTypes":  [
+                            "axe",
+                            "lance"
+                        ],
+        "traits":  [
+                       "armored"
+                   ],
+        "promotionStage":  1,
+        "promotionLine":  [
+                              "異界學生",
+                              "戰士",
+                              "鐵衛士",
+                              "鐵壁將軍",
+                              "鋼鐵霸鎧"
+                          ],
+        "promotionRoute":  "heavy",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「鐵壁不倒，給我滾回去！」",
+                         "themeColor":  "#54c8ff",
+                         "accentColor":  "#ffd76a",
+                         "fxPreset":  "heavy_shield",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "suzu",
+        "name":  "朝比奈 鈴",
+        "fullName":  "朝比奈 鈴",
+        "title":  "疾風賢者",
+        "classId":  "mage",
+        "faction":  "player",
+        "level":  8,
+        "baseStats":  {
+                          "hp":  24,
+                          "str":  2,
+                          "mag":  12,
+                          "skl":  11,
+                          "spd":  13,
+                          "lck":  9,
+                          "def":  5,
+                          "res":  10,
+                          "mov":  5,
+                          "cha":  8,
+                          "con":  5
+                      },
+        "growthRates":  {
+                            "hp":  55,
+                            "str":  10,
+                            "mag":  60,
+                            "skl":  55,
+                            "spd":  65,
+                            "lck":  50,
+                            "def":  20,
+                            "res":  55,
+                            "cha":  45,
+                            "con":  5
+                        },
+        "weaponRanks":  {
+                            "wind":  "D",
+                            "thunder":  "D"
+                        },
+        "skillIds":  [
+                         "suzu_storm"
+                     ],
+        "inventory":  [
+                          "wind_tome",
+                          "thunder_tome",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/suzu.webp",
+        "mapSprite":  "assets/map/suzu.webp",
+        "battleSprite":  "assets/sprites/suzu/t1/",
+        "colorTheme":  "#4fe8c0",
+        "isProtected":  false,
+        "isNamed":  true,
+        "wlv":  6,
+        "wlvGrowth":  50,
+        "weaponTypes":  [
+                            "wind",
+                            "thunder"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  1,
+        "promotionLine":  [
+                              "異界學生",
+                              "風術師",
+                              "疾風賢者",
+                              "嵐魔導將",
+                              "蒼穹大賢者"
+                          ],
+        "promotionRoute":  "magic",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「嵐風咆哮，撕碎他們！」",
+                         "themeColor":  "#4fe8c0",
+                         "accentColor":  "#eafff8",
+                         "fxPreset":  "wind_storm",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "elena",
+        "name":  "艾琳娜",
+        "fullName":  "艾琳娜",
+        "title":  "舊土長槍手",
+        "classId":  "soldier",
+        "faction":  "player",
+        "level":  8,
+        "baseStats":  {
+                          "hp":  29,
+                          "str":  11,
+                          "mag":  2,
+                          "skl":  11,
+                          "spd":  11,
+                          "lck":  8,
+                          "def":  10,
+                          "res":  5,
+                          "mov":  5,
+                          "cha":  10,
+                          "con":  8
+                      },
+        "growthRates":  {
+                            "hp":  80,
+                            "str":  50,
+                            "mag":  15,
+                            "skl":  55,
+                            "spd":  55,
+                            "lck":  45,
+                            "def":  45,
+                            "res":  30,
+                            "cha":  50,
+                            "con":  10
+                        },
+        "weaponRanks":  {
+                            "lance":  "D"
+                        },
+        "skillIds":  [
+                         "elena_old_lance"
+                     ],
+        "inventory":  [
+                          "steel_lance",
+                          "javelin",
+                          "vulnerary"
+                      ],
+        "portrait":  "assets/portraits/elena.webp",
+        "mapSprite":  "assets/map/elena.webp",
+        "battleSprite":  "assets/sprites/elena/t1/",
+        "colorTheme":  "#54c8ff",
+        "isProtected":  true,
+        "isNamed":  true,
+        "wlv":  6,
+        "wlvGrowth":  50,
+        "weaponTypes":  [
+                            "lance"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  1,
+        "promotionLine":  [
+                              "見習槍手",
+                              "舊土長槍手",
+                              "重甲女槍將",
+                              "鐵衛士",
+                              "藍銀霸鎧槍將"
+                          ],
+        "promotionRoute":  "lance",
+        "ultStyle":  {
+                         "tier":  "hero",
+                         "cutin":  true,
+                         "quote":  "「舊土長槍，絕不退讓！」",
+                         "themeColor":  "#54c8ff",
+                         "accentColor":  "#c8d4e2",
+                         "fxPreset":  "lance_pierce",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "viktor",
+        "name":  "維克托",
+        "fullName":  "維克托",
+        "title":  "礦坑督軍",
+        "classId":  "knight",
+        "faction":  "enemy",
+        "level":  9,
+        "baseStats":  {
+                          "hp":  38,
+                          "str":  13,
+                          "mag":  2,
+                          "skl":  9,
+                          "spd":  8,
+                          "lck":  6,
+                          "def":  12,
+                          "res":  5,
+                          "mov":  4,
+                          "cha":  7,
+                          "con":  12
+                      },
+        "growthRates":  {
+                            "hp":  80,
+                            "str":  50,
+                            "mag":  5,
+                            "skl":  35,
+                            "spd":  25,
+                            "lck":  20,
+                            "def":  50,
+                            "res":  20,
+                            "cha":  20,
+                            "con":  10
+                        },
+        "weaponRanks":  {
+                            "whip":  "D"
+                        },
+        "skillIds":  [
+                         "viktor_iron_whip"
+                     ],
+        "inventory":  [
+                          "spiked_iron_whip"
+                      ],
+        "portrait":  "assets/portraits/viktor.webp",
+        "mapSprite":  "assets/map/viktor.webp",
+        "battleSprite":  "assets/sprites/viktor/t1/",
+        "colorTheme":  "#8a6a42",
+        "isProtected":  false,
+        "isNamed":  true,
+        "wlv":  6,
+        "wlvGrowth":  35,
+        "weaponTypes":  [
+                            "whip"
+                        ],
+        "traits":  [
+                       "armored"
+                   ],
+        "promotionStage":  1,
+        "ultStyle":  {
+                         "tier":  "boss",
+                         "cutin":  true,
+                         "quote":  "「礦坑的奴隸，不許抬頭！」",
+                         "themeColor":  "#8a6a42",
+                         "accentColor":  "#d81f2a",
+                         "fxPreset":  "boss_whip",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "valhart",
+        "name":  "瓦爾哈特",
+        "fullName":  "瓦爾哈特",
+        "title":  "舊土大將軍",
+        "classId":  "lord",
+        "faction":  "enemy",
+        "level":  26,
+        "baseStats":  {
+                          "hp":  50,
+                          "str":  24,
+                          "mag":  4,
+                          "skl":  20,
+                          "spd":  18,
+                          "lck":  14,
+                          "def":  21,
+                          "res":  12,
+                          "mov":  5,
+                          "cha":  20,
+                          "con":  14
+                      },
+        "growthRates":  {
+                            "hp":  85,
+                            "str":  60,
+                            "mag":  10,
+                            "skl":  55,
+                            "spd":  45,
+                            "lck":  40,
+                            "def":  55,
+                            "res":  30,
+                            "cha":  55,
+                            "con":  12
+                        },
+        "weaponRanks":  {
+                            "sword":  "A",
+                            "axe":  "B"
+                        },
+        "skillIds":  [
+                         "valhart_general_slash"
+                     ],
+        "inventory":  [
+                          "steel_sword",
+                          "steel_axe"
+                      ],
+        "portrait":  "assets/portraits/graham.webp",
+        "mapSprite":  "assets/sprites/boss_garem.png",
+        "battleSprite":  "assets/battle/boss_garem/",
+        "colorTheme":  "#b03a3a",
+        "isProtected":  true,
+        "isNamed":  true,
+        "wlv":  13,
+        "wlvGrowth":  55,
+        "weaponTypes":  [
+                            "sword",
+                            "axe"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  3,
+        "promotionLine":  [
+                              "見習劍士",
+                              "劍士",
+                              "決鬥士",
+                              "舊土大將軍",
+                              "舊土劍王"
+                          ],
+        "promotionRoute":  "valhart",
+        "ultStyle":  {
+                         "tier":  "boss",
+                         "cutin":  true,
+                         "quote":  "「舊土大將軍，斬盡來敵！」",
+                         "themeColor":  "#b03a3a",
+                         "accentColor":  "#ffd76a",
+                         "fxPreset":  "boss_slash",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "id":  "imperial_knight",
+        "name":  "帝國重甲兵",
+        "title":  "帝國軍",
+        "classId":  "knight",
+        "faction":  "enemy",
+        "level":  6,
+        "baseStats":  {
+                          "hp":  28,
+                          "str":  10,
+                          "mag":  0,
+                          "skl":  5,
+                          "spd":  3,
+                          "lck":  2,
+                          "def":  12,
+                          "res":  3,
+                          "mov":  4,
+                          "cha":  2,
+                          "con":  12
+                      },
+        "growthRates":  {
+                            "hp":  85,
+                            "str":  50,
+                            "mag":  5,
+                            "skl":  30,
+                            "spd":  20,
+                            "lck":  15,
+                            "def":  55,
+                            "res":  20,
+                            "cha":  15,
+                            "con":  15
+                        },
+        "weaponRanks":  {
+                            "lance":  "D"
+                        },
+        "skillIds":  [
+
+                     ],
+        "inventory":  [
+                          "steel_lance"
+                      ],
+        "portrait":  "assets/portraits/imperial_spearman.webp",
+        "mapSprite":  "assets/map/soldier.webp",
+        "battleSprite":  "assets/sprites/soldier/t1/",
+        "colorTheme":  "#7b8a99",
+        "isProtected":  false,
+        "wlv":  4,
+        "wlvGrowth":  30,
+        "weaponTypes":  [
+                            "lance",
+                            "hammer"
+                        ],
+        "traits":  [
+                       "armored"
+                   ],
+        "promotionStage":  1,
+        "ultStyle":  {
+                         "tier":  "generic",
+                         "cutin":  false,
+                         "quote":  "",
+                         "themeColor":  "#d81f2a",
+                         "accentColor":  "#ff6a42",
+                         "fxPreset":  "generic_crit",
+                         "cutinOffsetY":  0
+                     }
+    },
+    {
+        "baseStats":  {
+                          "str":  12,
+                          "mov":  7,
+                          "cha":  9,
+                          "skl":  11,
+                          "mag":  2,
+                          "res":  5,
+                          "spd":  14,
+                          "def":  9,
+                          "lck":  8,
+                          "hp":  31,
+                          "con":  9
+                      },
+        "id":  "hayato",
+        "wlvGrowth":  50,
+        "growthRates":  {
+                            "str":  50,
+                            "con":  10,
+                            "cha":  45,
+                            "skl":  55,
+                            "mag":  10,
+                            "res":  25,
+                            "spd":  65,
+                            "def":  40,
+                            "lck":  45,
+                            "hp":  75
+                        },
+        "name":  "隼人",
+        "weaponRanks":  {
+                            "lance":  "C",
+                            "sword":  "D"
+                        },
+        "mapSprite":  "assets/map/hayato.webp",
+        "inventory":  [
+                          "steel_lance",
+                          "iron_sword",
+                          "vulnerary"
+                      ],
+        "colorTheme":  "#e87a38",
+        "isProtected":  false,
+        "skillIds":  [
+                         "hayato_gale_lance"
+                     ],
+        "wlv":  7,
+        "level":  10,
+        "title":  "叛逃輕騎",
+        "weaponTypes":  [
+                            "lance",
+                            "sword"
+                        ],
+        "traits":  [
+                       "mounted"
+                   ],
+        "promotionStage":  1,
+        "isNamed":  true,
+        "portrait":  "assets/portraits/hayato.webp",
+        "promotionRoute":  "cavalry",
+        "fullName":  "橘 隼人",
+        "faction":  "player",
+        "ultStyle":  {
+                         "quote":  "「疾風突刺，撕開防線！」",
+                         "cutin":  true,
+                         "tier":  "hero",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "lance_pierce",
+                         "themeColor":  "#e87a38",
+                         "accentColor":  "#ffe08a"
+                     },
+        "classId":  "cavalier",
+        "promotionLine":  [
+                              "異界學生",
+                              "輕騎兵",
+                              "迅騎將",
+                              "蒼風騎士",
+                              "烈陽破陣騎"
+                          ],
+        "battleSprite":  "assets/sprites/hayato/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  13,
+                          "mov":  7,
+                          "cha":  9,
+                          "skl":  9,
+                          "mag":  1,
+                          "res":  5,
+                          "spd":  8,
+                          "def":  14,
+                          "lck":  7,
+                          "hp":  36,
+                          "con":  12
+                      },
+        "id":  "gareth",
+        "wlvGrowth":  45,
+        "growthRates":  {
+                            "str":  55,
+                            "con":  15,
+                            "cha":  45,
+                            "skl":  45,
+                            "mag":  5,
+                            "res":  25,
+                            "spd":  30,
+                            "def":  60,
+                            "lck":  35,
+                            "hp":  90
+                        },
+        "name":  "加雷斯",
+        "weaponRanks":  {
+                            "lance":  "C",
+                            "axe":  "D"
+                        },
+        "mapSprite":  "assets/map/gareth.webp",
+        "inventory":  [
+                          "steel_lance",
+                          "steel_axe",
+                          "vulnerary"
+                      ],
+        "colorTheme":  "#5278a8",
+        "isProtected":  false,
+        "skillIds":  [
+                         "gareth_bastion"
+                     ],
+        "wlv":  7,
+        "level":  10,
+        "title":  "舊王國重騎",
+        "weaponTypes":  [
+                            "lance",
+                            "axe",
+                            "sword"
+                        ],
+        "traits":  [
+                       "mounted",
+                       "armored"
+                   ],
+        "promotionStage":  1,
+        "isNamed":  true,
+        "portrait":  "assets/portraits/gareth.webp",
+        "promotionRoute":  "heavy_cavalry",
+        "fullName":  "加雷斯",
+        "faction":  "player",
+        "ultStyle":  {
+                         "quote":  "「舊王國之盾，寸步不讓！」",
+                         "cutin":  true,
+                         "tier":  "hero",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "heavy_shield",
+                         "themeColor":  "#5278a8",
+                         "accentColor":  "#d8e8ff"
+                     },
+        "classId":  "great_knight",
+        "promotionLine":  [
+                              "見習騎士",
+                              "重裝騎士",
+                              "鐵騎將",
+                              "王國壁壘",
+                              "舊土蒼穹霸騎"
+                          ],
+        "battleSprite":  "assets/sprites/gareth/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  2,
+                          "mov":  5,
+                          "cha":  12,
+                          "skl":  11,
+                          "mag":  12,
+                          "res":  13,
+                          "spd":  11,
+                          "def":  5,
+                          "lck":  12,
+                          "hp":  25,
+                          "con":  5
+                      },
+        "id":  "lilith",
+        "wlvGrowth":  50,
+        "growthRates":  {
+                            "str":  10,
+                            "con":  5,
+                            "cha":  55,
+                            "skl":  50,
+                            "mag":  55,
+                            "res":  65,
+                            "spd":  50,
+                            "def":  20,
+                            "lck":  60,
+                            "hp":  55
+                        },
+        "name":  "莉莉絲",
+        "weaponRanks":  {
+                            "staff":  "C",
+                            "light":  "D"
+                        },
+        "mapSprite":  "assets/map/lilith.webp",
+        "inventory":  [
+                          "mend_staff",
+                          "vulnerary"
+                      ],
+        "colorTheme":  "#74b878",
+        "isProtected":  false,
+        "skillIds":  [
+                         "lilith_herb_grace"
+                     ],
+        "wlv":  7,
+        "level":  10,
+        "title":  "邊境草藥醫",
+        "weaponTypes":  [
+                            "staff",
+                            "light"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  1,
+        "isNamed":  true,
+        "portrait":  "assets/portraits/lilith.webp",
+        "promotionRoute":  "healer",
+        "fullName":  "莉莉絲",
+        "faction":  "player",
+        "ultStyle":  {
+                         "quote":  "「草藥與祈禱，守住每條性命！」",
+                         "cutin":  true,
+                         "tier":  "hero",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "holy_pillar",
+                         "themeColor":  "#74b878",
+                         "accentColor":  "#e8ffea"
+                     },
+        "classId":  "cleric",
+        "promotionLine":  [
+                              "草藥學徒",
+                              "邊境草藥醫",
+                              "騎乘醫官",
+                              "聖療騎將",
+                              "救世聖癒騎士"
+                          ],
+        "battleSprite":  "assets/sprites/lilith/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  16,
+                          "mov":  7,
+                          "cha":  12,
+                          "skl":  13,
+                          "mag":  3,
+                          "res":  7,
+                          "spd":  11,
+                          "def":  16,
+                          "lck":  8,
+                          "hp":  42,
+                          "con":  14
+                      },
+        "id":  "mars",
+        "wlvGrowth":  45,
+        "growthRates":  {
+                            "str":  55,
+                            "con":  10,
+                            "cha":  35,
+                            "skl":  40,
+                            "mag":  10,
+                            "res":  25,
+                            "spd":  30,
+                            "def":  55,
+                            "lck":  25,
+                            "hp":  85
+                        },
+        "name":  "瑪爾斯",
+        "weaponRanks":  {
+                            "lance":  "B",
+                            "axe":  "B"
+                        },
+        "mapSprite":  "assets/map/mars.webp",
+        "inventory":  [
+                          "steel_lance"
+                      ],
+        "colorTheme":  "#6a2e6a",
+        "isProtected":  false,
+        "skillIds":  [
+                         "mars_abyss_cleave"
+                     ],
+        "wlv":  9,
+        "level":  11,
+        "title":  "魔王軍先鋒",
+        "weaponTypes":  [
+                            "lance",
+                            "axe",
+                            "sword"
+                        ],
+        "traits":  [
+                       "mounted",
+                       "armored",
+                       "demon"
+                   ],
+        "promotionStage":  2,
+        "isNamed":  true,
+        "portrait":  "assets/portraits/mars.webp",
+        "fullName":  "瑪爾斯",
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "「魔王軍先鋒在此，今夜旗落堡破！」",
+                         "cutin":  true,
+                         "tier":  "boss",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "boss_heavy_crush",
+                         "themeColor":  "#6a2e6a",
+                         "accentColor":  "#c878ff"
+                     },
+        "classId":  "great_knight",
+        "battleSprite":  "assets/sprites/mars/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  3,
+                          "mov":  5,
+                          "cha":  10,
+                          "skl":  13,
+                          "mag":  15,
+                          "res":  14,
+                          "spd":  13,
+                          "def":  7,
+                          "lck":  9,
+                          "hp":  30,
+                          "con":  6
+                      },
+        "id":  "saku",
+        "wlvGrowth":  55,
+        "growthRates":  {
+                            "str":  10,
+                            "con":  8,
+                            "cha":  40,
+                            "skl":  55,
+                            "mag":  70,
+                            "res":  60,
+                            "spd":  50,
+                            "def":  30,
+                            "lck":  35,
+                            "hp":  65
+                        },
+        "name":  "霧島 朔",
+        "weaponRanks":  {
+                            "thunder":  "B",
+                            "dark":  "B",
+                            "staff":  "D"
+                        },
+        "mapSprite":  "assets/map/saku.webp",
+        "inventory":  [
+                          "thunder_tome"
+                      ],
+        "colorTheme":  "#7a42a8",
+        "isProtected":  true,
+        "skillIds":  [
+                         "saku_void_curse"
+                     ],
+        "wlv":  8,
+        "level":  10,
+        "title":  "深淵黑咒師",
+        "weaponTypes":  [
+                            "dark",
+                            "thunder",
+                            "fire",
+                            "staff"
+                        ],
+        "traits":  [
+
+                   ],
+        "promotionStage":  2,
+        "isNamed":  true,
+        "portrait":  "assets/portraits/saku.webp",
+        "promotionRoute":  "saku",
+        "fullName":  "霧島 朔",
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "「把虛偽的破曉，全部燒成灰燼吧！」",
+                         "cutin":  true,
+                         "tier":  "boss",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "boss_dark",
+                         "themeColor":  "#7a42a8",
+                         "accentColor":  "#d8a8ff"
+                     },
+        "classId":  "dark_mage",
+        "promotionLine":  [
+                              "異界學生",
+                              "呪術見習",
+                              "深淵術師",
+                              "蝕魂導師",
+                              "破曉焚世咒王"
+                          ],
+        "battleSprite":  "assets/sprites/saku/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  12,
+                          "mov":  5,
+                          "cha":  2,
+                          "skl":  6,
+                          "mag":  0,
+                          "res":  2,
+                          "spd":  7,
+                          "def":  7,
+                          "lck":  2,
+                          "hp":  30,
+                          "con":  10
+                      },
+        "id":  "demon_warrior",
+        "wlvGrowth":  35,
+        "growthRates":  {
+                            "str":  60,
+                            "con":  15,
+                            "cha":  10,
+                            "skl":  35,
+                            "mag":  5,
+                            "res":  15,
+                            "spd":  40,
+                            "def":  40,
+                            "lck":  15,
+                            "hp":  90
+                        },
+        "name":  "魔族戰士",
+        "weaponRanks":  {
+                            "sword":  "D",
+                            "axe":  "D"
+                        },
+        "mapSprite":  "assets/map/demon_warrior.webp",
+        "inventory":  [
+                          "steel_axe"
+                      ],
+        "colorTheme":  "#8a2e38",
+        "isProtected":  false,
+        "wlv":  5,
+        "level":  8,
+        "title":  "魔王軍",
+        "weaponTypes":  [
+                            "axe",
+                            "sword"
+                        ],
+        "traits":  [
+                       "demon"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/demon_warrior.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#8a2e38",
+                         "accentColor":  "#ff6a42"
+                     },
+        "classId":  "demon_fighter",
+        "battleSprite":  "assets/sprites/demon_warrior/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  9,
+                          "mov":  5,
+                          "cha":  2,
+                          "skl":  10,
+                          "mag":  0,
+                          "res":  3,
+                          "spd":  9,
+                          "def":  5,
+                          "lck":  3,
+                          "hp":  22,
+                          "con":  5
+                      },
+        "id":  "demon_archer",
+        "wlvGrowth":  35,
+        "growthRates":  {
+                            "str":  50,
+                            "con":  5,
+                            "cha":  10,
+                            "skl":  60,
+                            "mag":  5,
+                            "res":  25,
+                            "spd":  55,
+                            "def":  30,
+                            "lck":  20,
+                            "hp":  65
+                        },
+        "name":  "魔王軍弓斥候",
+        "weaponRanks":  {
+                            "bow":  "D"
+                        },
+        "mapSprite":  "assets/map/demon_archer.webp",
+        "inventory":  [
+                          "steel_bow"
+                      ],
+        "colorTheme":  "#743a4e",
+        "isProtected":  false,
+        "wlv":  5,
+        "level":  8,
+        "title":  "魔王軍",
+        "weaponTypes":  [
+                            "bow"
+                        ],
+        "traits":  [
+                       "demon"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/demon_archer.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#743a4e",
+                         "accentColor":  "#ff8a62"
+                     },
+        "classId":  "archer",
+        "battleSprite":  "assets/sprites/demon_archer/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  2,
+                          "mov":  5,
+                          "cha":  4,
+                          "skl":  8,
+                          "mag":  11,
+                          "res":  9,
+                          "spd":  8,
+                          "def":  4,
+                          "lck":  3,
+                          "hp":  21,
+                          "con":  4
+                      },
+        "id":  "demon_shaman",
+        "wlvGrowth":  35,
+        "growthRates":  {
+                            "str":  5,
+                            "con":  5,
+                            "cha":  25,
+                            "skl":  50,
+                            "mag":  65,
+                            "res":  50,
+                            "spd":  45,
+                            "def":  25,
+                            "lck":  25,
+                            "hp":  60
+                        },
+        "name":  "魔族女暗咒師",
+        "weaponRanks":  {
+                            "thunder":  "D",
+                            "dark":  "D"
+                        },
+        "mapSprite":  "assets/map/demon_shaman.webp",
+        "inventory":  [
+                          "thunder_tome"
+                      ],
+        "colorTheme":  "#6e3c8c",
+        "isProtected":  false,
+        "wlv":  5,
+        "level":  8,
+        "title":  "魔王軍",
+        "weaponTypes":  [
+                            "dark",
+                            "thunder",
+                            "fire"
+                        ],
+        "traits":  [
+                       "demon"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/demon_shaman.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#6e3c8c",
+                         "accentColor":  "#c68aff"
+                     },
+        "classId":  "dark_shaman",
+        "battleSprite":  "assets/sprites/demon_shaman/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  14,
+                          "mov":  4,
+                          "cha":  3,
+                          "skl":  7,
+                          "mag":  2,
+                          "res":  5,
+                          "spd":  4,
+                          "def":  14,
+                          "lck":  2,
+                          "hp":  34,
+                          "con":  13
+                      },
+        "id":  "demon_dark_knight",
+        "wlvGrowth":  35,
+        "growthRates":  {
+                            "str":  55,
+                            "con":  15,
+                            "cha":  15,
+                            "skl":  35,
+                            "mag":  10,
+                            "res":  25,
+                            "spd":  25,
+                            "def":  60,
+                            "lck":  15,
+                            "hp":  90
+                        },
+        "name":  "重裝魔騎士",
+        "weaponRanks":  {
+                            "lance":  "D",
+                            "axe":  "D"
+                        },
+        "mapSprite":  "assets/map/demon_dark_knight.webp",
+        "inventory":  [
+                          "steel_lance"
+                      ],
+        "colorTheme":  "#522c5c",
+        "isProtected":  false,
+        "wlv":  6,
+        "level":  9,
+        "title":  "魔王軍",
+        "weaponTypes":  [
+                            "lance",
+                            "axe"
+                        ],
+        "traits":  [
+                       "armored",
+                       "demon"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/demon_dark_knight.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#522c5c",
+                         "accentColor":  "#a868d8"
+                     },
+        "classId":  "dark_knight",
+        "battleSprite":  "assets/sprites/demon_dark_knight/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  11,
+                          "mov":  7,
+                          "cha":  0,
+                          "skl":  10,
+                          "mag":  0,
+                          "res":  5,
+                          "spd":  13,
+                          "def":  4,
+                          "lck":  2,
+                          "hp":  23,
+                          "con":  5
+                      },
+        "id":  "harpy",
+        "wlvGrowth":  20,
+        "growthRates":  {
+                            "str":  50,
+                            "con":  5,
+                            "cha":  0,
+                            "skl":  60,
+                            "mag":  0,
+                            "res":  35,
+                            "spd":  70,
+                            "def":  25,
+                            "lck":  15,
+                            "hp":  65
+                        },
+        "name":  "黑翼妖鳥",
+        "weaponRanks":  {
+                            "monster":  "E"
+                        },
+        "mapSprite":  "assets/map/harpy.webp",
+        "inventory":  [
+                          "harpy_talon"
+                      ],
+        "colorTheme":  "#44384e",
+        "isProtected":  false,
+        "wlv":  4,
+        "level":  8,
+        "title":  "飛行魔物",
+        "weaponTypes":  [
+                            "monster"
+                        ],
+        "traits":  [
+                       "flying",
+                       "beast"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/harpy.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#44384e",
+                         "accentColor":  "#9e82b8"
+                     },
+        "classId":  "monster_flying",
+        "battleSprite":  "assets/sprites/harpy/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  13,
+                          "mov":  7,
+                          "cha":  0,
+                          "skl":  7,
+                          "mag":  6,
+                          "res":  5,
+                          "spd":  8,
+                          "def":  9,
+                          "lck":  2,
+                          "hp":  32,
+                          "con":  12
+                      },
+        "id":  "dark_wyvern",
+        "wlvGrowth":  20,
+        "growthRates":  {
+                            "str":  55,
+                            "con":  15,
+                            "cha":  0,
+                            "skl":  40,
+                            "mag":  30,
+                            "res":  30,
+                            "spd":  40,
+                            "def":  45,
+                            "lck":  10,
+                            "hp":  85
+                        },
+        "name":  "飛翼魔龍",
+        "weaponRanks":  {
+                            "monster":  "E"
+                        },
+        "mapSprite":  "assets/map/dark_wyvern.webp",
+        "inventory":  [
+                          "dark_flame_breath"
+                      ],
+        "colorTheme":  "#3e2848",
+        "isProtected":  false,
+        "wlv":  5,
+        "level":  10,
+        "title":  "飛翼魔獸",
+        "weaponTypes":  [
+                            "monster"
+                        ],
+        "traits":  [
+                       "flying",
+                       "dragon",
+                       "beast"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/dark_wyvern.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#3e2848",
+                         "accentColor":  "#b85ce6"
+                     },
+        "classId":  "monster_dragon",
+        "battleSprite":  "assets/sprites/dark_wyvern/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  10,
+                          "mov":  6,
+                          "cha":  0,
+                          "skl":  7,
+                          "mag":  0,
+                          "res":  1,
+                          "spd":  11,
+                          "def":  4,
+                          "lck":  1,
+                          "hp":  24,
+                          "con":  8
+                      },
+        "id":  "dire_wolf",
+        "wlvGrowth":  20,
+        "growthRates":  {
+                            "str":  55,
+                            "con":  10,
+                            "cha":  0,
+                            "skl":  45,
+                            "mag":  0,
+                            "res":  10,
+                            "spd":  60,
+                            "def":  30,
+                            "lck":  10,
+                            "hp":  80
+                        },
+        "name":  "焦土魔狼",
+        "weaponRanks":  {
+                            "monster":  "E"
+                        },
+        "mapSprite":  "assets/map/dire_wolf.webp",
+        "inventory":  [
+                          "wolf_claw"
+                      ],
+        "colorTheme":  "#4e3e38",
+        "isProtected":  false,
+        "wlv":  4,
+        "level":  8,
+        "title":  "潛行魔獸",
+        "weaponTypes":  [
+                            "monster"
+                        ],
+        "traits":  [
+                       "beast"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/dire_wolf.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#4e3e38",
+                         "accentColor":  "#d85a42"
+                     },
+        "classId":  "monster_stealth",
+        "battleSprite":  "assets/sprites/dire_wolf/t1/"
+    },
+    {
+        "baseStats":  {
+                          "str":  10,
+                          "mov":  5,
+                          "cha":  0,
+                          "skl":  6,
+                          "mag":  0,
+                          "res":  2,
+                          "spd":  5,
+                          "def":  6,
+                          "lck":  0,
+                          "hp":  24,
+                          "con":  6
+                      },
+        "id":  "skeleton",
+        "wlvGrowth":  20,
+        "growthRates":  {
+                            "str":  50,
+                            "con":  5,
+                            "cha":  0,
+                            "skl":  35,
+                            "mag":  0,
+                            "res":  15,
+                            "spd":  30,
+                            "def":  40,
+                            "lck":  0,
+                            "hp":  70
+                        },
+        "name":  "骸骨兵",
+        "weaponRanks":  {
+                            "sword":  "E"
+                        },
+        "mapSprite":  "assets/map/skeleton.webp",
+        "inventory":  [
+                          "bone_scimitar"
+                      ],
+        "colorTheme":  "#667068",
+        "isProtected":  false,
+        "wlv":  4,
+        "level":  8,
+        "title":  "死靈魔物",
+        "weaponTypes":  [
+                            "sword",
+                            "monster"
+                        ],
+        "traits":  [
+                       "undead"
+                   ],
+        "promotionStage":  1,
+        "portrait":  "assets/portraits/skeleton.webp",
+        "skillIds":  [
+
+                     ],
+        "faction":  "enemy",
+        "ultStyle":  {
+                         "quote":  "",
+                         "cutin":  false,
+                         "tier":  "generic",
+                         "cutinOffsetY":  0,
+                         "fxPreset":  "generic_crit",
+                         "themeColor":  "#667068",
+                         "accentColor":  "#a8e0b8"
+                     },
+        "classId":  "monster_undead",
+        "battleSprite":  "assets/sprites/skeleton/t1/"
     }
-  },
-  {
-    "id": "barton",
-    "name": "巴頓",
-    "title": "誓約老騎士",
-    "classId": "cavalier",
-    "faction": "player",
-    "level": 4,
-    "baseStats": {
-      "hp": 28,
-      "str": 10,
-      "mag": 1,
-      "skl": 7,
-      "spd": 8,
-      "lck": 5,
-      "def": 9,
-      "res": 2,
-      "mov": 7,
-      "cha": 6,
-      "con": 10
-    },
-    "growthRates": {
-      "hp": 85,
-      "str": 50,
-      "mag": 10,
-      "skl": 45,
-      "spd": 45,
-      "lck": 35,
-      "def": 55,
-      "res": 25,
-      "cha": 30,
-      "con": 15
-    },
-    "weaponRanks": {
-      "sword": "D",
-      "lance": "C"
-    },
-    "skillIds": [
-      "barton_charge",
-      "aegis_guard"
-    ],
-    "inventory": [
-      "iron_lance",
-      "javelin"
-    ],
-    "portrait": "assets/portraits/barton.png",
-    "mapSprite": "assets/sprites/barton.png",
-    "battleSprite": "assets/battle/barton/",
-    "colorTheme": "#f5b83f",
-    "wlv": 7,
-    "wlvGrowth": 40,
-    "weaponTypes": [
-      "lance",
-      "sword"
-    ],
-    "traits": [
-      "mounted"
-    ],
-    "promotionStage": 2,
-    "promotionLine": [
-      "見習騎士",
-      "輕騎兵",
-      "退役騎士",
-      "聖騎士",
-      "皇家統領"
-    ],
-    "promotionRoute": "barton",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「騎士突擊・破陣！」",
-      "themeColor": "#ffb03c",
-      "accentColor": "#ff5a3c",
-      "fxPreset": "cavalry_charge",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "nia",
-    "name": "楓",
-    "title": "弓道部射手",
-    "classId": "archer",
-    "faction": "player",
-    "level": 3,
-    "baseStats": {
-      "hp": 20,
-      "str": 7,
-      "mag": 1,
-      "skl": 11,
-      "spd": 11,
-      "lck": 8,
-      "def": 4,
-      "res": 4,
-      "mov": 5,
-      "cha": 7,
-      "con": 5
-    },
-    "growthRates": {
-      "hp": 70,
-      "str": 50,
-      "mag": 15,
-      "skl": 70,
-      "spd": 70,
-      "lck": 55,
-      "def": 30,
-      "res": 35,
-      "cha": 40,
-      "con": 5
-    },
-    "weaponRanks": {
-      "bow": "C"
-    },
-    "skillIds": [
-      "deadeye"
-    ],
-    "inventory": [
-      "iron_bow"
-    ],
-    "portrait": "assets/portraits/nia.png",
-    "mapSprite": "assets/sprites/nia.png",
-    "battleSprite": "assets/battle/nia/",
-    "colorTheme": "#1d2f52",
-    "fullName": "早乙女 楓",
-    "wlv": 5,
-    "wlvGrowth": 50,
-    "weaponTypes": [
-      "bow"
-    ],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionLine": [
-      "異界學生",
-      "弓手",
-      "狙擊手",
-      "弓箭達人",
-      "蒼穹神射手"
-    ],
-    "promotionRoute": "bow",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「鷹眼・貫穿！」",
-      "themeColor": "#3fe08a",
-      "accentColor": "#eafff2",
-      "fxPreset": "piercing_arrow",
-      "cutinOffsetY": 12
-    }
-  },
-  {
-    "id": "mio",
-    "name": "澪",
-    "title": "祈願薙士",
-    "classId": "soldier",
-    "faction": "player",
-    "level": 3,
-    "baseStats": {
-      "hp": 23,
-      "str": 8,
-      "mag": 4,
-      "skl": 10,
-      "spd": 10,
-      "lck": 8,
-      "def": 6,
-      "res": 6,
-      "mov": 5,
-      "cha": 9,
-      "con": 6
-    },
-    "growthRates": {
-      "hp": 75,
-      "str": 50,
-      "mag": 35,
-      "skl": 60,
-      "spd": 60,
-      "lck": 55,
-      "def": 40,
-      "res": 45,
-      "cha": 50,
-      "con": 10
-    },
-    "weaponRanks": {
-      "lance": "C"
-    },
-    "skillIds": [
-      "mio_moon_flash"
-    ],
-    "inventory": [
-      "naginata",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/mio.webp",
-    "mapSprite": "assets/sprites/mio.png",
-    "battleSprite": "assets/battle/mio/",
-    "colorTheme": "#1d2f52",
-    "fullName": "月見里 澪",
-    "wlv": 5,
-    "wlvGrowth": 55,
-    "weaponTypes": [
-      "lance",
-      "staff"
-    ],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionLine": [
-      "異界學生",
-      "祈願薙士",
-      "戰地巫女",
-      "黎明女武神",
-      "蒼穹聖女"
-    ],
-    "promotionRoute": "mio",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「月影・一閃！」",
-      "themeColor": "#2b4acb",
-      "accentColor": "#cfe6ff",
-      "fxPreset": "moon_flash",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "sister_mio",
-    "name": "蕾娜",
-    "title": "聖光祈禱者",
-    "classId": "cleric",
-    "faction": "player",
-    "level": 3,
-    "baseStats": {
-      "hp": 19,
-      "str": 2,
-      "mag": 9,
-      "skl": 6,
-      "spd": 9,
-      "lck": 10,
-      "def": 3,
-      "res": 10,
-      "mov": 5,
-      "cha": 10,
-      "con": 4
-    },
-    "growthRates": {
-      "hp": 65,
-      "str": 15,
-      "mag": 65,
-      "skl": 45,
-      "spd": 55,
-      "lck": 70,
-      "def": 25,
-      "res": 65,
-      "cha": 55,
-      "con": 5
-    },
-    "weaponRanks": {
-      "staff": "C"
-    },
-    "skillIds": [
-      "mio_holy",
-      "miracle"
-    ],
-    "inventory": [
-      "heal_staff",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/sister_mio.png",
-    "mapSprite": "assets/sprites/sister_mio.png",
-    "battleSprite": "assets/battle/sister_mio/",
-    "colorTheme": "#f7e08a",
-    "wlv": 5,
-    "wlvGrowth": 45,
-    "weaponTypes": [
-      "staff",
-      "light"
-    ],
-    "traits": [],
-    "promotionStage": 1,
-    "promotionLine": [
-      "見習修女",
-      "巡禮修女",
-      "祭司",
-      "主教",
-      "大聖司"
-    ],
-    "promotionRoute": "healer_native",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「聖光啊，降下審判！」",
-      "themeColor": "#ffd76a",
-      "accentColor": "#fff6d8",
-      "fxPreset": "holy_pillar",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "lise",
-    "name": "莉瑟",
-    "title": "炎紋魔導士",
-    "classId": "mage",
-    "faction": "player",
-    "level": 4,
-    "baseStats": {
-      "hp": 21,
-      "str": 2,
-      "mag": 11,
-      "skl": 8,
-      "spd": 9,
-      "lck": 6,
-      "def": 4,
-      "res": 7,
-      "mov": 5,
-      "cha": 7,
-      "con": 4
-    },
-    "growthRates": {
-      "hp": 70,
-      "str": 10,
-      "mag": 70,
-      "skl": 55,
-      "spd": 60,
-      "lck": 40,
-      "def": 30,
-      "res": 50,
-      "cha": 40,
-      "con": 5
-    },
-    "weaponRanks": {
-      "fire": "C",
-      "thunder": "D"
-    },
-    "skillIds": [
-      "flame_burst"
-    ],
-    "inventory": [
-      "fire_tome"
-    ],
-    "portrait": "assets/portraits/lise.png",
-    "mapSprite": "assets/sprites/lise.png",
-    "battleSprite": "assets/battle/lise/",
-    "colorTheme": "#f56a6a",
-    "wlv": 6,
-    "wlvGrowth": 50,
-    "weaponTypes": [
-      "fire",
-      "thunder",
-      "wind"
-    ],
-    "traits": [],
-    "promotionStage": 1,
-    "promotionLine": [
-      "見習法師",
-      "魔導士",
-      "炎紋賢者",
-      "魔導將",
-      "大賢者"
-    ],
-    "promotionRoute": "magic_lise",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「炎紋啊，爆裂吧！」",
-      "themeColor": "#a8325e",
-      "accentColor": "#ff8a3c",
-      "fxPreset": "flame_pillar",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "soldier",
-    "name": "帝國槍兵",
-    "title": "",
-    "classId": "soldier",
-    "faction": "enemy",
-    "level": 2,
-    "baseStats": {
-      "hp": 22,
-      "str": 7,
-      "mag": 0,
-      "skl": 5,
-      "spd": 5,
-      "lck": 2,
-      "def": 5,
-      "res": 1,
-      "mov": 5,
-      "cha": 2,
-      "con": 7
-    },
-    "growthRates": {
-      "hp": 70,
-      "str": 40,
-      "mag": 5,
-      "skl": 35,
-      "spd": 35,
-      "lck": 20,
-      "def": 35,
-      "res": 15,
-      "cha": 15,
-      "con": 10
-    },
-    "weaponRanks": {
-      "lance": "E"
-    },
-    "skillIds": [],
-    "inventory": [
-      "iron_lance"
-    ],
-    "portrait": "assets/portraits/soldier.png",
-    "mapSprite": "assets/sprites/soldier.png",
-    "battleSprite": "assets/battle/soldier/",
-    "colorTheme": "#c0392b",
-    "wlv": 3,
-    "wlvGrowth": 30,
-    "weaponTypes": [
-      "lance"
-    ],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionRoute": "spear_native",
-    "promotionLine": [
-      "帝國槍兵",
-      "帝國重槍兵",
-      "鐵衛士",
-      "鐵壁將軍",
-      "鋼鐵霸鎧"
-    ],
-    "ultStyle": {
-      "tier": "generic",
-      "cutin": false,
-      "quote": "",
-      "themeColor": "#b03a3a",
-      "accentColor": "#ffd76a",
-      "fxPreset": "generic_crit",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "brigand",
-    "name": "山賊",
-    "title": "",
-    "classId": "fighter",
-    "faction": "enemy",
-    "level": 2,
-    "baseStats": {
-      "hp": 26,
-      "str": 9,
-      "mag": 0,
-      "skl": 4,
-      "spd": 6,
-      "lck": 1,
-      "def": 4,
-      "res": 0,
-      "mov": 5,
-      "cha": 1,
-      "con": 9
-    },
-    "growthRates": {
-      "hp": 85,
-      "str": 55,
-      "mag": 5,
-      "skl": 30,
-      "spd": 40,
-      "lck": 15,
-      "def": 30,
-      "res": 10,
-      "cha": 10,
-      "con": 15
-    },
-    "weaponRanks": {
-      "axe": "E"
-    },
-    "skillIds": [],
-    "inventory": [
-      "iron_axe"
-    ],
-    "portrait": "assets/portraits/brigand.png",
-    "mapSprite": "assets/sprites/brigand.png",
-    "battleSprite": "assets/battle/brigand/",
-    "colorTheme": "#c0392b",
-    "wlv": 3,
-    "wlvGrowth": 30,
-    "weaponTypes": [
-      "axe"
-    ],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionRoute": "heavy_native",
-    "promotionLine": [
-      "見習戰士",
-      "戰士",
-      "鐵衛士",
-      "鐵壁將軍",
-      "鋼鐵霸鎧"
-    ],
-    "ultStyle": {
-      "tier": "generic",
-      "cutin": false,
-      "quote": "",
-      "themeColor": "#b03a3a",
-      "accentColor": "#ffd76a",
-      "fxPreset": "generic_crit",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "enemy_archer",
-    "name": "帝國弓兵",
-    "title": "",
-    "classId": "archer",
-    "faction": "enemy",
-    "level": 3,
-    "baseStats": {
-      "hp": 20,
-      "str": 7,
-      "mag": 0,
-      "skl": 8,
-      "spd": 7,
-      "lck": 3,
-      "def": 4,
-      "res": 2,
-      "mov": 5,
-      "cha": 2,
-      "con": 5
-    },
-    "growthRates": {
-      "hp": 65,
-      "str": 45,
-      "mag": 5,
-      "skl": 55,
-      "spd": 50,
-      "lck": 25,
-      "def": 25,
-      "res": 20,
-      "cha": 15,
-      "con": 5
-    },
-    "weaponRanks": {
-      "bow": "E"
-    },
-    "skillIds": [],
-    "inventory": [
-      "iron_bow"
-    ],
-    "portrait": "assets/portraits/enemy_archer.png",
-    "mapSprite": "assets/sprites/enemy_archer.png",
-    "battleSprite": "assets/battle/enemy_archer/",
-    "colorTheme": "#c0392b",
-    "wlv": 3,
-    "wlvGrowth": 30,
-    "weaponTypes": [
-      "bow"
-    ],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionRoute": "bow_native",
-    "promotionLine": [
-      "見習弓手",
-      "弓手",
-      "狙擊手",
-      "弓箭達人",
-      "蒼穹神射手"
-    ],
-    "ultStyle": {
-      "tier": "generic",
-      "cutin": false,
-      "quote": "",
-      "themeColor": "#b03a3a",
-      "accentColor": "#ffd76a",
-      "fxPreset": "generic_crit",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "enemy_mage",
-    "name": "帝國魔導兵",
-    "title": "",
-    "classId": "mage",
-    "faction": "enemy",
-    "level": 3,
-    "baseStats": {
-      "hp": 19,
-      "str": 1,
-      "mag": 8,
-      "skl": 6,
-      "spd": 7,
-      "lck": 2,
-      "def": 3,
-      "res": 6,
-      "mov": 5,
-      "cha": 3,
-      "con": 4
-    },
-    "growthRates": {
-      "hp": 60,
-      "str": 5,
-      "mag": 55,
-      "skl": 40,
-      "spd": 45,
-      "lck": 20,
-      "def": 20,
-      "res": 40,
-      "cha": 20,
-      "con": 5
-    },
-    "weaponRanks": {
-      "fire": "E"
-    },
-    "skillIds": [],
-    "inventory": [
-      "fire_tome"
-    ],
-    "portrait": "assets/portraits/enemy_mage.png",
-    "mapSprite": "assets/sprites/enemy_mage.png",
-    "battleSprite": "assets/battle/enemy_mage/",
-    "colorTheme": "#c0392b",
-    "wlv": 4,
-    "wlvGrowth": 35,
-    "weaponTypes": [
-      "fire",
-      "dark"
-    ],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionRoute": "magic_native",
-    "promotionLine": [
-      "見習法師",
-      "魔導士",
-      "賢者",
-      "魔導將",
-      "大賢者"
-    ],
-    "ultStyle": {
-      "tier": "generic",
-      "cutin": false,
-      "quote": "",
-      "themeColor": "#6a3acb",
-      "accentColor": "#d8c8ff",
-      "fxPreset": "generic_crit",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "boss_garem",
-    "name": "葛雷姆",
-    "title": "鋼鐵守將",
-    "classId": "knight",
-    "faction": "enemy",
-    "level": 6,
-    "baseStats": {
-      "hp": 34,
-      "str": 12,
-      "mag": 1,
-      "skl": 7,
-      "spd": 4,
-      "lck": 3,
-      "def": 10,
-      "res": 8,
-      "mov": 4,
-      "cha": 5,
-      "con": 13
-    },
-    "growthRates": {
-      "hp": 90,
-      "str": 55,
-      "mag": 10,
-      "skl": 40,
-      "spd": 25,
-      "lck": 20,
-      "def": 60,
-      "res": 25,
-      "cha": 20,
-      "con": 15
-    },
-    "weaponRanks": {
-      "lance": "C"
-    },
-    "skillIds": [
-      "aegis_guard",
-      "garem_crush"
-    ],
-    "inventory": [
-      "steel_lance",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/boss_garem.png",
-    "mapSprite": "assets/sprites/boss_garem.png",
-    "battleSprite": "assets/battle/boss_garem/",
-    "colorTheme": "#8e44ad",
-    "wlv": 8,
-    "wlvGrowth": 35,
-    "weaponTypes": [
-      "lance"
-    ],
-    "traits": [
-      "armored"
-    ],
-    "promotionStage": 1,
-    "promotionRoute": "heavy_native",
-    "promotionLine": [
-      "見習戰士",
-      "戰士",
-      "鐵衛士",
-      "鐵壁將軍",
-      "鋼鐵霸鎧"
-    ],
-    "ultStyle": {
-      "tier": "boss",
-      "cutin": true,
-      "quote": "「鋼鐵守將在此，一步不退！」",
-      "themeColor": "#8a0f14",
-      "accentColor": "#d8a83c",
-      "fxPreset": "boss_heavy_crush",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "shiori",
-    "name": "佐倉栞",
-    "title": "導師",
-    "classId": "mentor",
-    "faction": "player",
-    "level": 1,
-    "baseStats": {
-      "hp": 18,
-      "str": 1,
-      "mag": 5,
-      "skl": 6,
-      "spd": 6,
-      "lck": 9,
-      "def": 3,
-      "res": 8,
-      "mov": 5,
-      "cha": 12,
-      "con": 4
-    },
-    "growthRates": {
-      "hp": 50,
-      "str": 10,
-      "mag": 40,
-      "skl": 40,
-      "spd": 40,
-      "lck": 60,
-      "def": 20,
-      "res": 50,
-      "cha": 70,
-      "con": 5
-    },
-    "weaponRanks": {},
-    "skillIds": [],
-    "inventory": [],
-    "portrait": "assets/portraits/shiori.webp",
-    "mapSprite": "assets/sprites/shiori.png",
-    "battleSprite": "assets/battle/shiori/",
-    "colorTheme": "#e8a0b4",
-    "fullName": "佐倉 栞",
-    "wlv": 1,
-    "wlvGrowth": 30,
-    "weaponTypes": [],
-    "traits": [],
-    "promotionStage": 0,
-    "promotionLine": [
-      "導師",
-      "軍議參謀",
-      "據點總管",
-      "王國宰輔",
-      "曉之賢者"
-    ],
-    "promotionRoute": "mentor",
-    "ultStyle": {
-      "tier": "generic",
-      "cutin": false,
-      "quote": "",
-      "themeColor": "#e8a0b8",
-      "accentColor": "#ffffff",
-      "fxPreset": "generic_crit",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "ren",
-    "name": "蓮",
-    "fullName": "白石 蓮",
-    "title": "聖光司祭",
-    "classId": "cleric",
-    "faction": "player",
-    "level": 6,
-    "baseStats": {
-      "hp": 23,
-      "str": 3,
-      "mag": 10,
-      "skl": 9,
-      "spd": 9,
-      "lck": 10,
-      "def": 4,
-      "res": 10,
-      "mov": 5,
-      "cha": 11,
-      "con": 5
-    },
-    "growthRates": {
-      "hp": 60,
-      "str": 15,
-      "mag": 60,
-      "skl": 50,
-      "spd": 45,
-      "lck": 60,
-      "def": 25,
-      "res": 60,
-      "cha": 55,
-      "con": 5
-    },
-    "weaponRanks": {
-      "staff": "D",
-      "light": "E"
-    },
-    "skillIds": [
-      "ren_holy_light"
-    ],
-    "inventory": [
-      "heal_staff",
-      "flash_light",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/ren.webp",
-    "mapSprite": "assets/sprites/ren.png",
-    "battleSprite": "assets/battle/ren/",
-    "colorTheme": "#ffd76a",
-    "isProtected": true,
-    "wlv": 5,
-    "wlvGrowth": 50,
-    "weaponTypes": [
-      "staff",
-      "light"
-    ],
-    "traits": [],
-    "promotionStage": 1,
-    "promotionLine": [
-      "異界學生",
-      "見習司祭",
-      "祭司",
-      "主教",
-      "淨光大聖司"
-    ],
-    "promotionRoute": "ren",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「聖光啊，撫平所有傷痛！」",
-      "themeColor": "#ffd76a",
-      "accentColor": "#fff6d8",
-      "fxPreset": "holy_pillar",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "silas",
-    "name": "賽拉斯",
-    "fullName": "賽拉斯",
-    "title": "邊境獵人",
-    "classId": "archer",
-    "faction": "player",
-    "level": 6,
-    "baseStats": {
-      "hp": 25,
-      "str": 9,
-      "mag": 2,
-      "skl": 12,
-      "spd": 11,
-      "lck": 8,
-      "def": 6,
-      "res": 4,
-      "mov": 5,
-      "cha": 7,
-      "con": 7
-    },
-    "growthRates": {
-      "hp": 70,
-      "str": 50,
-      "mag": 10,
-      "skl": 65,
-      "spd": 55,
-      "lck": 45,
-      "def": 35,
-      "res": 25,
-      "cha": 35,
-      "con": 10
-    },
-    "weaponRanks": {
-      "bow": "D"
-    },
-    "skillIds": [
-      "silas_forest_arrow"
-    ],
-    "inventory": [
-      "steel_bow",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/silas.webp",
-    "mapSprite": "assets/sprites/silas.png",
-    "battleSprite": "assets/battle/silas/",
-    "colorTheme": "#5a8a4a",
-    "isProtected": false,
-    "wlv": 5,
-    "wlvGrowth": 50,
-    "weaponTypes": [
-      "bow"
-    ],
-    "traits": [],
-    "promotionStage": 1,
-    "promotionLine": [
-      "見習弓手",
-      "弓手",
-      "狙擊手",
-      "弓箭達人",
-      "林影神射手"
-    ],
-    "promotionRoute": "silas",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「林間一箭，無聲奪命。」",
-      "themeColor": "#5a8a4a",
-      "accentColor": "#eafff2",
-      "fxPreset": "wind_arrow",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "tsukasa",
-    "name": "黑羽 司",
-    "fullName": "黑羽 司",
-    "title": "帝國聖騎士",
-    "classId": "cavalier",
-    "faction": "enemy",
-    "level": 12,
-    "baseStats": {
-      "hp": 38,
-      "str": 16,
-      "mag": 6,
-      "skl": 15,
-      "spd": 16,
-      "lck": 10,
-      "def": 13,
-      "res": 10,
-      "mov": 7,
-      "cha": 15,
-      "con": 11
-    },
-    "growthRates": {
-      "hp": 80,
-      "str": 55,
-      "mag": 30,
-      "skl": 60,
-      "spd": 60,
-      "lck": 45,
-      "def": 45,
-      "res": 40,
-      "cha": 55,
-      "con": 10
-    },
-    "weaponRanks": {
-      "sword": "A",
-      "lance": "A"
-    },
-    "skillIds": [
-      "tsukasa_dawn_lance"
-    ],
-    "inventory": [
-      "imperial_holy_sword"
-    ],
-    "portrait": "assets/portraits/tsukasa.webp",
-    "mapSprite": "assets/sprites/tsukasa.png",
-    "battleSprite": "assets/battle/tsukasa/",
-    "colorTheme": "#d8e6ff",
-    "isProtected": true,
-    "isNamed": true,
-    "wlv": 11,
-    "wlvGrowth": 60,
-    "weaponTypes": [
-      "sword",
-      "lance",
-      "light"
-    ],
-    "traits": [
-      "mounted"
-    ],
-    "promotionStage": 2,
-    "promotionLine": [
-      "異界學生",
-      "輕騎兵",
-      "聖騎士",
-      "蒼穹聖騎士",
-      "黎明聖騎王"
-    ],
-    "promotionRoute": "tsukasa",
-    "ultStyle": {
-      "tier": "boss",
-      "cutin": true,
-      "quote": "「黎明聖騎，貫穿黑暗！」",
-      "themeColor": "#ffffff",
-      "accentColor": "#ffd76a",
-      "fxPreset": "boss_lance",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "riku",
-    "name": "結城 陸",
-    "fullName": "結城 陸",
-    "title": "鋼鐵壁壘",
-    "classId": "knight",
-    "faction": "player",
-    "level": 8,
-    "baseStats": {
-      "hp": 34,
-      "str": 12,
-      "mag": 1,
-      "skl": 8,
-      "spd": 7,
-      "lck": 6,
-      "def": 14,
-      "res": 4,
-      "mov": 4,
-      "cha": 7,
-      "con": 12
-    },
-    "growthRates": {
-      "hp": 95,
-      "str": 55,
-      "mag": 5,
-      "skl": 40,
-      "spd": 30,
-      "lck": 35,
-      "def": 65,
-      "res": 20,
-      "cha": 35,
-      "con": 15
-    },
-    "weaponRanks": {
-      "axe": "D",
-      "lance": "D"
-    },
-    "skillIds": [
-      "riku_iron_wall"
-    ],
-    "inventory": [
-      "steel_axe",
-      "iron_lance",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/riku.webp",
-    "mapSprite": "assets/map/riku.webp",
-    "battleSprite": "assets/sprites/riku/t1/",
-    "colorTheme": "#54c8ff",
-    "isProtected": false,
-    "isNamed": true,
-    "wlv": 6,
-    "wlvGrowth": 45,
-    "weaponTypes": [
-      "axe",
-      "lance"
-    ],
-    "traits": [
-      "armored"
-    ],
-    "promotionStage": 1,
-    "promotionLine": [
-      "異界學生",
-      "戰士",
-      "鐵衛士",
-      "鐵壁將軍",
-      "鋼鐵霸鎧"
-    ],
-    "promotionRoute": "heavy",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「鐵壁不倒，給我滾回去！」",
-      "themeColor": "#54c8ff",
-      "accentColor": "#ffd76a",
-      "fxPreset": "heavy_shield",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "suzu",
-    "name": "朝比奈 鈴",
-    "fullName": "朝比奈 鈴",
-    "title": "疾風賢者",
-    "classId": "mage",
-    "faction": "player",
-    "level": 8,
-    "baseStats": {
-      "hp": 24,
-      "str": 2,
-      "mag": 12,
-      "skl": 11,
-      "spd": 13,
-      "lck": 9,
-      "def": 5,
-      "res": 10,
-      "mov": 5,
-      "cha": 8,
-      "con": 5
-    },
-    "growthRates": {
-      "hp": 55,
-      "str": 10,
-      "mag": 60,
-      "skl": 55,
-      "spd": 65,
-      "lck": 50,
-      "def": 20,
-      "res": 55,
-      "cha": 45,
-      "con": 5
-    },
-    "weaponRanks": {
-      "wind": "D",
-      "thunder": "D"
-    },
-    "skillIds": [
-      "suzu_storm"
-    ],
-    "inventory": [
-      "wind_tome",
-      "thunder_tome",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/suzu.webp",
-    "mapSprite": "assets/map/suzu.webp",
-    "battleSprite": "assets/sprites/suzu/t1/",
-    "colorTheme": "#4fe8c0",
-    "isProtected": false,
-    "isNamed": true,
-    "wlv": 6,
-    "wlvGrowth": 50,
-    "weaponTypes": [
-      "wind",
-      "thunder"
-    ],
-    "traits": [],
-    "promotionStage": 1,
-    "promotionLine": [
-      "異界學生",
-      "風術師",
-      "疾風賢者",
-      "嵐魔導將",
-      "蒼穹大賢者"
-    ],
-    "promotionRoute": "magic",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「嵐風咆哮，撕碎他們！」",
-      "themeColor": "#4fe8c0",
-      "accentColor": "#eafff8",
-      "fxPreset": "wind_storm",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "elena",
-    "name": "艾琳娜",
-    "fullName": "艾琳娜",
-    "title": "舊土長槍手",
-    "classId": "soldier",
-    "faction": "player",
-    "level": 8,
-    "baseStats": {
-      "hp": 29,
-      "str": 11,
-      "mag": 2,
-      "skl": 11,
-      "spd": 11,
-      "lck": 8,
-      "def": 10,
-      "res": 5,
-      "mov": 5,
-      "cha": 10,
-      "con": 8
-    },
-    "growthRates": {
-      "hp": 80,
-      "str": 50,
-      "mag": 15,
-      "skl": 55,
-      "spd": 55,
-      "lck": 45,
-      "def": 45,
-      "res": 30,
-      "cha": 50,
-      "con": 10
-    },
-    "weaponRanks": {
-      "lance": "D"
-    },
-    "skillIds": [
-      "elena_old_lance"
-    ],
-    "inventory": [
-      "steel_lance",
-      "javelin",
-      "vulnerary"
-    ],
-    "portrait": "assets/portraits/elena.webp",
-    "mapSprite": "assets/map/elena.webp",
-    "battleSprite": "assets/sprites/elena/t1/",
-    "colorTheme": "#54c8ff",
-    "isProtected": true,
-    "isNamed": true,
-    "wlv": 6,
-    "wlvGrowth": 50,
-    "weaponTypes": [
-      "lance"
-    ],
-    "traits": [],
-    "promotionStage": 1,
-    "promotionLine": [
-      "見習槍手",
-      "舊土長槍手",
-      "重甲女槍將",
-      "鐵衛士",
-      "藍銀霸鎧槍將"
-    ],
-    "promotionRoute": "lance",
-    "ultStyle": {
-      "tier": "hero",
-      "cutin": true,
-      "quote": "「舊土長槍，絕不退讓！」",
-      "themeColor": "#54c8ff",
-      "accentColor": "#c8d4e2",
-      "fxPreset": "lance_pierce",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "viktor",
-    "name": "維克托",
-    "fullName": "維克托",
-    "title": "礦坑督軍",
-    "classId": "knight",
-    "faction": "enemy",
-    "level": 9,
-    "baseStats": {
-      "hp": 38,
-      "str": 13,
-      "mag": 2,
-      "skl": 9,
-      "spd": 8,
-      "lck": 6,
-      "def": 12,
-      "res": 5,
-      "mov": 4,
-      "cha": 7,
-      "con": 12
-    },
-    "growthRates": {
-      "hp": 80,
-      "str": 50,
-      "mag": 5,
-      "skl": 35,
-      "spd": 25,
-      "lck": 20,
-      "def": 50,
-      "res": 20,
-      "cha": 20,
-      "con": 10
-    },
-    "weaponRanks": {
-      "whip": "D"
-    },
-    "skillIds": [
-      "viktor_iron_whip"
-    ],
-    "inventory": [
-      "spiked_iron_whip"
-    ],
-    "portrait": "assets/portraits/viktor.webp",
-    "mapSprite": "assets/map/viktor.webp",
-    "battleSprite": "assets/sprites/viktor/t1/",
-    "colorTheme": "#8a6a42",
-    "isProtected": false,
-    "isNamed": true,
-    "wlv": 6,
-    "wlvGrowth": 35,
-    "weaponTypes": [
-      "whip"
-    ],
-    "traits": [
-      "armored"
-    ],
-    "promotionStage": 1,
-    "ultStyle": {
-      "tier": "boss",
-      "cutin": true,
-      "quote": "「礦坑的奴隸，不許抬頭！」",
-      "themeColor": "#8a6a42",
-      "accentColor": "#d81f2a",
-      "fxPreset": "boss_whip",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "valhart",
-    "name": "瓦爾哈特",
-    "fullName": "瓦爾哈特",
-    "title": "舊土大將軍",
-    "classId": "lord",
-    "faction": "enemy",
-    "level": 26,
-    "baseStats": {
-      "hp": 50,
-      "str": 24,
-      "mag": 4,
-      "skl": 20,
-      "spd": 18,
-      "lck": 14,
-      "def": 21,
-      "res": 12,
-      "mov": 5,
-      "cha": 20,
-      "con": 14
-    },
-    "growthRates": {
-      "hp": 85,
-      "str": 60,
-      "mag": 10,
-      "skl": 55,
-      "spd": 45,
-      "lck": 40,
-      "def": 55,
-      "res": 30,
-      "cha": 55,
-      "con": 12
-    },
-    "weaponRanks": {
-      "sword": "A",
-      "axe": "B"
-    },
-    "skillIds": [
-      "valhart_general_slash"
-    ],
-    "inventory": [
-      "steel_sword",
-      "steel_axe"
-    ],
-    "portrait": "assets/portraits/graham.webp",
-    "mapSprite": "assets/sprites/boss_garem.png",
-    "battleSprite": "assets/battle/boss_garem/",
-    "colorTheme": "#b03a3a",
-    "isProtected": true,
-    "isNamed": true,
-    "wlv": 13,
-    "wlvGrowth": 55,
-    "weaponTypes": [
-      "sword",
-      "axe"
-    ],
-    "traits": [],
-    "promotionStage": 3,
-    "promotionLine": [
-      "見習劍士",
-      "劍士",
-      "決鬥士",
-      "舊土大將軍",
-      "舊土劍王"
-    ],
-    "promotionRoute": "valhart",
-    "ultStyle": {
-      "tier": "boss",
-      "cutin": true,
-      "quote": "「舊土大將軍，斬盡來敵！」",
-      "themeColor": "#b03a3a",
-      "accentColor": "#ffd76a",
-      "fxPreset": "boss_slash",
-      "cutinOffsetY": 0
-    }
-  },
-  {
-    "id": "imperial_knight",
-    "name": "帝國重甲兵",
-    "title": "帝國軍",
-    "classId": "knight",
-    "faction": "enemy",
-    "level": 6,
-    "baseStats": {
-      "hp": 28,
-      "str": 10,
-      "mag": 0,
-      "skl": 5,
-      "spd": 3,
-      "lck": 2,
-      "def": 12,
-      "res": 3,
-      "mov": 4,
-      "cha": 2,
-      "con": 12
-    },
-    "growthRates": {
-      "hp": 85,
-      "str": 50,
-      "mag": 5,
-      "skl": 30,
-      "spd": 20,
-      "lck": 15,
-      "def": 55,
-      "res": 20,
-      "cha": 15,
-      "con": 15
-    },
-    "weaponRanks": {
-      "lance": "D"
-    },
-    "skillIds": [],
-    "inventory": [
-      "steel_lance"
-    ],
-    "portrait": "assets/portraits/imperial_spearman.webp",
-    "mapSprite": "assets/map/soldier.webp",
-    "battleSprite": "assets/sprites/soldier/t1/",
-    "colorTheme": "#7b8a99",
-    "isProtected": false,
-    "wlv": 4,
-    "wlvGrowth": 30,
-    "weaponTypes": [
-      "lance",
-      "hammer"
-    ],
-    "traits": [
-      "armored"
-    ],
-    "promotionStage": 1,
-    "ultStyle": {
-      "tier": "generic",
-      "cutin": false,
-      "quote": "",
-      "themeColor": "#d81f2a",
-      "accentColor": "#ff6a42",
-      "fxPreset": "generic_crit",
-      "cutinOffsetY": 0
-    }
-  }
 ]

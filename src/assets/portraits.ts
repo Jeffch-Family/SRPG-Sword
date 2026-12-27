@@ -32,6 +32,12 @@ export const NEW_PORTRAITS: Record<string, string> = {
   enemy_mage: imperialMage,
   ren: 'assets/portraits/ren.webp', silas: 'assets/portraits/silas.webp', tsukasa: 'assets/portraits/tsukasa.webp',
   riku: 'assets/portraits/riku.webp', suzu: 'assets/portraits/suzu.webp', elena: 'assets/portraits/elena.webp', viktor: 'assets/portraits/viktor.webp',
+  hayato: 'assets/portraits/hayato.webp', gareth: 'assets/portraits/gareth.webp', lilith: 'assets/portraits/lilith.webp',
+  mars: 'assets/portraits/mars.webp', saku: 'assets/portraits/saku.webp',
+  demon_shaman: 'assets/portraits/demon_shaman.webp', harpy: 'assets/portraits/harpy.webp',
+  demon_warrior: 'assets/portraits/demon_warrior.webp', demon_archer: 'assets/portraits/demon_archer.webp',
+  demon_dark_knight: 'assets/portraits/demon_dark_knight.webp', dark_wyvern: 'assets/portraits/dark_wyvern.webp',
+  dire_wolf: 'assets/portraits/dire_wolf.webp', skeleton: 'assets/portraits/skeleton.webp',
   ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
@@ -77,6 +83,20 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   suzu:   { x: 0.47, y: 0.170, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 12.0, defaultFacing: 'right' },
   elena:  { x: 0.52, y: 0.150, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.6, defaultFacing: 'right' },
   viktor: { x: 0.52, y: 0.130, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 7.0, defaultFacing: 'left' },
+  // Ch.04 新角與魔王軍魔物全身立繪（864×1152），錨點通過 Cut-in 眼線幾何校驗
+  hayato:            { x: 0.48, y: 0.140, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.0, defaultFacing: 'right' },
+  gareth:            { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  lilith:            { x: 0.49, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  mars:              { x: 0.50, y: 0.150, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 10.0, defaultFacing: 'left' },
+  saku:              { x: 0.46, y: 0.140, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.0, defaultFacing: 'left' },
+  demon_shaman:      { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  harpy:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  demon_warrior:     { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  demon_archer:      { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  demon_dark_knight: { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  dark_wyvern:       { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  dire_wolf:         { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  skeleton:          { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined =>

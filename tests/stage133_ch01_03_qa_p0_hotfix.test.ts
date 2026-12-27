@@ -114,20 +114,25 @@ describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 7 項 P0 修復回歸�
     expect(mainSrc).toContain('updateTerrainInfoAt(cursor.x, cursor.y)');
   });
 
-  it('P0-6: Ch.02 焦土與 Ch.03 地下礦坑戰鬥背景依章節正確切換，不誤用 Ch.01 平原圖', () => {
-    expect(battleBgForTerrainGroup(terrainBgGroup('plain'), 'chapter01')).toBe(BACKGROUNDS.plainFortress);
+  it('P0-6: Ch.01–Ch.04 戰鬥背景依章節正確切換為高配原生 2W 全景，不誤用舊圖', () => {
+    expect(battleBgForTerrainGroup(terrainBgGroup('plain'), 'chapter01')).toBe(BACKGROUNDS.ch01BattlePlain);
+    expect(battleBgForTerrainGroup(terrainBgGroup('forest'), 'chapter01')).toBe(BACKGROUNDS.ch01BattleForest);
     expect(battleBgForTerrainGroup(terrainBgGroup('bridge'), 'chapter01')).toBe(BACKGROUNDS.bridgeBattle);
-    expect(battleBgForTerrainGroup(terrainBgGroup('plain'), 'chapter02')).toBe(BACKGROUNDS.ch02BurningVillage);
-    expect(battleBgForTerrainGroup(terrainBgGroup('fire'), 'chapter02')).toBe(BACKGROUNDS.ch02BurningVillage);
-    expect(battleBgForTerrainGroup(terrainBgGroup('forest'), 'chapter02')).toBe(BACKGROUNDS.forestBattle);
-    expect(battleBgForTerrainGroup(terrainBgGroup('plain'), 'chapter03')).toBe(BACKGROUNDS.ch03MineInterior);
-    expect(battleBgForTerrainGroup(terrainBgGroup('rail'), 'chapter03')).toBe(BACKGROUNDS.ch03MineInterior);
-    expect(battleBgForTerrainGroup(terrainBgGroup('fort'), 'chapter03')).toBe(BACKGROUNDS.ch03MineInterior);
+    expect(battleBgForTerrainGroup(terrainBgGroup('plain'), 'chapter02')).toBe(BACKGROUNDS.ch02BattleScorched);
+    expect(battleBgForTerrainGroup(terrainBgGroup('fire'), 'chapter02')).toBe(BACKGROUNDS.ch02BattleScorched);
+    expect(battleBgForTerrainGroup(terrainBgGroup('forest'), 'chapter02')).toBe(BACKGROUNDS.ch01BattleForest);
+    expect(battleBgForTerrainGroup(terrainBgGroup('plain'), 'chapter03')).toBe(BACKGROUNDS.ch03BattleMine);
+    expect(battleBgForTerrainGroup(terrainBgGroup('rail'), 'chapter03')).toBe(BACKGROUNDS.ch03BattleMine);
+    expect(battleBgForTerrainGroup(terrainBgGroup('fort'), 'chapter03')).toBe(BACKGROUNDS.ch03BattleMine);
+    expect(battleBgForTerrainGroup(terrainBgGroup('plain'), 'chapter04')).toBe(BACKGROUNDS.ch04BattleNight);
     expect(prepBgFor('chapter03')).toBe(BACKGROUNDS.ch03MineEntrance);
+    expect(prepBgFor('chapter04')).toBe(BACKGROUNDS.ch04FortNight);
 
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain("if (chId === 'chapter03') return BACKGROUNDS.ch03MineInterior;");
-    expect(bs).toContain("if (chId === 'chapter02' && base === BACKGROUNDS.plainFortress) return BACKGROUNDS.ch02BurningVillage;");
+    expect(bs).toContain("if (chId === 'chapter04') return BACKGROUNDS.ch04BattleNight;");
+    expect(bs).toContain("if (chId === 'chapter03') return BACKGROUNDS.ch03BattleMine;");
+    expect(bs).toContain("return BACKGROUNDS.ch02BattleScorched;");
+    expect(bs).toContain("return BACKGROUNDS.ch01BattlePlain;");
   });
 
   it('P0-6: 出擊準備名單鎖定捲動容器防第 7 人裁切，Ch.02/03 切章重算視口與底色消除青色圖外帶', () => {

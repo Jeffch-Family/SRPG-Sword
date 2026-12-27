@@ -37,7 +37,7 @@ describe('stage123 Ch.03《血色礦坑與舊土之怒》關卡組裝、資料�
   });
 
   it('CHAPTER_ORDER 串接 chapter01 → chapter02 → chapter03，且 loadGameData("chapter03") 通過全部引用檢查', () => {
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03']);
+    expect(CHAPTER_ORDER.slice(0, 3)).toEqual(['chapter01', 'chapter02', 'chapter03']);
     expect(nextChapterId('chapter02')).toBe('chapter03');
 
     const data = loadGameData('chapter03');

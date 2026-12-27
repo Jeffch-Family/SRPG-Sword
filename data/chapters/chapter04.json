@@ -1,0 +1,498 @@
+{
+    "id":  "chapter04",
+    "title":  "第四章 黎明堡之夜",
+    "map":  {
+                "width":  22,
+                "height":  18,
+                "terrain":  [
+                                "####~~~~######~~~~####",
+                                "##..####......####..##",
+                                "##..#..#..PP..#..#..##",
+                                "##..#C.#......#.C#..##",
+                                "##..#............#..##",
+                                "##..##....F.....##..##",
+                                "##..#............#..##",
+                                "##..#..P......P..#..##",
+                                "##..#............#..##",
+                                "##..#..P......P..#..##",
+                                "##..#............#..##",
+                                "##..#............#..##",
+                                "####==##########==####",
+                                "~~..RR..........RR..~~",
+                                "T...RR...TTTT...RR...T",
+                                "TT..RR....TT....RR..TT",
+                                "T...RRRRRRRRRRRRRR...T",
+                                "TT......RRRRRR......TT"
+                            ],
+                "legend":  {
+                               "#":  "wall",
+                               ".":  "plain",
+                               "=":  "gate",
+                               "F":  "fort",
+                               "C":  "plain",
+                               "P":  "pillar",
+                               "T":  "forest",
+                               "R":  "plain",
+                               "~":  "river"
+                           }
+            },
+    "playerDeploy":  [
+                         {
+                             "y":  6,
+                             "characterId":  "kai",
+                             "x":  10
+                         },
+                         {
+                             "y":  10,
+                             "characterId":  "mio",
+                             "x":  6
+                         },
+                         {
+                             "y":  8,
+                             "characterId":  "ren",
+                             "x":  10
+                         },
+                         {
+                             "y":  11,
+                             "characterId":  "hayato",
+                             "x":  5
+                         },
+                         {
+                             "y":  9,
+                             "characterId":  "gareth",
+                             "x":  7
+                         },
+                         {
+                             "y":  8,
+                             "characterId":  "lilith",
+                             "x":  11
+                         },
+                         {
+                             "y":  10,
+                             "characterId":  "barton",
+                             "x":  15
+                         },
+                         {
+                             "y":  9,
+                             "characterId":  "nia",
+                             "x":  14
+                         },
+                         {
+                             "y":  11,
+                             "characterId":  "lise",
+                             "x":  16
+                         }
+                     ],
+    "deploySlots":  [
+                        {
+                            "y":  6,
+                            "x":  10
+                        },
+                        {
+                            "y":  10,
+                            "x":  6
+                        },
+                        {
+                            "y":  11,
+                            "x":  5
+                        },
+                        {
+                            "y":  9,
+                            "x":  7
+                        },
+                        {
+                            "y":  10,
+                            "x":  15
+                        },
+                        {
+                            "y":  11,
+                            "x":  16
+                        },
+                        {
+                            "y":  9,
+                            "x":  14
+                        },
+                        {
+                            "y":  8,
+                            "x":  10
+                        },
+                        {
+                            "y":  8,
+                            "x":  11
+                        }
+                    ],
+    "maxDeploy":  9,
+    "clearGold":  4000,
+    "objectiveTiles":  [
+                           {
+                               "y":  5,
+                               "x":  10
+                           }
+                       ],
+    "chests":  [
+                   {
+                       "y":  3,
+                       "itemId":  "hawkeye_bow",
+                       "id":  "ch04_chest_hawkeye_bow",
+                       "x":  5
+                   },
+                   {
+                       "y":  3,
+                       "itemId":  "elixir",
+                       "id":  "ch04_chest_elixir",
+                       "x":  16
+                   }
+               ],
+    "dialogues":  {
+                      "opening":  "ch04_opening",
+                      "boss":  "ch04_boss",
+                      "ending":  "ch04_ending"
+                  },
+    "enemies":  [
+                    {
+                        "y":  17,
+                        "ai":  "guard",
+                        "inventory":  [
+                                          "steel_lance"
+                                      ],
+                        "x":  10,
+                        "retreatHpPercent":  30,
+                        "characterId":  "mars",
+                        "level":  11,
+                        "gold":  0,
+                        "isNamed":  true,
+                        "isBoss":  true
+                    },
+                    {
+                        "y":  15,
+                        "ai":  "stationary",
+                        "inventory":  [
+                                          "thunder_tome"
+                                      ],
+                        "x":  18,
+                        "retreatHpPercent":  40,
+                        "characterId":  "saku",
+                        "level":  10,
+                        "gold":  0,
+                        "isNamed":  true
+                    },
+                    {
+                        "x":  4,
+                        "ai":  "objective_hunter",
+                        "y":  13,
+                        "inventory":  [
+                                          "steel_axe"
+                                      ],
+                        "characterId":  "demon_warrior",
+                        "level":  8,
+                        "gold":  180
+                    },
+                    {
+                        "x":  5,
+                        "ai":  "objective_hunter",
+                        "y":  13,
+                        "inventory":  [
+                                          "bone_scimitar"
+                                      ],
+                        "characterId":  "skeleton",
+                        "level":  8,
+                        "gold":  120
+                    },
+                    {
+                        "x":  4,
+                        "ai":  "aggressive",
+                        "y":  14,
+                        "inventory":  [
+                                          "iron_axe",
+                                          "hand_axe"
+                                      ],
+                        "characterId":  "demon_warrior",
+                        "level":  8,
+                        "gold":  180
+                    },
+                    {
+                        "x":  3,
+                        "ai":  "aggressive",
+                        "y":  15,
+                        "inventory":  [
+                                          "steel_bow"
+                                      ],
+                        "characterId":  "demon_archer",
+                        "level":  8,
+                        "gold":  180
+                    },
+                    {
+                        "x":  6,
+                        "ai":  "aggressive",
+                        "y":  15,
+                        "inventory":  [
+                                          "thunder_tome"
+                                      ],
+                        "characterId":  "demon_shaman",
+                        "level":  9,
+                        "gold":  220
+                    },
+                    {
+                        "y":  16,
+                        "level":  9,
+                        "dropTable":  [
+                                          {
+                                              "itemId":  "chest_key",
+                                              "chance":  1
+                                          }
+                                      ],
+                        "x":  5,
+                        "ai":  "objective_hunter",
+                        "characterId":  "demon_dark_knight",
+                        "inventory":  [
+                                          "steel_lance"
+                                      ],
+                        "gold":  320
+                    },
+                    {
+                        "x":  16,
+                        "ai":  "objective_hunter",
+                        "y":  13,
+                        "inventory":  [
+                                          "steel_axe"
+                                      ],
+                        "characterId":  "demon_warrior",
+                        "level":  8,
+                        "gold":  180
+                    },
+                    {
+                        "x":  17,
+                        "ai":  "objective_hunter",
+                        "y":  13,
+                        "inventory":  [
+                                          "bone_scimitar"
+                                      ],
+                        "characterId":  "skeleton",
+                        "level":  8,
+                        "gold":  120
+                    },
+                    {
+                        "x":  17,
+                        "ai":  "aggressive",
+                        "y":  14,
+                        "inventory":  [
+                                          "iron_axe",
+                                          "hand_axe"
+                                      ],
+                        "characterId":  "demon_warrior",
+                        "level":  8,
+                        "gold":  180
+                    },
+                    {
+                        "x":  18,
+                        "ai":  "aggressive",
+                        "y":  14,
+                        "inventory":  [
+                                          "steel_bow"
+                                      ],
+                        "characterId":  "demon_archer",
+                        "level":  8,
+                        "gold":  180
+                    },
+                    {
+                        "x":  15,
+                        "ai":  "aggressive",
+                        "y":  15,
+                        "inventory":  [
+                                          "thunder_tome"
+                                      ],
+                        "characterId":  "demon_shaman",
+                        "level":  9,
+                        "gold":  220
+                    },
+                    {
+                        "y":  16,
+                        "level":  9,
+                        "dropTable":  [
+                                          {
+                                              "itemId":  "chest_key",
+                                              "chance":  1
+                                          }
+                                      ],
+                        "x":  16,
+                        "ai":  "objective_hunter",
+                        "characterId":  "demon_dark_knight",
+                        "inventory":  [
+                                          "steel_lance"
+                                      ],
+                        "gold":  320
+                    },
+                    {
+                        "x":  8,
+                        "ai":  "cavalry_hit_run",
+                        "y":  16,
+                        "inventory":  [
+                                          "harpy_talon"
+                                      ],
+                        "characterId":  "harpy",
+                        "level":  9,
+                        "gold":  220
+                    },
+                    {
+                        "x":  13,
+                        "ai":  "cavalry_hit_run",
+                        "y":  16,
+                        "inventory":  [
+                                          "harpy_talon"
+                                      ],
+                        "characterId":  "harpy",
+                        "level":  9,
+                        "gold":  220
+                    },
+                    {
+                        "x":  2,
+                        "ai":  "objective_hunter",
+                        "y":  16,
+                        "inventory":  [
+                                          "wolf_claw"
+                                      ],
+                        "characterId":  "dire_wolf",
+                        "level":  8,
+                        "gold":  120
+                    },
+                    {
+                        "x":  11,
+                        "ai":  "stationary",
+                        "y":  17,
+                        "inventory":  [
+                                          "thunder_tome"
+                                      ],
+                        "characterId":  "demon_shaman",
+                        "level":  9,
+                        "gold":  220
+                    }
+                ],
+    "victory":  {
+                    "type":  "defeat_boss",
+                    "surviveTurns":  10
+                },
+    "defeat":  {
+                   "type":  "lord_falls",
+                   "charIds":  [
+                                   "kai",
+                                   "mio"
+                               ],
+                   "defendTile":  {
+                                      "y":  5,
+                                      "x":  10
+                                  }
+               },
+    "events":  [
+                   {
+                       "units":  [
+                                     {
+                                         "y":  15,
+                                         "level":  9,
+                                         "x":  1,
+                                         "ai":  "cavalry_hit_run",
+                                         "characterId":  "harpy",
+                                         "faction":  "enemy",
+                                         "inventory":  [
+                                                           "harpy_talon"
+                                                       ],
+                                         "gold":  220
+                                     },
+                                     {
+                                         "y":  15,
+                                         "ai":  "cavalry_hit_run",
+                                         "x":  20,
+                                         "characterId":  "dark_wyvern",
+                                         "level":  10,
+                                         "gold":  360,
+                                         "inventory":  [
+                                                           "dark_flame_breath"
+                                                       ],
+                                         "dropTable":  [
+                                                           {
+                                                               "itemId":  "silver_bow",
+                                                               "chance":  0.25
+                                                           }
+                                                       ],
+                                         "faction":  "enemy"
+                                     },
+                                     {
+                                         "y":  16,
+                                         "level":  9,
+                                         "x":  19,
+                                         "ai":  "objective_hunter",
+                                         "characterId":  "dire_wolf",
+                                         "faction":  "enemy",
+                                         "inventory":  [
+                                                           "wolf_claw_poison"
+                                                       ],
+                                         "gold":  140
+                                     }
+                                 ],
+                       "turn":  4,
+                       "action":  "reinforcement",
+                       "trigger":  "turn_start"
+                   },
+                   {
+                       "units":  [
+                                     {
+                                         "y":  17,
+                                         "level":  10,
+                                         "x":  9,
+                                         "ai":  "objective_hunter",
+                                         "characterId":  "demon_dark_knight",
+                                         "faction":  "enemy",
+                                         "inventory":  [
+                                                           "steel_lance"
+                                                       ],
+                                         "gold":  320
+                                     },
+                                     {
+                                         "y":  17,
+                                         "level":  10,
+                                         "x":  12,
+                                         "ai":  "objective_hunter",
+                                         "characterId":  "demon_dark_knight",
+                                         "faction":  "enemy",
+                                         "inventory":  [
+                                                           "steel_lance"
+                                                       ],
+                                         "gold":  320
+                                     },
+                                     {
+                                         "y":  17,
+                                         "level":  9,
+                                         "x":  8,
+                                         "ai":  "aggressive",
+                                         "characterId":  "demon_shaman",
+                                         "faction":  "enemy",
+                                         "inventory":  [
+                                                           "thunder_tome"
+                                                       ],
+                                         "gold":  220
+                                     },
+                                     {
+                                         "y":  17,
+                                         "level":  10,
+                                         "x":  13,
+                                         "ai":  "aggressive",
+                                         "characterId":  "demon_archer",
+                                         "faction":  "enemy",
+                                         "inventory":  [
+                                                           "steel_bow"
+                                                       ],
+                                         "gold":  200
+                                     }
+                                 ],
+                       "turn":  7,
+                       "action":  "reinforcement",
+                       "trigger":  "turn_start"
+                   }
+               ],
+    "bgm":  {
+                "opening":  "prep",
+                "map":  "map_night",
+                "mapEnemy":  "map_enemy",
+                "battle":  "battle_player",
+                "boss":  "battle_boss"
+            }
+}

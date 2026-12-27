@@ -1,4 +1,4 @@
-// #23-A-Fix 新版暗黑奇幻背景：使用者提供的 1280×720 WebP，標準 Vite import（不 inline）。
+// #23-A-Fix 新版暗黑奇幻背景：Ch.01–Ch.04 原生 2560×720 2W 戰鬥全景＋過場 CG 外部 WebP（禁內聯 >8KB Base64）。
 import bgPlainFortress from './backgrounds/bg_plain_fortress.webp';
 import bgCampHall from './backgrounds/bg_camp_hall.webp';
 import bgForestBattle from './backgrounds/bg_forest_battle.webp';
@@ -52,10 +52,15 @@ export function prepBgFor(chapterId: string): string {
   return BACKGROUNDS.sortieMarch;
 }
 
+const DEMON_FACTION_IDS = new Set([
+  'brigand', 'mars', 'saku', 'demon_shaman', 'harpy', 'demon_warrior',
+  'demon_archer', 'demon_dark_knight', 'dark_wyvern', 'dire_wolf', 'skeleton',
+]);
+
 /** #23-A-Final 詳細頁三國陣營背景：我方+佐倉栞=異世界光明、帝國軍=暗黑鐵血、山賊/魔王軍=邪惡深淵。 */
 export type FactionBgKey = 'otherworld' | 'empire' | 'demon';
 export function factionBgKeyFor(charId: string, faction: string): FactionBgKey {
-  if (charId === 'brigand') return 'demon';
+  if (DEMON_FACTION_IDS.has(charId)) return 'demon';
   if (faction === 'enemy') return 'empire';
   return 'otherworld';
 }
@@ -64,12 +69,25 @@ export function factionBgFor(charId: string, faction: string): string {
   return k === 'demon' ? BACKGROUNDS.factionDemon : k === 'empire' ? BACKGROUNDS.factionEmpire : BACKGROUNDS.factionOtherworld;
 }
 
-/** 地形＋章節 → 戰鬥背景：Ch.03 地下礦坑統一礦坑內景；Ch.02 焦土村莊（林／橋保留專屬圖）；Ch.01 要塞平原／森林／橋樑。 */
+/**
+ * 地形＋章節 → 高配 2W 戰鬥背景（MAP_BG_SPEC.md §6.1）：
+ * - 指定 chapterId 時派發各章原生 2560×720 2W 全景（Ch.01 平原/森林/木橋、Ch.02 焦土焚村、Ch.03 地下礦坑、Ch.04 夜間黎明堡）。
+ * - 未傳 chapterId 時維持相容基底（供舊版單測直接查地形組）。
+ */
 export function battleBgForTerrainGroup(group: string, chapterId?: string): string {
   if (chapterId === 'chapter04') return BACKGROUNDS.ch04BattleNight;
-  if (chapterId === 'chapter03') return BACKGROUNDS.ch03MineInterior;
+  if (chapterId === 'chapter03') return BACKGROUNDS.ch03BattleMine;
+  if (chapterId === 'chapter02') {
+    if (group === 'forest') return BACKGROUNDS.ch01BattleForest;
+    if (group === 'bridge') return BACKGROUNDS.bridgeBattle;
+    return BACKGROUNDS.ch02BattleScorched;
+  }
+  if (chapterId === 'chapter01') {
+    if (group === 'forest') return BACKGROUNDS.ch01BattleForest;
+    if (group === 'bridge') return BACKGROUNDS.bridgeBattle;
+    return BACKGROUNDS.ch01BattlePlain;
+  }
   if (group === 'forest') return BACKGROUNDS.forestBattle;
   if (group === 'bridge') return BACKGROUNDS.bridgeBattle;
-  if (chapterId === 'chapter02') return BACKGROUNDS.ch02BurningVillage;
   return BACKGROUNDS.plainFortress;
 }

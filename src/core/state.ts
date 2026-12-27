@@ -272,6 +272,11 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
   if (defeatIds?.length
     ? state.units.some((u) => defeatIds.includes(u.charId) && !u.alive)
     : state.units.some((u) => u.isLord && !u.alive)) return 'defeat';
+  // Ch.04 敗北條件：任一敵軍踩踏／佔領中央守旗目標格（defendTile）即敗北
+  const defendTile = state.data.chapter.defeat?.defendTile as Pos | undefined;
+  if (defendTile && state.units.some((u) => u.faction === 'enemy' && u.alive && u.x === defendTile.x && u.y === defendTile.y)) {
+    return 'defeat';
+  }
   // Ch.03 敗北條件：所有礦工牢籠全數被處決即敗北（敗北優先於勝利）
   const cages = state.data.chapter.minerCages ?? [];
   if (cages.length > 0 && cages.every((c) => state.minerCages[c.id] === 'executed')) return 'defeat';
@@ -368,6 +373,11 @@ export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: 
     tickPoisonTurnStart(u);
   }
   if (!opts?.skipMinerExecution) tickMinerCages(state);
+  // Ch.04 Turn 8 總攻相位切換：瑪爾斯由 guard 轉為 aggressive
+  if (state.data.chapter.id === 'chapter04' && state.turn >= 8) {
+    const mars = state.units.find((u) => u.charId === 'mars' && u.alive && u.ai === 'guard');
+    if (mars) mars.ai = 'aggressive';
+  }
 }
 
 /** 敵方階段開始時結算敵軍中毒傷害（保底 1 HP）。 */
@@ -424,7 +434,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       ...(su.dropTable?.length ? { dropTable: su.dropTable.map((d) => ({ ...d })) } : {}),
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
-      retreatHpPercent: su.isBoss ? [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && e.isBoss)?.retreatHpPercent : undefined,
+      retreatHpPercent: [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && typeof e.retreatHpPercent === 'number')?.retreatHpPercent,
       acted: su.acted, alive: su.alive,
       ...(su.statuses?.length ? { statuses: su.statuses.map((s) => ({ ...s })) } : {}),
       ...(typeof su.sealCooldown === 'number' && su.sealCooldown > 0 ? { sealCooldown: su.sealCooldown } : {}),
