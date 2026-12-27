@@ -12,9 +12,9 @@
 
 | 角色 | 負責工具 | 權責 | Git 權限 |
 |---|---|---|---|
-| **主程架構師＋Git 守門員** | Antigravity PC 版 | 核心引擎、資料載入、狀態機組裝、單元測試、審查並合併 PR、將總監定案寫入 `docs/` | `feat/core-*` → PR／合併 `main` |
-| **外包執行員＋美術批次工廠** | Muse AI Agent 網頁版 | 美術立繪／小人／戰鬥幀／過場 CG、素材外部化、對話 JSON 批次填表、雲端瀏覽器錄影 | **強制獨立分支 `feat/muse-*` 發 PR，嚴禁直推 `main`** |
-| **遊戲總監＋獨立審查官** | Gemini Neon 網頁版 | 補齊 Ch.04–14 關卡藍圖、開立 `CURRENT_TASK.md` 工單、多模態審查實機畫面／畫風對照圖／Diff、裁決規格缺漏 | **唯讀不碰 Git、不寫程式碼** |
+| **主程架構師＋Git 守門員＋實機 QA 主跑** | Antigravity PC 版 | 核心引擎、資料載入、狀態機組裝、單元測試、審查並合併 PR、本機帶 GPU 瀏覽器實機 QA（合成 `chXX_qa_overview.png` 送審）、將總監定案寫入 `docs/` | `feat/core-*` → PR／合併 `main` |
+| **外包執行員＋美術批次工廠** | Muse AI Agent 網頁版 | 美術立繪／小人／戰鬥幀／過場 CG（外部 WebP 4A 鐵律）、3 張送審聯絡表（含地圖小人同基線合照）、對話 JSON 批次填表（不再開圖形瀏覽器跑 QA） | **強制獨立分支 `feat/muse-*` 發 PR，嚴禁直推 `main`** |
+| **遊戲總監＋獨立審查官** | Gemini Neon 網頁版 | 補齊 Ch.05–14 關卡藍圖、開立 `CURRENT_TASK.md` 工單、多模態終審實機 QA 總覽圖／3 張美術聯絡表／Diff 並喊 PASS、裁決規格缺漏 | **唯讀不碰 Git、不寫程式碼** |
 
 ## 3. 目錄權限邊界（嚴格遵守）
 
@@ -45,7 +45,7 @@
 4. **畫風鎖定與並排對照鐵律（防畫風漂移）**
    - 正式角色／場景美術固定由單一畫師管道（Muse）產出。
    - 生圖必同時綁定 `docs/STYLE_LOCK.md`（低飽和重度戰記厚塗、地圖小人 3.5–4 頭身）＋**已驗收原六角／Ch.02 成品圖作為風格基準（Anchor）**。
-   - 交件 PR 必附**「新角色與既定原六角（如蒼真／美緒）並排對照圖」**，供總監（Gemini 網頁版）審核畫風、線條與武器無誤後方可合併。
+   - Ch.03 起嚴守 **4A 素材新舊分治**（嚴禁新增 >8 KB Base64 寫入 `src/assets/*.ts`，一律外部 `public/assets/**/*.webp`）；交件 PR 必附 **3 張送審聯絡表**（`review_01_characters.png` 含新角與既定原六角〔如蒼真／澪／巴頓〕並排立繪及**地圖小人同基線合照**、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`，詳見 `docs/QA_PLAYTEST_SPEC.md` §四），供總監（Gemini 網頁版）審核畫風、比例、線條與武器無誤後方可合併。
 5. **測試、素材與授權 CI 鐵律**
    - 單元測試嚴禁讀取本地 `art-src` 等未入倉二進位檔（否則會擋 GitHub Pages 部署）。
    - 新增任何 `docs/*.md` 時，**必須同步登記於 `docs/README.md` 與 `docs/SPEC_AUTHORITY_INDEX.md`**，否則 `stage115` CI 紅燈。

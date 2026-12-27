@@ -1,10 +1,11 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.04《黎明堡之夜》完整實裝完成，準備進入 Ch.04 實機 QA 驗收**
-- **上一階段成果**：
-  - **PR #46（`feat/muse-ch04-art`）已通過總監 PASS、補齊重裁臉部圖（`saku`/`mars`/`hayato`）並合併 151 份外部 WebP 資產與 4 份 Ch.04 對話 JSON 至 `main`**。
-  - **Ch.04 完整關卡組裝＋Ch.01–Ch.04 5 張原生 `2560×720` 2W 戰鬥全景＋2 張過場 CG 接線完成（`stage134` 全綠）**。
-- **本輪目標**：派工 Muse 以 `?qa=1` 進行 Ch.04《黎明堡之夜》（含 Ch.01–Ch.04 2W 戰鬥背景與鍛冶工坊）實機試玩驗收並打包 `qa_screenshots.zip` 交總監終審。
+- **目前階段**：Milestone — **Ch.01–Ch.04 正式封板 PASS（`main` 全綠）｜進入 Ch.05 企劃討論與規格總同步**
+- **上一階段成果（Ch.04 完整交付＋實機 QA 封板）**：
+  - **PR #46（`feat/muse-ch04-art`）**：合併 151 份 Ch.04 外部 WebP 資產（含重裁 `saku`/`mars`/`hayato` 臉部圖）與 4 份對話 JSON。
+  - **PR #47（`feat/ch04-assembly-and-2w-bg`）**：完成 Ch.04《黎明堡之夜》完整組裝、13 個新單位註冊、Ch.01–Ch.04 共 5 張原生 `2560×720` 2W 戰鬥全景與 2 張過場 CG 接線（`stage134` 全綠）。
+  - **PR #48–#52**：建立並升級 `docs/QA_PLAYTEST_SPEC.md`；確立新三 AI 分工（Antigravity PC 接管本機 GPU 實機 QA）；完成 Ch.04 實機 QA 4 項拋光修復、地圖小人雙軌比例校正（`ren/silas=82px`、`dire_wolf=68px`、騎兵 `104px` 且 Boss 不雙重放大）與全角色 CI 比例守衛（`stage135` 全綠）；**Gemini 總監終審裁定 Ch.01–Ch.04 正式封板 PASS**。
+- **本輪目標**：完成 Ch.04 封板後全規格書總同步（含升級 `docs/QA_PLAYTEST_SPEC.md` P1/P1.5/P2 盲區檢查與五大區域人物比例全檢表）及 2 檔輕量技術債清理，完畢後與製作人／總監正式展開 **Ch.05《斷罪的十字路》** 開工前討論（待製作人確認開工指令再啟動 Ch.05 實作）。
 
 ---
 
@@ -12,31 +13,28 @@
 1. **素材新舊分治（4A）**：Ch.03 起嚴禁將 **>8 KB 之 Base64 圖像字串**寫入 `src/assets/*.ts` 或 JS/TS Bundle（小型內聯 UI SVG 除外），所有新立繪／小人／戰鬥幀／CG／底圖一律走外部 WebP。
 2. **向後相容**：保持 Ch.01–Ch.04 舊存檔讀取（`normalizeCampaign()` 缺省補齊）與通關流程完全相容。
 3. **小步獨立 PR 與測試防線**：每張工單獨立分支、獨立 PR、附對應 `stage1XX` 測試，並通過 `PR CI Check`（`npm ci && npm test && npm run build`）。
-4. **QA 截圖必打包**：跑實機 QA 時每張截圖須實體存成 PNG 並打包成 `qa_screenshots.zip` 提供下載（詳見 `docs/SESSION_PROMPTS.md` §3B）。
+4. **實機 QA 與美術送審標準（自 Ch.05 起全面套用）**：
+   - 美術批次（Muse）交付外部 `.webp` 打包檔＋**3 張聯絡表**（`review_01_characters.png` 含**地圖小人同基線合照**、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`）。
+   - 實機瀏覽器 QA（Antigravity PC）依 `docs/QA_PLAYTEST_SPEC.md` 執行八大鐵律＋P1/P1.5/P2 分級盲區檢查＋五大區域人物比例全檢，產出 **`chXX_qa_overview.png`** 交 Gemini 總監獨立終審 PASS。
 
 ---
 
-## 【外包任務】（Muse AI Agent 網頁版｜實機 QA 驗收，免開分支／免改程式）
-- **本輪主線：Ch.04《黎明堡之夜》＋ Ch.01–Ch.04 高配 2W 戰鬥背景實機 QA**
-  - 開啟 `https://jeffch-family.github.io/SRPG-Sword/?qa=1`，維持戰鬥動畫 **ON**。
-  - 逐項驗證並實體存檔打包 `qa_screenshots.zip`：
-    1. Ch.01／Ch.02／Ch.03／Ch.04 各切入 1 場戰鬥，確認 5 張原生 `2560×720` 2W 戰鬥背景（平原／森林／焦土焚村／地下礦坑／夜間黎明堡）皆正確顯示無黑屏／鏡像接縫。
-    2. 點擊 QA 列 `Ch.04` 跳轉整備大廳，驗證「鍛冶工坊（+1 強化）」、商店 `antidote`（解毒藥）與無 `whip`、新角 `hayato`/`gareth`/`lilith` 與重裁臉部頭像顯示。
-    3. 進入 Ch.04 夜間黎明堡戰場，確認 `bg_ch04_map.webp` 對齊、霧島朔 `(18,15)`、白石蓮與霧島朔接觸對話、魔王軍 `demon_shaman`/`harpy`/`dire_wolf` 實戰畫面與通關結算。
+## 【待確認與下一階段排程】（未獲製作人指示「開始」前不啟動 Ch.05 實作）
 
-## 【主程任務】（Antigravity PC 版）
-- [x] 審查並合併 Muse 的 `feat/muse-ch04-art` PR（#46），修正 `saku`/`mars`/`hayato` 臉部裁切並入庫全部 151 份外部 `.webp`
-- [x] 註冊 13 個 Ch.04 新單位外部素材（`externalAssets.ts`、`faceCrops.ts`、`portraits.ts`、`spriteManifest.ts`、`chapterPreloader.ts`）
-- [x] 接線 5 張原生 `2560×720` 2W 戰鬥背景（`battleScene.ts`、`backgrounds.ts`）與 `ch01CellarObelisk` / `ch04FortNight` 過場 CG
-- [x] 組裝完整可玩 `data/chapters/chapter04.json`（對齊 `LEVEL_DESIGN_CH02_14.md` §五＋1A/2A 定案）、`data/characters.json`、`data/classes.json`、`data/weapons.json`、`data/items.json`、`data/skills.json`、`data/shops.json`、`data/deathQuotes.json`、`CHAPTER_ORDER`、`mapScene.ts` `drawChapter04Bg()`、`?qa=1` Ch.04 跳章與 `stage134` 回歸測試
-- [ ] 待 Muse 完成 Ch.04 實機 QA 與總監審查後，依回饋收尾或啟動 Ch.05 藍圖與 Wave 3 排程
+### 【主程任務】（Antigravity PC 版）
+- [x] Ch.04 完整實裝與 5 張 2W 戰鬥全景接線（PR #46–#47，`stage134`）
+- [x] 本機 GPU 瀏覽器 Ch.01–Ch.04 實機 QA、4 項拋光修復與雙軌地圖小人比例校正（PR #48–#52，`stage135`，655/655 全綠）
+- [ ] 全規格書總同步 PR（升級 `docs/QA_PLAYTEST_SPEC.md` 9 項盲區檢查＋5 大比例全檢＋修正跨文件衝突與過舊狀態）
+- [ ] 2 檔輕量技術債小修 PR（`src/core/viewport.ts` 移除重甲 `knight` 戰鬥騎乘誤判＋`mapSpriteHeight` 支援 `movType`；`src/core/detail.ts` 同步巴頓／蕾娜 T5 正式稱號）
+- [ ] 待製作人與總監拍板 Ch.05 開工範圍（Ch.05 藍圖、Wave 3 優先引擎項：三方回合／歌姬 `song` 再動／`evil_eye` & `ogre_beast` 排程）後啟動開發
 
----
+### 【外包任務】（Muse AI Agent 網頁版｜待命，等 Ch.05 藍圖定案再派工）
+- [ ] 待 Ch.05 藍圖定案後，產出 Ch.05 美術批次（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`＋2W 峽谷戰鬥背景＋過場 CG＋地圖底圖＋Ch.05 對話 JSON），並**順手重繪 3.5 頭身 `map/mio.webp`**（取代 Ch.01 遺留偏細小 5.5 頭身版）與 3 張送審聯絡表
 
-## 【驗收標準 AC】（Gemini Neon 網頁版 獨立審查）
-- [x] Ch.04 全部新角／魔物立繪、地圖小人、戰鬥幀與 5 張 2W 戰鬥背景經總監確認 **PASS**（零 >8 KB Base64 寫入 `.ts`）。
-- [x] `chapter04.json` 組裝完成，自動化測試（`stage134`）驗證守旗 10 回合／瑪爾斯 HP ≤ 30% 撤退／霧島朔 `(18,15)` 與白石蓮接觸寫入 `FLAG_RIVAL2_CH04_REN_TALK`／`dire_wolf` stealth＋毒襲／鍛冶工坊解鎖／`antidote` 上架全綠。
-- [ ] `?qa=1` 實機試玩截圖包 `qa_screenshots.zip` 經總監審查 PASS。
+### 【驗收標準 AC】（Gemini Neon 網頁版 獨立審查）
+- [x] Ch.04 全部新角／魔物立繪、地圖小人、戰鬥幀與 5 張 2W 戰鬥背景經總監確認 **PASS**。
+- [x] `chapter04.json` 組裝與 `stage134`/`stage135` 全綠，Ch.01–Ch.04 實機 QA 總覽圖經總監終審裁定 **正式封板 PASS**。
+- [ ] 全規格書總同步 PR（含 `QA_PLAYTEST_SPEC.md` 9 項盲區升級）與 2 檔技術債小修 PR 通過 `stage107`/`stage114`/`stage115` 及全量 CI 綠燈合併 `main`。
 
 ---
 
@@ -45,12 +43,12 @@
 - **Ch.03 美術與關卡組裝完成（PR #28～#32，`stage123`）**
 - **QA 設施與 Ch.01–Ch.03 P0 修復全部完成（PR #36、#43，`stage124`/`stage126`/`stage133`）**
 - **Wave 2 核心引擎全部完成（PR #35、#37～#42、#44，`stage127`–`stage132`）**
-- **高配 2W 戰鬥背景規格定案與 Ch.04 完整實裝（PR #45、#46、#47，`stage134`）**：
-  - [x] 151 份外部 WebP 資產入庫（含重裁 `saku`/`mars`/`hayato` 臉部圖）
+- **Ch.01–Ch.04 封板 PASS（PR #45–#52，`stage134`–`stage135`）**：
+  - [x] 210 份外部 WebP 資產入庫（含重裁 `saku`/`mars`/`hayato` 臉部圖）
   - [x] Ch.01–Ch.04 共 5 張原生 `2560×720` 2W 戰鬥背景與 2 張過場 CG 全線接通
-  - [x] Ch.04《黎明堡之夜》完整可玩（`chapter04.json`＋13 新單位＋鍛冶解鎖＋商店 `antidote`＋`?qa=1` Ch.04 跳章）
+  - [x] 地圖小人比例雙軌制（CI 硬紅線＋同基線並排圖）上線
 - **延後排程**：
   - `LEVEL_DESIGN_CH02_14.md` 中 Ch.05–Ch.14 逐章藍圖
   - `#26-A-legacy`（Ch.01–Ch.02 既有 Base64 外部化）
-  - Ch.00 序章實作（Ch.03 完成後或 Beta 封板前）
+  - Ch.00 序章實作（Ch.05 前後或 Beta 封板前由製作人拍板）
   - 桌機網頁版多視窗適配（`docs/UI_STYLE_GUIDE.md` §5.2）
