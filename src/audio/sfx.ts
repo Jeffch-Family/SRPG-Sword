@@ -1,9 +1,9 @@
 // 真實音檔音訊系統（#26-B 外部化）：runtime 一律讀外部 assets/audio/*，
 // build 時 scripts/extract-assets.mjs 由 base64 文字源（src/assets/audio*.ts）解碼產生，
 // 禁止 import base64 源（會回流 bundle）。缺檔降級：靜默不中斷、不跳 toast。
-import { BGM_TRACKS, bgmTransition, isMapScene, type BgmMode, type BgmScene } from './bgmLogic';
+import { BGM_TRACKS, bgmTransition, isMapScene, resolveCueBgm, EXPANDED_BGM_FALLBACK, type BgmMode, type BgmScene } from './bgmLogic';
 export type { BgmMode, BgmScene } from './bgmLogic';
-export { BGM_TRACKS, resolveBattleBgm, resolveMapBgm } from './bgmLogic';
+export { BGM_TRACKS, EXPANDED_BGM_FALLBACK, resolveBattleBgm, resolveMapBgm, resolveCueBgm } from './bgmLogic';
 const failedFiles = new Set<string>(); // #26-B 缺檔降級：記下失敗檔，後續靜默跳過
 export const isAudioFileFailed = (file: string) => failedFiles.has(file);
 
@@ -344,3 +344,13 @@ export const sfx = {
     else playSe('sword', 0.95);
   },
 };
+
+/** 過場／事件對話音效 Cue 播放：接受 SE_FILE 鍵名或 se_* snake_case 別名，缺檔靜默略過。 */
+export function playCueSfx(key: string | undefined): boolean {
+  if (!key) return false;
+  const direct = SE_FILE[key] ? key : undefined;
+  const normalized = direct ?? Object.keys(SE_FILE).find((k) => SE_FILE[k] === `${key}.ogg` || `se_${k.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`)}` === key);
+  if (!normalized) return false;
+  playSe(normalized, 0.85);
+  return true;
+}

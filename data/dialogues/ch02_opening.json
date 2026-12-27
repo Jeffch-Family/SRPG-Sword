@@ -4,6 +4,7 @@
     {
       "speaker": null,
       "bg": "ch02MarchSmoke",
+      "bgm": "story_dark",
       "text": "離開邊境要塞後，異鄉義軍沿北方山道急行軍。遠方地平線升起數道刺目黑煙，風中夾雜著焦木與鐵鏽味。"
     },
     {
@@ -33,6 +34,8 @@
     {
       "speaker": null,
       "bg": "ch02BurningVillage",
+      "bgm": "map_urgent",
+      "sfx": "phaseHorn",
       "text": "焦土與叛旗——眾人加速趕抵村落外圍，殘破木屋烈焰沖天，帝國清鄉部隊正圍剿倖存的邊境民。"
     },
     {

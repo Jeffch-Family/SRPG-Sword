@@ -75,7 +75,7 @@ export interface ChapterDef {
   events: ChapterEvent[];
   deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
   dialogues?: { opening?: string; boss?: string; ending?: string };
-  bgm?: { map?: string; battle?: string };
+  bgm?: { opening?: string; map?: string; mapEnemy?: string; battle?: string; boss?: string };
   [key: string]: unknown;
 }
 export interface Unit {
@@ -107,6 +107,10 @@ export interface DialogueLine {
   expression?: 'normal' | 'smile' | 'angry' | 'sad';
   /** 可選：過場故事背景 key（對應 BACKGROUNDS，設定後延續至下一次切換）。 */
   bg?: string;
+  /** 可選：過場氣氛配樂 key（對應 BGM_TRACKS.md §五～七，未入庫擴充鍵由 resolveCueBgm 安全降級）。 */
+  bgm?: string;
+  /** 可選：台詞出現時播放一次之演出／氣氛音效 key（由 playCueSfx 安全解析，缺檔靜默略過）。 */
+  sfx?: string;
 }
 export interface DialogueDef { id: string; lines: DialogueLine[] }
 export interface GameData {
