@@ -66,6 +66,13 @@ export interface ChapterEvent {
   units?: DeployDef[]; dialogueId?: string;
   [key: string]: unknown;
 }
+export interface ChestDef {
+  id?: string;
+  x: number;
+  y: number;
+  itemId?: string;
+  gold?: number;
+}
 export interface ChapterDef {
   id: string; title: string;
   map: { width: number; height: number; terrain: string[]; legend: Record<string, string> };
@@ -73,6 +80,7 @@ export interface ChapterDef {
   victory: { type: string; [key: string]: unknown };
   defeat: { type: string; [key: string]: unknown };
   events: ChapterEvent[];
+  chests?: ChestDef[];
   deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
   dialogues?: { opening?: string; boss?: string; ending?: string };
   bgm?: { opening?: string; map?: string; mapEnemy?: string; battle?: string; boss?: string };

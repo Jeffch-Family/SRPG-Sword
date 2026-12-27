@@ -93,6 +93,14 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
     for (const ev of ch.events) {
       if (ev.dialogueId && !dialogues.has(ev.dialogueId)) throw new Error(`chapter ${ch.id}: unknown event dialogue ${ev.dialogueId}`);
     }
+    for (const chest of ch.chests ?? []) {
+      if (chest.x < 0 || chest.y < 0 || chest.x >= ch.map.width || chest.y >= ch.map.height) {
+        throw new Error(`chapter ${ch.id}: chest out of bounds (${chest.x},${chest.y})`);
+      }
+      if (chest.itemId && !weapons.has(chest.itemId)) {
+        throw new Error(`chapter ${ch.id}: unknown chest item ${chest.itemId}`);
+      }
+    }
   }
   return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues, items };
 }

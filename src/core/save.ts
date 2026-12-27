@@ -27,6 +27,7 @@ export interface SuspendData {
   phase: 'player' | 'enemy';
   units: SuspendUnit[];
   eventsDone: number[];
+  openedChests?: string[];
   bossDialogueDone: boolean;
   goldEarned: number;
 }
