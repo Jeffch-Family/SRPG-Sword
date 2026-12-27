@@ -74,4 +74,15 @@ describe('stage115 全文件交叉引用永久防線與商業級規格完備檢�
     expect(arch).toContain('效能、記憶體與資源釋放預算');
     expect(arch).toContain('releaseChapterAssets');
   });
+
+  it('全 43 名具名角色＋3 名據點 NPC 性別／年齡／瞳色 100% 定案（零待確認）', () => {
+    const chars = readFileSync('docs/CHARACTERS_43.md', 'utf8');
+    const sec5 = chars.slice(chars.indexOf('## 五、'));
+    expect(sec5).not.toContain('待確認');
+    const rows = [...sec5.matchAll(/^\| C\d{2} /gm)];
+    expect(rows).toHaveLength(43);
+    expect(sec5).toContain('npc_tetsu');
+    expect(sec5).toContain('npc_makoto_shop');
+    expect(sec5).toContain('npc_aoi');
+  });
 });
