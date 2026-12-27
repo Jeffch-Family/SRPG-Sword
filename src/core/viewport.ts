@@ -177,15 +177,17 @@ export function frameVisualScale(charId: string, frame: string): number {
 export const MAP_INFANTRY_H = 81;
 export const MAP_CAVALRY_H = 104; // 81*1.28
 export const MAP_BOSS_SCALE = 1.28;
+const MOUNTED_MAP_CLASSES = new Set(['cavalier', 'great_knight', 'troubadour', 'paladin']);
 export const MAP_SPRITE_H: Record<string, number> = {
   kai: 83, mio: 82, nia: 77, sister_mio: 82, lise: 81, barton: MAP_CAVALRY_H,
-  // Track B 新角小人為細身寫實比例（非舊角3.5頭身），同高體寬僅舊角約六成，拉高補視覺量
-  ren: 94, silas: 94,
+  // 2026-12-28 實機比例校正：ren/silas 回歸標準步兵高（原 94px 視覺過大）；dire_wolf 四足橫幅收斂至 68px 不跨格壓人
+  ren: 82, silas: 82, dire_wolf: 68,
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false): number {
-  const base = MAP_SPRITE_H[charId] ?? (classId === 'cavalier' ? MAP_CAVALRY_H : MAP_INFANTRY_H);
-  // Boss 1.28x 僅步兵：騎兵已是1.28x，再乘變1.64x（黑羽司133px壓過巴頓104）
-  return base * (isBoss && classId !== 'cavalier' ? MAP_BOSS_SCALE : 1);
+  const isMountedClass = !!classId && MOUNTED_MAP_CLASSES.has(classId);
+  const base = MAP_SPRITE_H[charId] ?? (isMountedClass ? MAP_CAVALRY_H : MAP_INFANTRY_H);
+  // Boss 1.28x 僅步兵：騎兵（含 great_knight 瑪爾斯／cavalier 黑羽司）已是 1.28x，不再雙重放大
+  return base * (isBoss && !isMountedClass ? MAP_BOSS_SCALE : 1);
 }
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;

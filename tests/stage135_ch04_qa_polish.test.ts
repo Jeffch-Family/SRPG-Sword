@@ -5,6 +5,7 @@ import { loadGameData } from '../src/data/loader';
 import { factionLabelForUnit, epithetForUnit } from '../src/core/detail';
 import { buildQaChapterCampaign } from '../src/core/qaMode';
 import { livingParty } from '../src/core/campaign';
+import { mapSpriteHeight, MAP_CAVALRY_H } from '../src/core/viewport';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -56,5 +57,14 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     expect(html).toContain('法爾塞利亞戰記　・　Ch.01–04');
     const mainSrc = read('src/main.ts');
     expect(mainSrc).toContain('document.body.dataset.bgm = mode');
+  });
+
+  it('Fix 5: 地圖小人比例統一（ren/silas 回歸 82px、dire_wolf 四足 68px、great_knight 騎兵對齊 104px 且 Boss 不雙重放大）', () => {
+    expect(mapSpriteHeight('ren', 'cleric')).toBe(82);
+    expect(mapSpriteHeight('silas', 'archer')).toBe(82);
+    expect(mapSpriteHeight('dire_wolf', 'monster_stealth')).toBe(68);
+    expect(mapSpriteHeight('hayato', 'cavalier')).toBe(MAP_CAVALRY_H);
+    expect(mapSpriteHeight('gareth', 'great_knight')).toBe(MAP_CAVALRY_H);
+    expect(mapSpriteHeight('mars', 'great_knight', true)).toBe(MAP_CAVALRY_H);
   });
 });

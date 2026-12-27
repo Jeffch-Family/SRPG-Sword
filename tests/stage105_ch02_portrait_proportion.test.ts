@@ -19,10 +19,12 @@ describe('stage105 Ch02 new-char portrait proportion', () => {
     expect(anchorFor('ren').x).not.toBe(0.5);
     expect(anchorFor('tsukasa').y).toBeGreaterThan(0.18);
   });
-  it('cavalry boss is not double-scaled; thin new map sprites are taller', () => {
+  it('cavalry boss is not double-scaled; ren/silas aligned with infantry height', () => {
     expect(mapSpriteHeight('tsukasa', 'cavalier', true)).toBe(MAP_CAVALRY_H);
     expect(mapSpriteHeight('boss_garem', 'general', true)).toBeGreaterThan(100);
-    expect(mapSpriteHeight('ren', 'cleric')).toBeGreaterThan(mapSpriteHeight('kai', 'lord'));
-    expect(mapSpriteHeight('silas', 'archer')).toBeGreaterThan(mapSpriteHeight('kai', 'lord'));
+    expect(mapSpriteHeight('ren', 'cleric')).toBeGreaterThanOrEqual(80);
+    expect(mapSpriteHeight('ren', 'cleric')).toBeLessThanOrEqual(83);
+    expect(mapSpriteHeight('silas', 'archer')).toBeGreaterThanOrEqual(80);
+    expect(mapSpriteHeight('silas', 'archer')).toBeLessThanOrEqual(83);
   });
 });
