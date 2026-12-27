@@ -3,7 +3,7 @@ declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
-import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
+import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, snapshotCampaign, restoreCampaignSnapshot, defeatReasonText, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { buyItem, sellItem, canSellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
@@ -1360,16 +1360,49 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     if (!isAllyDeathBgm()) playBgm('off'); // #20 蒼真陣亡哀傷曲持續伴隨敗北畫面至重開/標題
     sfx.death();
     const el = $('result');
-    const defeatCharIds = (data.chapter.defeat?.charIds as string[] | undefined) ?? [];
-    const defeatReason = defeatCharIds.includes('ren')
-      ? '蒼真、澪或蓮重傷撤退了。調整走位再試一次吧。'
-      : defeatCharIds.includes('mio')
-        ? '蒼真或澪重傷撤退了。調整走位再試一次吧。'
-        : '主角倒下了。調整走位再試一次吧。';
+    const defeatReason = defeatReasonText(data.chapter, state.minerCages);
+    const slots = listSlots(storage);
+    const hasAnySave = slots.some(Boolean);
+    const loadSlotBtns = slots.map((s, i) => `<button class="dia-btn result-slot" data-defeat-load="${i}" ${s ? '' : 'disabled'}>${slotLabel(i)}</button>`).join('');
     el.innerHTML = `<div class="result-panel result-defeat"><div class="result-ornament"></div><h2>敗北…</h2><div class="gain">${defeatReason}</div>
-      <div style="margin-top:20px"><button class="dia-btn" id="result-title">回到標題</button></div></div>`;
+      <div style="margin-top:18px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+        <button class="dia-btn" id="result-retry-prep">重試本關（回戰前整備）</button>
+        <button class="dia-btn" id="result-load-toggle" ${hasAnySave ? '' : 'disabled'}>讀取存檔</button>
+        <button class="dia-btn" id="result-title">回到標題</button>
+      </div>
+      <div id="result-load-slots" class="result-slots" style="display:none;margin-top:12px">${loadSlotBtns}</div></div>`;
     refreshHud();
     el.style.display = 'flex';
+    $('result-retry-prep').onclick = () => {
+      unlockAudio();
+      sfx.confirm();
+      campaign = restoreCampaignSnapshot(chapterEntryCampaign, campaign);
+      el.style.display = 'none';
+      $('stage').classList.remove('in-result');
+      checkEndBusy = false;
+      showPrep();
+      toast('已回到本章戰前整備');
+    };
+    $('result-load-toggle').onclick = () => {
+      unlockAudio();
+      sfx.confirm();
+      const panel = $('result-load-slots');
+      panel.style.display = panel.style.display === 'none' ? 'flex' : 'none';
+    };
+    el.querySelectorAll('[data-defeat-load]').forEach((b) => {
+      (b as HTMLElement).onclick = () => {
+        const slot = Number((b as HTMLElement).dataset.defeatLoad);
+        const s = listSlots(storage)[slot];
+        if (!s) return;
+        unlockAudio();
+        sfx.confirm();
+        el.style.display = 'none';
+        $('stage').classList.remove('in-result');
+        campaign = normalizeCampaign(data, s.campaign);
+        toast(`已讀取存檔格 ${slot + 1}`);
+        void chapterFlow(true);
+      };
+    });
     $('result-title').onclick = () => location.reload();
     return true;
   }
@@ -1792,8 +1825,11 @@ async function runChapterFlow(skipOpening: boolean) {
   showPrep();
 }
 
+let chapterEntryCampaign: Campaign | null = null;
+
 function startBattle() {
   checkEndBusy = false;
+  chapterEntryCampaign = snapshotCampaign(campaign); // GDD §8.2 敗北重試保留本章整備狀態
   placeDebug('sys');
   clearMapResidualLayers();
   $('stage').classList.remove('in-prep');

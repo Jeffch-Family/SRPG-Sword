@@ -1,4 +1,4 @@
-import type { GameData, GameMode, ItemInstance, Stats, Unit } from './types';
+import type { ChapterDef, GameData, GameMode, ItemInstance, MinerCageStatus, Stats, Unit } from './types';
 import { makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
 
 /** 核心保護名單（9+1 人，含舊 ID kai 與正式 ID souma）：經典模式 HP 歸零＝重傷撤退不死。 */
@@ -276,6 +276,31 @@ export function reviveDeadUnit(data: GameData, campaign: Campaign, charId: strin
 export function nextChapterId(chapterId: string): string | null {
   const i = CHAPTER_ORDER.indexOf(chapterId);
   return i >= 0 && i + 1 < CHAPTER_ORDER.length ? CHAPTER_ORDER[i + 1] : null;
+}
+
+/** 建立本章戰前整備快照（深拷貝，供敗北重試時無損還原編成／購買狀態，GDD §8.2）。 */
+export function snapshotCampaign(campaign: Campaign): Campaign {
+  return structuredClone(campaign);
+}
+
+/** 還原本章戰前整備快照；無快照時退回當前 campaign 深拷貝。 */
+export function restoreCampaignSnapshot(snapshot: Campaign | null | undefined, fallback: Campaign): Campaign {
+  return structuredClone(snapshot ?? fallback);
+}
+
+/** 敗北畫面原因文案單一來源（含 Ch.03 礦工全遭處決、Ch.02 蓮／Ch.01 蒼真澪撤退）。 */
+export function defeatReasonText(
+  chapter: ChapterDef,
+  minerCages?: Record<string, MinerCageStatus>,
+): string {
+  const cages = chapter.minerCages ?? [];
+  if (cages.length > 0 && cages.every((c) => minerCages?.[c.id] === 'executed')) {
+    return '四組礦工俘虜全數遭處決了。調整分工再試一次吧。';
+  }
+  const defeatCharIds = (chapter.defeat?.charIds as string[] | undefined) ?? [];
+  if (defeatCharIds.includes('ren')) return '蒼真、澪或蓮重傷撤退了。調整走位再試一次吧。';
+  if (defeatCharIds.includes('mio')) return '蒼真或澪重傷撤退了。調整走位再試一次吧。';
+  return '主角倒下了。調整走位再試一次吧。';
 }
 
 export { MAX_CONVOY };
