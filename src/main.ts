@@ -2253,15 +2253,20 @@ function refreshInteractionOverlays() {
 }
 async function init() {
   // 首頁防卡：標題按鈕在任何 await（WebGL/預載）之前先綁定，init未完成點擊排隊自動開始
+  if ((window as any).__bootSelectedMode === 'classic') selectedGameMode = 'classic';
+  const syncModePills = () => {
+    document.querySelectorAll<HTMLElement>('#title-mode-toggle [data-game-mode]').forEach((el) => {
+      const active = el.dataset.gameMode === selectedGameMode;
+      el.classList.toggle('on', active);
+      el.setAttribute('aria-checked', String(active));
+    });
+  };
+  syncModePills();
   document.querySelectorAll<HTMLElement>('#title-mode-toggle [data-game-mode]').forEach((btn) => {
     btn.onclick = () => {
       unlockAudio(); sfx.cursor();
       selectedGameMode = btn.dataset.gameMode === 'classic' ? 'classic' : 'casual';
-      document.querySelectorAll<HTMLElement>('#title-mode-toggle [data-game-mode]').forEach((el) => {
-        const active = el.dataset.gameMode === selectedGameMode;
-        el.classList.toggle('on', active);
-        el.setAttribute('aria-checked', String(active));
-      });
+      syncModePills();
     };
   });
   if ((window as any).__bootPendingStart) { pendingStart = true; $('start-btn').textContent = '載入中…'; }
@@ -2305,8 +2310,13 @@ async function init() {
   window.addEventListener('orientationchange', scheduleViewport);
   window.visualViewport?.addEventListener('resize', scheduleViewport);
   window.visualViewport?.addEventListener('scroll', scheduleViewport);
+  const syncFullscreenLabel = () => {
+    const fb = document.getElementById('fullscreen-btn-title');
+    if (fb) fb.textContent = document.fullscreenElement ? '退出全螢幕' : '全螢幕';
+  };
   // #22-v8 全螢幕切換立即重算＋轉場後補算（120/350ms），不等 60ms debounce 累積事件
   document.addEventListener('fullscreenchange', () => {
+    syncFullscreenLabel();
     applyViewport();
     window.setTimeout(applyViewport, 120);
     window.setTimeout(applyViewport, 350);
@@ -2318,8 +2328,10 @@ async function init() {
       if (document.fullscreenElement) await document.exitFullscreen();
       else await document.documentElement.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions);
     } catch { toast('此瀏覽器不支援全螢幕，可加到桌面開啟'); }
+    syncFullscreenLabel();
     scheduleViewport();
   };
+  syncFullscreenLabel();
   $('fullscreen-btn').onclick = () => void toggleFullscreen();
   $('fullscreen-btn-title').onclick = (e) => { e.stopPropagation(); void toggleFullscreen(); };
 
@@ -2559,16 +2571,44 @@ async function init() {
   refreshTitle();
   initReady = true;
   if (pendingStart) { pendingStart = false; $('start-btn').textContent = '開始新遊戲'; campaign = newCampaign(data, selectedGameMode); void chapterFlow(false); }
-  $('continue-btn').onclick = () => {
-    unlockAudio();
-    // 直接開存檔選擇（整備存檔頁籤的讀檔介面複用：先載入第一個有資料的格，整備中可再換）
+  const openTitleLoadModal = () => {
+    const modal = $('title-load-modal');
     const slots = listSlots(storage);
-    const first = slots.find(Boolean);
-    if (!first) return;
-    campaign = normalizeCampaign(data, first.campaign);
-    sfx.confirm();
-    toast('已讀取存檔，可在整備「戰況存檔」頁籤換其他存檔格');
-    void chapterFlow(true);
+    const cards = [0, 1, 2].map((i) => {
+      const s = slots[i];
+      const title = s ? (data.chapters.get(s.campaign.chapterId)?.title ?? s.campaign.chapterId) : '空存檔格';
+      const badge = saveSlotBadge(s?.campaign.chapterId ?? null, '', s?.campaign.mode, CHAPTER_ORDER);
+      const meta = s ? `隊伍 ${s.campaign.party.length} 人　${s.campaign.gold} G<br>${new Date(s.savedAt).toLocaleString('zh-TW')}` : '尚無紀錄';
+      return `<button type="button" class="title-slot-card" data-title-load="${i}" ${s ? '' : 'disabled'}>
+        <span class="title-slot-no">存檔格 ${i + 1}</span>
+        <span class="title-slot-badge">${badge}</span>
+        <span class="title-slot-title">${title}</span>
+        <span class="title-slot-meta">${meta}</span>
+      </button>`;
+    }).join('');
+    modal.innerHTML = `<div class="tlm-panel"><h3>選擇要繼續的戰況紀錄</h3><div class="tlm-grid">${cards}</div>
+      <button type="button" class="dia-btn" id="title-load-close">返回標題</button></div>`;
+    modal.style.display = 'flex';
+    modal.onclick = (ev) => { if (ev.target === modal) { ev.stopPropagation(); modal.style.display = 'none'; } };
+    $('title-load-close').onclick = (ev) => { ev.stopPropagation(); sfx.cancel(); modal.style.display = 'none'; };
+    modal.querySelectorAll<HTMLElement>('[data-title-load]').forEach((btn) => {
+      btn.onclick = (ev) => {
+        ev.stopPropagation(); unlockAudio();
+        const s = slots[Number(btn.dataset.titleLoad)];
+        if (!s) return;
+        modal.style.display = 'none';
+        campaign = normalizeCampaign(data, s.campaign);
+        sfx.confirm();
+        toast(`已讀取存檔格 ${Number(btn.dataset.titleLoad) + 1}`);
+        void chapterFlow(true);
+      };
+    });
+  };
+  $('continue-btn').onclick = (e) => {
+    e.stopPropagation();
+    unlockAudio();
+    sfx.cursor();
+    openTitleLoadModal();
   };
   $('suspend-btn-title').onclick = () => {
     unlockAudio();

@@ -723,7 +723,7 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
     <div id="toast" class="overlay"></div>
     <div id="title-screen" class="overlay">
       <div class="title-ornament" aria-hidden="true"></div><h1>異界流放戰記</h1><div class="title-divider" aria-hidden="true"><i></i></div>
-      <div class="sub">第一章　邊境要塞突圍</div>
+      <div class="sub">法爾塞利亞戰記　・　Ch.01–02</div>
       <div id="title-mode-toggle" role="radiogroup" aria-label="遊戲模式選擇">
         <button type="button" class="mode-pill on" data-game-mode="casual" aria-checked="true">休閒模式<small>陣亡重傷撤退</small></button>
         <button type="button" class="mode-pill" data-game-mode="classic" aria-checked="false">經典模式<small>可戰死・可購復活藥水</small></button>
@@ -735,6 +735,7 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
       </div>
       <button class="dia-btn title-btn" id="fullscreen-btn-title">全螢幕</button>
       <div id="title-music-hint" style="margin-top:18px;font-size:13px;letter-spacing:.25em;color:#bfeaff;opacity:.95;text-shadow:0 0 12px #35c4ff">♪ 點一下畫面開啟音樂</div>
+      <div id="title-load-modal" style="display:none" role="dialog" aria-label="選擇存檔格"></div>
     </div>
     <div id="debug">
       <button id="debug-toggle">⚙ DEBUG</button>
@@ -760,9 +761,10 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
 <!-- #25-A 版本浮水印移入DEBUG面板 -->
 <div id="boot-error" style="display:none;position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:100;max-width:88%;background:rgba(80,8,16,.95);color:#fff;padding:10px 16px;border:1px solid #ff8a8a;border-radius:8px;font-size:14px;pointer-events:auto"></div>
 <script>
-(function(){window.__bootPendingStart=false;function err(m){var e=document.getElementById('boot-error');if(e){e.style.display='block';e.textContent='載入錯誤：'+m+'（請截圖回報）';}}
+(function(){window.__bootPendingStart=false;window.__bootSelectedMode='casual';function err(m){var e=document.getElementById('boot-error');if(e){e.style.display='block';e.textContent='載入錯誤：'+m+'（請截圖回報）';}}
 window.addEventListener('error',function(ev){err(ev.message||'script error');});
 window.addEventListener('unhandledrejection',function(ev){err(String(ev.reason&&ev.reason.message||ev.reason||'promise error'));});
+var mb=document.querySelectorAll('#title-mode-toggle [data-game-mode]');mb.forEach(function(b){b.onclick=function(){var m=b.getAttribute('data-game-mode')==='classic'?'classic':'casual';window.__bootSelectedMode=m;mb.forEach(function(el){var on=el.getAttribute('data-game-mode')===m;el.classList.toggle('on',on);el.setAttribute('aria-checked',String(on));});};});
 var sb=document.getElementById('start-btn');if(sb)sb.onclick=function(){window.__bootPendingStart=true;sb.textContent='載入中…';};
 var fb=document.getElementById('fullscreen-btn-title');if(fb)fb.onclick=function(e){e.stopPropagation();try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(x){err('全螢幕不支援');}};
 })();
@@ -2026,4 +2028,33 @@ button{font-family:inherit}
 <style>
 /* ===== #27-FIX 正式版隱藏 DEBUG（最終覆寫層，權重高於所有 #stage.in-prep/#sys-bar #debug 規則） ===== */
 html.debug-off #debug,html.debug-off #stage #debug,html.debug-off #stage.in-prep #debug,html.debug-off #sys-bar #debug{display:none!important}
+</style>
+<style>
+/* ===== 標題首頁升級：3 格讀檔選單＋手機橫放矮螢幕（<=520px）防裁切排版 ===== */
+#title-load-modal{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:rgba(3,6,18,.78);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:12px;box-sizing:border-box}
+#title-load-modal .tlm-panel{width:min(760px,94cqw);max-height:92cqh;overflow-y:auto;padding:16px 20px;border-radius:12px;border:1px solid rgba(212,175,55,.72);background:linear-gradient(180deg,rgba(22,26,52,.96),rgba(9,12,28,.98));box-shadow:0 16px 40px rgba(0,0,0,.75);text-align:center}
+#title-load-modal h3{margin:0 0 12px;font-family:var(--v4-serif);color:#ffe9a8;font-size:18px;letter-spacing:.14em}
+#title-load-modal .tlm-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+#title-load-modal .title-slot-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(212,175,55,.55);background:rgba(16,22,44,.9);color:#f3e9cf;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+#title-load-modal .title-slot-card:hover:not(:disabled){border-color:#ffd76a;background:rgba(46,42,24,.92)}
+#title-load-modal .title-slot-card:disabled{opacity:.45;cursor:not-allowed;border-color:rgba(130,145,175,.3)}
+#title-load-modal .title-slot-no{font-size:11px;color:#ffd76a;font-weight:700;letter-spacing:.08em}
+#title-load-modal .title-slot-badge{font-size:10.5px;color:#8df3ff;line-height:1.3}
+#title-load-modal .title-slot-title{font-size:13.5px;font-weight:700;color:#fff5d2}
+#title-load-modal .title-slot-meta{font-size:11px;color:#b8cbe8;line-height:1.35}
+@media (max-height:520px){
+  #title-screen{padding:max(6px,var(--safe-t)) max(12px,var(--safe-r)) max(6px,var(--safe-b)) max(12px,var(--safe-l))!important;gap:0!important}
+  #title-screen h1{font-size:clamp(24px,8.5dvh,46px)!important;line-height:1.08!important}
+  #title-screen .title-divider{margin:2px 0 1px!important;height:10px!important}
+  #title-screen .sub{font-size:clamp(11px,3dvh,15px)!important;margin:2px 0 8px!important;letter-spacing:.24em!important}
+  #title-mode-toggle{margin:2px 0 8px!important;gap:8px!important}
+  #title-mode-toggle .mode-pill{min-width:134px!important;padding:4px 10px!important;font-size:12.5px!important}
+  #title-mode-toggle .mode-pill small{font-size:10px!important}
+  #title-menu{flex-direction:row!important;flex-wrap:wrap!important;justify-content:center!important;gap:8px!important;max-width:92cqw!important}
+  #title-menu .dia-btn{min-width:146px!important;padding:7px 16px!important;font-size:13.5px!important}
+  #fullscreen-btn-title{margin-top:7px!important;padding:5px 18px!important;font-size:12.5px!important}
+  #title-music-hint{margin-top:6px!important;font-size:11.5px!important}
+  #title-load-modal .tlm-panel{padding:10px 14px!important}
+  #title-load-modal .title-slot-card{padding:7px 9px!important}
+}
 </style>
