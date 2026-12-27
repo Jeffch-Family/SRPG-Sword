@@ -120,13 +120,11 @@ export class BattleScene {
   }
   private setFrame(f: Fighter, rawName: AnimFrame) {
     const name = this.ultFrameFor(f, rawName);
-    const cand = f.frames[name];
-    const t = (cand && cand.height > 1 ? cand : undefined) ?? (f.frames.idle && f.frames.idle.height > 1 ? f.frames.idle : undefined);
-    if (!t) { f.frame = name; return; }
+    const t = f.frames[name] ?? f.frames.idle;
+    if (!t || t.height <= 1) { f.frame = name; return; }
     f.img.texture = t;
     // 逐幀體量正規化：澪/蒼真/楓 dodge x0.72，避免屈身幀被拉齊等高而突然變大張
-    const usedName = cand && cand.height > 1 ? name : 'idle';
-    const s = f.height / t.height * frameVisualScale(f.unit.charId, usedName);
+    const s = f.height / t.height * frameVisualScale(f.unit.charId, f.frames[name] ? name : 'idle');
     f.frame = name; f.img.scale.set(s * this.signOf(f), s); // 統一 signOf 派發（含 enemy_mage 左向幀鏡像）
   }
 
@@ -146,8 +144,12 @@ export class BattleScene {
     this.setFrame(f, frame ?? map[state]);
   }
   private bgUrlFor(terrainId: string): string {
-    // #23-A-Fix + QA P0-6：依章節＋地形派發戰鬥背景（Ch.03 礦坑內景、Ch.02 焦土村莊、Ch.01 要塞平原／森林／橋樑）
-    return battleBgForTerrainGroup(terrainBgGroup(terrainId), this.data.chapter.id);
+    // #23-A-Fix + QA P0-5：依章節＋地形派發戰鬥背景（Ch.03 礦坑內景、Ch.02 焦土村莊、Ch.01 要塞平原／森林／橋樑）
+    const chId = this.data.chapter.id;
+    if (chId === 'chapter03') return BACKGROUNDS.ch03MineInterior;
+    const base = battleBgForTerrainGroup(terrainBgGroup(terrainId));
+    if (chId === 'chapter02' && base === BACKGROUNDS.plainFortress) return BACKGROUNDS.ch02BurningVillage;
+    return base;
   }
   /** #23-A-Fix 銀藍月牙劍氣圖形（薙刀2格反擊）：雙弧月牙＋白芯，禁白箭。 */
   private crescentGraphics(): Graphics {
@@ -216,7 +218,7 @@ export class BattleScene {
       if (sheet) for (const url of Object.values(sheet)) if (url) void this.tex(url).catch(() => null); // 背景預熱不阻塞首幀
     }
     const gateCached = [...gateUrls].every((u) => this.textures.has(u));
-    this.gateOk = gateCached ? true : await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), 450); // #27 + QA P0-3：首載寬限至 450ms 降低慢網空幀機率
+    this.gateOk = gateCached ? true : await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), 150); // #27 快取命中0ms；未命中上限150ms先上首幀（逾時仍由背景回寫補幀）
     const perfGate = performance.now();
     const mkBg = async (tid: string) => {
       const wrap = new Container(); wrap.label = `bg-${tid}`;
@@ -365,7 +367,7 @@ export class BattleScene {
     if (idleT && idleT.height > 1) frames.idle = idleT;
     if (!frames.idle) {
       const fbUrl = (unit.charId === 'mio' ? MIO_MAP_SPRITE : SPRITES[spriteKey]) ?? portraitFor(unit.charId) ?? '';
-      frames.idle = (await this.texBounded(fbUrl)) ?? Texture.EMPTY; // 缺圖退地圖小人/立繪/空貼圖
+      frames.idle = (await this.texBounded(fbUrl)) ?? Texture.EMPTY; // 缺檔降級退地圖小人/立繪/空貼圖
     }
     const img = new Sprite(frames.idle);
     img.anchor.set(0.5, 1); img.y = footOffsetY;

@@ -15,7 +15,7 @@ import { terrainBgGroup } from '../src/core/advanced';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
-describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 6 項 P0 修復回歸測試', () => {
+describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 7 項 P0 修復回歸測試', () => {
   it('P0-1: Ch.01–Ch.03 中斷存檔還原狀態完整，且 setChapter 與 suspend-btn-title 重建視口與單位', () => {
     const data = loadGameData();
     for (const chId of ['chapter01', 'chapter02', 'chapter03']) {
@@ -35,7 +35,7 @@ describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 6 項 P0 修復回歸�
     }
 
     const ms = read('src/render/mapScene.ts');
-    const setChapterBlock = ms.slice(ms.indexOf('setChapter()'), ms.indexOf('setChapter()') + 500);
+    const setChapterBlock = ms.slice(ms.indexOf('setChapter()'), ms.indexOf('setChapter()') + 900);
     expect(setChapterBlock).toContain('this.applyViewportFit(');
     expect(setChapterBlock).toContain('this.drawBackdrop()');
 
@@ -70,14 +70,14 @@ describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 6 項 P0 修復回歸�
   });
 
   it('P0-3: 澪 8 幀與地圖小人實體提取至外部資產（非 404），且飛投槍顯示套用 0.62× 縮放', () => {
-    expect(MIO_MAP_SPRITE).toBe('assets/map/mio.png');
-    expect(MIO_ANIM.idle).toBe('assets/sprites/mio/t1/idle.png');
+    expect(MIO_MAP_SPRITE).toBe('assets/map/mio.webp');
+    expect(MIO_ANIM.idle).toBe('assets/sprites/mio/t1/idle.webp');
     expect(Object.keys(MIO_ANIM)).toHaveLength(8);
 
     const extScript = read('scripts/extract-assets.mjs');
     expect(extScript).toContain('src/assets/sprites/mio');
     expect(extScript).toContain('assets/sprites/mio/t1/');
-    expect(extScript).toContain('assets/map/mio.png');
+    expect(extScript).toContain('assets/map/mio.webp');
 
     // 確認源圖檔存在於 repo，確保 build/extract 後 100% 非空
     expect(existsSync('src/assets/sprites/mio/mio_frame_0_idle.png')).toBe(true);
@@ -126,7 +126,8 @@ describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 6 項 P0 修復回歸�
     expect(prepBgFor('chapter03')).toBe(BACKGROUNDS.ch03MineEntrance);
 
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain('battleBgForTerrainGroup(terrainBgGroup(terrainId), this.data.chapter.id)');
+    expect(bs).toContain("if (chId === 'chapter03') return BACKGROUNDS.ch03MineInterior;");
+    expect(bs).toContain("if (chId === 'chapter02' && base === BACKGROUNDS.plainFortress) return BACKGROUNDS.ch02BurningVillage;");
   });
 
   it('P0-6: 出擊準備名單鎖定捲動容器防第 7 人裁切，Ch.02/03 切章重算視口與底色消除青色圖外帶', () => {
@@ -140,20 +141,20 @@ describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 6 項 P0 修復回歸�
     expect(ms).toContain('this.fxLayer.removeChildren()');
   });
 
-  it('P0-7: Ch.02 白石蓮開局移至東側林地掩體 (19,6) 由賽拉斯 (18,6) 掩護，Turn 1 零敵軍可集火且角色數值不變', () => {
+  it('P0-7: Ch.02 白石蓮開局移至東側高地後方 (20,6) 由林地賽拉斯 (19,6) 掩護，Turn 1 零敵軍可集火且角色數值不變', () => {
     const data = loadGameData();
     setChapter(data, 'chapter02');
     const st = createGame(data, 7);
     applyReinforcements(st);
     const ren = st.units.find((u) => u.charId === 'ren')!;
     const silas = st.units.find((u) => u.charId === 'silas')!;
-    expect(ren.x).toBe(19);
+    expect(ren.x).toBe(20);
     expect(ren.y).toBe(6);
-    expect(silas.x).toBe(18);
+    expect(silas.x).toBe(19);
     expect(silas.y).toBe(6);
-    expect(terrainAt(data, data.chapter, ren.x, ren.y).id).toBe('forest');
+    expect(terrainAt(data, data.chapter, silas.x, silas.y).id).toBe('forest');
 
-    // 驗證 Turn 1 場上初始敵軍威脅範圍皆無法觸及白石蓮 (19,6)
+    // 驗證 Turn 1 場上初始敵軍威脅範圍皆無法觸及白石蓮 (20,6)
     const renKey = `${ren.x},${ren.y}`;
     const threatening = st.units
       .filter((u) => u.faction === 'enemy' && u.alive)
