@@ -1,7 +1,7 @@
 [
     {
-        "chapterId":  "chapter01",
-        "armory":  [
+        "chapterId": "chapter01",
+        "armory": [
                        "iron_sword",
                        "naginata",
                        "iron_lance",
@@ -12,15 +12,15 @@
                        "heal_staff",
                        "fire_tome"
                    ],
-        "itemShop":  [
+        "itemShop": [
                          "vulnerary",
                          "guardian_charm",
                          "chest_key"
                      ]
     },
     {
-        "chapterId":  "chapter02",
-        "armory":  [
+        "chapterId": "chapter02",
+        "armory": [
                        "steel_sword",
                        "steel_lance",
                        "naginata",
@@ -34,19 +34,19 @@
                        "thunder_tome",
                        "flash_light"
                    ],
-        "itemShop":  [
+        "itemShop": [
                          "vulnerary",
                          "guardian_charm",
                          "chest_key",
                          "revive_potion"
                      ],
-        "stockLimits":  {
-                            "revive_potion":  1
+        "stockLimits": {
+                            "revive_potion": 1
                         }
     },
     {
-        "chapterId":  "chapter03",
-        "armory":  [
+        "chapterId": "chapter03",
+        "armory": [
                        "steel_sword",
                        "steel_lance",
                        "naginata",
@@ -61,18 +61,18 @@
                        "wind_tome",
                        "heal_staff"
                    ],
-        "itemShop":  [
+        "itemShop": [
                          "vulnerary",
                          "chest_key",
                          "revive_potion"
                      ],
-        "stockLimits":  {
-                            "revive_potion":  1
+        "stockLimits": {
+                            "revive_potion": 1
                         }
     },
     {
-        "chapterId":  "chapter04",
-        "armory":  [
+        "chapterId": "chapter04",
+        "armory": [
                        "steel_sword",
                        "steel_lance",
                        "naginata",
@@ -87,15 +87,15 @@
                        "mend_staff",
                        "physic_staff"
                    ],
-        "itemShop":  [
+        "itemShop": [
                          "vulnerary",
                          "antidote",
                          "chest_key",
                          "revive_potion"
                      ],
-        "stockLimits":  {
-                            "chest_key":  2,
-                            "revive_potion":  1
+        "stockLimits": {
+                            "chest_key": 2,
+                            "revive_potion": 1
                         }
     }
 ]

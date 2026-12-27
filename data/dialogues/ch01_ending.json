@@ -1,40 +1,40 @@
 {
-    "id":  "ch01_ending",
-    "lines":  [
+    "id": "ch01_ending",
+    "lines": [
                   {
-                      "speaker":  null,
-                      "expression":  "normal",
-                      "text":  "重傷的守將被殘部拖離要塞，要塞的旗幟重新升起。"
+                      "speaker": null,
+                      "expression": "normal",
+                      "text": "重傷的守將被殘部拖離要塞，要塞的旗幟重新升起。"
                   },
                   {
-                      "speaker":  null,
-                      "expression":  "normal",
-                      "text":  "戰後在要塞地窖發現小型收魂方尖碑裝置，眾人首次察覺帝國收魂黑幕一角。",
-                      "bg":  "ch01CellarObelisk"
+                      "speaker": null,
+                      "expression": "normal",
+                      "text": "戰後在要塞地窖發現小型收魂方尖碑裝置，眾人首次察覺帝國收魂黑幕一角。",
+                      "bg": "ch01CellarObelisk"
                   },
                   {
-                      "speaker":  "barton",
-                      "expression":  "smile",
-                      "text":  "村民們可以回家了。",
-                      "side":  "right"
+                      "speaker": "barton",
+                      "expression": "smile",
+                      "text": "村民們可以回家了。",
+                      "side": "right"
                   },
                   {
-                      "speaker":  "shiori",
-                      "expression":  "normal",
-                      "text":  "我們一定要把二年 B 班的大家……活著找回來。",
-                      "side":  "right"
+                      "speaker": "shiori",
+                      "expression": "normal",
+                      "text": "我們一定要把二年 B 班的大家……活著找回來。",
+                      "side": "right"
                   },
                   {
-                      "speaker":  "kai",
-                      "expression":  "normal",
-                      "text":  "但帝國不會就此罷休。整備之後，我們往北方的邊境村落前進。",
-                      "side":  "left"
+                      "speaker": "kai",
+                      "expression": "normal",
+                      "text": "但帝國不會就此罷休。整備之後，我們往北方的邊境村落前進。",
+                      "side": "left"
                   },
                   {
-                      "speaker":  "sister_mio",
-                      "expression":  "smile",
-                      "text":  "願曙光，繼續守護這片土地。",
-                      "side":  "right"
+                      "speaker": "sister_mio",
+                      "expression": "smile",
+                      "text": "願曙光，繼續守護這片土地。",
+                      "side": "right"
                   }
               ]
 }

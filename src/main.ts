@@ -2564,7 +2564,7 @@ async function init() {
   // 舊版兩者並行重複decode同一批圖互相搶頻寬，是首戰頓卡來源之一。
   void battleScene.preload()
     .then(() => battleScene.warmupGpu(app.renderer as never))
-    .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.ch01BattlePlain, BACKGROUNDS.ch01BattleForest, BACKGROUNDS.bridgeBattle] })
+    .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.ch01BattlePlain, BACKGROUNDS.ch01BattleForest, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] })
       .then(() => preloadChapterAssets('ch02', { backgroundUrls: [BACKGROUNDS.ch02BattleScorched] }))
       .then(() => preloadChapterAssets('ch03', { backgroundUrls: [BACKGROUNDS.ch03BattleMine] }))
       .then(() => preloadChapterAssets('ch04', { backgroundUrls: [BACKGROUNDS.ch04BattleNight] }))) // Ch.01–04 2W 戰鬥背景預載

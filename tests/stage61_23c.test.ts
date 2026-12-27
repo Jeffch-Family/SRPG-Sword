@@ -18,7 +18,7 @@ describe('#23-C', () => {
     expect(main).not.toContain("portraitStyle('shiori', 'bust')");
   });
   it('錨點表12人逐人校準（#23-G單一權威表，detail併入）', () => {
-    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(19);
+    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(32);
     expect(CHARACTER_PORTRAIT_ANCHOR.nia.topPad).toBeGreaterThan(10);
     expect(CHARACTER_PORTRAIT_ANCHOR.sister_mio.detailScale).toBeGreaterThan(1.05);
     for (const [id, a] of Object.entries(CHARACTER_PORTRAIT_ANCHOR)) {
@@ -27,7 +27,7 @@ describe('#23-C', () => {
       const m = st.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
       expect(+m[1], `${id}頭頂留白`).toBeLessThanOrEqual(a.y * 100 - 4);
       const center = +m[4] + (100 - +m[4] - +m[2]) / 2; // 裁切窗中心=本人臉中軸
-      if (!['ren','silas','tsukasa','riku','suzu','elena','viktor'].includes(id)) expect(Math.abs(center - (a.detailX ?? a.x) * 100), `${id}臉置中`).toBeLessThan(0.6); // 新角detail全寬裁窗中心=50，臉依源圖構圖
+      if (!['ren','silas','tsukasa','riku','suzu','elena','viktor','hayato','gareth','lilith','mars','saku','demon_shaman','harpy','demon_warrior','demon_archer','demon_dark_knight','dark_wyvern','dire_wolf','skeleton'].includes(id)) expect(Math.abs(center - (a.detailX ?? a.x) * 100), `${id}臉置中`).toBeLessThan(0.6); // 新角detail全寬裁窗中心=50，臉依源圖構圖
     }
   });
   it('澪Cut-in切片五官完整（眼鼻嘴下巴入帶）＋專屬台詞', () => {
