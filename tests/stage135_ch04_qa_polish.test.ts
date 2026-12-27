@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
+import { makeUnit } from '../src/core/state';
 import { factionLabelForUnit, epithetForUnit, resolvePromotionLine } from '../src/core/detail';
 import { buildQaChapterCampaign } from '../src/core/qaMode';
 import { livingParty } from '../src/core/campaign';
@@ -104,9 +105,9 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     expect(mapSpriteHeight('riku', 'knight', false, 'armored')).toBe(MAP_INFANTRY_H);
 
     const data = loadGameData('chapter04');
-    const barton = data.characters.get('barton')!;
-    const rena = data.characters.get('sister_mio')!;
-    expect(resolvePromotionLine({ ...barton, charId: 'barton' }, data.classes.get(barton.classId))[4]).toBe('曉之鐵騎統領');
-    expect(resolvePromotionLine({ ...rena, charId: 'sister_mio' }, data.classes.get(rena.classId))[4]).toBe('聖光修女長');
+    const barton = makeUnit(data, 'barton', { characterId: 'barton', x: 0, y: 0 });
+    const rena = makeUnit(data, 'sister_mio', { characterId: 'sister_mio', x: 0, y: 0 });
+    expect(resolvePromotionLine(barton, data.classes.get(barton.classId))[4]).toBe('曉之鐵騎統領');
+    expect(resolvePromotionLine(rena, data.classes.get(rena.classId))[4]).toBe('聖光修女長');
   });
 });
