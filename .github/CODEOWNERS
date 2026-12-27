@@ -1,0 +1,12 @@
+# Core engine, entrypoints, CI and spec-guard tests require owner review
+/src/core/ @Jeffch-Family
+/src/data/loader.ts @Jeffch-Family
+/src/main.ts @Jeffch-Family
+/index.html @Jeffch-Family
+/.github/ @Jeffch-Family
+/package.json @Jeffch-Family
+/vite.config.ts @Jeffch-Family
+/AGENTS.md @Jeffch-Family
+/CLAUDE.md @Jeffch-Family
+/tests/stage107_spec_linkage.test.ts @Jeffch-Family
+/tests/stage115_docs_crossref_guard.test.ts @Jeffch-Family
