@@ -142,6 +142,13 @@ export const MOUNTED_HEAD_VISUAL_H = 378; // 378/274 = 1.38x 步兵（馬蹄到�
 export const MOUNTED_VISUAL_H = MOUNTED_HEAD_VISUAL_H;
 export const BOSS_VISUAL_H = 323; // 站立Boss約1.18x步兵
 export const MOUNTED_MAP_CLASSES = new Set(['cavalier', 'great_knight', 'troubadour', 'paladin']);
+/** 飛行坐騎職業（天馬／飛龍騎士）：地圖小人同騎兵採 256×240／104px（Boss 禁雙重放大）。 */
+export const FLYING_MOUNT_CLASSES = new Set(['pegasus_knight', 'wyvern_rider']);
+/** 大型巨獸／野生魔龍職業：地圖小人採 256×240／92–94px（介於步兵 81 與 Boss 104 間）。 */
+export const GIANT_MAP_CLASSES = new Set(['monster_giant']);
+export const DRAGON_MAP_CLASSES = new Set(['monster_dragon']);
+/** 四足小型野獸 ID：地圖小人壓至 68px（64–72px）不跨格壓人。 */
+export const QUADRUPED_MAP_IDS = new Set(['dire_wolf', 'jail_spider']);
 export const isMountedVisual = (charId: string, classId: string, movType?: string) => {
   if (charId === 'boss_garem') return false; // 葛雷姆圖為站立重裝騎士，非騎乘
   if (movType !== undefined) return movType === 'mounted';
@@ -150,8 +157,15 @@ export const isMountedVisual = (charId: string, classId: string, movType?: strin
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
 /** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
 export const MIO_BATTLE_SCALE = 1.08; // #23-B 歷史係數（#25 起改 opaque 正規化，不再單獨放大澪）
-/** #25 身高係數：楓(158cm)0.94 較矮，其餘步兵以 INFANTRY_VISUAL_H 為可視身高基準。 */
-export const HEIGHT_FACTOR: Record<string, number> = { nia: 0.94, kai: 1.03, mio: 0.97, sister_mio: 1.0 }; // 蒼真174肩寬胸厚 vs 澪163修長，舞台高差約6%
+/** #25 + 2026-12-28 全作 6 級戰鬥體型係數（對步兵 274px 倍率，對齊 BATTLE_ANIM_SPEC.md）：
+ * 四足野獸 0.82x｜步兵 0.94–1.03x｜天馬騎／覺醒魔王 1.30x｜魔獸巨人 1.32x｜魔龍／飛龍騎 1.35–1.36x。 */
+export const HEIGHT_FACTOR: Record<string, number> = {
+  nia: 0.94, kai: 1.03, mio: 0.97, sister_mio: 1.0,
+  dire_wolf: 0.82, jail_spider: 0.82,
+  marcus: 1.30, tsubasa: 1.30, imperial_pegasus: 1.30, kannazuki_awake: 1.30,
+  ogre_beast: 1.32,
+  dark_wyvern: 1.35, roland: 1.36, serene: 1.36, demon_wyvern_rider: 1.36,
+};
 /**
  * 逐幀體量正規化（2026-12-26 澪閃避突然變大張根因）：
  * 8 幀切圖時全員 opaque 高被強制拉齊（澪/蒼真全幀312、楓全幀270），
@@ -179,7 +193,10 @@ export function frameVisualScale(charId: string, frame: string): number {
  */
 // #26-A2 小人分級：步兵微縮約13.5%（94->81基準，不跨格互擋）；騎兵/Boss 1.28x步兵（104）一眼可辨。
 export const MAP_INFANTRY_H = 81;
-export const MAP_CAVALRY_H = 104; // 81*1.28
+export const MAP_CAVALRY_H = 104; // 81*1.28（騎兵／天馬騎／飛龍騎）
+export const MAP_GIANT_H = 94;    // 大型步行巨獸（ogre_beast）
+export const MAP_DRAGON_H = 92;   // 野生飛翼魔龍（dark_wyvern）
+export const MAP_QUADRUPED_H = 68; // 四足小型野獸（dire_wolf／jail_spider）
 export const MAP_BOSS_SCALE = 1.28;
 export const MAP_SPRITE_H: Record<string, number> = {
   kai: 83, mio: 82, nia: 77, sister_mio: 82, lise: 81, barton: MAP_CAVALRY_H,
@@ -187,20 +204,32 @@ export const MAP_SPRITE_H: Record<string, number> = {
   ren: 82, silas: 82, dire_wolf: 68,
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false, movType?: string): number {
-  const isMountedClass = movType !== undefined
-    ? movType === 'mounted'
-    : (!!classId && MOUNTED_MAP_CLASSES.has(classId));
-  const base = MAP_SPRITE_H[charId] ?? (isMountedClass ? MAP_CAVALRY_H : MAP_INFANTRY_H);
-  // Boss 1.28x 僅步兵：騎兵（含 great_knight 瑪爾斯／cavalier 黑羽司／未來任何 mounted 職業）已是 1.28x，不再雙重放大
-  return base * (isBoss && !isMountedClass ? MAP_BOSS_SCALE : 1);
+  const isMountedOrFlyMount = (movType === 'mounted')
+    || (!!classId && (MOUNTED_MAP_CLASSES.has(classId) || FLYING_MOUNT_CLASSES.has(classId)));
+  const isGiant = !!classId && GIANT_MAP_CLASSES.has(classId);
+  const isDragon = !!classId && DRAGON_MAP_CLASSES.has(classId);
+  const isQuad = QUADRUPED_MAP_IDS.has(charId);
+  const base = MAP_SPRITE_H[charId]
+    ?? (isQuad ? MAP_QUADRUPED_H
+      : isMountedOrFlyMount ? MAP_CAVALRY_H
+      : isGiant ? MAP_GIANT_H
+      : isDragon ? MAP_DRAGON_H
+      : MAP_INFANTRY_H);
+  // Boss 1.28x 僅步兵：騎兵與天馬／飛龍坐騎已是 104px（1.28x），嚴禁雙重放大
+  return base * (isBoss && !isMountedOrFlyMount && !isGiant && !isDragon ? MAP_BOSS_SCALE : 1);
 }
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;
   if (mounted) return Math.round(MOUNTED_HEAD_VISUAL_H * SPRITE_CANVAS_H / (RIDER_HEAD_HEIGHT[charId] ?? 203));
-  if (isBoss) return Math.round(BOSS_VISUAL_H * SPRITE_CANVAS_H / opaque);
+  const factor = HEIGHT_FACTOR[charId];
+  if (isBoss) {
+    // 飛行坐騎 Boss（桐生翼／塞蓮）或覺醒初代魔王若具高於 1.18x 的專屬體型倍率，以專屬倍率為準不縮回 323px
+    const bossH = factor && factor * INFANTRY_VISUAL_H > BOSS_VISUAL_H ? INFANTRY_VISUAL_H * factor : BOSS_VISUAL_H;
+    return Math.round(bossH * SPRITE_CANVAS_H / opaque);
+  }
   // #25 依 SPRITE_OPAQUE_HEIGHT 正規化：畫布高反推使可視身高=274*身高係數
   // （舊制全員畫布274，楓 opaque264 可視僅226 偏小；正規化後楓312畫布/可視258）
-  return Math.round(INFANTRY_VISUAL_H * (HEIGHT_FACTOR[charId] ?? 1) * SPRITE_CANVAS_H / opaque);
+  return Math.round(INFANTRY_VISUAL_H * (factor ?? 1) * SPRITE_CANVAS_H / opaque);
 }
 /** 含武器尖端的總可視高度。 */
 export function battleVisualHeight(charId: string, mounted: boolean, isBoss = false): number {
