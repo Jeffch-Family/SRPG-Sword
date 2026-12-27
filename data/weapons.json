@@ -551,5 +551,70 @@
     "exclusiveCharId": "tsukasa",
     "damageType": "physical",
     "note": "黑羽 司敵方形態專武（說得後替換為☆黎明聖槍）"
+  },
+  {
+    "id": "wind_tome",
+    "name": "風之書",
+    "type": "wind",
+    "might": 4,
+    "hit": 95,
+    "crit": 0,
+    "weight": 5,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "reqWlv": 1,
+    "magic": true,
+    "price": 520,
+    "element": "wind",
+    "effectiveAgainst": [
+      "flying"
+    ],
+    "damageType": "magic"
+  },
+  {
+    "id": "iron_whip",
+    "name": "鐵鞭",
+    "type": "whip",
+    "might": 8,
+    "hit": 75,
+    "crit": 0,
+    "weight": 6,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 900,
+    "effectiveAgainst": [],
+    "damageType": "physical"
+  },
+  {
+    "id": "spiked_iron_whip",
+    "name": "☆帶刺鐵鞭",
+    "type": "whip",
+    "might": 11,
+    "hit": 75,
+    "crit": 10,
+    "weight": 7,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 0,
+    "exclusiveCharId": "viktor",
+    "effectiveAgainst": [],
+    "damageType": "physical",
+    "note": "Ch.03 Boss 維克托敵方專武（無對騎兵特效；戰死掉落鐵鞭 iron_whip）"
   }
 ]
