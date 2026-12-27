@@ -29,7 +29,8 @@
 - [ ] 待製作人與總監拍板 Ch.05 開工範圍（Ch.05 藍圖、Wave 3 優先引擎項：三方回合／歌姬 `song` 再動／`evil_eye` & `ogre_beast` 排程）後啟動開發
 
 ### 【外包任務】（Muse AI Agent 網頁版｜待命，等 Ch.05 藍圖定案再派工）
-- [ ] 待 Ch.05 藍圖定案後，產出 Ch.05 美術批次（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`＋2W 峽谷戰鬥背景＋過場 CG＋地圖底圖＋Ch.05 對話 JSON），並**順手重繪 3.5 頭身 `map/mio.webp`**（取代 Ch.01 遺留偏細小 5.5 頭身版）與 3 張送審聯絡表
+- [x] Ch.01–Ch.04 全 15 張戰棋地圖小人統一 3.5 頭身重繪補丁（含 `mio`／`elena`／`riku`／`viktor`／`hayato`／`gareth`／`lilith`／`mars`／`saku`＋6 魔王軍）經總監終審 **15/15 PASS** 並入庫
+- [ ] 待 Ch.05 藍圖定案後，產出 Ch.05 美術批次（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`＋2W 峽谷戰鬥背景＋過場 CG＋地圖底圖＋Ch.05 對話 JSON）與 3 張送審聯絡表
 
 ### 【驗收標準 AC】（Gemini Neon 網頁版 獨立審查）
 - [x] Ch.04 全部新角／魔物立繪、地圖小人、戰鬥幀與 5 張 2W 戰鬥背景經總監確認 **PASS**。

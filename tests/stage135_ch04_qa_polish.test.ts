@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import { makeUnit } from '../src/core/state';
 import { factionLabelForUnit, epithetForUnit, resolvePromotionLine } from '../src/core/detail';
@@ -109,5 +109,22 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     const rena = makeUnit(data, 'sister_mio', { characterId: 'sister_mio', x: 0, y: 0 });
     expect(resolvePromotionLine(barton, data.classes.get(barton.classId))[4]).toBe('曉之鐵騎統領');
     expect(resolvePromotionLine(rena, data.classes.get(rena.classId))[4]).toBe('聖光修女長');
+  });
+
+  it('Fix 7: Ch.01–Ch.04 15 張 3.5 頭身重繪地圖小人入庫且 extract-assets.mjs 保護 public/assets/map/mio.webp 優先權', () => {
+    const redrawnIds = [
+      'mio', 'elena', 'riku', 'viktor', 'lilith', 'saku',
+      'demon_shaman', 'demon_warrior', 'demon_archer', 'demon_dark_knight', 'harpy', 'skeleton',
+      'hayato', 'gareth', 'mars',
+    ];
+    for (const id of redrawnIds) {
+      const p = `public/assets/map/${id}.webp`;
+      expect(statSync(p).size, p).toBeGreaterThan(10000);
+      const hdr = readFileSync(p).subarray(0, 4).toString('ascii');
+      expect(hdr, ` RIFF`).toBe('RIFF');
+    }
+    const ext = read('scripts/extract-assets.mjs');
+    expect(ext).toContain('PUBLIC_MAP_OVERRIDES');
+    expect(ext).toContain('public/assets/map/mio.webp');
   });
 });

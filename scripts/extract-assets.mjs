@@ -66,7 +66,11 @@ export function extractAssets(outDir) {
     for (const [frame, url] of Object.entries(frames))
       put(`assets/sprites/${charId}/t1/${frame}.webp`, url);
   }
-  for (const [charId, url] of Object.entries(map)) put(`assets/map/${charId}.webp`, url);
+  const PUBLIC_MAP_OVERRIDES = new Set(['mio']); // 4A 外部 3.5 頭身重繪優先，禁被舊 base64 / mio_map_sprite.png 覆蓋
+  for (const [charId, url] of Object.entries(map)) {
+    if (PUBLIC_MAP_OVERRIDES.has(charId) && existsSync(join(root, 'public/assets/map', `.webp`))) continue;
+    put(`assets/map/${charId}.webp`, url);
+  }
   // 澪（mio）戰鬥 8 幀與地圖小人位於 src/assets/sprites/mio/*.png，補齊同步輸出至外部目錄（同時輸出 .png 與 .webp 供相容路徑載入）
   const mioFrames = [
     ['idle', 'mio_frame_0_idle.png'],
@@ -93,8 +97,11 @@ export function extractAssets(outDir) {
     mioManifest.push(frame);
   }
   if (mioManifest.length) manifest.mio = mioManifest.sort();
+  const mioPublicWebp = join(root, 'public/assets/map/mio.webp');
   const mioMapSrc = join(root, 'src/assets/sprites/mio/mio_map_sprite.png');
-  if (existsSync(mioMapSrc)) {
+  if (existsSync(mioPublicWebp)) {
+    if (outDir !== 'public') putRaw('assets/map/mio.webp', readFileSync(mioPublicWebp));
+  } else if (existsSync(mioMapSrc)) {
     const buf = readFileSync(mioMapSrc);
     putRaw('assets/map/mio.png', buf);
     putRaw('assets/map/mio.webp', buf);
