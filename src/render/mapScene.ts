@@ -1007,7 +1007,7 @@ export class MapScene {
     c.addChild(shadow);
     const body = new Container(); body.label = 'body';
     const spriteKey = resolveSpriteCharId(u.charId);
-    const url = u.charId === 'mio' ? MIO_MAP_SPRITE : SPRITES[spriteKey]; // #23-A-Final 澪地圖小人＋兵種別名映射
+    const url = SPRITES[u.charId] ?? (u.charId === 'mio' ? MIO_MAP_SPRITE : undefined) ?? SPRITES[spriteKey]; // #23-A-Final 澪地圖小人＋兵種別名映射
     if (url) {
       // PixiJS v8: Texture.from(dataURL) 只查快取、不會載入，會得到空貼圖（單位只剩影子）。
       // 必須用 Assets.load 非同步載入；載入前先顯示後備小人，避免單位消失。
