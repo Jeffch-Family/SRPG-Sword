@@ -70,6 +70,9 @@ export function makeUnit(
       ...(faction === 'enemy' ? bag.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[] : [])])],
     promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
     goldDrop: deploy.gold ?? 0,
+    ...(deploy.dropTable?.length || def.dropTable?.length
+      ? { dropTable: (deploy.dropTable ?? def.dropTable)!.map((d) => ({ ...d })) }
+      : {}),
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
     retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
@@ -394,6 +397,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
       promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
       goldDrop: su.goldDrop,
+      ...(su.dropTable?.length ? { dropTable: su.dropTable.map((d) => ({ ...d })) } : {}),
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
       retreatHpPercent: su.isBoss ? [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && e.isBoss)?.retreatHpPercent : undefined,

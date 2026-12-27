@@ -6,6 +6,7 @@ import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapo
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { isQaMode, buildQaChapterCampaign } from './core/qaMode';
 import { buyItem, sellItem, canSellItem } from './core/shop';
+import { rollEnemyDrops } from './core/drops';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine, GameMode } from './core/types';
@@ -1058,13 +1059,21 @@ async function playExpBar(host: HTMLElement, unit: Unit, amount: number, ups: Le
 const expRecipient = expRecipientFor;
 
 function collectGold(attacker: Unit, defender: Unit) {
-  for (const u of [attacker, defender]) {
-    if (!u.alive && u.faction === 'enemy' && u.goldDrop > 0) {
-      campaign.gold += u.goldDrop;
-      goldEarned += u.goldDrop;
-      toast(`獲得 ${u.goldDrop} G`, 1600, 'gold');
-      sfx.coin();
-      u.goldDrop = 0;
+  for (const [u, other] of [[attacker, defender], [defender, attacker]] as const) {
+    if (!u.alive && u.faction === 'enemy') {
+      if (u.goldDrop > 0) {
+        campaign.gold += u.goldDrop;
+        goldEarned += u.goldDrop;
+        toast(`獲得 ${u.goldDrop} G`, 1600, 'gold');
+        sfx.coin();
+        u.goldDrop = 0;
+      }
+      const drops = rollEnemyDrops(data, campaign, u, other.faction === 'player' ? other : null, state.rng);
+      if (drops.length > 0) {
+        const msg = drops.map((d) => `${d.name}${d.deliveredTo === 'convoy' ? '（送入倉庫）' : ''}`).join('、');
+        toast(`擊破掉落：${msg}`, 2400, 'gold');
+        sfx.coin();
+      }
     }
   }
 }

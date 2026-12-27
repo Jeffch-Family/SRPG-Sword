@@ -6,6 +6,7 @@ export type GameMode = 'casual' | 'classic';
 export type Trait = 'mounted' | 'flying' | 'armored' | 'undead' | 'demon' | 'beast' | 'dragon';
 export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon','beast','dragon'];
 export type MagicElementId = 'fire' | 'thunder' | 'wind' | 'ice' | 'dark' | 'light';
+export interface DropEntry { itemId: string; chance: number }
 export interface Pos { x: number; y: number }
 
 export type UltTier = 'generic' | 'hero' | 'boss';
@@ -23,6 +24,7 @@ export interface CharacterDef {
   wlv?: number; wlvGrowth?: number; weaponTypes?: string[]; traits?: Trait[];
   promotionStage?: number; promotionLine?: string[]; promotionRoute?: string;
   portrait: string; mapSprite?: string; battleSprite?: string;
+  dropTable?: DropEntry[];
   colorTheme: string; ultStyle?: UltStyle; isLord?: boolean; isProtected?: boolean; isNamed?: boolean; defaultFacing?: 'left' | 'right';
   [key: string]: unknown;
 }
@@ -59,6 +61,7 @@ export interface DeployDef {
   characterId: string; x: number; y: number;
   ai?: string; inventory?: string[]; isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
   retreatHpPercent?: number;
+  dropTable?: DropEntry[];
   [key: string]: unknown;
 }
 export interface ChapterEvent {
@@ -114,7 +117,9 @@ export interface Unit {
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   retreatHpPercent?: number;
+  dropTable?: DropEntry[];
   acted: boolean; alive: boolean; goldDrop: number;
+  dropTable?: DropEntry[];
   growthRates: Record<string, number>; portrait: string;
 }
 /** 道具實例：同一種武器可有多把、各自耐久（商店/倉庫/存檔以此為單位）。 */

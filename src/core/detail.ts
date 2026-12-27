@@ -3,6 +3,7 @@ import { equippedItem, equippedWeapon, terrainAt } from './grid';
 import { combatStatsForWeapon, healAmountForWeapon, type CombatResult } from './combat';
 import { canEquip, ensureBag } from './inventory';
 import { activationRate } from './skills';
+import { guaranteedDropBadgesHtml } from './drops';
 import { quickCardLevelLine } from './viewport';
 
 export const GAME_TITLE = '異界流放戰記';
@@ -388,7 +389,7 @@ export function quickCardHtml(data: GameData, u: Unit, portrait: string, portrai
       <div class="uc-class">${currentClassLabel(u, cls?.name ?? '', cls)}</div>
       <div class="uc-lvmv">${quickCardLevelLine(u.level, unitMov(u))}</div>
       ${epithet ? `<div class="uc-title">稱號「${epithet}」</div>` : ''}
-      <div class="uc-faction-row"><span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>
+      <div class="uc-faction-row"><span class="uc-faction">${factionLabelForUnit(u)}${u.isBoss ? '・Boss' : ''}</span></div>${guaranteedDropBadgesHtml(data, u)}
       <div class="uc-hprow"><span class="uc-sub">HP</span><span class="uc-hpbig">${Math.max(0, u.hp)}<small>/${u.maxHp}</small></span></div>
     </div><img class="uc-portrait" src="${portrait}" alt="" style="${portraitStyleAttr}"></div>
     <div class="uc-hpbar"><i style="width:${Math.max(0, u.hp / u.maxHp * 100)}%"></i></div>
