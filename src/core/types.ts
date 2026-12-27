@@ -90,6 +90,7 @@ export interface ChapterDef {
   events: ChapterEvent[];
   chests?: ChestDef[];
   minerCages?: MinerCageDef[];
+  objectiveTiles?: Pos[];
   allRescuedFlag?: string;
   deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
   dialogues?: { opening?: string; boss?: string; ending?: string };

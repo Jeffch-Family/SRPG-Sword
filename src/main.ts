@@ -1426,7 +1426,10 @@ async function enemyPhase() {
   for (const enemy of state.units.filter((u) => u.faction === 'enemy' && u.alive)) {
     if ((mode as Mode) === 'over') return;
     mapScene.focusTile(enemy.x, enemy.y); // #22-v7 敵方行動鏡頭跟隨
-    const decision = decideAi(data, data.chapter, state.units, enemy);
+    const decision = decideAi(data, data.chapter, state.units, enemy, {
+      openedChests: state.openedChests,
+      minerCages: state.minerCages,
+    });
     if (decision.path.length > 1) {
       sfx.move();
       await mapScene.animateMove(enemy, decision.path);

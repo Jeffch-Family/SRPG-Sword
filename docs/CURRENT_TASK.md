@@ -21,7 +21,7 @@
   - [x] **W1-03**（`feat/w1-03-terrain-rail`）：新增 `rail` 礦車軌道地形定義、通行／移動消耗與地形資訊欄顯示。
   - [x] **W1-04**（`feat/w1-04-chests-and-keys`）：關卡 `chests` 物件與 `chest_key` 消耗開鎖、獎勵發放與存檔狀態持久化。
   - [x] **W1-05**（`feat/w1-05-miner-cage-countdown`）：礦工牢籠回合倒數、救援互動與過關全救自動寫入 `campaign.flags["FLAG_RIVAL3_CH03_SAVE_MINERS"] = true`。
-  - [ ] **W1-06**（`feat/w1-06-ai-objective-hunter`）：實作 `objective_hunter` AI（優先鎖定寶箱／牢籠／目標格推進，無目標時安全降級為標準追擊 AI）。
+  - [x] **W1-06**（`feat/w1-06-ai-objective-hunter`）：實作 `objective_hunter` AI（優先鎖定寶箱／牢籠／目標格推進，無目標時安全降級為標準追擊 AI）。
 - **禁止碰觸**：不自行產出正式角色立繪／戰鬥幀美術。
 
 ## 【外包任務】（指派給 Muse AI Agent 網頁版｜強制分支：`feat/muse-ch03-art` 發 PR）
