@@ -1075,5 +1075,443 @@
       "fxPreset": "boss_lance",
       "cutinOffsetY": 0
     }
+  },
+  {
+    "id": "riku",
+    "name": "結城 陸",
+    "fullName": "結城 陸",
+    "title": "鋼鐵壁壘",
+    "classId": "knight",
+    "faction": "player",
+    "level": 8,
+    "baseStats": {
+      "hp": 34,
+      "str": 12,
+      "mag": 1,
+      "skl": 8,
+      "spd": 7,
+      "lck": 6,
+      "def": 14,
+      "res": 4,
+      "mov": 4,
+      "cha": 7,
+      "con": 12
+    },
+    "growthRates": {
+      "hp": 95,
+      "str": 55,
+      "mag": 5,
+      "skl": 40,
+      "spd": 30,
+      "lck": 35,
+      "def": 65,
+      "res": 20,
+      "cha": 35,
+      "con": 15
+    },
+    "weaponRanks": {
+      "axe": "D",
+      "lance": "D"
+    },
+    "skillIds": [
+      "riku_iron_wall"
+    ],
+    "inventory": [
+      "steel_axe",
+      "iron_lance",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/riku.webp",
+    "mapSprite": "assets/map/riku.webp",
+    "battleSprite": "assets/sprites/riku/t1/",
+    "colorTheme": "#54c8ff",
+    "isProtected": false,
+    "isNamed": true,
+    "wlv": 6,
+    "wlvGrowth": 45,
+    "weaponTypes": [
+      "axe",
+      "lance"
+    ],
+    "traits": [
+      "armored"
+    ],
+    "promotionStage": 1,
+    "promotionLine": [
+      "異界學生",
+      "戰士",
+      "鐵衛士",
+      "鐵壁將軍",
+      "鋼鐵霸鎧"
+    ],
+    "promotionRoute": "heavy",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「鐵壁不倒，給我滾回去！」",
+      "themeColor": "#54c8ff",
+      "accentColor": "#ffd76a",
+      "fxPreset": "heavy_shield",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "suzu",
+    "name": "朝比奈 鈴",
+    "fullName": "朝比奈 鈴",
+    "title": "疾風賢者",
+    "classId": "mage",
+    "faction": "player",
+    "level": 8,
+    "baseStats": {
+      "hp": 24,
+      "str": 2,
+      "mag": 12,
+      "skl": 11,
+      "spd": 13,
+      "lck": 9,
+      "def": 5,
+      "res": 10,
+      "mov": 5,
+      "cha": 8,
+      "con": 5
+    },
+    "growthRates": {
+      "hp": 55,
+      "str": 10,
+      "mag": 60,
+      "skl": 55,
+      "spd": 65,
+      "lck": 50,
+      "def": 20,
+      "res": 55,
+      "cha": 45,
+      "con": 5
+    },
+    "weaponRanks": {
+      "wind": "D",
+      "thunder": "D"
+    },
+    "skillIds": [
+      "suzu_storm"
+    ],
+    "inventory": [
+      "wind_tome",
+      "thunder_tome",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/suzu.webp",
+    "mapSprite": "assets/map/suzu.webp",
+    "battleSprite": "assets/sprites/suzu/t1/",
+    "colorTheme": "#4fe8c0",
+    "isProtected": false,
+    "isNamed": true,
+    "wlv": 6,
+    "wlvGrowth": 50,
+    "weaponTypes": [
+      "wind",
+      "thunder"
+    ],
+    "traits": [],
+    "promotionStage": 1,
+    "promotionLine": [
+      "異界學生",
+      "風術師",
+      "疾風賢者",
+      "嵐魔導將",
+      "蒼穹大賢者"
+    ],
+    "promotionRoute": "magic",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「嵐風咆哮，撕碎他們！」",
+      "themeColor": "#4fe8c0",
+      "accentColor": "#eafff8",
+      "fxPreset": "wind_storm",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "elena",
+    "name": "艾琳娜",
+    "fullName": "艾琳娜",
+    "title": "舊土長槍手",
+    "classId": "soldier",
+    "faction": "player",
+    "level": 8,
+    "baseStats": {
+      "hp": 29,
+      "str": 11,
+      "mag": 2,
+      "skl": 11,
+      "spd": 11,
+      "lck": 8,
+      "def": 10,
+      "res": 5,
+      "mov": 5,
+      "cha": 10,
+      "con": 8
+    },
+    "growthRates": {
+      "hp": 80,
+      "str": 50,
+      "mag": 15,
+      "skl": 55,
+      "spd": 55,
+      "lck": 45,
+      "def": 45,
+      "res": 30,
+      "cha": 50,
+      "con": 10
+    },
+    "weaponRanks": {
+      "lance": "D"
+    },
+    "skillIds": [
+      "elena_old_lance"
+    ],
+    "inventory": [
+      "steel_lance",
+      "javelin",
+      "vulnerary"
+    ],
+    "portrait": "assets/portraits/elena.webp",
+    "mapSprite": "assets/map/elena.webp",
+    "battleSprite": "assets/sprites/elena/t1/",
+    "colorTheme": "#54c8ff",
+    "isProtected": true,
+    "isNamed": true,
+    "wlv": 6,
+    "wlvGrowth": 50,
+    "weaponTypes": [
+      "lance"
+    ],
+    "traits": [],
+    "promotionStage": 1,
+    "promotionLine": [
+      "見習槍手",
+      "舊土長槍手",
+      "重甲女槍將",
+      "鐵衛士",
+      "藍銀霸鎧槍將"
+    ],
+    "promotionRoute": "lance",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「舊土長槍，絕不退讓！」",
+      "themeColor": "#54c8ff",
+      "accentColor": "#c8d4e2",
+      "fxPreset": "lance_pierce",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "viktor",
+    "name": "維克托",
+    "fullName": "維克托",
+    "title": "礦坑督軍",
+    "classId": "knight",
+    "faction": "enemy",
+    "level": 9,
+    "baseStats": {
+      "hp": 38,
+      "str": 13,
+      "mag": 2,
+      "skl": 9,
+      "spd": 8,
+      "lck": 6,
+      "def": 12,
+      "res": 5,
+      "mov": 4,
+      "cha": 7,
+      "con": 12
+    },
+    "growthRates": {
+      "hp": 80,
+      "str": 50,
+      "mag": 5,
+      "skl": 35,
+      "spd": 25,
+      "lck": 20,
+      "def": 50,
+      "res": 20,
+      "cha": 20,
+      "con": 10
+    },
+    "weaponRanks": {
+      "whip": "D"
+    },
+    "skillIds": [
+      "viktor_iron_whip"
+    ],
+    "inventory": [
+      "spiked_iron_whip"
+    ],
+    "portrait": "assets/portraits/viktor.webp",
+    "mapSprite": "assets/map/viktor.webp",
+    "battleSprite": "assets/sprites/viktor/t1/",
+    "colorTheme": "#8a6a42",
+    "isProtected": false,
+    "isNamed": true,
+    "wlv": 6,
+    "wlvGrowth": 35,
+    "weaponTypes": [
+      "whip"
+    ],
+    "traits": [
+      "armored"
+    ],
+    "promotionStage": 1,
+    "ultStyle": {
+      "tier": "boss",
+      "cutin": true,
+      "quote": "「礦坑的奴隸，不許抬頭！」",
+      "themeColor": "#8a6a42",
+      "accentColor": "#d81f2a",
+      "fxPreset": "boss_whip",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "valhart",
+    "name": "瓦爾哈特",
+    "fullName": "瓦爾哈特",
+    "title": "舊土大將軍",
+    "classId": "lord",
+    "faction": "enemy",
+    "level": 26,
+    "baseStats": {
+      "hp": 50,
+      "str": 24,
+      "mag": 4,
+      "skl": 20,
+      "spd": 18,
+      "lck": 14,
+      "def": 21,
+      "res": 12,
+      "mov": 5,
+      "cha": 20,
+      "con": 14
+    },
+    "growthRates": {
+      "hp": 85,
+      "str": 60,
+      "mag": 10,
+      "skl": 55,
+      "spd": 45,
+      "lck": 40,
+      "def": 55,
+      "res": 30,
+      "cha": 55,
+      "con": 12
+    },
+    "weaponRanks": {
+      "sword": "A",
+      "axe": "B"
+    },
+    "skillIds": [
+      "valhart_general_slash"
+    ],
+    "inventory": [
+      "steel_sword",
+      "steel_axe"
+    ],
+    "portrait": "assets/portraits/graham.webp",
+    "mapSprite": "assets/sprites/boss_garem.png",
+    "battleSprite": "assets/battle/boss_garem/",
+    "colorTheme": "#b03a3a",
+    "isProtected": true,
+    "isNamed": true,
+    "wlv": 13,
+    "wlvGrowth": 55,
+    "weaponTypes": [
+      "sword",
+      "axe"
+    ],
+    "traits": [],
+    "promotionStage": 3,
+    "promotionLine": [
+      "見習劍士",
+      "劍士",
+      "決鬥士",
+      "舊土大將軍",
+      "舊土劍王"
+    ],
+    "promotionRoute": "valhart",
+    "ultStyle": {
+      "tier": "boss",
+      "cutin": true,
+      "quote": "「舊土大將軍，斬盡來敵！」",
+      "themeColor": "#b03a3a",
+      "accentColor": "#ffd76a",
+      "fxPreset": "boss_slash",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "imperial_knight",
+    "name": "帝國重甲兵",
+    "title": "帝國軍",
+    "classId": "knight",
+    "faction": "enemy",
+    "level": 6,
+    "baseStats": {
+      "hp": 28,
+      "str": 10,
+      "mag": 0,
+      "skl": 5,
+      "spd": 3,
+      "lck": 2,
+      "def": 12,
+      "res": 3,
+      "mov": 4,
+      "cha": 2,
+      "con": 12
+    },
+    "growthRates": {
+      "hp": 85,
+      "str": 50,
+      "mag": 5,
+      "skl": 30,
+      "spd": 20,
+      "lck": 15,
+      "def": 55,
+      "res": 20,
+      "cha": 15,
+      "con": 15
+    },
+    "weaponRanks": {
+      "lance": "D"
+    },
+    "skillIds": [],
+    "inventory": [
+      "steel_lance"
+    ],
+    "portrait": "assets/portraits/imperial_spearman.webp",
+    "mapSprite": "assets/map/soldier.webp",
+    "battleSprite": "assets/sprites/soldier/t1/",
+    "colorTheme": "#7b8a99",
+    "isProtected": false,
+    "wlv": 4,
+    "wlvGrowth": 30,
+    "weaponTypes": [
+      "lance",
+      "hammer"
+    ],
+    "traits": [
+      "armored"
+    ],
+    "promotionStage": 1,
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#d81f2a",
+      "accentColor": "#ff6a42",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
   }
 ]

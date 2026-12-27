@@ -616,5 +616,68 @@
     "effectiveAgainst": [],
     "damageType": "physical",
     "note": "Ch.03 Boss 維克托敵方專武（無對騎兵特效；戰死掉落鐵鞭 iron_whip）"
+  },
+  {
+    "id": "steel_axe",
+    "name": "鋼斧",
+    "type": "axe",
+    "might": 11,
+    "hit": 65,
+    "crit": 0,
+    "weight": 12,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 750,
+    "damageType": "physical"
+  },
+  {
+    "id": "armor_slayer",
+    "name": "破甲劍",
+    "type": "sword",
+    "might": 9,
+    "hit": 80,
+    "crit": 0,
+    "weight": 7,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 1200,
+    "effectiveAgainst": [
+      "armored"
+    ],
+    "damageType": "physical"
+  },
+  {
+    "id": "iron_hammer",
+    "name": "鐵槌",
+    "type": "hammer",
+    "might": 11,
+    "hit": 65,
+    "crit": 0,
+    "weight": 13,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 900,
+    "effectiveAgainst": [
+      "armored"
+    ],
+    "damageType": "physical"
   }
 ]

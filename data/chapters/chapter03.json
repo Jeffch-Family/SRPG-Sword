@@ -1,0 +1,130 @@
+{
+  "id": "chapter03",
+  "title": "第三章 血色礦坑與舊土之怒",
+  "map": {
+    "width": 24,
+    "height": 16,
+    "terrain": [
+      "wwwwwwwwttttttttwwwwwwww",
+      "wwwwwppppttttppppwwwwwbw",
+      "wwcpppppppppppppppppcwww",
+      "wwpppwwrrrrrrrrrrwwpppww",
+      "wppppwwrpppppppprwwppppw",
+      "wppppppprppwwpprpppppppw",
+      "wppwwppprppwwpprpppwwppw",
+      "wppwwppprppppppprppwwppw",
+      "wppppppprrrpprrrpppppppw",
+      "wppcppppprppppprppppcppw",
+      "wpppwwwpprppppprpwwwpppw",
+      "wppppppppppppppppppppppw",
+      "wwpppwwppppppppppwwbppww",
+      "wwwppwwppppppppppwwppwww",
+      "wwwwwwppppppppppppwwwwww",
+      "wwwwwwwwwppppppwwwwwwwww"
+    ],
+    "legend": {
+      "w": "wall",
+      "p": "plain",
+      "r": "rail",
+      "t": "fort",
+      "c": "plain",
+      "b": "plain"
+    }
+  },
+  "playerDeploy": [
+    { "characterId": "kai", "x": 11, "y": 14 },
+    { "characterId": "mio", "x": 12, "y": 14 },
+    { "characterId": "barton", "x": 10, "y": 14 },
+    { "characterId": "nia", "x": 13, "y": 14 },
+    { "characterId": "sister_mio", "x": 9, "y": 14 },
+    { "characterId": "lise", "x": 14, "y": 14 },
+    { "characterId": "ren", "x": 10, "y": 15 },
+    { "characterId": "silas", "x": 13, "y": 15 }
+  ],
+  "deploySlots": [
+    { "x": 9, "y": 14 },
+    { "x": 10, "y": 14 },
+    { "x": 11, "y": 14 },
+    { "x": 12, "y": 14 },
+    { "x": 13, "y": 14 },
+    { "x": 14, "y": 14 },
+    { "x": 10, "y": 15 },
+    { "x": 13, "y": 15 }
+  ],
+  "maxDeploy": 8,
+  "clearGold": 3500,
+  "chests": [
+    { "id": "ch03_chest_armor_slayer", "x": 19, "y": 12, "itemId": "armor_slayer" },
+    { "id": "ch03_chest_flame_gem", "x": 22, "y": 1, "itemId": "flame_gem" }
+  ],
+  "minerCages": [
+    { "id": "miner_1", "x": 3, "y": 9, "executeTurn": 6, "label": "西南礦工牢籠" },
+    { "id": "miner_2", "x": 20, "y": 9, "executeTurn": 9, "label": "東南礦工牢籠" },
+    { "id": "miner_3", "x": 2, "y": 2, "executeTurn": 12, "label": "西北礦工牢籠" },
+    { "id": "miner_4", "x": 20, "y": 2, "executeTurn": 15, "label": "東北礦工牢籠" }
+  ],
+  "allRescuedFlag": "FLAG_RIVAL3_CH03_SAVE_MINERS",
+  "dialogues": {
+    "opening": "ch03_opening",
+    "boss": "ch03_boss",
+    "ending": "ch03_ending"
+  },
+  "enemies": [
+    { "characterId": "soldier", "x": 8, "y": 11, "ai": "aggressive", "level": 6, "gold": 180, "inventory": ["iron_lance"] },
+    { "characterId": "soldier", "x": 15, "y": 11, "ai": "aggressive", "level": 6, "gold": 180, "inventory": ["iron_lance"] },
+    { "characterId": "soldier", "x": 11, "y": 10, "ai": "aggressive", "level": 7, "gold": 200, "inventory": ["javelin"] },
+    { "characterId": "soldier", "x": 5, "y": 8, "ai": "stationary", "level": 7, "gold": 200, "inventory": ["steel_lance"] },
+    { "characterId": "soldier", "x": 18, "y": 8, "ai": "stationary", "level": 7, "gold": 200, "inventory": ["steel_lance"] },
+    { "characterId": "enemy_archer", "x": 7, "y": 10, "ai": "stationary", "level": 6, "gold": 200, "inventory": ["iron_bow"] },
+    { "characterId": "enemy_archer", "x": 16, "y": 10, "ai": "stationary", "level": 6, "gold": 200, "inventory": ["iron_bow"] },
+    { "characterId": "enemy_archer", "x": 14, "y": 4, "ai": "stationary", "level": 7, "gold": 200, "inventory": ["steel_bow"] },
+    { "characterId": "enemy_mage", "x": 9, "y": 6, "ai": "stationary", "level": 7, "gold": 220, "inventory": ["fire_tome"] },
+    { "characterId": "enemy_mage", "x": 14, "y": 6, "ai": "stationary", "level": 7, "gold": 220, "inventory": ["fire_tome"] },
+    { "characterId": "enemy_mage", "x": 11, "y": 3, "ai": "aggressive", "level": 7, "gold": 220, "inventory": ["thunder_tome"] },
+    { "characterId": "imperial_knight", "x": 4, "y": 9, "ai": "guard", "level": 7, "gold": 260, "inventory": ["steel_lance", "chest_key"] },
+    { "characterId": "imperial_knight", "x": 19, "y": 9, "ai": "guard", "level": 7, "gold": 260, "inventory": ["steel_lance"] },
+    { "characterId": "imperial_knight", "x": 12, "y": 2, "ai": "guard", "level": 8, "gold": 260, "inventory": ["iron_hammer"] },
+    { "characterId": "brigand", "x": 16, "y": 3, "ai": "objective_hunter", "level": 8, "gold": 300, "inventory": ["steel_axe"] },
+    { "characterId": "viktor", "x": 11, "y": 1, "ai": "guard", "level": 9, "isBoss": true, "isNamed": true, "gold": 1500, "inventory": ["spiked_iron_whip"] }
+  ],
+  "victory": { "type": "defeat_boss" },
+  "defeat": { "type": "lord_falls", "charIds": ["kai", "mio"] },
+  "events": [
+    {
+      "trigger": "turn_start",
+      "turn": 2,
+      "action": "reinforcement",
+      "units": [
+        { "characterId": "riku", "x": 11, "y": 7, "faction": "player" },
+        { "characterId": "suzu", "x": 12, "y": 7, "faction": "player" },
+        { "characterId": "elena", "x": 11, "y": 8, "faction": "player" }
+      ],
+      "dialogueId": "ch03_reinforce"
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 4,
+      "action": "reinforcement",
+      "units": [
+        { "characterId": "soldier", "x": 22, "y": 5, "faction": "enemy", "ai": "aggressive", "level": 7, "gold": 200, "inventory": ["steel_lance"] },
+        { "characterId": "soldier", "x": 22, "y": 7, "faction": "enemy", "ai": "aggressive", "level": 7, "gold": 200, "inventory": ["javelin"] }
+      ]
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 7,
+      "action": "reinforcement",
+      "units": [
+        { "characterId": "enemy_mage", "x": 1, "y": 5, "faction": "enemy", "ai": "aggressive", "level": 7, "gold": 220, "inventory": ["fire_tome"] },
+        { "characterId": "enemy_mage", "x": 1, "y": 7, "faction": "enemy", "ai": "aggressive", "level": 7, "gold": 220, "inventory": ["thunder_tome"] }
+      ]
+    }
+  ],
+  "bgm": {
+    "opening": "story_dark",
+    "map": "map_underground",
+    "mapEnemy": "map_enemy",
+    "battle": "battle_player",
+    "boss": "battle_boss"
+  }
+}

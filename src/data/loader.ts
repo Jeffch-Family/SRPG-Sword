@@ -7,6 +7,7 @@ import terrainJson from '../../data/terrain.json';
 import shopsJson from '../../data/shops.json';
 import chapter01Json from '../../data/chapters/chapter01.json';
 import chapter02Json from '../../data/chapters/chapter02.json';
+import chapter03Json from '../../data/chapters/chapter03.json';
 import dlgOpening from '../../data/dialogues/chapter01.json';
 import dlgReinforce from '../../data/dialogues/ch01_reinforce.json';
 import dlgBoss from '../../data/dialogues/ch01_boss.json';
@@ -16,6 +17,10 @@ import dlg2Reinforce from '../../data/dialogues/ch02_reinforce.json';
 import dlg2Boss from '../../data/dialogues/ch02_boss.json';
 import dlg2Ending from '../../data/dialogues/ch02_ending.json';
 import dlg2TsukasaArrive from '../../data/dialogues/ch02_tsukasa_arrive.json';
+import dlg3Opening from '../../data/dialogues/ch03_opening.json';
+import dlg3Reinforce from '../../data/dialogues/ch03_reinforce.json';
+import dlg3Boss from '../../data/dialogues/ch03_boss.json';
+import dlg3Ending from '../../data/dialogues/ch03_ending.json';
 import type {
   ChapterDef, CharacterDef, ClassDef, DialogueDef, GameData, ShopDef, SkillDef, TerrainDef, WeaponDef,
 } from '../core/types';
@@ -30,7 +35,11 @@ function toMap<T extends { id: string }>(list: T[], label: string): Map<string, 
   return map;
 }
 
-const DIALOGUE_JSON = [dlgOpening, dlgReinforce, dlgBoss, dlgEnding, dlg2Opening, dlg2Reinforce, dlg2Boss, dlg2Ending, dlg2TsukasaArrive];
+const DIALOGUE_JSON = [
+  dlgOpening, dlgReinforce, dlgBoss, dlgEnding,
+  dlg2Opening, dlg2Reinforce, dlg2Boss, dlg2Ending, dlg2TsukasaArrive,
+  dlg3Opening, dlg3Reinforce, dlg3Boss, dlg3Ending,
+];
 
 /** 載入 data/*.json（全部章節/商店/對話）並驗證引用；data.chapter 為 chapterId 指定章節。 */
 export function loadGameData(chapterId = 'chapter01'): GameData {
@@ -41,7 +50,7 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
   for (const [id, def] of items) { if (weapons.has(id)) throw new Error(`duplicate weapon/item id ${id}`); weapons.set(id, def); } // 合併查找表，items另存分欄判定
   const skills = toMap(skillsJson as unknown as SkillDef[], 'skills');
   const terrains = toMap(terrainJson as unknown as TerrainDef[], 'terrains');
-  const chapters = toMap([chapter01Json, chapter02Json] as unknown as ChapterDef[], 'chapters');
+  const chapters = toMap([chapter01Json, chapter02Json, chapter03Json] as unknown as ChapterDef[], 'chapters');
   const shops = new Map<string, ShopDef>((shopsJson as unknown as ShopDef[]).map((s) => [s.chapterId, s]));
   const dialogues = toMap(DIALOGUE_JSON as unknown as DialogueDef[], 'dialogues');
   const chapter = chapters.get(chapterId);
