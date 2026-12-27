@@ -67,6 +67,38 @@ export function extractAssets(outDir) {
       put(`assets/sprites/${charId}/t1/${frame}.webp`, url);
   }
   for (const [charId, url] of Object.entries(map)) put(`assets/map/${charId}.webp`, url);
+  // 澪（mio）戰鬥 8 幀與地圖小人位於 src/assets/sprites/mio/*.png，補齊同步輸出至外部目錄（同時輸出 .png 與 .webp 供相容路徑載入）
+  const mioFrames = [
+    ['idle', 'mio_frame_0_idle.png'],
+    ['run1', 'mio_frame_1_run1.png'],
+    ['run2', 'mio_frame_2_run2.png'],
+    ['windup', 'mio_frame_3_windup.png'],
+    ['strike', 'mio_frame_4_strike.png'],
+    ['recovery', 'mio_frame_5_recovery.png'],
+    ['hurt', 'mio_frame_6_hurt.png'],
+    ['dodge', 'mio_frame_7_dodge.png'],
+  ];
+  const putRaw = (rel, buf) => {
+    const p = join(root, outDir, rel);
+    mkdirSync(dirname(p), { recursive: true });
+    if (!existsSync(p) || !readFileSync(p).equals(buf)) { writeFileSync(p, buf); written++; }
+  };
+  const mioManifest = [];
+  for (const [frame, file] of mioFrames) {
+    const srcPath = join(root, 'src/assets/sprites/mio', file);
+    if (!existsSync(srcPath)) continue;
+    const buf = readFileSync(srcPath);
+    putRaw(`assets/sprites/mio/t1/${frame}.png`, buf);
+    putRaw(`assets/sprites/mio/t1/${frame}.webp`, buf);
+    mioManifest.push(frame);
+  }
+  if (mioManifest.length) manifest.mio = mioManifest.sort();
+  const mioMapSrc = join(root, 'src/assets/sprites/mio/mio_map_sprite.png');
+  if (existsSync(mioMapSrc)) {
+    const buf = readFileSync(mioMapSrc);
+    putRaw('assets/map/mio.png', buf);
+    putRaw('assets/map/mio.webp', buf);
+  }
   for (const [file, url] of Object.entries(bg)) put(`assets/bg/${file}`, url); // #26-A3
   for (const [charId, url] of Object.entries(face)) put(`assets/face/${charId}.webp`, url); // #26-A7
   for (const [charId, url] of Object.entries(portrait)) put(`assets/portraits/${charId}.webp`, url); // Track B

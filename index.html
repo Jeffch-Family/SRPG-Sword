@@ -2058,3 +2058,10 @@ html.debug-off #debug,html.debug-off #stage #debug,html.debug-off #stage.in-prep
   #title-load-modal .title-slot-card{padding:7px 9px!important}
 }
 </style>
+<style>
+/* ===== QA P0-6：出擊準備名單防裁切與順暢捲動（確保第 7 人以後完整可見與可操作） ===== */
+#prep{height:100%!important;max-height:100%!important;overflow:hidden!important}
+#prep-hall{flex:1 1 0!important;min-height:0!important;overflow:hidden!important}
+#prep-hall #prep-body{flex:1 1 0!important;min-height:0!important;height:100%!important;overflow:hidden!important}
+#prep .prep-col{flex:1 1 0!important;min-height:0!important;max-height:100%!important;overflow-y:auto!important;overscroll-behavior:contain!important;scrollbar-gutter:stable;padding-bottom:24px!important}
+</style>
