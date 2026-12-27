@@ -39,7 +39,7 @@
 ## 三、已知衝突登記（2026-12-27 全採建議後更新）
 
 1. ~~必殺台詞雙版~~ 已解決：characters.json ultStyle 為準，QUOTES/SKILLS 已對齊。
-2. 性別／瞳色已登記 CHARACTERS_43 §五（不可判定標待確認）；年齡未定不擋施工。
+2. ~~性別／年齡／瞳色缺漏~~ 已解決：`CHARACTERS_43.md` §五已 100% 補齊全 43 位具名角色＋3 名據點 NPC 之性別、年齡與瞳色（零待確認）。
 3. ~~T2標籤/副武器/職業武器權威~~ 已解決：APPEARANCE §七、WEAPON_STYLE §6、CLASSES 權威順序+troubadour 入庫。
 4. ~~Ch.02 勝利三版~~ 已解決：rescue_escape 救蓮脫出或撐10回合，黑羽 Turn5 登場（ch02_tsukasa_arrive 警示＋aggressive 追擊），火地形實裝；脫出即時判定、火焰／脫出區標記、地形條灼傷顯示（stage109 鎖定）。
 5. 城門不回血已定案；Flag 存檔格式待該章；data 入庫分批計畫：每章登場前入庫該章角色/職業/技能/遺言並加一致性測試，舊 ID（kai/nia/sister_mio/boss_garem）維持別名至全章遷移完成再淘汰，禁新資產用舊 ID。
