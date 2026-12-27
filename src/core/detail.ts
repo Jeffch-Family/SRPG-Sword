@@ -190,9 +190,17 @@ export function promotionStageForLevel(level: number): number {
 export function promotionStageForUnit(unit: Pick<Unit, 'charId' | 'level'>): number {
   return unit.charId === 'barton' ? Math.max(2, promotionStageForLevel(unit.level)) : promotionStageForLevel(unit.level);
 }
-/** #22-v4 第一章建國前陣營：學生為異鄉義軍，大陸民依身分顯示同盟職稱。 */
+const DEMON_ARMY_CHAR_IDS = new Set([
+  'mars', 'saku', 'demon_shaman', 'harpy', 'demon_warrior',
+  'demon_archer', 'demon_dark_knight', 'dark_wyvern', 'dire_wolf', 'skeleton',
+]);
+
+/** #22-v4 第一章建國前陣營：學生為異鄉義軍，大陸民依身分顯示同盟職稱；魔王軍單位顯示「魔王軍」。 */
 export function factionLabelForUnit(unit: Pick<Unit, 'charId' | 'faction'>): string {
-  if (unit.faction === 'enemy') return '帝國軍';
+  if (unit.faction === 'enemy') {
+    if (DEMON_ARMY_CHAR_IDS.has(unit.charId)) return '魔王軍';
+    return '帝國軍';
+  }
   if (unit.charId === 'barton') return '同盟騎士';
   if (unit.charId === 'sister_mio') return '同盟修女';
   if (unit.charId === 'lise') return '同盟法師';
@@ -368,7 +376,7 @@ export function shopCategoryLabel(category: ShopCategory): string {
 }
 
 /** #22-v10 稱號唯一來源：characters 定義優先；陣營名永遠不得混進稱號框。 */
-const FACTION_LABELS = new Set(['異鄉義軍', '同盟騎士', '同盟修女', '同盟法師', '帝國軍']);
+const FACTION_LABELS = new Set(['異鄉義軍', '同盟騎士', '同盟修女', '同盟法師', '帝國軍', '魔王軍']);
 export function epithetForUnit(data: GameData, unit: Pick<Unit, 'charId' | 'title'>): string {
   const defTitle = data.characters.get(unit.charId)?.title?.trim();
   if (defTitle && !FACTION_LABELS.has(defTitle)) return defTitle;

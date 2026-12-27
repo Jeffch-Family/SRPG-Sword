@@ -117,8 +117,10 @@ function finishPhaseBanner() {
 }
 /** #16 DEBUG BGM狀態顯示同步。 */
 function syncDebugBgm() {
+  const mode = currentBgmMode();
   const el = document.getElementById('dbg-bgm-state');
-  if (el) el.textContent = `BGM：${currentBgmMode()}`;
+  if (el) el.textContent = `BGM：${mode}`;
+  if (typeof document !== 'undefined' && document.body) document.body.dataset.bgm = mode;
 }
 /** 回合軍旗橫幅850ms，點擊略過；回傳 Promise 供敵方階段播完才移動。 */
 function showPhaseBanner(side: 'player' | 'enemy'): Promise<void> {
@@ -1404,6 +1406,7 @@ function finishUnit(unit?: Unit) {
 
 
 let checkEndBusy = false;
+let flowSeq = 0;
 /** #27-FIX 防重入：結算演出期間 busy，try/finally 必重置，跨章（Ch.01→Ch.02）可再次勝敗結算。 */
 async function checkEnd(): Promise<boolean> {
   if (checkEndBusy || (mode as Mode) === 'over') return (mode as Mode) === 'over';
@@ -1478,8 +1481,11 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   syncPartyFromBattle(campaign, state.units);
   recordPairSorties(campaign, campaign.chapterId, state.units);
   settleMinerCageFlags(state, campaign);
+  const myFlowSeq = flowSeq;
   playBgm('victory');
+  syncDebugBgm();
   await playDialogueById(data.chapter.dialogues?.ending, 'story');
+  if (myFlowSeq !== flowSeq) return false; // 過場期間若已由 QA 跳章或重開流程，放棄顯示舊章結算浮層
   const next = nextChapterId(campaign.chapterId);
   const clearedTitle = data.chapter.title;
   if (next) campaign.chapterId = next; // 存檔點推進到下一章，讀檔不重打本章
@@ -1889,22 +1895,31 @@ function syncChapterTitleAndTerrain() {
 }
 
 async function runChapterFlow(skipOpening: boolean) {
+  flowSeq++;
   checkEndBusy = false;
   setChapter(data, campaign.chapterId);
   mapScene.setChapter();
   titleBg.visible = false;
   $('title-screen').style.display = 'none';
+  $('result').style.display = 'none';
   $('stage').classList.remove('in-title');
   $('stage').classList.remove('in-result');
   bossDialogueDone = false;
   goldEarned = 0;
-  // 預設編成：隊伍前 maxDeploy 人依序站出擊格（主角必出擊）
+  // 預設編成：強制主角／敗北保護角優先，其次依本章 playerDeploy 名單（確保 Ch.04 新角自動出擊），最後補其餘存活隊員
   const slots = data.chapter.deploySlots ?? data.chapter.playerDeploy.map((d) => ({ x: d.x, y: d.y }));
   const maxDeploy = Math.min(data.chapter.maxDeploy ?? slots.length, slots.length);
   const defeatIds = (data.chapter.defeat?.charIds as string[] | undefined) ?? [];
   const roster = livingParty(campaign);
   const forced = roster.filter((m) => data.characters.get(m.charId)?.isLord || defeatIds.includes(m.charId));
-  const ordered = [...forced, ...roster.filter((m) => !forced.includes(m))]; // #24-C 蒼真澪強制出擊（經典模式排除已陣亡隊員）
+  const chapterPreferred = data.chapter.playerDeploy
+    .map((d) => roster.find((m) => m.charId === d.characterId))
+    .filter((m): m is PartyMember => !!m && !forced.includes(m));
+  const ordered = [
+    ...forced,
+    ...chapterPreferred,
+    ...roster.filter((m) => !forced.includes(m) && !chapterPreferred.includes(m)),
+  ]; // #24-C 蒼真澪強制出擊＋優先帶入本章新角（經典模式排除已陣亡隊員）
   deployment = ordered.slice(0, maxDeploy).map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
   state = createGame(data, undefined, { deployment, party: campaign.party });
   syncChapterTitleAndTerrain();
@@ -1913,6 +1928,7 @@ async function runChapterFlow(skipOpening: boolean) {
   refreshHud();
   if (!skipOpening) {
     playBgm('prep');
+    syncDebugBgm();
     await playDialogueById(data.chapter.dialogues?.opening, 'story');
   }
   showPrep();
@@ -1935,6 +1951,7 @@ function startBattle() {
   mapScene.root.visible = true;
   mode = 'idle';
   playBgm('map_player');
+  syncDebugBgm();
   refreshHud();
   mapScene.setCursor(cursor.x, cursor.y);
   mapScene.focusTile(cursor.x, cursor.y);
@@ -1990,6 +2007,7 @@ function showPrep() {
   placeDebug('stage');
   mode = 'prep';
   playBgm('prep');
+  syncDebugBgm();
   mapScene.root.visible = true;
   renderPrep();
   $('stage').classList.add('in-prep');
@@ -2889,6 +2907,8 @@ function setupQaModeUi() {
   if (!qaModeEnabled) return;
   const qaJumpChapter = (chapterId: string) => {
     if (!CHAPTER_ORDER.includes(chapterId)) return;
+    flowSeq++;
+    checkEndBusy = false;
     unlockAudio();
     try { endDialogue(); } catch { /* ignore */ }
     $('title-screen').style.display = 'none';
