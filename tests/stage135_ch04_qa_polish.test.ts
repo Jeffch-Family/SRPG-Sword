@@ -1,0 +1,60 @@
+import { describe, it, expect } from 'vitest';
+// @ts-expect-error 無 @types/node
+import { readFileSync } from 'node:fs';
+import { loadGameData } from '../src/data/loader';
+import { factionLabelForUnit, epithetForUnit } from '../src/core/detail';
+import { buildQaChapterCampaign } from '../src/core/qaMode';
+import { livingParty } from '../src/core/campaign';
+
+const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+
+describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
+  it('Fix 1: Ch.04 預設編成優先帶入本章 playerDeploy 新角（hayato/gareth/lilith 不再板凳）', () => {
+    const data = loadGameData('chapter04');
+    const campaign = buildQaChapterCampaign(data, 'chapter04');
+    const roster = livingParty(campaign);
+    const defeatIds = (data.chapter.defeat?.charIds as string[] | undefined) ?? [];
+    const forced = roster.filter((m) => data.characters.get(m.charId)?.isLord || defeatIds.includes(m.charId));
+    const chapterPreferred = data.chapter.playerDeploy
+      .map((d) => roster.find((m) => m.charId === d.characterId))
+      .filter((m): m is (typeof roster)[number] => !!m && !forced.includes(m));
+    const ordered = [
+      ...forced,
+      ...chapterPreferred,
+      ...roster.filter((m) => !forced.includes(m) && !chapterPreferred.includes(m)),
+    ].slice(0, data.chapter.maxDeploy ?? 9);
+
+    const deployedIds = ordered.map((m) => m.charId);
+    expect(deployedIds).toHaveLength(9);
+    for (const id of ['kai', 'mio', 'ren', 'hayato', 'gareth', 'lilith']) {
+      expect(deployedIds, `Ch.04 default deploy includes ${id}`).toContain(id);
+    }
+
+    const mainSrc = read('src/main.ts');
+    expect(mainSrc).toContain('const chapterPreferred = data.chapter.playerDeploy');
+  });
+
+  it('Fix 2: 魔王軍單位陣營標籤顯示「魔王軍」，帝國軍維持「帝國軍」，且稱號不重複印出陣營名', () => {
+    const data = loadGameData('chapter04');
+    for (const id of ['mars', 'saku', 'demon_shaman', 'harpy', 'demon_warrior', 'demon_archer', 'demon_dark_knight', 'dark_wyvern', 'dire_wolf', 'skeleton']) {
+      expect(factionLabelForUnit({ charId: id, faction: 'enemy' }), id).toBe('魔王軍');
+    }
+    expect(factionLabelForUnit({ charId: 'soldier', faction: 'enemy' })).toBe('帝國軍');
+    expect(factionLabelForUnit({ charId: 'boss_garem', faction: 'enemy' })).toBe('帝國軍');
+    expect(epithetForUnit(data, { charId: 'demon_dark_knight', title: '魔王軍' })).toBe('');
+  });
+
+  it('Fix 3: QA 跳章透過 flowSeq 守衛防止舊章 resolveEnd 結算浮層殘留', () => {
+    const mainSrc = read('src/main.ts');
+    expect(mainSrc).toContain('let flowSeq = 0;');
+    expect(mainSrc).toContain('if (myFlowSeq !== flowSeq) return false;');
+    expect(mainSrc).toContain("$('result').style.display = 'none';");
+  });
+
+  it('Fix 4: 標題畫面副標更新為 Ch.01–04，且 syncDebugBgm 同步 document.body.dataset.bgm', () => {
+    const html = read('index.html');
+    expect(html).toContain('法爾塞利亞戰記　・　Ch.01–04');
+    const mainSrc = read('src/main.ts');
+    expect(mainSrc).toContain('document.body.dataset.bgm = mode');
+  });
+});

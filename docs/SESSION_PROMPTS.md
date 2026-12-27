@@ -64,9 +64,9 @@ C. 規格落盤與歸檔：下方是總監定案的新規格／新工單，請�
 ```
 ---
 
-## 3B. 給 Muse AI Agent 網頁版（自動化 QA 實機驗證模式｜純測試不改扣）
+## 3B. 實機瀏覽器 QA 驗收模式（2026-12-27 改由 Antigravity PC 版主跑｜保留備用模板）
 
-> 定位：利用雲端瀏覽器實機走完指定章節流程、驗證過場 CG／2W 戰鬥背景／動態回合／中斷讀檔／BGM 換曲與 404 掃描，並產出 `qa_screenshots.zip` 交由 **Gemini Neon 網頁版（總監）** 終審。**完整鐵律詳見 `docs/QA_PLAYTEST_SPEC.md`，每章封板（Ch.03～Ch.14）只需替換 [章節編號]。**
+> 定位：依 `docs/QA_PLAYTEST_SPEC.md` 最新分工，**每章封板實機 QA 正式改由 Antigravity PC 版以本機帶 GPU 內建瀏覽器執行**（可直接實體存檔、精準抓 404／Console／BGM 換曲、檢查圖像比例，並合成 1 張 `chXX_qa_overview.png` 交 **Gemini 總監** 終審）；Muse 網頁版專職「美術工廠＋劇本對話 PR」，不再開圖形瀏覽器跑 QA（若需 Muse VM 跑批次回歸，須改用無頭 Playwright 腳本）。以下為每章 QA 檢查口令模板：
 
 ```markdown
 你現在擔任《異界流放戰記》（SRPG-Sword，Repo: https://github.com/Jeffch-Family/SRPG-Sword）的【自動化 QA 測試員】。
