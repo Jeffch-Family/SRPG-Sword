@@ -148,7 +148,7 @@ describe('#22-v4 槽序、命名、陣營與職業同源', () => {
     expect(main).toContain('function prepClassLabel');
     expect(main).toContain('classLabelForUnit(u, cls?.name');
     expect(main).toContain('const currentClassLabel = classLabelForUnit(u');
-    expect(main).toContain('bh-name">${u.name}・${classLabelForUnit(u');
+    expect(main).toContain('bh-name">${battleHudName(u.name, classLabelForUnit(u');
     expect(main).toContain('debugTraitBadges(u)');
   });
 

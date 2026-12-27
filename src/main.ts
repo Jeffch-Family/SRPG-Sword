@@ -10,7 +10,7 @@ import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshot
 import type { DialogueLine, GameMode } from './core/types';
 import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
-import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml } from './core/detail';
+import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml, battleHudName } from './core/detail';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -820,7 +820,7 @@ function battleHud(attacker: Unit, defender: Unit, fcHit: [number, number], fcCr
     <div class="bh-side ${cls}">
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}"></div>
       <div>
-        <div class="bh-name">${u.name}・${classLabelForUnit(u, data.classes.get(u.classId)?.name ?? '', data.classes.get(u.classId))}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
+        <div class="bh-name">${battleHudName(u.name, classLabelForUnit(u, data.classes.get(u.classId)?.name ?? '', data.classes.get(u.classId)))}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
         <div class="bh-hpnum">HP <span data-hp="${u.uid}">${Math.max(0, hpInit?.get(u.uid) ?? u.hp)}</span>/${u.maxHp}</div>
         <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${Math.max(0, (hpInit?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></b><i data-bar="${u.uid}" style="width:${Math.max(0, (hpInit?.get(u.uid) ?? u.hp) / u.maxHp * 100)}%"></i></div>
         <div class="bh-meta">SKILL ${u.skillIds.map(() => '◆').join(' ') || '—'}　HIT ${hit}%　CRT ${crit}%</div>
@@ -1234,7 +1234,7 @@ async function doHeal(healer: Unit, target: Unit) {
   const side = (u: Unit, cls: string, hp: number, label: string) => `
     <div class="bh-side ${cls}">
       <div class="bh-dia"><img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'face')}"></div>
-      <div><div class="bh-name">${u.name}・${classLabelForUnit(u, data.classes.get(u.classId)?.name ?? '', data.classes.get(u.classId))}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
+      <div><div class="bh-name">${battleHudName(u.name, classLabelForUnit(u, data.classes.get(u.classId)?.name ?? '', data.classes.get(u.classId)))}${debugTraitBadges(u).map((b) => `<span class="debug-trait-badge">${b}</span>`).join('')}</div>
       <div class="bh-hpnum">HP <span data-hp="${u.uid}">${hp}</span>/${u.maxHp}</div>
       <div class="bh-bar"><b class="damage-trail" data-trail="${u.uid}" style="width:${hp / u.maxHp * 100}%"></b><i data-bar="${u.uid}" style="width:${hp / u.maxHp * 100}%"></i></div>
       <div class="bh-meta">${label}</div></div></div>`;
@@ -2331,7 +2331,7 @@ async function init() {
   // 舊版兩者並行重複decode同一批圖互相搶頻寬，是首戰頓卡來源之一。
   void battleScene.preload()
     .then(() => battleScene.warmupGpu(app.renderer as never))
-    .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.plainFortress, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] }))
+    .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.plainFortress, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] }).then(() => preloadChapterAssets('ch02', { backgroundUrls: [BACKGROUNDS.ch02BurningVillage] }))) // #27 Ch.02素材預載
     .catch(() => null);
   document.addEventListener('pointerdown', () => warAmbience.warmup(), { once: true }); // #26-A7 AudioContext首觸預建，首戰不臨時建
   app.stage.addChild(mapScene.root, battleScene.root);

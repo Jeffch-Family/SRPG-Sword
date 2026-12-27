@@ -411,3 +411,8 @@ export function forecastStatsHtml(opts: {
         <div class="fc-dmg">${opts.damage === null ? '—' : `${opts.damage}${(opts.strikes ?? 1) > 1 ? ` ×${opts.strikes}` : ''}`}</div>
         <div class="fc-hit"><span>HIT ${opts.hit === null ? '—' : `${opts.hit}%`}</span><span>CRT ${opts.crit === null ? '—' : `${opts.crit}%`}</span><span>Spd ${opts.spd}</span></div>`;
 }
+
+/** #27 HUD名稱去重：名稱=職階時只顯示單一稱謂。 */
+export function battleHudName(name: string, classLabel: string): string {
+  return !classLabel || name === classLabel ? name : `${name}・${classLabel}`;
+}

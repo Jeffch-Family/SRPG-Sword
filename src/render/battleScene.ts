@@ -166,7 +166,7 @@ export class BattleScene {
     // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
     // #26-A7 只預載戰鬥真正用的背景+精靈幀入Pixi快取；立繪是DOM img、小人開機已載，
     // 舊版全量並行100+圖與chapterPreloader的probe重複decode互相搶頻寬/主線程。
-    const urls = new Set<string>(['plain', 'forest', 'bridge', 'fort'].map((tid) => this.bgUrlFor(tid)));
+    const urls = new Set<string>(['plain', 'forest', 'bridge', 'fort', 'fire', 'village'].map((tid) => this.bgUrlFor(tid))); // #27 Ch.02焦土背景一併預載
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
     softDiscTex(); beamTex(); shardTex(); // #26-A7 classFx離屏Canvas紋理預建，首戰不臨時建
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
@@ -197,14 +197,19 @@ export class BattleScene {
     if (this.cameraMode !== 'B') this.camX = W / 2;
     this.bgRatio = this.panMode ? PAN_BG_WIDTH_RATIO : this.cameraMode === 'B' ? MODE_B_BG_RATIO : 1.05;
     // #26-A4 Ready Gate：背景+雙方精靈就緒（800ms保底）前root保持不可見、HUD不先畫，禁黑屏/地圖上疊HUD
+    this.applyCamera(); // #27 模式更新後立即套鏡頭，禁沿用上一場Pan偏移露深藍空白
     this.root.visible = false;
+    const perfT0 = performance.now(); // #27 進戰鬥打點：點擊->Gate->首幀
     const gateUrls = new Set<string>([this.bgUrlFor(terrainId)]);
     for (const u of [attacker, defender]) {
       const sheet = ANIM[u.charId] ?? (u.charId === 'mio' ? MIO_ANIM : undefined);
-      if (sheet) for (const url of Object.values(sheet)) if (url) gateUrls.add(url);
+      if (sheet?.idle) gateUrls.add(sheet.idle); // #27 Gate只等背景+雙方idle，其餘幀背景補齊（舊版等全16+幀=頓卡主因）
       else if (SPRITES[u.charId]) gateUrls.add(SPRITES[u.charId]);
+      if (sheet) for (const url of Object.values(sheet)) if (url) void this.tex(url).catch(() => null); // 背景預熱不阻塞首幀
     }
-    this.gateOk = await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), READY_GATE_TIMEOUT_MS); // #26-A7 記錄gate結果決定後續等待上限
+    const gateCached = [...gateUrls].every((u) => this.textures.has(u));
+    this.gateOk = gateCached ? true : await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), 150); // #27 快取命中0ms；未命中上限150ms先上首幀
+    const perfGate = performance.now();
     const mkBg = async (tid: string) => {
       const wrap = new Container(); wrap.label = `bg-${tid}`;
       const bg = new Sprite((await this.texBounded(this.bgUrlFor(tid))) ?? Texture.EMPTY); // #26-A7 有界等待，缺圖/慢網降級不中斷
@@ -279,8 +284,11 @@ export class BattleScene {
     // #26-A7 背景先上舞台（root可見）再載精靈、最後onReady畫HUD：HUD永遠只疊在戰鬥背景上，
     // 精靈載入期間看到的是戰鬥場而非戰棋地圖（舊版root全程不可見、地圖露臉至show結束）。
     this.root.visible = true;
-    await this.addFighter(attacker, homeFor(sides.attacker, aGround, attacker), sides.attacker, aGround);
-    await this.addFighter(defender, homeFor(sides.defender, dGround, defender), sides.defender, dGround);
+    await Promise.all([this.addFighter(attacker, homeFor(sides.attacker, aGround, attacker), sides.attacker, aGround),
+      this.addFighter(defender, homeFor(sides.defender, dGround, defender), sides.defender, dGround)]); // #27 雙方並行
+    const perfFirst = performance.now();
+    (globalThis as { __battlePerf?: unknown }).__battlePerf = { gateMs: Math.round(perfGate - perfT0), firstFrameMs: Math.round(perfFirst - perfT0), gateCached };
+    console.info('[battle-perf]', (globalThis as { __battlePerf?: unknown }).__battlePerf);
     if (this.panMode) { // #26-A 開場鏡頭停攻擊方側，雙方alpha=1（守方在全景另一端，投射時Pan過去）
       for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.y = f.groundY; f.root.alpha = 1; f.root.visible = true; }
       this.camX = panCamXForFocus(panHomeX(W, sides.attacker), W); this.camZoom = 1; this.applyCamera();
@@ -345,11 +353,10 @@ export class BattleScene {
     const frames: Partial<Record<AnimFrame, Texture>> = {};
     const sheet = ANIM[unit.charId] ?? (unit.charId === 'mio' ? MIO_ANIM : undefined); // #23-A-Final ANIM.mio 8幀
     if (sheet) {
-      // #26-B 外部幀缺檔降級：單幀失敗跳過（setFrame 退 idle），不拖垮整場戰鬥
-      await Promise.all(Object.entries(sheet).map(async ([k, url]) => {
-        const t = await this.texBounded(url!); // #26-A7 gate逾時有界等待，缺幀退idle
-        if (t) frames[k as AnimFrame] = t;
-      }));
+      // #27 只等idle上首幀，其餘幀背景補入frames（入場460ms內到齊，缺檔降級退idle）
+      const idleT = sheet.idle ? await this.texBounded(sheet.idle) : null;
+      if (idleT) frames.idle = idleT;
+      void Promise.all(Object.entries(sheet).map(async ([k, url]) => { if (url && k !== 'idle') { const t = await this.tex(url).catch(() => null); if (t) frames[k as AnimFrame] = t; } }));
     }
     if (!frames.idle) {
       frames.idle = (await this.texBounded(SPRITES[unit.charId] ?? portraitFor(unit.charId) ?? '')) ?? Texture.EMPTY; // 缺圖退地圖小人/立繪/空貼圖
@@ -1636,9 +1643,9 @@ export class BattleScene {
     sfx.whoosh(); if (thrown === 'lance') sfx.lance(); else sfx.axe(); // 飛斧旋轉破風音
     const handX = actor.root.x + actor.facing * 64;
     const handY = actor.mounted ? actor.groundY - 268 : actor.groundY - 168;
-    expandRing(this.fx, handX, handY, color, 22, 54, 300, 0.9); // 出手破風環
+    expandRing(this.fx, handX, handY, thrown === 'lance' ? 0xbfe3ff : color, 22, 54, 300, 0.9); // #27 飛槍銀白破風環
     starFlare(this.fx, handX, handY, 0xffe9a8, 0.8, 260);
-    if (thrown === 'lance') sonicCone(this.fx, handX + actor.facing * 40, handY, actor.facing, color, true); // 巴頓飛槍貫穿錐
+    if (thrown === 'lance') sonicCone(this.fx, handX + actor.facing * 40, handY, actor.facing, 0xbfe3ff, true); // #27 銀白錐禁橘紅 // 巴頓飛槍貫穿錐
     this.afterimage(actor, color, 0.32, 280);
     // 實體投射物全程飛行+Pan跟鏡（projectile內panCamXAt跟隨；axe旋轉、lance切線破風）
     await this.projectile(actor, target, color, false, false, undefined, false, undefined, thrown, false, ev.hit);
@@ -1910,9 +1917,9 @@ export class BattleScene {
       const fxv = from.facing * Math.cos(pt.angle), fyv = Math.sin(pt.angle);
       const tw = Math.sin(t * Math.PI * 9) * 9;
       trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 24 : thrown ? 60 : 78) - fyv * tw, g.y - fyv * (magic ? magic.radius + 24 : thrown ? 60 : 78) + fxv * tw, isBow ? ARCHER_FX.trailColor : thrown ? 0xd8f6ff : color, magic ? 54 : thrown ? 40 : PROJECTILE_FX.trailSize, PROJECTILE_FX.trailAlpha); // #25-A3 銀白光軌沿軌跡
-      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 48 : 108) + fyv * tw, g.y - fyv * (magic ? magic.radius + 48 : 108) - fxv * tw, ARCHER_FX.trailCoreColor, 30, 0.6);
+      trailDot(this.fx, g.x - fxv * (magic ? magic.radius + 48 : 108) + fyv * tw, g.y - fyv * (magic ? magic.radius + 48 : 108) - fxv * tw, thrown ? 0xbfe3ff : ARCHER_FX.trailCoreColor, 30, 0.6); // #27 飛投槍銀白淡藍破風
       if (isBow && ringIdx < ARCHER_FX.sonicRingsAt.length && t >= ARCHER_FX.sonicRingsAt[ringIdx]) { ringIdx++; this.bowSonicRing(g.x, g.y); } // 破空氣環
-      if (visual?.element === 'fire' && !magicClose) flameTrail(this.fx, g.x, g.y, from.facing, 0.9); // #19 連續漸細火焰尾，刪圓環泡泡
+      if (!thrown && visual?.element === 'fire' && !magicClose) flameTrail(this.fx, g.x, g.y, from.facing, 0.9); // #27 投擲物理禁火焰尾 // #19 連續漸細火焰尾，刪圓環泡泡
       if (fireWave) trailDot(this.fx, g.x - from.facing * 30, from.groundY - 24, 0xff8a3c, 66, 0.55);
     });
     g.destroy();

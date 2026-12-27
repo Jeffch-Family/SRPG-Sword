@@ -9,8 +9,8 @@ describe('#26-A7 卡頓/ReadyGate/葛雷姆精靈/UI收斂', () => {
     expect(main).toContain('onReady: () => { mapScene.root.visible = false; battleHud(attacker');
     expect(main).toContain('calmEntrance: true, onReady: () => { mapScene.root.visible = false; }');
     // 背景上舞台(root.visible)必須在addFighter與onReady之前
-    expect(bs.indexOf('this.root.visible = true;')).toBeLessThan(bs.indexOf('await this.addFighter(attacker'));
-    expect(bs.indexOf('await this.addFighter(defender')).toBeLessThan(bs.indexOf('opts?.onReady?.()'));
+    expect(bs.indexOf('this.root.visible = true;')).toBeLessThan(bs.indexOf('addFighter(attacker'));
+    expect(bs.indexOf('addFighter(defender')).toBeLessThan(bs.indexOf('opts?.onReady?.()'));
   });
   it('卡頓根治：gate逾時有界等待、GPU預熱、音檔預載保留、戰鬥中不重建隊伍DOM', () => {
     const bs = read('src/render/battleScene.ts'); const main = read('src/main.ts'); const sfx = read('src/audio/sfx.ts');
