@@ -481,6 +481,33 @@ export class MapScene {
     }).catch(() => { /* 無外部檔：維持內嵌圖 */ });
   }
 
+  // 火焰格＋脫出區視覺標記（疊在底圖/地形層之上、單位之下）
+  private drawHazardMarkers() {
+    const ch = this.data.chapter;
+    const g = new Graphics(); g.label = 'hazard-markers';
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
+      if (terrainAt(this.data, ch, x, y).id !== 'fire') continue;
+      const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+      g.rect(px + 2, py + 2, TILE - 4, TILE - 4).fill({ color: 0xff5a00, alpha: .28 });
+      g.rect(px + 2, py + 2, TILE - 4, TILE - 4).stroke({ width: 2.5, color: 0xff8c1a, alpha: .95 });
+      for (let i = 0; i < 3; i++) {
+        const fx = px + 16 + i * 14, fy = py + TILE - 10;
+        g.poly([fx - 6, fy, fx, fy - 20 - (i % 2) * 7, fx + 6, fy]).fill({ color: i % 2 ? 0xffd23f : 0xff6a00, alpha: .92 });
+      }
+    }
+    const v = ch.victory as { type?: string; escapeMaxX?: number } | undefined;
+    if (v?.type === 'rescue_escape') {
+      const maxX = v.escapeMaxX ?? 1;
+      const ex = MAP_X, ew = (maxX + 1) * TILE, eh = ch.map.height * TILE;
+      g.rect(ex + 2, MAP_Y + 2, ew - 4, eh - 4).fill({ color: 0x22d3ee, alpha: .13 });
+      g.rect(ex + 2, MAP_Y + 2, ew - 4, eh - 4).stroke({ width: 3.5, color: 0x22d3ee, alpha: .95 });
+      for (let y = 0; y < ch.map.height; y++)
+        g.poly([ex + ew - 16, MAP_Y + y * TILE + TILE / 2 - 8, ex + ew - 4, MAP_Y + y * TILE + TILE / 2, ex + ew - 16, MAP_Y + y * TILE + TILE / 2 + 8])
+          .fill({ color: 0x22d3ee, alpha: .8 });
+    }
+    this.terrainLayer.addChild(g);
+  }
+
   // Ch.02 焦土燃燒村落地圖底圖（MAP_BG_SPEC 定案；外部化 assets/bg/bg_ch02_map.webp，失敗維持焦土佔位不回綠平原）
   private drawChapter02Bg() {
     const ch = this.data.chapter;
@@ -503,6 +530,7 @@ export class MapScene {
     grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
       .stroke({width: 3, color: 0xd4af37, alpha: .62});
     this.terrainLayer.addChild(ext, grid);
+    this.drawHazardMarkers();
     loadTexture('assets/bg/bg_ch02_map.webp').then((tex) => {
       if (token !== this.terrainToken || grid.destroyed) return;
       const spr = new Sprite(tex);
@@ -672,6 +700,7 @@ export class MapScene {
     g.rect(MAP_X-3,MAP_Y-3,ch.map.width*TILE+6,ch.map.height*TILE+6).stroke({width:3,color:0xd4af37,alpha:.72});
     const overlay = this.makePainterlyOverlay();
     this.terrainLayer.addChild(g, obj, ...(overlay ? [overlay] : []));
+    this.drawHazardMarkers();
   }
 
   /** 聖火式範圍：移動=連片青藍光面＋發光外框＋淡十字紋；攻擊=淡粉紅面（重疊處呈紫粉）。 */

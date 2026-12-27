@@ -90,10 +90,11 @@
       "turn": 5,
       "action": "reinforcement",
       "units": [
-        { "characterId": "tsukasa", "x": 10, "y": 1, "faction": "enemy", "ai": "stationary", "level": 12, "isBoss": true, "retreatHpPercent": 30, "gold": 1200, "inventory": ["imperial_holy_sword"] },
+        { "characterId": "tsukasa", "x": 10, "y": 1, "faction": "enemy", "ai": "aggressive", "level": 12, "isBoss": true, "retreatHpPercent": 30, "gold": 1200, "inventory": ["imperial_holy_sword"] },
         { "characterId": "soldier", "x": 9, "y": 0, "faction": "enemy", "ai": "aggressive", "level": 6, "gold": 220, "inventory": ["steel_lance"] },
         { "characterId": "enemy_archer", "x": 11, "y": 0, "faction": "enemy", "ai": "aggressive", "level": 6, "gold": 220, "inventory": ["steel_bow"] }
-      ]
+      ],
+      "dialogueId": "ch02_tsukasa_arrive"
     }
   ],
   "bgm": {

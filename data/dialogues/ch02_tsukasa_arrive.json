@@ -1,0 +1,22 @@
+{
+  "id": "ch02_tsukasa_arrive",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch02BurningVillage",
+      "text": "北方大路馬蹄轟鳴，銀底黑羽的帝國聖騎士軍旗撕開濃煙——黑羽 司率精銳騎隊現身！"
+    },
+    {
+      "speaker": "tsukasa",
+      "side": "right",
+      "expression": "angry",
+      "text": "蒼真，收手吧。帝國的秩序不容叛旗——把白石 蓮交出來，你們還能活著離開焦土。"
+    },
+    {
+      "speaker": "shiori",
+      "side": "left",
+      "expression": "sad",
+      "text": "實力懸殊，千萬別硬拼！立刻帶蓮向西側脫出點撤離，黑羽司由遠程牽制，切勿近身！"
+    }
+  ]
+}

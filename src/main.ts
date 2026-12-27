@@ -1312,15 +1312,21 @@ function finishUnit(unit?: Unit) {
   hideCommands();
   deselect(); // mode='idle' + refreshHud（待行數即時扣減、acted 變灰）
   sfx.confirm();
-  if (state.units.filter((x) => x.faction === 'player' && x.alive).every((x) => x.acted)) {
-    void enemyPhase();
-  }
+  // Ch.02 脫出即時判定：最後一人待機進脫出區立刻勝利，不進敵方階段（async 防重入）
+  if ((mode as Mode) === 'over') return;
+  void (async () => {
+    if (await checkEnd()) return;
+    if (state.units.filter((x) => x.faction === 'player' && x.alive).every((x) => x.acted)) void enemyPhase();
+  })();
 }
 
 
+let checkEndBusy = false;
 async function checkEnd(): Promise<boolean> {
+  if (checkEndBusy || (mode as Mode) === 'over') return (mode as Mode) === 'over';
   const r = checkVictory(state);
   if (!r) return false;
+  checkEndBusy = true;
   mode = 'over';
   hidePhaseBanner(); warAmbience.stop();
   $('stage').classList.add('in-result'); // 結算清場：隱藏地圖 HUD（CSS），全屏遮罩聚焦（#06）

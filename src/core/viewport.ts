@@ -420,9 +420,9 @@ export function partyDrawerModel(units: { faction: string; alive: boolean; acted
 /** #22-v7 速查卡 LV/MV 獨立單行（姓名下方，永不被頭像吃字）。 */
 export const quickCardLevelLine = (level: number, mov: number) => `LV ${level}　MV ${mov}`;
 /** #22-v7 地形條完整字串（迴避+0/村莊回復+20% 不截斷）。 */
-export function terrainInfoText(t: { name: string; defBonus: number; avoidBonus: number; healPercent?: number }): string {
+export function terrainInfoText(t: { name: string; defBonus: number; avoidBonus: number; healPercent?: number; damagePerTurn?: number }): string {
   const sgn = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
-  return `${t.name}｜物防 ${sgn(t.defBonus)}｜迴避 ${sgn(t.avoidBonus)}${t.healPercent ? `｜回復 +${t.healPercent}%` : ''}`;
+  return `${t.name}｜物防 ${sgn(t.defBonus)}｜迴避 ${sgn(t.avoidBonus)}${t.healPercent ? `｜回復 +${t.healPercent}%` : ''}${t.damagePerTurn ? `｜灼傷 -${t.damagePerTurn} HP/回合` : ''}`;
 }
 /** #22-v7 治療 HUD 顯示完整治療力，跳字顯示有效量（滿血截斷 min）。 */
 export function healDisplay(full: number, effective: number) {

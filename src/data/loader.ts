@@ -15,6 +15,7 @@ import dlg2Opening from '../../data/dialogues/ch02_opening.json';
 import dlg2Reinforce from '../../data/dialogues/ch02_reinforce.json';
 import dlg2Boss from '../../data/dialogues/ch02_boss.json';
 import dlg2Ending from '../../data/dialogues/ch02_ending.json';
+import dlg2TsukasaArrive from '../../data/dialogues/ch02_tsukasa_arrive.json';
 import type {
   ChapterDef, CharacterDef, ClassDef, DialogueDef, GameData, ShopDef, SkillDef, TerrainDef, WeaponDef,
 } from '../core/types';
@@ -29,7 +30,7 @@ function toMap<T extends { id: string }>(list: T[], label: string): Map<string, 
   return map;
 }
 
-const DIALOGUE_JSON = [dlgOpening, dlgReinforce, dlgBoss, dlgEnding, dlg2Opening, dlg2Reinforce, dlg2Boss, dlg2Ending];
+const DIALOGUE_JSON = [dlgOpening, dlgReinforce, dlgBoss, dlgEnding, dlg2Opening, dlg2Reinforce, dlg2Boss, dlg2Ending, dlg2TsukasaArrive];
 
 /** 載入 data/*.json（全部章節/商店/對話）並驗證引用；data.chapter 為 chapterId 指定章節。 */
 export function loadGameData(chapterId = 'chapter01'): GameData {
