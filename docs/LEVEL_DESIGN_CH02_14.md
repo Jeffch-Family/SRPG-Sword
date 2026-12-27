@@ -192,7 +192,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 | 編號 | 敵軍單位（權威 ID） | Lv | 座標 `(x,y)` | AI | 裝備（過渡佔位註記） | 備註／掉落 |
 |---:|---|---:|---|---|---|---|
 | 1 | **Boss 瑪爾斯（`mars`，C38）** | **11** | `(10, 17)` | `boss_phase`（前 7 回合 `guard`，Turn 8 轉 `aggressive`） | `siege_halberd`（Wave 3 前過渡 `steel_lance`） | HP ≤ 30% 鎖 1 撤退並提前勝利；不掉落 |
-| 2 | **宿敵 霧島 朔（`saku`，C13）** | **10** | `(18, 15)`\* | `boss_phase`（步兵暗法，非騎兵；接觸 `ren` 降追擊傾度） | `abyss_grimoire_corrupt`（Wave 3 前過渡 `thunder_tome`） | HP ≤ 40% 撤退；`ren` 接觸寫入 `FLAG_RIVAL2_CH04_REN_TALK`；不掉落 |
+| 2 | **宿敵 霧島 朔（`saku`，C13）** | **10** | `(18, 15)` | `boss_phase`（步兵暗法，非騎兵；接觸 `ren` 降追擊傾度） | `abyss_grimoire_corrupt`（Wave 3 前過渡 `thunder_tome`） | HP ≤ 40% 撤退；`ren` 接觸寫入 `FLAG_RIVAL2_CH04_REN_TALK`；不掉落（1A 定案開場配置） |
 | 3–4 | 西線先鋒：魔族戰士（`demon_warrior`）、骸骨兵（`skeleton`） | 8 | `(4, 13)`, `(5, 13)` | `objective_hunter` | `steel_axe`、`bone_scimitar` | 鎖定西門→中央旗幟 |
 | 5–7 | 西線壓陣：魔族戰士（`demon_warrior`）、魔王軍弓斥候（`demon_archer`）、魔族女暗咒師（`demon_shaman`） | 8–9 | `(4, 14)`, `(3, 15)`, `(6, 15)` | `aggressive` | `iron_axe`＋`hand_axe`、`steel_bow`、`dark_tome`（過渡 `thunder_tome`） | 首波實裝 `demon_shaman` |
 | 8 | 西線破門：重裝魔騎士（`demon_dark_knight`） | 9 | `(5, 16)` | `objective_hunter` | `iron_halberd`（過渡 `steel_lance`） | **必掉 `chest_key`**（`dropTable`） |
@@ -200,23 +200,23 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 | 11–13 | 東線壓陣：魔族戰士（`demon_warrior`）、魔王軍弓斥候（`demon_archer`）、魔族女暗咒師（`demon_shaman`） | 8–9 | `(17, 14)`, `(18, 14)`, `(15, 15)` | `aggressive` | `iron_axe`＋`hand_axe`、`steel_bow`、`dark_tome`（過渡 `thunder_tome`） | 首波實裝 `demon_shaman` |
 | 14 | 東線破門：重裝魔騎士（`demon_dark_knight`） | 9 | `(16, 16)` | `objective_hunter` | `iron_halberd`（過渡 `steel_lance`） | **必掉 `chest_key`**（`dropTable`） |
 | 15–16 | 中路飛行游擊：黑翼妖鳥（`harpy`）×2 | 9 | `(8, 16)`, `(13, 16)` | `cavalry_hit_run` | `harpy_talon`（過渡 `wolf_claw`） | 首波實裝 `harpy`；可越河翻牆奇襲 |
-| 17 | 西側潛行夜襲：焦土魔狼（`dire_wolf`）\* | 8 | `(2, 16)` | `objective_hunter` | `wolf_claw` | `stealth` 移動類型（穿越西林直撲側翼） |
+| 17 | 西側潛行夜襲：焦土魔狼（`dire_wolf`） | 8 | `(2, 16)` | `objective_hunter` | `wolf_claw` | `stealth` 移動類型（2A 定案，穿越西林直撲側翼） |
 | 18 | 瑪爾斯護衛：魔族女暗咒師（`demon_shaman`） | 9 | `(11, 17)` | `stationary` | `dark_tome`（過渡 `thunder_tome`） | 魔王軍無帝國修女，由暗咒師壓陣支援 |
 | 援 1–2 | Turn 4 敵方階段：黑翼妖鳥（`harpy`）、飛翼魔龍（`dark_wyvern`） | 9–10 | `(1, 15)`, `(20, 15)` | `cavalry_hit_run` | `harpy_talon`（過渡 `wolf_claw`）、`dark_flame_breath` | `dark_wyvern` 低機率掉落 `silver_bow`（對齊 `WEAPONS_SPEC.md`） |
-| 援 3 | Turn 4 敵方階段：焦土魔狼・毒牙（`dire_wolf`）\* | 9 | `(19, 16)` | `objective_hunter` | `wolf_claw`（命中附毒，接 `W2-03` 異常框架） | `stealth` 滲透東側林地 |
+| 援 3 | Turn 4 敵方階段：焦土魔狼・毒牙（`dire_wolf`） | 9 | `(19, 16)` | `objective_hunter` | `wolf_claw`（命中附毒，接 `W2-03` 異常框架） | `stealth` 滲透東側林地（2A 定案） |
 | 援 4–5 | Turn 7 敵方階段：重裝魔騎士（`demon_dark_knight`）×2 | 10 | `(9, 17)`, `(12, 17)` | `objective_hunter` | `iron_halberd`（過渡 `steel_lance`） | 總攻破門梯隊 |
 | 援 6–7 | Turn 7 敵方階段：魔族女暗咒師（`demon_shaman`）、魔王軍弓斥候（`demon_archer`） | 9–10 | `(8, 17)`, `(13, 17)` | `aggressive` | `dark_tome`（過渡 `thunder_tome`）、`steel_bow` | 總攻遠程火力支援 |
 
-> \* **待總監複核細節（2 項）**：
-> 1. 霧島 朔（`saku`）於本表依 22×18 藍圖設為初始 `(18, 15)` 登場；`docs/scripts/ch04_dawn_and_night.md` 原文為 Turn 3 北方增援登場。實裝 `chapter04.json` 前確認採「初始 `(18, 15)`」或改「Turn 3 增援」。
-> 2. 兩名 `stealth` 滲透單位（`(2, 16)`、`(19, 16)`）依 `ENEMY_UNITS_AND_MONSTERS.md` 採魔王軍 `dire_wolf`（野獸附毒／潛行），避免於魔王軍夜襲混入帝國盜賊；若需改為持 `poison_dagger` 之獨立魔族斥候兵種，須另於 `ENEMY_UNITS_AND_MONSTERS.md` 登記新兵種 ID。
+> **總監拍板定案（1A / 2A）**：
+> 1. **1A**：霧島 朔（`saku`）開場配置於 `(18, 15)`，自首回合即給予宿敵壓迫感並利於規劃白石蓮接觸路線。
+> 2. **2A**：`(2, 16)` 與 Turn 4 `(19, 16)` 兩名 `stealth` 滲透單位定案採魔王軍 `dire_wolf`（Turn 4 附毒攻擊），並提前於 Ch.04 商店上架 `antidote`（解毒藥）。
 
 ### 5.4 Ch.04 整備大廳（商店、鍛冶工坊與實裝前置）
-- **Ch.04 商店上架（`data/shops.json` 新增 `chapter04`，對齊 `WEAPONS_SPEC.md` L72/L312–314/L407 與 `stage56` 薙刀前 3 規則）**：
+- **Ch.04 商店上架（`data/shops.json` 新增 `chapter04`，對齊 `WEAPONS_SPEC.md` L72/L312–314/L407、`stage56` 薙刀前 3 規則與總監 2A 定案）**：
   - **武器屋（`armory`）**：`steel_sword`, `steel_lance`, **`naginata`**（前 3 位鎖定）, `steel_axe`, `steel_bow`, **`long_bow`**, `wind_tome`, **`blaze_tome`**, **`gale_tome`**, **`holy_tome`**, `heal_staff`, **`mend_staff`**, **`physic_staff`**。
   - **禁止上架**：`whip` 屬敵方專屬武器，依 `WEAPONS_SPEC.md` L72 **嚴禁進入我方商店**。
-  - **道具屋（`items`）**：`vulnerary`, `chest_key`（`stockLimits: { chest_key: 2 }`）, `revive_potion`（`classicOnly`, `stockLimits: { revive_potion: 1 }`）。
-  - **高階消耗品時序註記**：`elixir`（特效藥）於本關 `(16, 3)` 寶箱搶先獲得，依 `WEAPONS_SPEC.md` L312 排定 **Ch.05** 上架商店；`antidote`（解毒藥）依 L314 排定 **Ch.06** 上架（若確認本關 Turn 4 敵軍具毒攻擊，可由總監核定於 Ch.04 提前開放 `antidote` 上架）。
+  - **道具屋（`items`）**：`vulnerary`, **`antidote`**（2A 拍板提前於 Ch.04 上架以因應 Turn 4 毒襲）, `chest_key`（`stockLimits: { chest_key: 2 }`）, `revive_potion`（`classicOnly`, `stockLimits: { revive_potion: 1 }`）。
+  - **高階消耗品時序註記**：`elixir`（特效藥）於本關 `(16, 3)` 寶箱搶先獲得，依 `WEAPONS_SPEC.md` L312 排定 **Ch.05** 上架商店；`antidote`（解毒藥）依總監 2A 定案由原 Ch.06 提前至 **Ch.04** 上架。
 - **鍛冶工坊（Ch.04 正式解鎖）**：
   - 開放武器強化 `+1`～`+3`（`W2-02` `forgeLevel` 系統）。
   - 銜接 `WEAPONS_SPEC.md` §6.3 既定 Ch.04 項目：專武合成 **☆炎紋法杖（`flamecrest_staff`）**＝`flame_gem`（Ch.03 寶箱取得，原規格稱 `flamecrest_ore`）×1＋`blaze_tome`×1＋1000G、主幹鐵→鋼升級鍛冶、通用武器修復。
