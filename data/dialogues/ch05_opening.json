@@ -1,0 +1,49 @@
+{
+  "id": "ch05_opening",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch05CanyonCrossroads",
+      "bgm": "epic_rival",
+      "sfx": "clash",
+      "text": "黎明堡之夜後，義軍押送補給南下，卻在斷罪的十字路撞見三方混戰——帝國與魔王軍同時封死了峽谷。"
+    },
+    {
+      "speaker": "kotone",
+      "side": "left",
+      "expression": "normal",
+      "text": "蒼真！是我，水瀨琴音！補給隊被困在十字路中央，兩邊都在開火——先救人，別讓車隊全滅！"
+    },
+    {
+      "speaker": "onizuka",
+      "side": "right",
+      "expression": "angry",
+      "text": "哈哈哈！在原來的世界整天被教官訓話，來到這裡老子可是 A 級大爺！法爾大陸的賤民通通去死吧！"
+    },
+    {
+      "speaker": "makoto",
+      "side": "right",
+      "expression": "angry",
+      "text": "鬼塚，閉嘴！我們是為了盡快結束戰爭回日本才戰鬥的——神城蒼真，你們這些叛徒不要再拖累全班了！"
+    },
+    {
+      "speaker": "barto",
+      "side": "right",
+      "expression": "angry",
+      "bgm": "battle_enemy",
+      "text": "帝國的走狗！百年前奪走我族故土，今日拿命來償！"
+    },
+    {
+      "speaker": "kai",
+      "side": "left",
+      "expression": "angry",
+      "text": "三方混戰……利用他們互打的空隙切入中路！護送琴音與補給隊往南脫出，擊破任一方指揮官迫其撤退！"
+    },
+    {
+      "speaker": "mio",
+      "side": "left",
+      "expression": "normal",
+      "text": "蒼真，峽谷兩側有邪眼浮游哨，東口還堵著魔獸巨人。小心高地弓兵。"
+    }
+  ]
+}

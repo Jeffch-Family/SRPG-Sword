@@ -1,0 +1,35 @@
+{
+  "id": "ch05_ending",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch05CanyonCrossroads",
+      "bgm": "prep",
+      "text": "混戰落幕，十字路的煙塵漸散。琴音與補給隊平安脫險。"
+    },
+    {
+      "speaker": "kotone",
+      "side": "left",
+      "expression": "normal",
+      "text": "大家都活著……補給車也全數保住了。蒼真，這份染血的機密公文，是我從帝國俘虜車裡帶出來的。"
+    },
+    {
+      "speaker": "kotone",
+      "side": "left",
+      "expression": "sad",
+      "text": "帝國並未將戰死勇者的遺體安葬，而是全數送往中央的「聖痕監牢」。"
+    },
+    {
+      "speaker": "kai",
+      "side": "right",
+      "expression": "angry",
+      "text": "聖痕監牢……親探真相的時候到了。整備之後，我們潛入第 6 章的監牢。"
+    },
+    {
+      "speaker": "marcus",
+      "side": "right",
+      "expression": "normal",
+      "text": "飛馬與長槍隨時待命。糧道守住了，人心也守住了。"
+    }
+  ]
+}

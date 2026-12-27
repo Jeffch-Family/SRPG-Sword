@@ -1,0 +1,28 @@
+{
+  "id": "ch05_boss_retreat",
+  "lines": [
+    {
+      "speaker": "makoto",
+      "side": "right",
+      "expression": "hurt",
+      "text": "……還不能倒在這裡。帝國軍，撤退！神城蒼真，下次我會親手結束這場叛亂。"
+    },
+    {
+      "speaker": "onizuka",
+      "side": "right",
+      "expression": "hurt",
+      "text": "呿！老子還沒玩夠……撤！下次連本帶利討回來！"
+    },
+    {
+      "speaker": "barto",
+      "side": "right",
+      "expression": "hurt",
+      "text": "唔……魔王軍，退回東峽谷！人類的帳，百年前那筆還沒算完！"
+    },
+    {
+      "speaker": null,
+      "bgm": "victory",
+      "text": "指揮官重傷撤退（HP ≤ 25%），該方敵軍隨之潰退。"
+    }
+  ]
+}
