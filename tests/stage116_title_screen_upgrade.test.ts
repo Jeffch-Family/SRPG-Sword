@@ -9,7 +9,7 @@ describe('stage116 標題首頁升級（矮螢幕防裁切＋3格讀檔選單＋
   const main = read('src/main.ts');
 
   it('標題副標更新為全作副標且維持標題畫面不含設定／製作名單／音樂來源字樣', () => {
-    expect(html).toContain('法爾塞利亞戰記　・　Ch.01–02');
+    expect(html).toContain('法爾塞利亞戰記　・　Ch.01–04');
     const titleBlock = html.slice(html.indexOf('<div id="title-screen"'), html.indexOf('<div id="debug">'));
     expect(titleBlock).not.toContain('魔王魂');
     expect(titleBlock).not.toContain('製作名單');
