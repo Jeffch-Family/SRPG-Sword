@@ -131,3 +131,93 @@ y=15: wwwwwwwwwppppppwwwwwwwww
   1. **資料入庫**：`data/characters.json` 補 `riku`、`suzu`、`elena`、`viktor`、`valhart`（過場用）、`imperial_knight`；`data/weapons.json` 補 `steel_axe`、`wind_tome`、`armor_slayer`、`spiked_iron_whip`、`iron_whip`、`iron_hammer`；`data/items.json` 補 `flame_gem`；`data/terrain.json` 補 `rail`（礦車軌道）。
   2. **引擎擴充**：寶箱開鎖互動（`chests`＋消耗 `chest_key`）、礦工牢籠接觸救援與 Turn 6/9/12/15 處決倒數計時器、`whip` 武器類別、`campaign.flags` 寫入 `FLAG_RIVAL3_CH03_SAVE_MINERS`。
   3. **對話檔**：`ch03_opening.json`（含 `bg: "ch03MineEntrance"`→`"ch03MineInterior"`）、`ch03_prison_break.json`（Turn 2 陸／鈴／艾琳娜入隊＋維克托喊話）、`ch03_boss.json`、`ch03_ending.json`（含 `bg: "ch03RidgeValhart"` 瓦爾哈特暗線）。
+
+---
+
+## 五、Ch.04《黎明堡之夜》詳細配置藍圖（對應未來 `data/chapters/chapter04.json`）
+
+> 對齊權威：`docs/scripts/ch04_dawn_and_night.md`、`docs/ROSTER_ID_MASTER.md`、`docs/CHARACTER_STATS_43.md`、`docs/WEAPONS_SPEC.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md` §6、`docs/BGM_TRACKS.md` §五、`docs/MAP_BG_SPEC.md` §8、`docs/SPEC_AUTHORITY_INDEX.md` §三.5、`data/terrain.json`、`data/items.json`。
+
+### 5.1 關卡基本參數與勝敗條件
+- **章節 ID／標題**：`chapter04`｜`第四章 黎明堡之夜`
+- **地圖尺寸與底圖**：**`22 × 18`**（`x: 0..21`, `y: 0..17`）｜2x 夜間黎明堡全景底圖 `public/assets/bg/bg_ch04_map.webp`（`2640×2160`）
+- **出擊上限**：`maxDeploy: 9`
+  - **強制出擊**：`souma`（舊別名 `kai`）、`mio`、`ren`（白石 蓮，確保宿敵接觸雙保險）
+  - **開場入隊（3 名，均 Lv.10 T2）**：`hayato`（C07 橘 隼人，`cavalier`，`mounted`，入隊自帶 `steel_lance`）、`gareth`（C19 加雷斯，舊王國重騎士，`mounted`，入隊自帶 `steel_lance`）、`lilith`（C20 莉莉絲，邊境草藥醫，`foot`，入隊自帶 `mend_staff`）
+- **通關獎勵**：`clearGold: 4000`（敵掉落＋寶箱估值約 2200G）；奪堡後劇情贈送巴頓（`barton`）專武 **`frontier_lance`**（☆邊境騎槍）
+- **勝利條件**：守衛中央旗幟格 `(10, 5)` 撐滿 **10 回合**；或提前將 Boss **瑪爾斯（`mars`，C38）** 逼至撤退門檻（HP ≤ 30% 鎖 1 撤退，Ch.10 再登場）
+- **敗北條件**：`souma`（`kai`）或 `mio` 任一重傷撤退；**或任一敵軍踩踏／佔領中央旗幟格 `(10, 5)`**
+- **關鍵 Flag 與宿敵接觸規則**：
+  - `FLAG_RIVAL2_CH04_REN_TALK`：白石 蓮（`ren`）與宿敵 #2 霧島 朔（`saku`，C13）相鄰執行「對話」或雙方首度交戰（雙保險），觸發專屬對話並寫入 `campaign.flags["FLAG_RIVAL2_CH04_REN_TALK"] = true`；對話後不立刻離場，統一維持 **HP ≤ 40% 撤退** 門檻（不掉落）。
+- **過場與音訊配置**：
+  - 過場背景 CG：`ch04FortNight`（`public/assets/bg/bg_ch04_fort_night.webp`）
+  - BGM（`docs/BGM_TRACKS.md` §五）：`opening: "prep"` → `"story_dark"`、`map: "map_night"`（`night_stealth` 氣氛）、`mapEnemy: "map_enemy"`、`battle: "battle_player"`／`"battle_enemy"`、`boss: "battle_boss"`（瑪爾斯）／`"battle_rival"`（霧島朔）
+
+### 5.2 22×18 網格地形藍圖（ASCII 座標 `x=0..21, y=0..17`）
+圖例：`#` 城牆（`wall`，不可通行）、`.` 平地（`plain`）、`=` 城門（`gate`，依 `SPEC_AUTHORITY_INDEX.md` §三.5 與 `data/terrain.json` 定案：**不回血**，`defBonus: 2`、`resBonus: 1`、`avoidBonus: 20`、`healPercent: 0`）、`F` 中央守旗目標格（`(10, 5)`，底層 `fort` 據點加成並掛守旗失敗判定）、`C` 寶箱格（底層 `plain`＋`chests` 物件）、`P` 石柱（可通行掩體，實裝對應 `fort` 不回血變體或新增 `pillar`）、`T` 林地（`forest`）、`R` 道路（`plain` 視覺路格）、`~` 護城河（`river`，僅 `flying` 可飛越）
+
+```text
+     0123456789012345678901
+00:  ####~~~~######~~~~####
+01:  ##..####......####..##
+02:  ##..#..#..PP..#..#..##
+03:  ##..#C.#......#.C#..##
+04:  ##..#............#..##
+05:  ##..##....F.....##..##
+06:  ##..#............#..##
+07:  ##..#..P......P..#..##
+08:  ##..#............#..##
+09:  ##..#..P......P..#..##
+10:  ##..#............#..##
+11:  ##..#............#..##
+12:  ####==##########==####
+13:  ~~..RR..........RR..~~
+14:  T...RR...TTTT...RR...T
+15:  TT..RR....TT....RR..TT
+16:  T...RRRRRRRRRRRRRR...T
+17:  TT......RRRRRR......TT
+```
+
+- **雙城門座標（`gate` 不回血）**：西門 `(4, 12)`、`(5, 12)`；東門 `(16, 12)`、`(17, 12)`。
+- **我方初始出擊格（`deploySlots` 9 格）**：
+  - `(10, 6)`（主角 `souma`/`kai` 固定）、`(6, 10)`、`(5, 11)`、`(7, 9)`（石柱掩體格）、`(15, 10)`、`(16, 11)`、`(14, 9)`（石柱掩體格）、`(10, 8)`、`(11, 8)`。
+- **寶箱座標（`chests` 2 座）**：
+  - 西北軍械庫 `(5, 3)` → **`hawkeye_bow`**（☆鷹眼短弓，早乙女 楓 `nia`/`kaede` 專武，`WEAPONS_SPEC.md`）
+  - 東北補給庫 `(16, 3)` → **`elixir`**（特效藥，`healAmount: 30`，`WEAPONS_SPEC.md`）
+
+### 5.3 魔王軍夜襲敵軍編成（初始 18＋援軍 7＝共 25 名）
+
+> **陣營與 ID 權威校對註記**：依 `docs/scripts/ch04_dawn_and_night.md` 與 `docs/ENEMY_UNITS_AND_MONSTERS.md` §6，本關敵軍為**魔王軍夜襲部隊**（非帝國軍），並首波實裝女性兵種 **`demon_shaman`（魔族女暗咒師）** 與女性輪廓飛行魔物 **`harpy`（黑翼妖鳥）**。Wave 3 武器（`halberd`/`dark`）入庫前，過渡期依 `ENEMY_UNITS_AND_MONSTERS.md` §6 以 `steel_lance`/`thunder_tome` 佔位並標記 TODO。
+
+| 編號 | 敵軍單位（權威 ID） | Lv | 座標 `(x,y)` | AI | 裝備（過渡佔位註記） | 備註／掉落 |
+|---:|---|---:|---|---|---|---|
+| 1 | **Boss 瑪爾斯（`mars`，C38）** | **11** | `(10, 17)` | `boss_phase`（前 7 回合 `guard`，Turn 8 轉 `aggressive`） | `siege_halberd`（Wave 3 前過渡 `steel_lance`） | HP ≤ 30% 鎖 1 撤退並提前勝利；不掉落 |
+| 2 | **宿敵 霧島 朔（`saku`，C13）** | **10** | `(18, 15)`\* | `boss_phase`（步兵暗法，非騎兵；接觸 `ren` 降追擊傾度） | `abyss_grimoire_corrupt`（Wave 3 前過渡 `thunder_tome`） | HP ≤ 40% 撤退；`ren` 接觸寫入 `FLAG_RIVAL2_CH04_REN_TALK`；不掉落 |
+| 3–4 | 西線先鋒：魔族戰士（`demon_warrior`）、骸骨兵（`skeleton`） | 8 | `(4, 13)`, `(5, 13)` | `objective_hunter` | `steel_axe`、`bone_scimitar` | 鎖定西門→中央旗幟 |
+| 5–7 | 西線壓陣：魔族戰士（`demon_warrior`）、魔王軍弓斥候（`demon_archer`）、魔族女暗咒師（`demon_shaman`） | 8–9 | `(4, 14)`, `(3, 15)`, `(6, 15)` | `aggressive` | `iron_axe`＋`hand_axe`、`steel_bow`、`dark_tome`（過渡 `thunder_tome`） | 首波實裝 `demon_shaman` |
+| 8 | 西線破門：重裝魔騎士（`demon_dark_knight`） | 9 | `(5, 16)` | `objective_hunter` | `iron_halberd`（過渡 `steel_lance`） | **必掉 `chest_key`**（`dropTable`） |
+| 9–10 | 東線先鋒：魔族戰士（`demon_warrior`）、骸骨兵（`skeleton`） | 8 | `(16, 13)`, `(17, 13)` | `objective_hunter` | `steel_axe`、`bone_scimitar` | 鎖定東門→中央旗幟 |
+| 11–13 | 東線壓陣：魔族戰士（`demon_warrior`）、魔王軍弓斥候（`demon_archer`）、魔族女暗咒師（`demon_shaman`） | 8–9 | `(17, 14)`, `(18, 14)`, `(15, 15)` | `aggressive` | `iron_axe`＋`hand_axe`、`steel_bow`、`dark_tome`（過渡 `thunder_tome`） | 首波實裝 `demon_shaman` |
+| 14 | 東線破門：重裝魔騎士（`demon_dark_knight`） | 9 | `(16, 16)` | `objective_hunter` | `iron_halberd`（過渡 `steel_lance`） | **必掉 `chest_key`**（`dropTable`） |
+| 15–16 | 中路飛行游擊：黑翼妖鳥（`harpy`）×2 | 9 | `(8, 16)`, `(13, 16)` | `cavalry_hit_run` | `harpy_talon`（過渡 `wolf_claw`） | 首波實裝 `harpy`；可越河翻牆奇襲 |
+| 17 | 西側潛行夜襲：焦土魔狼（`dire_wolf`）\* | 8 | `(2, 16)` | `objective_hunter` | `wolf_claw` | `stealth` 移動類型（穿越西林直撲側翼） |
+| 18 | 瑪爾斯護衛：魔族女暗咒師（`demon_shaman`） | 9 | `(11, 17)` | `stationary` | `dark_tome`（過渡 `thunder_tome`） | 魔王軍無帝國修女，由暗咒師壓陣支援 |
+| 援 1–2 | Turn 4 敵方階段：黑翼妖鳥（`harpy`）、飛翼魔龍（`dark_wyvern`） | 9–10 | `(1, 15)`, `(20, 15)` | `cavalry_hit_run` | `harpy_talon`（過渡 `wolf_claw`）、`dark_flame_breath` | `dark_wyvern` 低機率掉落 `silver_bow`（對齊 `WEAPONS_SPEC.md`） |
+| 援 3 | Turn 4 敵方階段：焦土魔狼・毒牙（`dire_wolf`）\* | 9 | `(19, 16)` | `objective_hunter` | `wolf_claw`（命中附毒，接 `W2-03` 異常框架） | `stealth` 滲透東側林地 |
+| 援 4–5 | Turn 7 敵方階段：重裝魔騎士（`demon_dark_knight`）×2 | 10 | `(9, 17)`, `(12, 17)` | `objective_hunter` | `iron_halberd`（過渡 `steel_lance`） | 總攻破門梯隊 |
+| 援 6–7 | Turn 7 敵方階段：魔族女暗咒師（`demon_shaman`）、魔王軍弓斥候（`demon_archer`） | 9–10 | `(8, 17)`, `(13, 17)` | `aggressive` | `dark_tome`（過渡 `thunder_tome`）、`steel_bow` | 總攻遠程火力支援 |
+
+> \* **待總監複核細節（2 項）**：
+> 1. 霧島 朔（`saku`）於本表依 22×18 藍圖設為初始 `(18, 15)` 登場；`docs/scripts/ch04_dawn_and_night.md` 原文為 Turn 3 北方增援登場。實裝 `chapter04.json` 前確認採「初始 `(18, 15)`」或改「Turn 3 增援」。
+> 2. 兩名 `stealth` 滲透單位（`(2, 16)`、`(19, 16)`）依 `ENEMY_UNITS_AND_MONSTERS.md` 採魔王軍 `dire_wolf`（野獸附毒／潛行），避免於魔王軍夜襲混入帝國盜賊；若需改為持 `poison_dagger` 之獨立魔族斥候兵種，須另於 `ENEMY_UNITS_AND_MONSTERS.md` 登記新兵種 ID。
+
+### 5.4 Ch.04 整備大廳（商店、鍛冶工坊與實裝前置）
+- **Ch.04 商店上架（`data/shops.json` 新增 `chapter04`，對齊 `WEAPONS_SPEC.md` L72/L312–314/L407 與 `stage56` 薙刀前 3 規則）**：
+  - **武器屋（`armory`）**：`steel_sword`, `steel_lance`, **`naginata`**（前 3 位鎖定）, `steel_axe`, `steel_bow`, **`long_bow`**, `wind_tome`, **`blaze_tome`**, **`gale_tome`**, **`holy_tome`**, `heal_staff`, **`mend_staff`**, **`physic_staff`**。
+  - **禁止上架**：`whip` 屬敵方專屬武器，依 `WEAPONS_SPEC.md` L72 **嚴禁進入我方商店**。
+  - **道具屋（`items`）**：`vulnerary`, `chest_key`（`stockLimits: { chest_key: 2 }`）, `revive_potion`（`classicOnly`, `stockLimits: { revive_potion: 1 }`）。
+  - **高階消耗品時序註記**：`elixir`（特效藥）於本關 `(16, 3)` 寶箱搶先獲得，依 `WEAPONS_SPEC.md` L312 排定 **Ch.05** 上架商店；`antidote`（解毒藥）依 L314 排定 **Ch.06** 上架（若確認本關 Turn 4 敵軍具毒攻擊，可由總監核定於 Ch.04 提前開放 `antidote` 上架）。
+- **鍛冶工坊（Ch.04 正式解鎖）**：
+  - 開放武器強化 `+1`～`+3`（`W2-02` `forgeLevel` 系統）。
+  - 銜接 `WEAPONS_SPEC.md` §6.3 既定 Ch.04 項目：專武合成 **☆炎紋法杖（`flamecrest_staff`）**＝`flame_gem`（Ch.03 寶箱取得，原規格稱 `flamecrest_ore`）×1＋`blaze_tome`×1＋1000G、主幹鐵→鋼升級鍛冶、通用武器修復。
+- **實裝 `chapter04.json` 前置引擎／資料工單**：完成 Wave 2（`W2-01`～`W2-06`），並於資料組裝批補齊 `hayato`、`gareth`、`lilith`、`mars`、`saku`、`demon_warrior`、`demon_archer`、`demon_shaman`、`demon_dark_knight`、`harpy`、`dark_wyvern`、`dire_wolf`、`skeleton` 與新武器／道具入庫。
