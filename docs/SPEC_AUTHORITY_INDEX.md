@@ -19,7 +19,7 @@
 | 劇情／世界觀 | `docs/STORY_BIBLE.md`＋`docs/scripts/` | 已實裝章節以實裝為準 |
 | 數值公式 | `docs/GDD.md`＋`docs/DATA_SCHEMA.md`＋程式 | CHARACTER_STATS_43 為企劃值，實裝以 data 為準 |
 | 音樂音效來源 | `docs/BGM_TRACKS.md`（魔王魂唯一指定） | — |
-| 素材路徑／預載 | `docs/ARCHITECTURE.md`＋`docs/ASSET_MANIFEST.md` | — |
+| 素材路徑／預載 | `docs/ARCHITECTURE.md`＋`docs/ASSET_MANIFEST.md`＋`docs/MAP_BG_SPEC.md` §8（全 15 章過場 CG 清冊） | — |
 
 ## 二、施工前核對清單（每批次必填，缺一不可開工）
 
@@ -39,7 +39,7 @@
 3. ~~T2標籤/副武器/職業武器權威~~ 已解決：APPEARANCE §七、WEAPON_STYLE §6、CLASSES 權威順序+troubadour 入庫。
 4. ~~Ch.02 勝利三版~~ 已解決：rescue_escape 救蓮脫出或撐10回合，黑羽 Turn5 登場（ch02_tsukasa_arrive 警示＋aggressive 追擊），火地形實裝；脫出即時判定、火焰／脫出區標記、地形條灼傷顯示（stage109 鎖定）。
 5. 城門不回血已定案；Flag 存檔格式待該章；data 入庫分批計畫：每章登場前入庫該章角色/職業/技能/遺言並加一致性測試，舊 ID（kai/nia/sister_mio/boss_garem）維持別名至全章遷移完成再淘汰，禁新資產用舊 ID。
-6. LEVEL_DESIGN Ch.03–14 逐章藍圖缺失。
+6. LEVEL_DESIGN Ch.04–14 逐章藍圖缺失（Ch.03 詳細藍圖已補齊於 `LEVEL_DESIGN_CH02_14.md` §四；全 15 章過場 CG 清冊已補齊於 `MAP_BG_SPEC.md` §8；全 15 章逐章 BGM 與 7 大氣氛表已補齊於 `BGM_TRACKS.md` §五～七）。
 
 ## 四、自動化防線
 

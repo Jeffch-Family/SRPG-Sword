@@ -158,3 +158,38 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | Ch.12 碎裂的誓言 | 28×18 | 3360×2160 | 冬季帝都白銀城門／中央護城河長橋／兩翼箭塔 | 飛雪白銀長橋 `2W` 全景 | 規劃中 |
 | Ch.13 虛偽的聖光 | 26×20 | 3120×2400 | 大聖堂外殿／靈魂防禦陣×4／雙側迴廊／東側換防道 | 大聖堂外殿 `2W` 全景 | 規劃中 |
 | Ch.14 終戰 | 26×20 | 3120×2400 | 靈魂熔爐中樞／四角導魂柱／星界結晶迴廊 | 靈魂熔爐中樞 `2W` 全景 | 規劃中 |
+
+## 8. 全 15 章過場背景 CG 清冊（Ch.00–Ch.14，`DialogueLine.bg` 唯一索引）
+
+> **目的**：消除跨章「空降下一章」斷層，統一管理全作所有章間過場、章內關鍵轉折與三結局之 `1280×720` WebP 背景 CG（風格遵循 `STYLE_LOCK.md` §1，音訊氣氛對齊 `BGM_TRACKS.md` §五～六）。
+> **路徑規則**：新增過場背景一律走外部路徑 `assets/bg/<檔名>.webp`（透過 `scripts/extract-assets.mjs` 或 `public/assets/bg/` 交付），並於 `src/assets/backgrounds.ts` 註冊 `BACKGROUNDS` 鍵名與 `storyBgFor()` 降級後備圖。
+
+| 序號 | `BACKGROUNDS` 鍵名 | 外部檔名（`assets/bg/`） | 適用章節與過場段落 | 畫面構圖與光影重點 | 搭配氣氛／BGM（`BGM_TRACKS`） | 狀態 |
+|---:|---|---|---|---|---|:---:|
+| 1 | `ch00ClassroomSunset` | `bg_ch00_classroom_sunset.webp` | Ch.00 鏡頭一（日常）／Ch.12 栞回憶插播 | 聖櫻高校二年 B 班黃昏教室、斜照橙紅夕陽、黑板與點名簿 | `school` / `story_school` | 待製 |
+| 2 | `ch00CathedralSummon` | `bg_ch00_cathedral_summon.webp` | Ch.00 鏡頭二～三（白光降臨與數值鑑別） | 帝國大聖堂穹頂白金聖陣、冰冷高台與教皇逆光剪影 | `dark_conspiracy` / `story_dark` | 待製 |
+| 3 | `ch00WastelandExile` | `bg_ch00_wasteland_exile.webp` | Ch.00 鏡頭四（焦土求生接 Ch.01） | 荒涼焦土峽谷、暮色灰雲與倒伏枯木（流放起點） | `dark_conspiracy` / `story_dark` | 待製 |
+| 4 | `plainFortress` | （內嵌 `bg_plain_fortress.webp`） | Ch.01 開場／戰後要塞升旗 | 黎明邊境要塞平原、微亮晨光與要塞石牆 | `prep` / `map_player` | ✅ 已有 |
+| 5 | `ch01CellarObelisk` | `bg_ch01_cellar_obelisk.webp` | Ch.01 戰後彩蛋／Ch.06 回憶（收魂方尖碑） | 陰暗要塞石窖、發著冷紫幽光的小型收魂方尖碑 | `dark_conspiracy` / `story_dark` | 待製 |
+| 6 | `ch02MarchSmoke` | `bg_ch02_march_smoke.webp` | Ch.01→Ch.02 過場前半（北上山道遠眺黑煙） | 北上荒野山道行軍、遠方地平線升起刺目黑煙與火光 | `dark_conspiracy` / `story_dark` | ✅ 已有 |
+| 7 | `ch02BurningVillage` | `bg_ch02_burning_village.webp` | Ch.02 過場後半／軍議／Turn 5 黑羽司／戰後 | 焦土燃燒邊境村落、殘破木屋烈焰與赤色暮光 | `scorched_escape` / `map_urgent` | ✅ 已有 |
+| 8 | `ch03MineEntrance` | `bg_ch03_mine_entrance.webp` | Ch.02→Ch.03 過場（抵達血色礦坑外圍） | 鏽紅礦山崖壁、木架坑口與火把巡哨鐵柵 | `underground_mine` / `story_dark` | 待製 |
+| 9 | `ch03MineInterior` | `bg_ch03_mine_interior.webp` | Ch.03 軍議／Turn 2 劫牢／戰後清點 | 昏暗地下礦道、礦車鐵軌、鐵牢與魔力汲取晶石 | `underground_mine` / `map_underground` | 待製 |
+| 10 | `ch03RidgeValhart` | `bg_ch03_ridge_valhart.webp` | Ch.03 戰後暗線（瓦爾哈特俯瞰山脊） | 黃昏山脊逆光、遠方礦坑微光與舊土殘旗 | `dark_conspiracy` / `story_dark` | 待製 |
+| 11 | `ch04FortNight` | `bg_ch04_fort_night.webp` | Ch.03→Ch.04 過場／黎明堡之夜／第一幕收尾 | 月下石造黎明堡中庭、火盆燃燒與高懸反抗軍旗 | `night_stealth` / `map_night` | 待製 |
+| 12 | `ch05CanyonCrossroads` | `bg_ch05_canyon_crossroads.webp` | Ch.04→Ch.05 過場／第二幕開幕三方混戰 | 荒岩峽谷十字糧道、兩側高崖與三方煙塵 | `epic_rival` / `map_act2` | 待製 |
+| 13 | `ch06StigmaPrison` | `bg_ch06_stigma_prison.webp` | Ch.05→Ch.06 過場／潛行滲透／聖痕監牢 | 冰冷灰白帝國監牢走廊、鐵柵與淡紫結晶管線 | `night_stealth` / `map_night` | 待製 |
+| 14 | `ch06SoulFurnace` | `bg_ch06_soul_furnace.webp` | Ch.06 熔爐核心真相／超載脫逃 | 巨大幽紫靈魂熔爐分廠核心室、發光收魂導管 | `dark_conspiracy` / `story_dark` | 待製 |
+| 15 | `ch07WestlandPlains` | `bg_ch07_westland_plains.webp` | Ch.06→Ch.07 過場／舊土防線／葛雷姆回收 | 西境廣闊金黃黃昏草原、遠方糧倉木屋與騎兵大道 | `epic_rival` / `map_act2` | 待製 |
+| 16 | `ch08BloodyPlains` | `bg_ch08_bloody_plains.webp` | Ch.07→Ch.08 過場／大平原會戰／雙宿敵／戰後低谷 | 法爾大平原血色殘陽、遍野戰旗與硝煙 | `epic_rival` / `battle_rival` | 待製 |
+| 17 | `ch09BurningDawnfort` | `bg_ch09_burning_dawnfort.webp` | Ch.08→Ch.09 過場（回援陷落黎明堡）／鍛冶重鑄 | 火海中的黎明堡城街、鍛冶工坊熾熱爐火與晨曦破雲 | `scorched_escape` / `map_urgent` | 待製 |
+| 18 | `ch10DemonScorched` | `bg_ch10_demon_scorched.webp` | Ch.09→Ch.10 過場（北伐魔域焦土）／霧島朔終局 | 焦黑熔岩裂隙與灰暗天幕、遠方古老祭壇 | `scorched_escape` / `map_act3` | 待製 |
+| 19 | `ch10ZeroAltar` | `bg_ch10_zero_altar.webp` | Ch.10 初代魔王神無月零對峙與反制結界交付 | 崩毀百年魔王祭壇、星塵光粒與古舊破損制服殘片 | `sacred_finale` / `battle_zero` | 待製 |
+| 20 | `ch11WinterFortress` | `bg_ch11_winter_fortress.webp` | Ch.10→Ch.11 過場／冬季帝國西線要塞／瓦爾哈特決斷 | 飄雪黑鐵帝國雙城門要塞與高地炮台 | `epic_rival` / `map_act3` | 待製 |
+| 21 | `ch12SilverBridge` | `bg_ch12_silver_bridge.webp` | Ch.11→Ch.12 過場／白銀長橋決戰／栞舉點名簿解咒 | 飛雪中的帝都白銀長橋、護城河冰霧與宏偉城門 | `epic_rival` / `battle_rival` | 待製 |
+| 22 | `ch13CathedralOuter` | `bg_ch13_cathedral_outer.webp` | Ch.12→Ch.13 過場／大聖堂外殿／奧蕾莉亞說得 | 彩繪玻璃高窗聖堂迴廊、破碎聖光防禦陣 | `epic_rival` / `battle_rival` | 待製 |
+| 23 | `ch14FurnaceCore` | `bg_ch14_furnace_core.webp` | Ch.13→Ch.14 過場／靈魂熔爐中樞終戰／星界裂隙 | 宏偉星界結晶中樞、四座巨型導魂柱與深空星門 | `sacred_finale` / `battle_seraphim` | 待製 |
+| 24 | `ch14EndingDawn` | `bg_ch14_ending_dawn.webp` | Ch.14 結局 A（破曉新世）／結局 C（星界雙星） | 朝陽普照新王國黎明堡與花海平原（雙界光芒） | `sacred_finale` / `ending_a`／`ending_c` | 待製 |
+| 25 | `ch14EndingHome` | `bg_ch14_ending_home.webp` | Ch.14 結局 B（歸鄉的代價） | 晴朗現代聖櫻高校屋頂與空著數張座位的教室 | `school` / `ending_b` | 待製 |
+
+> 註：共用據點背景 `sortieMarch`（`bg_sortie_march.webp`）與 `campHall`（`bg_camp_hall.webp`）維持現行軍議後備；分批製作時按「登場章節前補齊該章 2–3 張過場 CG」執行，未製圖期間由 `storyBgFor()` 安全降級不破圖。
