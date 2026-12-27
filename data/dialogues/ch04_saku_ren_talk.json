@@ -1,0 +1,35 @@
+{
+  "id": "ch04_saku_ren_talk",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch04FortNight",
+      "bgm": "battle_rival",
+      "text": "濃煙中，白髮纏繃帶的霧島朔在重裝魔騎士瑪爾斯護衛下現身。"
+    },
+    {
+      "speaker": "ren",
+      "side": "left",
+      "expression": "sad",
+      "text": "霧島！？你的頭髮……你的手怎麼會變成這樣！？"
+    },
+    {
+      "speaker": "saku",
+      "side": "right",
+      "expression": "angry",
+      "text": "白石？還有神城蒼真？你們竟然還在扮家家酒想當英雄啊……"
+    },
+    {
+      "speaker": "ren",
+      "side": "left",
+      "expression": "sad",
+      "text": "對不起沒能早點找到你……但不要跟著魔王軍一起毀掉無辜的人啊！"
+    },
+    {
+      "speaker": "saku",
+      "side": "right",
+      "expression": "angry",
+      "text": "無辜？這片法爾大陸從頭到尾就沒有無辜的人！下一次見面，我會把你們的破曉連根燒盡！"
+    }
+  ]
+}

@@ -19,6 +19,14 @@ export const BACKGROUNDS = {
   ch03MineInterior: 'assets/bg/bg_ch03_mine_interior.webp',
   ch03RidgeValhart: 'assets/bg/bg_ch03_ridge_valhart.webp',
   ch03MapMine: 'assets/bg/bg_ch03_map.webp',
+  ch04FortNight: 'assets/bg/bg_ch04_fort_night.webp',
+  ch04Map: 'assets/bg/bg_ch04_map.webp',
+  ch01CellarObelisk: 'assets/bg/bg_ch01_cellar_obelisk.webp',
+  ch01BattlePlain: 'assets/bg/bg_ch01_battle_plain.webp',
+  ch01BattleForest: 'assets/bg/bg_ch01_battle_forest.webp',
+  ch02BattleScorched: 'assets/bg/bg_ch02_battle_scorched.webp',
+  ch03BattleMine: 'assets/bg/bg_ch03_battle_mine.webp',
+  ch04BattleNight: 'assets/bg/bg_ch04_battle_night.webp',
   factionOtherworld: bgFactionOtherworld,
   factionEmpire: bgFactionEmpire,
   factionDemon: bgFactionDemon,
@@ -38,7 +46,7 @@ export function storyBgFor(chapterId: string, bgKey?: string): { primary: string
 
 /** 軍議大廳背景解析（Ch.02 焦土村莊、Ch.03 血色礦坑入口，搭配 CSS 多層背景自動降級至 sortieMarch）。 */
 export function prepBgFor(chapterId: string): string {
-  if (chapterId === 'chapter02') return BACKGROUNDS.ch02BurningVillage;
+  if (chapterId === 'chapter02') return BACKGROUNDS.ch02BattleScorched;
   if (chapterId === 'chapter03') return BACKGROUNDS.ch03MineEntrance;
   return BACKGROUNDS.sortieMarch;
 }
@@ -57,9 +65,10 @@ export function factionBgFor(charId: string, faction: string): string {
 
 /** 地形＋章節 → 戰鬥背景：Ch.03 地下礦坑統一礦坑內景；Ch.02 焦土村莊（林／橋保留專屬圖）；Ch.01 要塞平原／森林／橋樑。 */
 export function battleBgForTerrainGroup(group: string, chapterId?: string): string {
-  if (chapterId === 'chapter03') return BACKGROUNDS.ch03MineInterior;
+  if (chapterId === 'chapter04') return BACKGROUNDS.ch04BattleNight;
+  if (chapterId === 'chapter03') return BACKGROUNDS.ch03BattleMine;
   if (group === 'forest') return BACKGROUNDS.forestBattle;
   if (group === 'bridge') return BACKGROUNDS.bridgeBattle;
-  if (chapterId === 'chapter02') return BACKGROUNDS.ch02BurningVillage;
+  if (chapterId === 'chapter02') return BACKGROUNDS.ch02BattleScorched;
   return BACKGROUNDS.plainFortress;
 }

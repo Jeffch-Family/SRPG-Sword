@@ -1,0 +1,17 @@
+{
+  "id": "ch04_ending",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch04FortNight",
+      "bgm": "story_dark",
+      "text": "擊退夜襲後，黎明堡滿目瘡痍。昔日同窗已撕裂於三大陣營，第二幕《焦土三國志》拉開序幕。"
+    },
+    {
+      "speaker": "shiori",
+      "side": "left",
+      "expression": "normal",
+      "text": "鍛冶工坊已開放。整備之後，往斷罪的十字路前進。"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "id": "ch04_opening",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "plainFortress",
+      "bgm": "prep",
+      "text": "白天，義軍奪下黎明堡。叛逃騎兵橘隼人、舊王國老騎士加雷斯與邊境醫官莉莉絲相繼響應，反抗旗升上城頭。"
+    },
+    {
+      "speaker": "hayato",
+      "side": "left",
+      "expression": "normal",
+      "text": "帝國的追兵還在路上，堡門與旗幟廣場必須先布防。"
+    },
+    {
+      "speaker": "gareth",
+      "side": "right",
+      "expression": "normal",
+      "text": "雙城門堵口、中央旗幟死守——這座堡，就是舊土的希望。"
+    },
+    {
+      "speaker": "lilith",
+      "side": "left",
+      "expression": "normal",
+      "text": "傷員交給我。藥草與繃帶都備好了。"
+    },
+    {
+      "speaker": null,
+      "bg": "ch04FortNight",
+      "bgm": "map_night",
+      "sfx": "clash",
+      "text": "入夜，北方天際墜落漆黑咒火——魔王軍無差別夜襲黎明堡！"
+    },
+    {
+      "speaker": "kai",
+      "side": "right",
+      "expression": "angry",
+      "text": "守住中央旗幟十回合！蒼真、澪、蓮，隨我迎戰！"
+    }
+  ]
+}

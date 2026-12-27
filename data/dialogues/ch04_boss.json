@@ -1,0 +1,19 @@
+{
+  "id": "ch04_boss",
+  "lines": [
+    {
+      "speaker": "mars",
+      "side": "right",
+      "expression": "angry",
+      "bg": "ch04FortNight",
+      "bgm": "battle_boss",
+      "text": "魔王軍先鋒瑪爾斯在此。黎明堡的旗，今夜必倒。"
+    },
+    {
+      "speaker": "gareth",
+      "side": "left",
+      "expression": "angry",
+      "text": "老夫的槍還沒鈍。想奪旗，先跨過我。"
+    }
+  ]
+}
