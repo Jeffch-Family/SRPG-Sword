@@ -175,5 +175,22 @@
     "healPercent": 0,
     "damagePerTurn": 3,
     "tile": "assets/tiles/village.png"
+  },
+  {
+    "id": "rail",
+    "name": "礦車軌道",
+    "moveCost": {
+      "foot": 0.5,
+      "mounted": 1,
+      "flying": 1,
+      "armored": 0.5,
+      "stealth": 0.5
+    },
+    "avoidBonus": 0,
+    "defBonus": 0,
+    "resBonus": 0,
+    "healPercent": 0,
+    "moveHint": "步／重甲移動耗減半",
+    "tile": "assets/tiles/bridge.png"
   }
 ]
