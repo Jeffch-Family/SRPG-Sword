@@ -5,6 +5,7 @@ import { addToBag, bagFullFor, makeItem, MAX_CONVOY, splitInventory, syncInvento
 import { Rng } from './rng';
 import { manhattan, moveCostOf, terrainAt } from './grid';
 import { clampUnitStatsToCaps, LEVEL_CAP, syncUnitPromotionUnlocks } from './growth';
+import { tickPoisonTurnStart, tickStatusesTurnEnd } from './status';
 
 export interface GameState {
   data: GameData;
@@ -72,6 +73,9 @@ export function makeUnit(
     promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
     promotionUnlocks: def.promotionUnlocks,
     goldDrop: deploy.gold ?? 0,
+    ...(deploy.dropTable?.length || def.dropTable?.length
+      ? { dropTable: (deploy.dropTable ?? def.dropTable)!.map((d) => ({ ...d })) }
+      : {}),
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
     retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
@@ -361,8 +365,25 @@ export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: 
     }
     // 焦土火焰地形：回合開始固定傷害（保底 1 HP，不因地形直接敗北）
     if ((terrain.damagePerTurn ?? 0) > 0) u.hp = Math.max(1, u.hp - (terrain.damagePerTurn ?? 0));
+    tickPoisonTurnStart(u);
   }
   if (!opts?.skipMinerExecution) tickMinerCages(state);
+}
+
+/** 敵方階段開始時結算敵軍中毒傷害（保底 1 HP）。 */
+export function startEnemyTurnStatuses(state: GameState): void {
+  for (const u of state.units) {
+    if (u.faction !== 'enemy' || !u.alive) continue;
+    tickPoisonTurnStart(u);
+  }
+}
+
+/** 陣營回合結束遞減該方所有存活單位之異常狀態剩餘回合與 Boss 封印冷卻。 */
+export function endFactionTurnStatuses(state: GameState, faction: Faction): void {
+  for (const u of state.units) {
+    if (u.faction !== faction || !u.alive) continue;
+    tickStatusesTurnEnd(u);
+  }
 }
 
 /**
@@ -400,10 +421,13 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
     promotionUnlocks: def.promotionUnlocks,
       goldDrop: su.goldDrop,
+      ...(su.dropTable?.length ? { dropTable: su.dropTable.map((d) => ({ ...d })) } : {}),
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
       retreatHpPercent: su.isBoss ? [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && e.isBoss)?.retreatHpPercent : undefined,
       acted: su.acted, alive: su.alive,
+      ...(su.statuses?.length ? { statuses: su.statuses.map((s) => ({ ...s })) } : {}),
+      ...(typeof su.sealCooldown === 'number' && su.sealCooldown > 0 ? { sealCooldown: su.sealCooldown } : {}),
       growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
         (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0)])),
       portrait: def.portrait,
