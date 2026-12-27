@@ -2,6 +2,7 @@ export type StatKey = 'hp' | 'str' | 'mag' | 'skl' | 'spd' | 'lck' | 'def' | 're
 export type Stats = Record<StatKey, number>;
 export type MovType = 'foot' | 'mounted' | 'flying' | 'armored' | 'stealth';
 export type Faction = 'player' | 'enemy';
+export type AiTeam = Faction | 'ally' | 'third_party';
 export type GameMode = 'casual' | 'classic';
 export type Trait = 'mounted' | 'flying' | 'armored' | 'undead' | 'demon' | 'beast' | 'dragon';
 export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon','beast','dragon'];
@@ -91,6 +92,7 @@ export interface ChapterDef {
   chests?: ChestDef[];
   minerCages?: MinerCageDef[];
   objectiveTiles?: Pos[];
+  escapeTiles?: Pos[];
   allRescuedFlag?: string;
   deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
   dialogues?: { opening?: string; boss?: string; ending?: string };
@@ -99,7 +101,7 @@ export interface ChapterDef {
 }
 export interface Unit {
   uid: string; charId: string; name: string; title?: string; classId: string;
-  faction: Faction; level: number; exp: number;
+  faction: Faction; team?: AiTeam; level: number; exp: number;
   stats: Stats; maxHp: number; hp: number; mov: number;
   x: number; y: number;
   /** #22 4+4分欄：weapons=武器/魔法書/法杖(<=4)，items=道具/飾品(<=4)；inventory=兩欄同步合併檢視(舊存檔/舊測試相容)。 */

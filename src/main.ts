@@ -1444,6 +1444,15 @@ async function enemyPhase() {
       remainingMov = 0;
       await doBattle(enemy, target);
       if ((mode as Mode) === 'over') return;
+      // cavalry_hit_run 攻擊後 Canto 再移動撤退
+      if (enemy.alive && decision.retreatTo && decision.retreatPath && decision.retreatPath.length > 1) {
+        sfx.move();
+        await mapScene.animateMove(enemy, decision.retreatPath);
+        enemy.x = decision.retreatTo.x;
+        enemy.y = decision.retreatTo.y;
+        mapScene.syncUnits(state.units);
+        await wait(160);
+      }
     }
     enemy.acted = true;
     refreshHud();
