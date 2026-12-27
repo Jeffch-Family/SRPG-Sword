@@ -541,10 +541,55 @@ export class MapScene {
     }).catch(() => { /* 維持焦土佔位 */ });
   }
 
+  // Ch.03 血色礦坑地圖底圖（外部化 assets/bg/bg_ch03_map.webp，並疊繪礦車軌道／牢籠／寶箱標記）
+  private drawChapter03Bg() {
+    const ch = this.data.chapter;
+    const token = ++this.terrainToken;
+    this.waterTiles = [];
+    const ext = new Graphics();
+    ext.rect(0, 0, W, H).fill(0x14100e);
+    ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x231b16);
+    const grid = new Graphics();
+    for (let x = 0; x <= ch.map.width; x++)
+      grid.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE)
+        .stroke({width: 1, color: 0xffffff, alpha: .07});
+    for (let y = 0; y <= ch.map.height; y++)
+      grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
+        .stroke({width: 1, color: 0xffffff, alpha: .07});
+    // 礦車軌道、寶箱與礦工牢籠戰術提示標記
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
+      if (terrainAt(this.data, ch, x, y).id === 'rail') {
+        const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+        grid.rect(px + 6, py + 6, TILE - 12, TILE - 12).stroke({ width: 1.5, color: 0x9ec5e6, alpha: .28 });
+      }
+    }
+    for (const chest of ch.chests ?? []) {
+      const px = MAP_X + chest.x * TILE, py = MAP_Y + chest.y * TILE;
+      grid.rect(px + 10, py + 12, TILE - 20, TILE - 24).fill({ color: 0xd4a438, alpha: .35 })
+        .stroke({ width: 2, color: 0xffd76a, alpha: .85 });
+    }
+    for (const cage of ch.minerCages ?? []) {
+      const px = MAP_X + cage.x * TILE, py = MAP_Y + cage.y * TILE;
+      grid.rect(px + 8, py + 8, TILE - 16, TILE - 16).fill({ color: 0x4cc87a, alpha: .22 })
+        .stroke({ width: 2, color: 0x6ef0a0, alpha: .85 });
+    }
+    grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
+      .stroke({width: 3, color: 0xd4af37, alpha: .62});
+    this.terrainLayer.addChild(ext, grid);
+    loadTexture('assets/bg/bg_ch03_map.webp').then((tex) => {
+      if (token !== this.terrainToken || grid.destroyed) return;
+      const spr = new Sprite(tex);
+      spr.x = MAP_X; spr.y = MAP_Y;
+      spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1);
+    }).catch(() => { /* 維持礦坑深褐佔位 */ });
+  }
+
   private drawTerrain() {
     const ch = this.data.chapter;
     if (ch.id === 'chapter01' && ch.map.width === 16 && ch.map.height === 12) { this.drawChapter01Bg(); return; }
     if (ch.id === 'chapter02' && ch.map.width === 22 && ch.map.height === 16) { this.drawChapter02Bg(); return; }
+    if (ch.id === 'chapter03' && ch.map.width === 24 && ch.map.height === 16) { this.drawChapter03Bg(); return; }
     this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）

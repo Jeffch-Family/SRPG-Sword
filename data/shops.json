@@ -43,5 +43,31 @@
     "stockLimits": {
       "revive_potion": 1
     }
+  },
+  {
+    "chapterId": "chapter03",
+    "armory": [
+      "steel_sword",
+      "steel_lance",
+      "naginata",
+      "iron_sword",
+      "iron_lance",
+      "javelin",
+      "iron_axe",
+      "steel_axe",
+      "iron_bow",
+      "steel_bow",
+      "fire_tome",
+      "wind_tome",
+      "heal_staff"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "revive_potion": 1
+    }
   }
 ]

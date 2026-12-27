@@ -172,5 +172,66 @@
     "value": 2,
     "cutIn": true,
     "description": "聖騎衝鋒，該擊傷害×2（雙支援劍／槍）"
+  },
+  {
+    "id": "riku_iron_wall",
+    "name": "鐵壁反震",
+    "type": "guard",
+    "trigger": "on_defend",
+    "activation": {
+      "formula": "level",
+      "bonus": 10
+    },
+    "value": 0.5,
+    "cutIn": true,
+    "description": "受擊傷害減半（盾牆防線核心）"
+  },
+  {
+    "id": "suzu_storm",
+    "name": "嵐風撕裂",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl_half"
+    },
+    "value": 2,
+    "cutIn": true,
+    "description": "風／雷魔法傷害×2"
+  },
+  {
+    "id": "elena_old_lance",
+    "name": "舊土長槍",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 1.8,
+    "cutIn": true,
+    "description": "長槍突刺傷害×1.8"
+  },
+  {
+    "id": "viktor_iron_whip",
+    "name": "鐵鞭壓榨",
+    "type": "heal_on_hit",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 0.3,
+    "cutIn": true,
+    "description": "鐵鞭抽擊並回復造成傷害的30%"
+  },
+  {
+    "id": "valhart_general_slash",
+    "name": "大將軍斬",
+    "type": "damage_multiplier",
+    "trigger": "on_attack",
+    "activation": {
+      "formula": "skl"
+    },
+    "value": 2.2,
+    "cutIn": true,
+    "description": "舊土大將軍巨劍重斬，該擊傷害×2.2"
   }
 ]
