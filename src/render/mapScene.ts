@@ -1060,7 +1060,7 @@ export class MapScene {
       spr.anchor.set(0.5, 0.88); // 底部置中錨點，雙腳/馬蹄落格中下緣
       spr.visible = false;
       // 敵我小人統一像素風3.5頭身填滿畫布，顯示高以敵軍94為基準依身高微調（mapSpriteHeight）
-      const targetH = mapSpriteHeight(u.charId, u.classId, u.isBoss);
+      const targetH = mapSpriteHeight(u.charId, u.classId, u.isBoss, this.data.classes.get(u.classId)?.movType);
       const applySize = () => {
         const tw = spr.texture.width, th = spr.texture.height;
         if (tw > 1 && th > 1) { spr.height = targetH; spr.width = targetH * tw / th; spr.visible = true; }

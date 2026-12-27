@@ -141,8 +141,12 @@ export const INFANTRY_CANVAS_H = INFANTRY_VISUAL_H;
 export const MOUNTED_HEAD_VISUAL_H = 378; // 378/274 = 1.38x 步兵（馬蹄到騎士頭頂）
 export const MOUNTED_VISUAL_H = MOUNTED_HEAD_VISUAL_H;
 export const BOSS_VISUAL_H = 323; // 站立Boss約1.18x步兵
-export const isMountedVisual = (charId: string, classId: string, movType?: string) =>
-  charId !== 'boss_garem' && (movType === 'mounted' || classId === 'cavalier' || classId === 'knight'); // 葛雷姆圖為站立重裝騎士，非騎乘
+export const MOUNTED_MAP_CLASSES = new Set(['cavalier', 'great_knight', 'troubadour', 'paladin']);
+export const isMountedVisual = (charId: string, classId: string, movType?: string) => {
+  if (charId === 'boss_garem') return false; // 葛雷姆圖為站立重裝騎士，非騎乘
+  if (movType !== undefined) return movType === 'mounted';
+  return MOUNTED_MAP_CLASSES.has(classId);
+};
 /** 騎乘以「馬蹄到騎士頭頂」反推畫布高，長槍尖端另計更高。 */
 /** #23-A-AllInOne 澪8幀精靈因薙刀留白放大1.27x（274→348），腳底anchor貼地、身高對齊蒼真/帝國弓兵。 */
 export const MIO_BATTLE_SCALE = 1.08; // #23-B 歷史係數（#25 起改 opaque 正規化，不再單獨放大澪）
@@ -177,16 +181,17 @@ export function frameVisualScale(charId: string, frame: string): number {
 export const MAP_INFANTRY_H = 81;
 export const MAP_CAVALRY_H = 104; // 81*1.28
 export const MAP_BOSS_SCALE = 1.28;
-const MOUNTED_MAP_CLASSES = new Set(['cavalier', 'great_knight', 'troubadour', 'paladin']);
 export const MAP_SPRITE_H: Record<string, number> = {
   kai: 83, mio: 82, nia: 77, sister_mio: 82, lise: 81, barton: MAP_CAVALRY_H,
   // 2026-12-28 實機比例校正：ren/silas 回歸標準步兵高（原 94px 視覺過大）；dire_wolf 四足橫幅收斂至 68px 不跨格壓人
   ren: 82, silas: 82, dire_wolf: 68,
 };
-export function mapSpriteHeight(charId: string, classId?: string, isBoss = false): number {
-  const isMountedClass = !!classId && MOUNTED_MAP_CLASSES.has(classId);
+export function mapSpriteHeight(charId: string, classId?: string, isBoss = false, movType?: string): number {
+  const isMountedClass = movType !== undefined
+    ? movType === 'mounted'
+    : (!!classId && MOUNTED_MAP_CLASSES.has(classId));
   const base = MAP_SPRITE_H[charId] ?? (isMountedClass ? MAP_CAVALRY_H : MAP_INFANTRY_H);
-  // Boss 1.28x 僅步兵：騎兵（含 great_knight 瑪爾斯／cavalier 黑羽司）已是 1.28x，不再雙重放大
+  // Boss 1.28x 僅步兵：騎兵（含 great_knight 瑪爾斯／cavalier 黑羽司／未來任何 mounted 職業）已是 1.28x，不再雙重放大
   return base * (isBoss && !isMountedClass ? MAP_BOSS_SCALE : 1);
 }
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {

@@ -24,8 +24,8 @@
 ### 【主程任務】（Antigravity PC 版）
 - [x] Ch.04 完整實裝與 5 張 2W 戰鬥全景接線（PR #46–#47，`stage134`）
 - [x] 本機 GPU 瀏覽器 Ch.01–Ch.04 實機 QA、4 項拋光修復與雙軌地圖小人比例校正（PR #48–#52，`stage135`，655/655 全綠）
-- [ ] 全規格書總同步 PR（升級 `docs/QA_PLAYTEST_SPEC.md` 9 項盲區檢查＋5 大比例全檢＋修正跨文件衝突與過舊狀態）
-- [ ] 2 檔輕量技術債小修 PR（`src/core/viewport.ts` 移除重甲 `knight` 戰鬥騎乘誤判＋`mapSpriteHeight` 支援 `movType`；`src/core/detail.ts` 同步巴頓／蕾娜 T5 正式稱號）
+- [x] 全規格書總同步 PR（PR #53 已合併：升級 `docs/QA_PLAYTEST_SPEC.md` 9 項盲區檢查＋5 大比例全檢＋修正跨文件衝突與過舊狀態）
+- [x] 2 檔輕量技術債小修 PR（`src/core/viewport.ts` 移除重甲 `knight` 戰鬥騎乘誤判＋`mapSpriteHeight` 支援 `movType`；`src/core/detail.ts` 同步巴頓／蕾娜 T5 正式稱號）
 - [ ] 待製作人與總監拍板 Ch.05 開工範圍（Ch.05 藍圖、Wave 3 優先引擎項：三方回合／歌姬 `song` 再動／`evil_eye` & `ogre_beast` 排程）後啟動開發
 
 ### 【外包任務】（Muse AI Agent 網頁版｜待命，等 Ch.05 藍圖定案再派工）
@@ -34,7 +34,7 @@
 ### 【驗收標準 AC】（Gemini Neon 網頁版 獨立審查）
 - [x] Ch.04 全部新角／魔物立繪、地圖小人、戰鬥幀與 5 張 2W 戰鬥背景經總監確認 **PASS**。
 - [x] `chapter04.json` 組裝與 `stage134`/`stage135` 全綠，Ch.01–Ch.04 實機 QA 總覽圖經總監終審裁定 **正式封板 PASS**。
-- [ ] 全規格書總同步 PR（含 `QA_PLAYTEST_SPEC.md` 9 項盲區升級）與 2 檔技術債小修 PR 通過 `stage107`/`stage114`/`stage115` 及全量 CI 綠燈合併 `main`。
+- [x] 全規格書總同步 PR（#53）與 2 檔技術債小修 PR 通過 `stage107`/`stage114`/`stage115` 及全量 CI 綠燈合併 `main`。
 
 ---
 

@@ -2,10 +2,11 @@ import { describe, it, expect } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
-import { factionLabelForUnit, epithetForUnit } from '../src/core/detail';
+import { makeUnit } from '../src/core/state';
+import { factionLabelForUnit, epithetForUnit, resolvePromotionLine } from '../src/core/detail';
 import { buildQaChapterCampaign } from '../src/core/qaMode';
 import { livingParty } from '../src/core/campaign';
-import { mapSpriteHeight, MAP_CAVALRY_H } from '../src/core/viewport';
+import { mapSpriteHeight, isMountedVisual, MAP_CAVALRY_H, MAP_INFANTRY_H } from '../src/core/viewport';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -72,8 +73,8 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     const QUADRUPED_IDS = new Set(['dire_wolf']);
     for (const c of data.characters.values()) {
       const cls = data.classes.get(c.classId);
-      const h = mapSpriteHeight(c.id, c.classId, false);
-      const hBoss = mapSpriteHeight(c.id, c.classId, true);
+      const h = mapSpriteHeight(c.id, c.classId, false, cls?.movType);
+      const hBoss = mapSpriteHeight(c.id, c.classId, true, cls?.movType);
       if (QUADRUPED_IDS.has(c.id)) {
         expect(h, `quadruped:${c.id}`).toBeGreaterThanOrEqual(64);
         expect(h, `quadruped:${c.id}`).toBeLessThanOrEqual(72);
@@ -88,5 +89,25 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
         expect(hBoss, `infantryBoss:${c.id}`).toBeLessThanOrEqual(108);
       }
     }
+  });
+
+  it('Fix 6: isMountedVisual 不誤判步行重甲 knight，mapSpriteHeight 支援 movType，巴頓／蕾娜 T5 稱號對齊 ROSTER_ID_MASTER', () => {
+    expect(isMountedVisual('riku', 'knight', 'armored')).toBe(false);
+    expect(isMountedVisual('viktor', 'knight', 'armored')).toBe(false);
+    expect(isMountedVisual('imperial_knight', 'knight')).toBe(false);
+    expect(isMountedVisual('boss_garem', 'knight', 'armored')).toBe(false);
+    expect(isMountedVisual('barton', 'cavalier', 'mounted')).toBe(true);
+    expect(isMountedVisual('gareth', 'great_knight', 'mounted')).toBe(true);
+    expect(isMountedVisual('mars', 'great_knight', 'mounted')).toBe(true);
+    // 未來任何 movType=mounted 新職業皆自動 104px 且 Boss 不雙重放大
+    expect(mapSpriteHeight('future_rider', 'custom_mounted', false, 'mounted')).toBe(MAP_CAVALRY_H);
+    expect(mapSpriteHeight('future_rider', 'custom_mounted', true, 'mounted')).toBe(MAP_CAVALRY_H);
+    expect(mapSpriteHeight('riku', 'knight', false, 'armored')).toBe(MAP_INFANTRY_H);
+
+    const data = loadGameData('chapter04');
+    const barton = makeUnit(data, 'barton', { characterId: 'barton', x: 0, y: 0 });
+    const rena = makeUnit(data, 'sister_mio', { characterId: 'sister_mio', x: 0, y: 0 });
+    expect(resolvePromotionLine(barton, data.classes.get(barton.classId))[4]).toBe('曉之鐵騎統領');
+    expect(resolvePromotionLine(rena, data.classes.get(rena.classId))[4]).toBe('聖光修女長');
   });
 });

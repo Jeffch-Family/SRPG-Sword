@@ -12,7 +12,7 @@ describe('#24-F 弓兵對齊立繪/莉瑟降飽和/我方小人放大', () => {
   });
   it('我方小人顯示高度（2026-12-26 重繪統一後回歸敵軍94基準，見stage81）', () => {
     const ms = read('src/render/mapScene.ts');
-    expect(ms).toContain('mapSpriteHeight(u.charId, u.classId, u.isBoss)');
+    expect(ms).toContain('mapSpriteHeight(u.charId, u.classId, u.isBoss,');
     expect(ms).not.toContain('kai: 108');
   });
 });

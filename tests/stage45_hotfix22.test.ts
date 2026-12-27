@@ -88,8 +88,8 @@ describe('#22-Hotfix 原住民轉職條與巴頓開局', () => {
   it('蕾娜/巴頓/莉瑟專屬5階無學生，蒼真/楓異界學生起步', () => {
     const data = loadGameData();
     const line = (id: string) => data.characters.get(id)!.promotionLine!;
-    expect(line('sister_mio')).toEqual(['見習修女', '巡禮修女', '祭司', '主教', '大聖司']);
-    expect(line('barton')).toEqual(['見習騎士', '輕騎兵', '退役騎士', '聖騎士', '皇家統領']);
+    expect(line('sister_mio')).toEqual(['見習修女', '巡禮修女', '祭司', '主教', '聖光修女長']);
+    expect(line('barton')).toEqual(['見習騎士', '輕騎兵', '退役騎士', '聖騎士', '曉之鐵騎統領']);
     expect(line('lise')).toEqual(['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者']);
     for (const id of ['sister_mio', 'barton', 'lise'])
       expect(line(id).join()).not.toContain('學生');
