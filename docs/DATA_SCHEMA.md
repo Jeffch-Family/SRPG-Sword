@@ -231,9 +231,12 @@ speaker 為 null 是旁白；expression 對應立繪差分；可選 `bg`（場�
 - 章節新增欄位：`deploySlots: [{x,y}]`（綠色出擊格）、`maxDeploy`、`clearGold`、`dialogues: {opening, boss, ending}`（對話 id）；敵人部署可加 `gold`（擊敗掉落）、`level`（高於基礎時依成長率期望補強）。
 - 對話檔 `data/dialogues/*.json`：`{id, lines: [{speaker, side, expression, bg?, bgm?, sfx?, text}]}`，speaker 為 characterId 或 null（旁白），`bg`/`bgm`/`sfx` 皆為可選過場切換與氣氛音效欄位（詳見 `docs/BGM_TRACKS.md` §五～七）。
 - 道具實例（程式內/存檔）：`{itemId, uses}`，同一武器多把各自耐久；武器欄上限 4（`weapons[]`）＋道具欄上限 4（`items[]`），以 `equippedWeaponIndex` 指定裝備中武器。
-- 存檔格式：`{version, savedAt, mode: "casual"|"classic", campaign: {chapterId, gold, flags: Record<string,boolean>, deadUnits: string[], party: [{charId, level, exp, stats, maxHp, wlv, winPoints, traits, weapons, items, equippedWeaponIndex}], convoy, recruited}}`；
+- 存檔格式：`{version, savedAt, mode: "casual"|"classic", campaign: {chapterId, gold, flags: Record<string,boolean>, pairSorties?: Record<string,number>, deadUnits: string[], party: [{charId, level, exp, stats, maxHp, wlv, winPoints, traits, weapons, items, equippedWeaponIndex}], convoy, recruited}}`；
   （經典模式戰死成員記於 `deadUnits`，其裝備自動轉移至 `convoy`；使用 `revive_potion` 後自 `deadUnits` 移除並歸隊。）
   中斷存檔另含 `turn, phase, units[], eventsDone, bossDialogueDone, goldEarned`。
+- **Flag 與配對出擊計數存檔規格（2026-12-27 定案 1A）**：
+  - **`campaign.flags: Record<string, boolean>`**：專管所有主線、宿敵與多結局布林旗標；鍵名唯一權威見 `docs/STORY_FLAGS_AND_ROSTER_CHECK.md`，未登記鍵名不得寫入存檔。
+  - **`campaign.pairSorties?: Record<string, number>`**：驅動 4 組配對後日談（見 `docs/GDD.md` §8.3），舊存檔缺省時視為 `{}`。鍵名強制為兩名角色 ID 轉小寫後依英文字母序以 `+` 串接（例：`"kai+mio"`）。每章過關結算時，針對該章實際出擊且存活之名單兩兩組合自動 `+1`（經典模式於該章陣亡者不計入；重玩／讀檔不重複累計）。
 
 ## ultStyle 必殺風格（#25-A）
 `data/characters.json` 每位角色 `ultStyle: {tier, cutin, quote, themeColor, accentColor, fxPreset, cutinOffsetY}`：
@@ -243,5 +246,5 @@ speaker 為 null 是旁白；expression 對應立繪差分；可選 `bg`（場�
 
 ## 存檔版本遷移契約（Save Schema Versioning & Migration）
 - 存檔外層固定攜帶整數 `version`（現行 `v1`）；每當 `Campaign`／`PartyMember`／`SuspendData` 新增必填結構（如 Ch.03 `flags` 擴充、Ch.04 鍛冶強化欄位 `forgedBonus`）時遞增 `version`。
-- **向後相容鐵律**：`normalizeCampaign()` 與 `restoreSuspend()` 必須能無損讀取任意舊版 `version` 存檔，缺欄位一律補齊預設值（`mode ?? 'casual'`、`deadUnits ?? []`、`flags ?? {}`、`shopPurchased ?? {}`），舊角色 ID（`kai`/`nia`/`sister_mio`/`boss_garem`）保留讀取映射不遺失進度。
+- **向後相容鐵律**：`normalizeCampaign()` 與 `restoreSuspend()` 必須能無損讀取任意舊版 `version` 存檔，缺欄位一律補齊預設值（`mode ?? 'casual'`、`deadUnits ?? []`、`flags ?? {}`、`pairSorties ?? {}`、`shopPurchased ?? {}`），舊角色 ID（`kai`/`nia`/`sister_mio`/`boss_garem`）保留讀取映射不遺失進度。
 - **壞檔保護**：`localStorage` 解析失敗（JSON 損毀或版本過高）時不得造成標題畫面白屏，必須捕捉異常、標示「損毀存檔」並允許覆寫或開新局。

@@ -114,10 +114,10 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - 現行戰鬥幀以 Base64 內嵌於 `.ts` 模組（如 `src/assets/anim.ts`、`heroAnim.ts`、`battle.ts` 等），開局 `Promise.all`＋`img.decode()` 預載（此快取機制已驗收，遷移時保留等效預載語意）。
 - 全 42 人 × T1／T3／T5 三形態 × 10–11 幀實裝後，JS Bundle 將過大，行動端有載入緩慢／閃退風險，必須在擴充前抽離。
 
-### 8.2 第 2 章前遷移計畫（`#26-A`）
-- 將內嵌 Base64 戰鬥幀全面抽離為外部 `.webp` 檔案，目錄結構：`assets/sprites/{charId}/{tier}/`（tier = t1／t3／t5；幀檔名沿用幀名，如 `idle.webp`、`windup.webp`、`ult_strike.webp`）。
-- 改採**按章節動態預載（Lazy Load）**：進入章節前僅預載該章出場角色／形態所需幀（保留 decode 完成才進戰鬥的保證），其餘章節素材不進首包。
-- 遷移須逐批驗證：抽離前後幀數／尺寸／透明邊一致、線上路徑實際可載入（snapshot 推送二進位限制須先確認部署路徑，嚴禁僅存 `public/` 導致線上破圖的舊坑重演）、Bundle 體積前後對照回報。
+### 8.2 素材外部化規則：新舊分治（2026-12-27 定案 4A，取代原第 2 章前全面遷移條文）
+- **新舊分治原則**：從 **Ch.03** 起，所有新增之角色立繪、地圖小人、戰鬥動畫幀、過場 CG 及大型地圖底圖，**一律採外部 WebP 靜態資源載入**（目錄慣例沿用 `assets/sprites/{charId}/{tier}/`、`assets/bg/` 等），**嚴禁再將大於 8 KB 之 Base64 圖像字串寫入 `src/assets/*.ts` 或 JS/TS Bundle**（小型內聯 UI SVG 除外）。
+- **既有舊資產排程（`#26-A-legacy`）**：Ch.01–Ch.02 既有內嵌 Base64 抽離另立獨立工單 `#26-A-legacy`，於主線空檔批次處理，不卡 Ch.03 開發。
+- **動態預載與驗證**：進入章節前僅預載該章出場角色／形態所需幀（保留 decode 完成才進戰鬥的保證）；遷移與新增外部資源須驗證尺寸／透明邊一致、線上路徑實際可載入且無破圖。
 
 ### 8.3 引擎擴充相容原則（ult／tier 降級回退）
 - 引擎升級支援 `ult_*` 必殺幀與 `tier` 維度時，**自動偵測該角色實際存在的 ult 幀數**（S 級 4–5／A 級 2–3／雜魚 0，規格見 BATTLE_ANIM_SPEC 必殺幀分級定案）決定演出段數；幀數不足時**自動無縫降級**（5→4→3→2→0：缺 ult_finish 用 recovery、缺 ult_strike2 跳至 finish、全缺回退基礎 8 幀以 windup／strike＋程式特效演出、進階形態以現有形態幀演出），嚴禁破圖、隱形或報錯；補圖後自動升級、無需改程式。
@@ -159,3 +159,11 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **單章資源常駐上限**：嚴禁一次預載全 43 人資源；換章進入新章節時須呼叫 `releaseChapterAssets(currentChapter)` 釋放非本章精靈快取，並僅預載本章與下一章關鍵素材。
 - **主 Bundle 瘦身紅線**：Runtime 禁止 import base64 音檔／精靈／臉部裁切文字源（一律由 `scripts/extract-assets.mjs` 於 build 時期解碼至 `dist/assets/`），防止首屏下載膨脹。
 - **可觀測性**：戰鬥切換透過 `window.__battlePerf` 持續監測 `gateMs`／`firstFrameMs`／`gateCached`；CI 每次提交皆須通過 `npm test`＋`npm run build` 零錯誤。
+
+## 12. 引擎擴充三波路線圖（2026-12-27 定案 3A）
+
+將散落於 `docs/DATA_SCHEMA.md`、`docs/WEAPONS_SPEC.md`、`docs/SKILLS_42.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md` 與 `docs/BATTLE_ANIM_SPEC.md` 的 `【需擴充引擎】` 項目統一收斂為三波實作排期：
+
+- **Wave 1（Ch.03 前置，立即實作）**：`rail` 礦車軌道、礦工牢籠回合倒數與全救 Flag、寶箱開鎖（`chests` + `chest_key`）、`objective_hunter` AI、專武禁賣防呆、`whip`（鞭）與 `wind`（風）武器入庫、5 類新武器 SVG 先補 `whip`（同步完成 `campaign.pairSorties` 紀錄與 `flags` 對齊）。
+- **Wave 2（Ch.04–Ch.06 前置）**：Lv.40 上限＋Lv.5/12/22/32 自動五階轉職＋`statCaps` 夾限、鍛冶工坊（Ch.04）、`cavalry_hit_run` / `ally_npc_escort` / `third_party_hate` AI、異常狀態統一框架（毒／凍結／封印）、`dropTable` 掉落、`stealth` 移動類型。
+- **Wave 3（Ch.07–Ch.14 與演出升級）**：宿敵相鄰說得＋HP 15%–20% 停攻與鎖 1 HP 防誤殺、`boss_phase` 雙階段 Boss、武器 `tags`（薙刀）與 `ice`/`song`/`hammer`/`halberd`/`dark`、技能副效果（破防／擊退／範圍治療／盜取／濺射）、`AnimFrame` 擴充 `ult` 必殺幀與 `t1/t3/t5` 形態維度。
