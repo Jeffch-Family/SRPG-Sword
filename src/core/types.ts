@@ -117,7 +117,6 @@ export interface Unit {
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   retreatHpPercent?: number;
-  dropTable?: DropEntry[];
   acted: boolean; alive: boolean; goldDrop: number;
   dropTable?: DropEntry[];
   growthRates: Record<string, number>; portrait: string;
