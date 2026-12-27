@@ -145,7 +145,9 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 
 - **預載必須入實際快取**：章節預載須把背景＋雙方精靈幀載入戰鬥場 Pixi 貼圖快取並 `img.decode()`，且以 `renderer.texture.initSource` 分批 GPU 預上傳（`battleScene.preload`＋`warmupGpu`）；僅 probe 探測存在不算預載。`chapterPreloader` probe 不得與戰鬥預載並行重複 decode 同一批圖，排在預載完成後。
 - **Ready Gate 全入口**：普攻／反擊／追擊／遠程／治療／Boss 戰共用 `battleScene.show`；背景先上舞台（root 可見）→精靈就緒→`onReady` 才藏地圖並畫頂部 HUD。HUD 永遠只疊戰鬥背景，禁疊戰棋地圖或黑屏；地圖 `root.visible=false` 只能在 `onReady` 執行。
-- **有界等待**：Gate 800ms 逾時後貼圖等待上限 250ms（`texBounded`）退空貼圖／idle 降級，禁 gate 後再無上限 await 把頓卡拉長。
+- **有界等待（#27 ef2b4c9 修訂，取代 800+250ms）**：Gate 只等戰鬥背景＋雙方 `idle` 幀，快取命中 0ms、未命中上限 **150ms** 先上首幀，其餘幀背景補入、雙方 `addFighter` 並行；禁等雙方全幀（16+ 張）阻塞首幀，禁 gate 後無上限 await。開機預載 ch01 後續預載 ch02 素材＋焦土背景（`preloadChapterAssets('ch02')`），新章節比照預載下一章。
+- **效能打點**：進戰鬥以 `performance.now()` 記錄 `window.__battlePerf {gateMs, firstFrameMs, gateCached}` 並 `console.info('[battle-perf]')`；驗收以實機 console 為準，目標 Gate ≤150ms，未實測不得宣稱達成。
+- **背景首幀滿版**：鏡頭模式定案後立即 `applyCamera()`，禁沿用上一場 Pan 偏移造成首幀背景未滿版露深藍空白（木橋戰根因）；任何轉場瞬間背景須 100% 覆蓋。
 - **音訊預熱**：首觸解鎖時預載 SE＋戰鬥 BGM 並保留元素引用防 GC；`AudioContext` 首觸預建，首戰切曲／環境音不臨時下載解碼建 ctx。
 - **戰鬥中禁重建地圖 DOM**：`refreshHud` 於戰鬥覆蓋層隱藏期間直接返回，離場統一刷新；逐擊只更新戰鬥 HUD。
 - **頭像臉部特寫用實體裁切圖**：`object-view-box` 實機未生效，軍議／隊伍側欄改用逐人錨點裁切的 256×256 臉圖（`assets/face/{charId}.webp`，build 由 `faceCropData.ts` 解碼，runtime 禁 import base64 源），64px 方框、取消菱形 clip-path。
