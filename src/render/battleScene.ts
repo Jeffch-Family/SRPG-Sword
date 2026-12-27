@@ -362,7 +362,7 @@ export class BattleScene {
     shadow.label = 'shadow'; root.addChild(shadow);
     const frames: Partial<Record<AnimFrame, Texture>> = {};
     const spriteKey = resolveSpriteCharId(unit.charId);
-    const sheet = unit.charId === 'mio' ? MIO_ANIM : ANIM[spriteKey]; // #23-A-Final ANIM.mio 8幀＋兵種別名映射
+    const sheet = ANIM[unit.charId] ?? (unit.charId === 'mio' ? MIO_ANIM : undefined) ?? ANIM[spriteKey]; // #23-A-Final ANIM.mio 8幀＋兵種別名映射
     const idleT = sheet?.idle ? await this.texBounded(sheet.idle) : null;
     if (idleT && idleT.height > 1) frames.idle = idleT;
     if (!frames.idle) {
