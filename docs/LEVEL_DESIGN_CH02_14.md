@@ -31,9 +31,9 @@
 
 | 章節 | 網格 | 出擊上限 | 敵軍總數（初始＋援軍） | 敵等級帶 | 通關獎勵 `clearGold` | 敵掉落＋寶箱金估算 | 關卡核心機制與地形亮點 | 實裝狀態 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- | :---: |
-| **Ch.02 焦土與叛旗** | 22×16 | 7 | 14＋6（含黑羽隊） | Lv.4–6（黑羽 Lv.12） | 3000 | 1800 | 燃燒村莊（火格每回合 -3 HP）、Turn 1 蓮＆賽拉斯參戰、Turn 5 黑羽司壓陣撤退／守 10 回合 | **Phase 3 實裝中** |
-| **Ch.03 血色礦坑** | 24×16 | 8 | 16＋4 | Lv.6–9（維克托 Lv.9） | 3500 | 2000 | 礦車軌道（移動耗減半）、4 組礦工（Turn 6/9/12/15 處決）、2 寶箱（破甲劍／炎紋原石） | 規劃定案 |
-| **Ch.04 黎明堡之夜** | 22×18 | 9 | 18＋7 | Lv.8–11（瑪爾斯 Lv.11） | 4000 | 2200 | 守衛中央旗幟 10 回合、雙城門堵口、2 寶箱（☆鷹眼短弓／特效藥）、章後開放鍛冶 | 規劃定案 |
+| **Ch.02 焦土與叛旗** | 22×16 | 7 | 14＋6（含黑羽隊） | Lv.4–6（黑羽 Lv.12） | 3000 | 1800 | 燃燒村莊（火格每回合 -3 HP）、Turn 1 蓮＆賽拉斯參戰、Turn 5 黑羽司壓陣撤退／守 10 回合 | **✅ 已實裝封板 PASS** |
+| **Ch.03 血色礦坑** | 24×16 | 8 | 16＋4 | Lv.6–9（維克托 Lv.9） | 3500 | 2000 | 礦車軌道（移動耗減半）、4 組礦工（Turn 6/9/12/15 處決）、2 寶箱（破甲劍／炎紋原石） | **✅ 已實裝封板 PASS** |
+| **Ch.04 黎明堡之夜** | 22×18 | 9 | 18＋7 | Lv.8–11（瑪爾斯 Lv.11） | 4000 | 2200 | 守衛中央旗幟 10 回合、雙城門堵口、2 寶箱（☆鷹眼短弓／特效藥）、Ch.04 整備開放鍛冶 | **✅ 已實裝封板 PASS** |
 | **Ch.05 斷罪的十字路** | 26×18 | 10 | 22＋6（三方） | Lv.10–13 | 4500 | 2500 | 首度三方 AI 混戰、護送琴音與補給隊、峽谷隘口＋星鋼寶箱 | 規劃定案 |
 | **Ch.06 聖痕的真相** | 24×18 | 10 | 19＋10 | Lv.12–15 | 5000 | 2800 | 前 2 回合潛行警戒、鐵柵開鎖救 6 俘虜、熔爐核心超載倒數（Turn 18）、☆月影薙刀寶箱 | 規劃定案 |
 | **Ch.07 舊土的鐵騎** | 26×18 | 11 | 15＋5 | Lv.14–17 | 5500 | 3000 | 雙騎兵大道防線＋守糧倉（HP 80）、Turn 3 救援綾香、戰後葛雷姆投降回收伏筆 | 規劃定案 |
@@ -57,7 +57,7 @@
 
 ---
 
-## 四、Ch.03《血色礦坑與舊土之怒》詳細配置藍圖（對應未來 `data/chapters/chapter03.json`）
+## 四、Ch.03《血色礦坑與舊土之怒》詳細配置藍圖（已實裝於 `data/chapters/chapter03.json`・封板 PASS）
 
 > 對齊權威：`docs/scripts/ch03_blood_mine.md`、`docs/CHARACTER_STATS_43.md`、`docs/WEAPONS_SPEC.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md`、`docs/BGM_TRACKS.md` §五、`docs/MAP_BG_SPEC.md` §8。
 
@@ -134,7 +134,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 
 ---
 
-## 五、Ch.04《黎明堡之夜》詳細配置藍圖（對應未來 `data/chapters/chapter04.json`）
+## 五、Ch.04《黎明堡之夜》詳細配置藍圖（已實裝於 `data/chapters/chapter04.json`・封板 PASS）
 
 > 對齊權威：`docs/scripts/ch04_dawn_and_night.md`、`docs/ROSTER_ID_MASTER.md`、`docs/CHARACTER_STATS_43.md`、`docs/WEAPONS_SPEC.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md` §6、`docs/BGM_TRACKS.md` §五、`docs/MAP_BG_SPEC.md` §8、`docs/SPEC_AUTHORITY_INDEX.md` §三.5、`data/terrain.json`、`data/items.json`。
 
@@ -220,4 +220,4 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 - **鍛冶工坊（Ch.04 正式解鎖）**：
   - 開放武器強化 `+1`～`+3`（`W2-02` `forgeLevel` 系統）。
   - 銜接 `WEAPONS_SPEC.md` §6.3 既定 Ch.04 項目：專武合成 **☆炎紋法杖（`flamecrest_staff`）**＝`flame_gem`（Ch.03 寶箱取得，原規格稱 `flamecrest_ore`）×1＋`blaze_tome`×1＋1000G、主幹鐵→鋼升級鍛冶、通用武器修復。
-- **實裝 `chapter04.json` 前置引擎／資料工單**：完成 Wave 2（`W2-01`～`W2-06`），並於資料組裝批補齊 `hayato`、`gareth`、`lilith`、`mars`、`saku`、`demon_warrior`、`demon_archer`、`demon_shaman`、`demon_dark_knight`、`harpy`、`dark_wyvern`、`dire_wolf`、`skeleton` 與新武器／道具入庫。
+- **實裝進度（✅ 已完成並封板 PASS）**：Wave 2（`W2-01`～`W2-06`）與上述 13 個新單位、5 張原生 2W 戰鬥背景及 `chapter04.json` 已全數實裝入庫並通過 `stage134`／`stage135` 與總監實機終審 PASS。

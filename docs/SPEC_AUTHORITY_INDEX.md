@@ -49,4 +49,4 @@
 
 ## 四、自動化防線
 
-`tests/stage107_spec_linkage.test.ts` 與 `tests/stage115_docs_crossref_guard.test.ts` 共同鎖定：全 `docs/` 43 份文件交叉引用零遺漏、無斷裂 `.md` 檔名、黑羽司聖劍跨文件一致、地圖小人 3.5–4 頭身、Ch.02 焦土標題與勝利資料、角色武器 ID 存在於 `weapons.json`、廢棄地名「霧嶺」不得出現在 `data/src`。新增文件或定案時同步更新索引與斷言，衝突即 CI 紅燈擋部署。
+`tests/stage107_spec_linkage.test.ts` 與 `tests/stage115_docs_crossref_guard.test.ts` 共同鎖定：全 `docs/` 46 份文件（含 `scripts/` 15 章）交叉引用零遺漏、無斷裂 `.md` 檔名、黑羽司聖劍跨文件一致、地圖小人 3.5–4 頭身、Ch.02 焦土標題與勝利資料、角色武器 ID 存在於 `weapons.json`、廢棄地名「霧嶺」不得出現在 `data/src`。新增文件或定案時同步更新索引與斷言，衝突即 CI 紅燈擋部署。

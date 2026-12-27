@@ -35,17 +35,17 @@
 | `imperial_cavalier` | 帝國／舊土輕騎兵 | 男性 | 待製作 | Ch.02/07/08/11/13 | `lance`/`sword`／騎兵 | 露臉青年騎兵、低飽和銀灰半甲配深紅（舊土版改藍銀）披風、側面戰馬剪影（地圖小人 1.28×） |
 | **`imperial_cleric`** | **帝國女修女／聖堂司祭** | **女性** | **規劃定案** | **Ch.06/09/11/12/13** | `staff`（`healer` AI）／步兵 | **白紅神權修道長袍**（暗金滾邊）、低垂兜帽配半透明銀灰薄紗或俐落低盤髮、冷峻虔誠神情、聖紋回復杖；色調冷硬莊嚴，與我方蕾娜柔和藍白形成神權對比 |
 | **`imperial_pegasus`** | **帝國女天馬騎士** | **女性** | **規劃定案** | **Ch.08/11**（桐生翼空騎隊） | `lance`（固定槍系，禁 halberd，見 §6.1）／飛行（飛馬） | **銀白金邊半身翼甲**、深藍戰裙與飛行長靴、俐落短髮或高馬尾（露臉辨識）、輕盾長槍＋白銀飛馬坐騎（懸空基準 `y=290`）；與我方男天馬馬庫斯形成對比 |
-| `imperial_knight` | 帝國重甲守衛／神權護衛 | 中性（覆面） | 待製作 | Ch.06/09/11/13 | `lance`/`hammer`／重甲 | 全覆面鋼盔重鎧＋厚重塔盾，不露臉部與性別特徵，純重甲牆輪廓 |
+| `imperial_knight` | 帝國重甲守衛／神權護衛 | 中性（覆面） | **已實裝（Ch.03）** | Ch.06/09/11/13 | `lance`/`hammer`／重甲 | 全覆面鋼盔重鎧＋厚重塔盾，不露臉部與性別特徵，純重甲牆輪廓 |
 | `imperial_paladin` | 帝國聖騎士 | 中性（覆面） | 待製作 | Ch.02/08/12 | `lance`/`sword`／騎兵 | 全覆白金騎士面甲重鎧＋長披風＋重甲戰馬，精銳威壓不露臉 |
 
 ### 2.2 魔王軍普通兵（5 種：男 1、女 1、中性 3）
 
 | 模板 ID | 中文名稱 | 性別分類 | 實裝狀態 | 主要登場章節 | 武器／移動類型 | 立繪與戰鬥精靈視覺規格 |
 | :--- | :--- | :---: | :---: | :--- | :--- | :--- |
-| `demon_warrior` | 魔族戰士（步兵） | 男性 | 待製作 | Ch.04/05/08/09/10 | `axe`/`sword`／步兵 | 北方原生魔族男戰士：粗獷魁梧體格、額側彎角、暗紅／灰褐膚色、骨甲與粗鍛重刃 |
-| **`demon_shaman`** | **魔族女暗咒師**（咒術師／暗黑魔導兵） | **女性** | **規劃定案** | **Ch.04/05/08/10** | `dark`／步兵 | **北方魔族原生女性**：修長冷峻體態、額側細長彎角、冷白／淺灰膚色、深暗紫配墨綠殘破祭司長袍、獸骨肩飾與暗焰咒典／骨杖；打破魔王軍除塞蓮外全為壯漢之單調感 |
-| `demon_archer` | 魔王軍弓斥候 | 中性（蒙面） | 待製作 | Ch.04 | `bow`／步兵 | 深垂殘破兜帽＋暗灰蒙面圍巾＋骨木獵弓，完全遮蔽面容與性別 |
-| `demon_dark_knight` | 魔王軍重裝魔騎士 | 中性（覆面） | 待製作 | Ch.10 | `halberd`/`lance`／重甲 | 漆黑覆面角盔全甲＋暗紫戰損披風（與瑪爾斯同系譜），不露臉 |
+| `demon_warrior` | 魔族戰士（步兵） | 男性 | **已實裝（Ch.04）** | Ch.04/05/08/09/10 | `axe`/`sword`／步兵 | 北方原生魔族男戰士：粗獷魁梧體格、額側彎角、暗紅／灰褐膚色、骨甲與粗鍛重刃 |
+| **`demon_shaman`** | **魔族女暗咒師**（咒術師／暗黑魔導兵） | **女性** | **已實裝（Ch.04）** | **Ch.04/05/08/10** | `dark`／步兵 | **北方魔族原生女性**：修長冷峻體態、額側細長彎角、冷白／淺灰膚色、深暗紫配墨綠殘破祭司長袍、獸骨肩飾與暗焰咒典／骨杖；打破魔王軍除塞蓮外全為壯漢之單調感 |
+| `demon_archer` | 魔王軍弓斥候 | 中性（蒙面） | **已實裝（Ch.04）** | Ch.04/05/08 | `bow`／步兵 | 深垂殘破兜帽＋暗灰蒙面圍巾＋骨木獵弓，完全遮蔽面容與性別 |
+| `demon_dark_knight` | 魔王軍重裝魔騎士 | 中性（覆面） | **已實裝（Ch.04）** | Ch.04/10 | `halberd`/`lance`／重甲 | 漆黑覆面角盔全甲＋暗紫戰損披風（與瑪爾斯同系譜），不露臉 |
 | `demon_wyvern_rider` | 魔王軍飛龍騎士 | 中性（覆面） | 待製作 | Ch.09/10 | `lance`/`axe`／飛行（飛龍） | 紫黑龍鱗全覆龍盔輕重甲＋暗黑雙足飛龍（懸空基準 `y=290`），不露臉 |
 
 ---
@@ -173,10 +173,11 @@ hollow glowing violet eyes, cursed spectral claws wreathed in soul-harvest flame
 
 ### 6.4 新 classId 入庫清單（實裝時同步 `data/classes.json`＋`DATA_SCHEMA.md`）
 
-`pegasus_knight`（flying，MV7，lance）、`paladin`（mounted，MV7，lance/sword）、`demon_fighter`（foot，MV5，axe/sword）、`dark_shaman`（foot，MV5，dark）、`dark_knight`（armored，MV4，halberd/lance）、`wyvern_rider`（flying，MV7，lance/axe）、`monster_beast`／`monster_flying`／`monster_dragon`／`monster_undead`／`monster_giant`（monster 武器專用，usableWeapons:["monster"]，skeleton 例外 sword）。職業成長加成比照同系現行職業（騎兵系比照 cavalier、飛行比照 archer 速技向、重甲比照 knight、魔物系 growthBonuses 全 0——魔物強度全由模板成長＋章節等級控制，避免雙重疊加）；statCaps 比照同系，魔物 HP 上限 giant 70、dragon 65、其餘 55。
+`pegasus_knight`（flying，MV7，lance）、`paladin`（mounted，MV7，lance/sword）、`demon_fighter`（foot，MV5，axe/sword）、`dark_shaman`（foot，MV5，dark）、`dark_knight`（armored，MV4，halberd/lance）、`wyvern_rider`（flying，MV7，lance/axe）、`monster_beast`／`monster_stealth`（Ch.04 `dire_wolf` 潛行實裝，總監 2A 定案）／`monster_flying`／`monster_dragon`／`monster_undead`／`monster_giant`（monster 武器專用，usableWeapons:["monster"]，skeleton 例外 sword）。職業成長加成比照同系現行職業（騎兵系比照 cavalier、飛行比照 archer 速技向、重甲比照 knight、魔物系 growthBonuses 全 0——魔物強度全由模板成長＋章節等級控制，避免雙重疊加）；statCaps 比照同系，魔物 HP 上限 giant 70、dragon 65、其餘 55。
 
 ### 6.5 仍待引擎／裁決（本節未解，勿假裝已實裝）
 
-- 【需擴充引擎】AI：cavalry_hit_run（healer 已於 2026-12-26 實裝並有 stage98 測試）；武器入庫：dark_tome 系、harpy_talon、undead_claw、spider_fang、ogre_smash、ice／hammer／halberd 程式支援；dropTable 機率掉落；毒異常狀態。
+- **Wave 2 已實裝（✅）**：`healer`／`cavalry_hit_run` AI、`dropTable` 掉落、毒異常狀態（含 `wolf_claw_poison`）、`harpy_talon`、`iron_hammer` 與 Ch.03–Ch.04 9 種模板（`imperial_knight`／`demon_warrior`／`demon_shaman`／`demon_archer`／`demon_dark_knight`／`dire_wolf`／`dark_wyvern`／`skeleton`／`harpy`）。
+- **仍待 Wave 3 擴充**：武器入庫與相剋／特效程式支援（`dark_tome` 系、`undead_claw`、`spider_fang`、`ogre_smash`、`ice`／`hammer`／`halberd` 完整相剋與特效）；其餘 Ch.05+ 模板（`evil_eye`／`ogre_beast`／`imperial_cleric`／`imperial_pegasus`／`banshee` 等）隨登場章節批次製作。
 - 具名女性職能補位已定案：艾琳娜 T3 重甲女槍將、莉莉絲 T3 騎乘醫官（同步 CHARACTERS_43／CLASSES_27／APPEARANCE_EVOLUTION_42／SKILLS_42／CHARACTER_STATS_43）。
 - 本節數值為首版定案，Ch.04 首批實裝（demon_shaman／harpy）後須以實機期望傷害回測微調，調整須回寫本節，不得只改 data。

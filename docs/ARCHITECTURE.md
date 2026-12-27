@@ -23,12 +23,15 @@ src/
     grid.ts        地圖格、地形、移動範圍（Dijkstra）、攻擊範圍、路徑、再移動
     combat.ts      戰前預測計算、2RN 命中、戰鬥結算事件流（命中/必殺/技能/追擊）
     skills.ts      技能發動判定與效果套用
-    growth.ts      經驗、升級、成長率擲骰（待升級 Lv.40 與 statCaps 夾限）
-    ai.ts          敵 AI（主動/待機/守衛；待擴充治療/騎兵再動/三方仇恨）
-    state.ts       遊戲狀態（單位、回合、階段）與指令套用
-    campaign.ts    章節推進、隊伍持久化、出擊編成與復活狀態
+    growth.ts      經驗、升級、成長率擲骰（Lv.40 上限、Lv.5/12/22/32 自動五階轉職與 statCaps 夾限，W2-01 已實裝）
+    ai.ts          敵我 AI（aggressive/stationary/guard/healer/objective_hunter/cavalry_hit_run/ally_npc_escort/third_party_hate，Wave 1–2 已實裝）
+    state.ts       遊戲狀態（單位、回合、階段、寶箱／牢籠／守旗／撤退／掉落）與指令套用
+    campaign.ts    章節推進、隊伍持久化、flags／pairSorties、出擊編成與復活狀態
     inventory.ts   4 武器＋4 道具分欄、輸送隊倉庫、裝備檢核
-    shop.ts        商店購買、耐久折價販賣（待補專武禁賣與限購）
+    shop.ts        商店購買、耐久折價販賣、專武禁賣與每章限購（W1-02 已實裝）
+    forge.ts       鍛冶工坊（+1～+3 強化加成、Ch.04 解鎖、存檔持久化，W2-02 已實裝）
+    status.ts      異常狀態統一框架（poison/freeze/seal、回合遞減與 Boss 抗性，W2-03 已實裝）
+    qaMode.ts      `?qa=1` 實機測試隱藏工具條（不死／全補／立即過關／跳章）
     save.ts        3 格章節存檔與戰場中斷存檔（localStorage）
     prepHall.ts    據點大廳整備（軍議／編成／倉庫／商店／鍛冶／復活）
     detail.ts      詳細面板數值計算與 5 階轉職路線推導
@@ -45,9 +48,9 @@ src/
     bgmLogic.ts / sfx.ts / warAmbience.ts  真實音檔播放、情境狀態機與環境音
   assets/      外部化預載（spriteManifest.ts / chapterPreloader.ts）與過渡內嵌資源
   main.ts      狀態機組裝、HTML/CSS UI（配合 index.html 面板層）與章節載入
-tests/         Vitest 單元測試（stage01～stage93+）
+tests/         Vitest 單元測試（stage01～stage135+，全量 655+ 項測試）
 data/          JSON 設定（characters/classes/weapons/items/skills/shops/terrain/deathQuotes/chapters/dialogues）
-public/assets/ 外部化 WebP 幀、音檔與授權記錄（audio/LICENSES_AUDIO.md、sprites/manifest.json）
+public/assets/ 外部化 WebP（Ch.03–Ch.04 210 檔立繪/臉裁/地圖小人/8幀/2W背景/CG）與授權記錄（audio/LICENSES_AUDIO.md、sprites/manifest.json）
 ```
 
 關鍵原則（延續三消專案驗證過的做法）：
@@ -164,6 +167,6 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 
 將散落於 `docs/DATA_SCHEMA.md`、`docs/WEAPONS_SPEC.md`、`docs/SKILLS_42.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md` 與 `docs/BATTLE_ANIM_SPEC.md` 的 `【需擴充引擎】` 項目統一收斂為三波實作排期：
 
-- **Wave 1（Ch.03 前置，立即實作）**：`rail` 礦車軌道、礦工牢籠回合倒數與全救 Flag、寶箱開鎖（`chests` + `chest_key`）、`objective_hunter` AI、專武禁賣防呆、`whip`（鞭）與 `wind`（風）武器入庫、5 類新武器 SVG 先補 `whip`（同步完成 `campaign.pairSorties` 紀錄與 `flags` 對齊）。
-- **Wave 2（Ch.04–Ch.06 前置）**：Lv.40 上限＋Lv.5/12/22/32 自動五階轉職＋`statCaps` 夾限、鍛冶工坊（Ch.04）、`cavalry_hit_run` / `ally_npc_escort` / `third_party_hate` AI、異常狀態統一框架（毒／凍結／封印）、`dropTable` 掉落、`stealth` 移動類型。
+- **Wave 1（✅ 已完成，PR #22–#27，stage117–stage122）**：`rail` 礦車軌道、礦工牢籠回合倒數與全救 Flag、寶箱開鎖（`chests` + `chest_key`）、`objective_hunter` AI、專武禁賣防呆、`whip`（鞭）與 `wind`（風）武器入庫、5 類新武器 SVG 先補 `whip`（同步完成 `campaign.pairSorties` 紀錄與 `flags` 對齊）。
+- **Wave 2（✅ 已完成，PR #35–#44，stage127–stage132）**：Lv.40 上限＋Lv.5/12/22/32 自動五階轉職＋`statCaps` 夾限、鍛冶工坊（Ch.04）、`cavalry_hit_run` / `ally_npc_escort` / `third_party_hate` AI、異常狀態統一框架（毒／凍結／封印）、`dropTable` 掉落、`stealth` 移動類型。
 - **Wave 3（Ch.07–Ch.14 與演出升級）**：宿敵相鄰說得＋HP 15%–20% 停攻與鎖 1 HP 防誤殺、`boss_phase` 雙階段 Boss、武器 `tags`（薙刀）與 `ice`/`song`/`hammer`/`halberd`/`dark`、技能副效果（破防／擊退／範圍治療／盜取／濺射）、`AnimFrame` 擴充 `ult` 必殺幀與 `t1/t3/t5` 形態維度。
