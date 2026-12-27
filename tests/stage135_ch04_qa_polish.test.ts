@@ -66,5 +66,27 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     expect(mapSpriteHeight('hayato', 'cavalier')).toBe(MAP_CAVALRY_H);
     expect(mapSpriteHeight('gareth', 'great_knight')).toBe(MAP_CAVALRY_H);
     expect(mapSpriteHeight('mars', 'great_knight', true)).toBe(MAP_CAVALRY_H);
+
+    // 全角色 CI 數值硬紅線（QA_PLAYTEST_SPEC 鐵律 8）：任何新角／新職業超標即擋合併
+    const data = loadGameData('chapter04');
+    const QUADRUPED_IDS = new Set(['dire_wolf']);
+    for (const c of data.characters.values()) {
+      const cls = data.classes.get(c.classId);
+      const h = mapSpriteHeight(c.id, c.classId, false);
+      const hBoss = mapSpriteHeight(c.id, c.classId, true);
+      if (QUADRUPED_IDS.has(c.id)) {
+        expect(h, `quadruped:${c.id}`).toBeGreaterThanOrEqual(64);
+        expect(h, `quadruped:${c.id}`).toBeLessThanOrEqual(72);
+      } else if (cls?.movType === 'mounted') {
+        expect(h, `mounted:${c.id}`).toBeGreaterThanOrEqual(98);
+        expect(h, `mounted:${c.id}`).toBeLessThanOrEqual(106);
+        expect(hBoss, `mountedBoss:${c.id}`).toBeLessThanOrEqual(106);
+      } else {
+        expect(h, `infantry:${c.id}`).toBeGreaterThanOrEqual(77);
+        expect(h, `infantry:${c.id}`).toBeLessThanOrEqual(84);
+        expect(hBoss, `infantryBoss:${c.id}`).toBeGreaterThanOrEqual(98);
+        expect(hBoss, `infantryBoss:${c.id}`).toBeLessThanOrEqual(108);
+      }
+    }
   });
 });
