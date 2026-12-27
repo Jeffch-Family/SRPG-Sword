@@ -7,7 +7,7 @@
 
 | 領域 | 唯一權威 | 其他文件角色 |
 |---|---|---|
-| 文件總目錄與協作鐵律 | `docs/README.md` | 本檔為權威索引與衝突仲裁 |
+| 文件總目錄與協作鐵律 | `docs/README.md`＋根目錄 `AGENTS.md` | 本檔為權威索引與衝突仲裁；任務交接見 `docs/CURRENT_TASK.md`，重開指令見 `docs/SESSION_PROMPTS.md` |
 | 角色 ID／稱號／保護分級 | `docs/ROSTER_ID_MASTER.md` | `docs/CHARACTERS_43.md` 只管辨識外觀 |
 | 角色辨識（髮色／體型／記憶點／性別瞳色） | `docs/CHARACTERS_43.md` | `docs/APPEARANCE_EVOLUTION_42.md` 只管各階造型 |
 | 角色基礎數值與成長率 | `docs/CHARACTER_STATS_43.md`＋`data/characters.json`（實裝值） | `docs/GDD.md` 管公式；實裝以 `data/` 為準 |

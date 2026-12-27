@@ -47,7 +47,7 @@ describe('stage115 全文件交叉引用永久防線與商業級規格完備檢�
           expect(existsSync('public/assets/audio/LICENSES_AUDIO.md')).toBe(true);
           continue;
         }
-        if (leaf === 'CLAUDE.md' || leaf === 'README.md') continue;
+        if (leaf === 'AGENTS.md' || leaf === 'CLAUDE.md' || leaf === 'README.md') continue;
         // 允許 ASSETS_NEEDED.md L6 說明修正舊筆誤 LICENSES.md
         if (p === 'docs/ASSETS_NEEDED.md' && leaf === 'LICENSES.md') continue;
         if (!allLeafNames.has(leaf)) broken.push(`${p} -> ${r}`);

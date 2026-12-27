@@ -53,6 +53,8 @@
 - `docs/BGM_TRACKS.md`：音樂曲目、授權鐵律、§五全 15 章逐章 BGM 分配表與 §六 7 大氣氛音效總表。
 - `docs/DESIGN_AUDIT_2026-12-26.md`：早期企劃全盤審查紀錄（歷史歸檔，供追溯缺口修復脈絡）。
 - `docs/SPEC_AUTHORITY_INDEX.md`：**單一權威索引＋施工前核對清單＋已知衝突登記**（施工前必讀，`stage107`＋`stage115` 測試雙重鎖定全目錄交叉引用）。
+- `docs/CURRENT_TASK.md`：**多 AI 唯一工單與進度交接單**（拆分為 Antigravity 主程任務／Muse 外包任務／Gemini 總監 AC 與交接備忘，搭配根目錄 `AGENTS.md` 使用）。
+- `docs/SESSION_PROMPTS.md`：**三 AI 重開 Session 開場指令速查表**（Gemini Neon 網頁版／Antigravity PC 版／Muse 網頁版標準開場模板）。
 
 ## 協作同步鐵律（2026-12-26 定案）
 
