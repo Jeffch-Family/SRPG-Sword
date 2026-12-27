@@ -673,6 +673,14 @@
   #stage.in-result #minimap,#stage.in-result #commands,#stage.in-result #turn-banner,
   #stage.in-result #toast,#stage.in-result #battle-hud{display:none!important}
 </style>
+<script>
+/* #27-FIX 正式版預設隱藏 ⚙ DEBUG：網址加 ?debug=1 開啟（記憶於本機）、?debug=0 關閉；localhost 開發預設開 */
+(function(){try{var q=location.search,ls=window.localStorage;
+if(/[?&]debug=1(&|$)/.test(q))ls.setItem('srpg_debug','1');
+if(/[?&]debug=0(&|$)/.test(q))ls.removeItem('srpg_debug');
+var on=ls.getItem('srpg_debug')==='1'||/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.documentElement.classList.add('debug-off');}})();
+</script>
 </head>
 <body>
 <div id="app">
@@ -2014,4 +2022,8 @@ button{font-family:inherit}
 #prep-revive-panel .revive-row:last-child{margin-bottom:0}
 #prep-revive-panel .revive-btn{white-space:nowrap}
 .prep-stock-badge{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(212,175,55,.18);border:1px solid rgba(212,175,55,.5);color:#ffe49c}
+</style>
+<style>
+/* ===== #27-FIX 正式版隱藏 DEBUG（最終覆寫層，權重高於所有 #stage.in-prep/#sys-bar #debug 規則） ===== */
+html.debug-off #debug,html.debug-off #stage #debug,html.debug-off #stage.in-prep #debug,html.debug-off #sys-bar #debug{display:none!important}
 </style>

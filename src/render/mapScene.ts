@@ -501,8 +501,9 @@ export class MapScene {
       const ex = MAP_X, ew = (maxX + 1) * TILE, eh = ch.map.height * TILE;
       g.rect(ex + 2, MAP_Y + 2, ew - 4, eh - 4).fill({ color: 0x22d3ee, alpha: .13 });
       g.rect(ex + 2, MAP_Y + 2, ew - 4, eh - 4).stroke({ width: 3.5, color: 0x22d3ee, alpha: .95 });
+      // #27-FIX 脫出箭頭朝西（←，撤離方向）
       for (let y = 0; y < ch.map.height; y++)
-        g.poly([ex + ew - 16, MAP_Y + y * TILE + TILE / 2 - 8, ex + ew - 4, MAP_Y + y * TILE + TILE / 2, ex + ew - 16, MAP_Y + y * TILE + TILE / 2 + 8])
+        g.poly([ex + ew - 4, MAP_Y + y * TILE + TILE / 2 - 8, ex + ew - 16, MAP_Y + y * TILE + TILE / 2, ex + ew - 4, MAP_Y + y * TILE + TILE / 2 + 8])
           .fill({ color: 0x22d3ee, alpha: .8 });
     }
     this.terrainLayer.addChild(g);
