@@ -1,4 +1,5 @@
-import { describe,it,expect } from 'vitest'; import { readFileSync } from 'fs';
+import { describe,it,expect } from 'vitest'; // @ts-expect-error 無 @types/node
+import { readFileSync } from 'node:fs';
 const r=(p:string)=>readFileSync(p,'utf8');
 describe('stage112 spec ef2b4c9',()=>{
  it('Gate150+打點+滿版',()=>{const s=r('docs/ARCHITECTURE.md');expect(s).toContain('150ms');expect(s).toContain('__battlePerf');expect(s).toContain('applyCamera()');});
