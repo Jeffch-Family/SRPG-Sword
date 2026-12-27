@@ -1,5 +1,6 @@
 import type { GameData, GameMode, ItemInstance, Stats, Unit } from './types';
 import { makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
+import { normalizeItemForgeLevel } from './forge';
 
 /** 核心保護名單（9+1 人，含舊 ID kai 與正式 ID souma）：經典模式 HP 歸零＝重傷撤退不死。 */
 export const PROTECTED_CHAR_IDS = new Set([
@@ -329,11 +330,14 @@ export function normalizeCampaign(data: GameData, raw: Partial<Campaign> | null 
       const inv = Array.isArray(m.inventory) ? m.inventory : (def?.inventory.map((id) => makeItem(data, id)) ?? []);
       const split = splitInventory(data, inv); m.weapons = split.weapons; m.items = split.items;
     }
+    m.weapons = m.weapons.map((i) => normalizeItemForgeLevel({ ...i }));
+    m.items = m.items.map((i) => normalizeItemForgeLevel({ ...i }));
     m.inventory = [...m.weapons, ...m.items];
     m.equippedWeaponIndex = Math.min(m.equippedWeaponIndex ?? 0, Math.max(0, m.weapons.length - 1));
     m.wlv ??= def?.wlv ?? 3; m.winPoints ??= 0;
     if (!c.recruited.includes(m.charId)) c.recruited.push(m.charId);
   }
+  c.convoy = c.convoy.map((i) => normalizeItemForgeLevel({ ...i }));
   const chapter = data.chapters.get(c.chapterId);
   const required = [...(chapter?.playerDeploy.map((d) => d.characterId) ?? []), ...(c.chapterId !== 'chapter01' ? ['mio'] : [])];
   for (const id of [...new Set(required)]) {

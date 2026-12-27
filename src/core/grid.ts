@@ -1,5 +1,6 @@
 import type { ChapterDef, GameData, ItemInstance, Pos, TerrainDef, Unit, WeaponDef } from './types';
 import { canEquip, ensureBag } from './inventory';
+import { effectiveWeaponDef } from './forge';
 
 export const keyOf = (x: number, y: number): string => `${x},${y}`;
 export const manhattan = (a: Pos, b: Pos): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -45,7 +46,7 @@ export function unitTraits(data: GameData, unit: Unit): string[] {
 }
 export function equippedWeapon(data: GameData, unit: Unit): WeaponDef | null {
   const item = equippedItem(data, unit);
-  return item ? data.weapons.get(item.itemId) ?? null : null;
+  return item ? effectiveWeaponDef(data.weapons.get(item.itemId) ?? null, item) : null;
 }
 
 export interface MoveTile { x: number; y: number; cost: number; path: Pos[] }

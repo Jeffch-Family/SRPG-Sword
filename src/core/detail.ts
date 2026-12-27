@@ -1,5 +1,6 @@
 import type { ClassDef, GameData, ItemInstance, SkillDef, Unit, WeaponDef } from './types';
 import { equippedItem, equippedWeapon, terrainAt } from './grid';
+import { effectiveWeaponDef } from './forge';
 import { combatStatsForWeapon, healAmountForWeapon, type CombatResult } from './combat';
 import { canEquip, ensureBag } from './inventory';
 import { activationRate } from './skills';
@@ -308,7 +309,8 @@ export function detailEquipmentSlots(data: GameData, unit: Unit): { weapons: Det
   const make = (kind: 'weapon' | 'item', list: ItemInstance[]): DetailEquipmentSlot[] =>
     Array.from({ length: 4 }, (_, slotIndex) => {
       const item = list[slotIndex] ?? null;
-      const def = item ? data.weapons.get(item.itemId) ?? null : null;
+      const rawDef = item ? data.weapons.get(item.itemId) ?? null : null;
+      const def = item ? effectiveWeaponDef(rawDef, item) : null;
       const chk = item && kind === 'weapon' ? canEquip(data, unit, item.itemId) : { ok: true as const };
       return {
         kind, slotIndex, inventoryIndex: item ? unit.inventory.indexOf(item) : -1,
