@@ -23,9 +23,15 @@
     - 我方 3 新角：`hayato`（橘 隼人，輕騎兵）、`gareth`（加雷斯，舊王國重騎士）、`lilith`（莉莉絲，邊境草藥醫）
     - 敵方具名 2 角：`mars`（瑪爾斯，重裝魔騎士）、`saku`（霧島 朔，宿敵 #2 步兵暗法）
     - 魔王軍首波女性兵與魔物：`demon_shaman`（魔族女暗咒師）、`harpy`（黑翼妖鳥），以及 `demon_warrior`、`demon_archer`、`demon_dark_knight`、`dark_wyvern`、`dire_wolf`、`skeleton`
-  - **場景底圖與過場 CG（外部 WebP）**：
-    - `public/assets/bg/bg_ch04_map.webp`（`2640×2160`，22×18 夜間黎明堡、中央旗幟、雙城門與石柱）
-    - `public/assets/bg/bg_ch04_fort_night.webp`（`1280×720`，`ch04FortNight` 過場 CG）
+  - **場景底圖、過場 CG 與高配 `2W` 戰鬥全景（外部 WebP，對齊 `docs/MAP_BG_SPEC.md` §6.1）**：
+    - **補齊 Ch.02–Ch.03 高配 `2W` 戰鬥背景缺口**：
+      - `public/assets/bg/bg_ch02_battle_scorched.webp`（`2560×720`，Ch.02 焦土火燒村落 2W 戰鬥全景，取代過場 CG 暫代）
+      - `public/assets/bg/bg_ch03_battle_mine.webp`（`2560×720`，Ch.03 地下血色礦坑＋礦車軌道 2W 戰鬥全景，取代過場 CG 暫代）
+    - **Ch.04 全套高配背景**：
+      - `public/assets/bg/bg_ch04_map.webp`（`2640×2160`，22×18 夜間黎明堡、中央旗幟、雙城門與石柱）
+      - `public/assets/bg/bg_ch04_fort_night.webp`（`1280×720`，`ch04FortNight` 過場 CG）
+      - `public/assets/bg/bg_ch04_battle_night.webp`（`2560×720`，Ch.04 夜間黎明堡庭院＋火盆 2W 戰鬥全景）
+    - **Ch.01 選配高配補齊（若同批有餘裕）**：`bg_ch01_battle_plain.webp`、`bg_ch01_battle_forest.webp`（`2560×720` 原生 2W）與 `bg_ch01_cellar_obelisk.webp`（`1280×720` Ch.01 戰後收魂方尖碑過場 CG）
   - **Ch.04 劇本對話 JSON（對齊 `docs/scripts/ch04_dawn_and_night.md`）**：
     - `data/dialogues/ch04_opening.json`、`ch04_saku_ren_talk.json`、`ch04_boss.json`、`ch04_ending.json`
   - **交付驗收圖**：產出與 Ch.01–Ch.03 既有角色並排之**畫風對照圖**，並打包所有外部 `.webp` 為 `ch04-assets.zip` 供總監（Gemini 網頁版）視覺審查。

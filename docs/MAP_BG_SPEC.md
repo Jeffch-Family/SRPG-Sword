@@ -133,9 +133,32 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 - **游標**：四角 L 型準星（白芯＋深描邊，呼吸微動）＋中心點，取代舊菱形框。
 - 第二章等非 chapter01 地圖維持原程式地形繪製，但共用上述範圍/路徑/徽章/準星層。
 
-## 6. 戰鬥背景全景（`#26-A` `2W` 全景規格量化）
-- **標準尺寸**：**`2560 × 720`**（2 倍 1280×720 邏輯寬；高解析原稿 `3840 × 1080` WebP quality 84），左右地形連續無縫拼接。
-- **地平線與角色站位安全區**：地面立足線固定於 **畫布高度 78%（`y = 562 / 720`）**，左右兩端各保留 12% Pan 安全邊距；攻方起站於全景左段、守方站於全景右段，遠距投射物飛行時鏡頭**跟箭 Pan** 平移全景，反擊平滑回拉；全景缺圖時自動降級現行固定雙人同框，禁單邊甩鏡、禁角色被切出畫面。
+## 6. 戰鬥背景全景（`#26-A` 高配 `2W` 全景規格定案・2026-12-27 強制升級）
+- **標準尺寸**：**`2560 × 720`**（2 倍 1280×720 邏輯寬；高解析原稿 `3840 × 1080` WebP quality 84），左右地形連續無縫拼接，外部路徑一律置於 `public/assets/bg/bg_chXX_battle_<theme>.webp`（嚴禁 >8 KB Base64 寫入 `.ts`）。
+- **高配鐵律（每章新地景必配專屬 `2W` 戰鬥背景）**：
+  1. **場景 100% 吻合地圖地形**：凡章節出現新大場景或核心特殊地形（例：Ch.02 焦土燃燒村落必配**火燒村落 2W 戰場**、Ch.03 地下礦坑必配**昏暗火把礦道與軌道 2W 戰場**、Ch.04 黎明堡之夜必配**月夜火盆要塞庭院 2W 戰場**），**嚴禁**沿用 Ch.01 陽光草原／要塞圖敷衍。
+  2. **戰鬥背景與過場 CG 分離**：正式高配版須獨立繪製 `2560×720` 原生 `2W` 戰鬥橫景（地面立足線水平穩定、無過場對話構圖遮擋），不得長期拿 `1280×720` 劇情過場 CG 鏡像代打（僅於新圖尚未交付前作過渡降級）。
+  3. **地平線與角色站位安全區**：地面立足線固定於 **畫布高度 78%（`y = 562 / 720`）**，左右兩端各保留 12% Pan 安全邊距；攻方起站於全景左段、守方站於全景右段，遠距投射物飛行時鏡頭**跟箭 Pan** 平移全景，反擊平滑回拉；缺圖時自動降級，禁單邊甩鏡、禁角色被切出畫面。
+
+### 6.1 全 14 章高配 `2W` 戰鬥背景專屬檔名清冊與 Ch.01–Ch.04 缺口盤點
+
+| 章節 | `BACKGROUNDS` 建議鍵名 | 外部檔名（`public/assets/bg/`） | 規格尺寸 | 適用地形與畫面要求 | 現況／盤點狀態 |
+| :--- | :--- | :--- | :---: | :--- | :---: |
+| Ch.01 | `bridgeBattle` | `bg_bridge_battle.webp` | 2560×720 | 河流木橋戰鬥全景 | ✅ 原生 2W 完工 |
+| Ch.01 | `ch01BattlePlain`／`ch01BattleForest` | `bg_ch01_battle_plain.webp`、`bg_ch01_battle_forest.webp` | 2560×720 | 邊境要塞平原／森林原生 2W 升級（現以 1280×720 `plainFortress`/`forestBattle` 鏡像運行） | 🔄 可選 2W 畫質升級 |
+| **Ch.02** | **`ch02BattleScorched`** | **`bg_ch02_battle_scorched.webp`** | **2560×720** | **焦土燃燒村落（火燒木屋、焦黑泥路、火星濃煙與赤色暮光）；供 Ch.02 火焰／村莊／平地格專用** | **🔴 P0 缺口（本輪補齊）** |
+| **Ch.03** | **`ch03BattleMine`** | **`bg_ch03_battle_mine.webp`** | **2560×720** | **地下血色礦坑（昏暗火把坑道、礦車鐵軌、木撐架與遠處鐵牢）；供 Ch.03 全礦坑格專用** | **🔴 P0 缺口（本輪補齊）** |
+| **Ch.04** | **`ch04BattleNight`** | **`bg_ch04_battle_night.webp`** | **2560×720** | **夜間黎明堡石造庭院（月光、燃燒火盆、城牆石柱與反抗軍旗）；供 Ch.04 夜間守城專用** | **🔴 P0 缺口（本輪隨 Ch.04 產出）** |
+| Ch.05 | `ch05BattleCanyon` | `bg_ch05_battle_canyon.webp` | 2560×720 | 荒岩峽谷十字糧道、高崖隘口與揚塵 | 規劃定案（Ch.05 批次） |
+| Ch.06 | `ch06BattlePrison`／`ch06BattleFurnace` | `bg_ch06_battle_prison.webp`、`bg_ch06_battle_furnace.webp` | 2560×720 | 冰冷結晶監牢走廊／幽紫靈魂熔爐分廠核心室 | 規劃定案（Ch.06 批次） |
+| Ch.07 | `ch07BattleWestland` | `bg_ch07_battle_westland.webp` | 2560×720 | 西境黃昏平原、糧倉村落與騎兵大道 | 規劃定案（Ch.07 批次） |
+| Ch.08 | `ch08BattleBloodyPlains` | `bg_ch08_battle_bloody_plains.webp` | 2560×720 | 血色殘陽大平原會戰、遍野戰旗與硝煙 | 規劃定案（Ch.08 批次） |
+| Ch.09 | `ch09BattleBurningFort` | `bg_ch09_battle_burning_fort.webp` | 2560×720 | 戰火燃燒的黎明堡城街與鍛冶工坊爐火 | 規劃定案（Ch.09 批次） |
+| Ch.10 | `ch10BattleScorchedAltar` | `bg_ch10_battle_scorched_altar.webp` | 2560×720 | 北方魔域焦黑熔岩裂隙與古老魔王祭壇 | 規劃定案（Ch.10 批次） |
+| Ch.11 | `ch11BattleWinterFort` | `bg_ch11_battle_winter_fort.webp` | 2560×720 | 飄雪黑鐵帝國雙城門防線與高地炮台 | 規劃定案（Ch.11 批次） |
+| Ch.12 | `ch12BattleSilverBridge` | `bg_ch12_battle_silver_bridge.webp` | 2560×720 | 飛雪帝都白銀長橋、冰霧護城河與巨型城門 | 規劃定案（Ch.12 批次） |
+| Ch.13 | `ch13BattleCathedral` | `bg_ch13_battle_cathedral.webp` | 2560×720 | 大聖堂外殿彩繪高窗、大理石迴廊與破碎聖陣 | 規劃定案（Ch.13 批次） |
+| Ch.14 | `ch14BattleFurnaceCore` | `bg_ch14_battle_furnace_core.webp` | 2560×720 | 靈魂熔爐中樞、四座導魂柱與深空星界裂隙 | 規劃定案（Ch.14 批次） |
 
 ## 7. 全 15 章地圖底圖規劃總表（Ch.00–Ch.14 擴充索引）
 
@@ -145,9 +168,9 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | :--- | :---: | :---: | :--- | :--- | :---: |
 | Ch.00 序章 | —（劇情過場） | — | 聖櫻高校黃昏教室／帝國大聖堂／焦土死地 | 對話背景×3（無戰棋地圖） | 待製 |
 | Ch.01 邊境要塞突圍 | 16×12 | 1920×1440 | 草原／森林／河流木橋／村莊／右上石造要塞 | 草原／森林／橋樑／要塞（已內嵌） | ✅ 已完工 |
-| Ch.02 焦土與叛旗 | 22×16 | 2640×1920 | 燃燒邊境村落（火地形）／東側高台／北方大路／西側脫出點 | 焦土燃燒村落 `2W` 全景 | 待製（Ch.02 首批） |
-| Ch.03 血色礦坑 | 24×16 | 2880×1920 | 地下礦坑／礦車軌道／4 組鐵牢／北側督軍高台 | 昏暗火把礦坑 `2W` 全景 | 規劃中 |
-| Ch.04 黎明堡之夜 | 22×18 | 2640×2160 | 夜間黎明堡／中央旗幟廣場／四面城牆與雙城門 | 夜間要塞庭院 `2W` 全景 | 規劃中 |
+| Ch.02 焦土與叛旗 | 22×16 | 2640×1920 | 燃燒邊境村落（火地形）／東側高台／北方大路／西側脫出點 | `bg_ch02_battle_scorched.webp`（焦土火燒村落 `2W` 全景） | 底圖 ✅／2W 戰鬥背景待補 |
+| Ch.03 血色礦坑 | 24×16 | 2880×1920 | 地下礦坑／礦車軌道／4 組鐵牢／北側督軍高台 | `bg_ch03_battle_mine.webp`（昏暗火把礦坑 `2W` 全景） | 底圖 ✅／2W 戰鬥背景待補 |
+| Ch.04 黎明堡之夜 | 22×18 | 2640×2160 | 夜間黎明堡／中央旗幟廣場／四面城牆與雙城門 | `bg_ch04_battle_night.webp`（夜間要塞庭院 `2W` 全景） | 製作中（Ch.04 批次） |
 | Ch.05 斷罪的十字路 | 26×18 | 3120×2160 | 峽谷糧道／岩壁隘口／中央十字交匯點 | 峽谷岩道 `2W` 全景 | 規劃中 |
 | Ch.06 聖痕的真相 | 24×18 | 2880×2160 | 室內監牢／結晶管線／鐵柵牢區／熔爐分廠核心室 | 結晶監牢大廳 `2W` 全景 | 規劃中 |
 | Ch.07 舊土的鐵騎 | 26×18 | 3120×2160 | 西境平原／中央糧倉村落／雙騎兵大道／西側雙橋 | 西境黃昏平原 `2W` 全景 | 規劃中 |
@@ -173,9 +196,9 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | 5 | `ch01CellarObelisk` | `bg_ch01_cellar_obelisk.webp` | Ch.01 戰後彩蛋／Ch.06 回憶（收魂方尖碑） | 陰暗要塞石窖、發著冷紫幽光的小型收魂方尖碑 | `dark_conspiracy` / `story_dark` | 待製 |
 | 6 | `ch02MarchSmoke` | `bg_ch02_march_smoke.webp` | Ch.01→Ch.02 過場前半（北上山道遠眺黑煙） | 北上荒野山道行軍、遠方地平線升起刺目黑煙與火光 | `dark_conspiracy` / `story_dark` | ✅ 已有 |
 | 7 | `ch02BurningVillage` | `bg_ch02_burning_village.webp` | Ch.02 過場後半／軍議／Turn 5 黑羽司／戰後 | 焦土燃燒邊境村落、殘破木屋烈焰與赤色暮光 | `scorched_escape` / `map_urgent` | ✅ 已有 |
-| 8 | `ch03MineEntrance` | `bg_ch03_mine_entrance.webp` | Ch.02→Ch.03 過場（抵達血色礦坑外圍） | 鏽紅礦山崖壁、木架坑口與火把巡哨鐵柵 | `underground_mine` / `story_dark` | 待製 |
-| 9 | `ch03MineInterior` | `bg_ch03_mine_interior.webp` | Ch.03 軍議／Turn 2 劫牢／戰後清點 | 昏暗地下礦道、礦車鐵軌、鐵牢與魔力汲取晶石 | `underground_mine` / `map_underground` | 待製 |
-| 10 | `ch03RidgeValhart` | `bg_ch03_ridge_valhart.webp` | Ch.03 戰後暗線（瓦爾哈特俯瞰山脊） | 黃昏山脊逆光、遠方礦坑微光與舊土殘旗 | `dark_conspiracy` / `story_dark` | 待製 |
+| 8 | `ch03MineEntrance` | `bg_ch03_mine_entrance.webp` | Ch.02→Ch.03 過場（抵達血色礦坑外圍） | 鏽紅礦山崖壁、木架坑口與火把巡哨鐵柵 | `underground_mine` / `story_dark` | ✅ 已有 |
+| 9 | `ch03MineInterior` | `bg_ch03_mine_interior.webp` | Ch.03 軍議／Turn 2 劫牢／戰後清點 | 昏暗地下礦道、礦車鐵軌、鐵牢與魔力汲取晶石 | `underground_mine` / `map_underground` | ✅ 已有 |
+| 10 | `ch03RidgeValhart` | `bg_ch03_ridge_valhart.webp` | Ch.03 戰後暗線（瓦爾哈特俯瞰山脊） | 黃昏山脊逆光、遠方礦坑微光與舊土殘旗 | `dark_conspiracy` / `story_dark` | ✅ 已有 |
 | 11 | `ch04FortNight` | `bg_ch04_fort_night.webp` | Ch.03→Ch.04 過場／黎明堡之夜／第一幕收尾 | 月下石造黎明堡中庭、火盆燃燒與高懸反抗軍旗 | `night_stealth` / `map_night` | 待製 |
 | 12 | `ch05CanyonCrossroads` | `bg_ch05_canyon_crossroads.webp` | Ch.04→Ch.05 過場／第二幕開幕三方混戰 | 荒岩峽谷十字糧道、兩側高崖與三方煙塵 | `epic_rival` / `map_act2` | 待製 |
 | 13 | `ch06StigmaPrison` | `bg_ch06_stigma_prison.webp` | Ch.05→Ch.06 過場／潛行滲透／聖痕監牢 | 冰冷灰白帝國監牢走廊、鐵柵與淡紫結晶管線 | `night_stealth` / `map_night` | 待製 |
