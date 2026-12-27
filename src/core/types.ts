@@ -6,6 +6,13 @@ export type GameMode = 'casual' | 'classic';
 export type Trait = 'mounted' | 'flying' | 'armored' | 'undead' | 'demon' | 'beast' | 'dragon';
 export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon','beast','dragon'];
 export type MagicElementId = 'fire' | 'thunder' | 'wind' | 'ice' | 'dark' | 'light';
+export type StatusId = 'poison' | 'freeze' | 'seal';
+export type SealScope = 'skill' | 'magic' | 'skill_and_magic';
+export interface UnitStatus {
+  id: StatusId;
+  turns: number;
+  sealScope?: SealScope;
+}
 export interface Pos { x: number; y: number }
 
 export type UltTier = 'generic' | 'hero' | 'boss';
@@ -115,6 +122,8 @@ export interface Unit {
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   retreatHpPercent?: number;
   acted: boolean; alive: boolean; goldDrop: number;
+  statuses?: UnitStatus[];
+  sealCooldown?: number;
   growthRates: Record<string, number>; portrait: string;
 }
 /** 道具實例：同一種武器可有多把、各自耐久（商店/倉庫/存檔以此為單位）。 */
