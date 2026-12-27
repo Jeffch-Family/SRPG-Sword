@@ -14,9 +14,19 @@ export function terrainAt(data: GameData, chapter: ChapterDef, x: number, y: num
   return terrain;
 }
 
+/** 解析單位實際移動類型（支援單位級 movType 覆寫、職業 movType 與潛行判定）。 */
+export function unitMovType(data: GameData, unit: Pick<Unit, 'classId'> & { movType?: string }): string {
+  if (unit.movType) return unit.movType;
+  return data.classes.get(unit.classId)?.movType ?? 'foot';
+}
+
+/** 判斷單位是否屬潛行移動類型（stealth：林地 1 耗、山地 2 耗、免費開寶箱）。 */
+export function isStealthUnit(data: GameData, unit: Pick<Unit, 'classId'> & { movType?: string }): boolean {
+  return unitMovType(data, unit) === 'stealth';
+}
+
 export function moveCostOf(data: GameData, chapter: ChapterDef, unit: Unit, x: number, y: number): number {
-  const cls = data.classes.get(unit.classId);
-  const movType = cls?.movType ?? 'foot';
+  const movType = unitMovType(data, unit);
   return terrainAt(data, chapter, x, y).moveCost[movType] ?? 99;
 }
 

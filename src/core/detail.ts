@@ -59,9 +59,9 @@ export const TRAIT_NAMES: Record<string, string> = {
 /** #22-v3追加：詳細頁下排全角色共用中文標籤（禁再出現英文縮寫）。 */
 export const DETAIL_BADGE_LABELS = { job: '兵種', weapon: '武器', skill: '特技' } as const;
 
-export type DetailProfessionFamily = 'sword' | 'bow' | 'cavalry' | 'magic' | 'healer' | 'heavy' | 'flying';
+export type DetailProfessionFamily = 'sword' | 'bow' | 'cavalry' | 'magic' | 'healer' | 'heavy' | 'flying' | 'stealth';
 export interface DetailJobBadge {
-  movementLabel: '步兵' | '騎兵' | '飛行' | '重甲';
+  movementLabel: '步兵' | '騎兵' | '飛行' | '重甲' | '潛行';
   family: DetailProfessionFamily;
   iconType: string;
   className: string;
@@ -75,12 +75,14 @@ export function detailJobBadge(unit: DetailUnitLike, classDef?: Pick<ClassDef, '
   const traits = new Set([...(unit.traits ?? []), ...(classDef?.traits ?? [])]);
   const weapons = unit.weaponTypes ?? [];
   const movementLabel = traits.has('flying') || classDef?.movType === 'flying' ? '飛行'
+    : classDef?.movType === 'stealth' ? '潛行'
     : traits.has('mounted') || classDef?.movType === 'mounted' ? '騎兵'
     : traits.has('armored') || classDef?.movType === 'armored' ? '重甲' : '步兵';
   const route = unit.promotionRoute ?? '';
   let family: DetailProfessionFamily;
   let iconType: string;
   if (movementLabel === '飛行' || route === 'flying') { family = 'flying'; iconType = 'flying'; }
+  else if (movementLabel === '潛行' || route === 'scout' || route === 'scout_native') { family = 'stealth'; iconType = 'stealth'; }
   else if (movementLabel === '重甲' || route === 'heavy' || weapons.includes('axe')) { family = 'heavy'; iconType = 'heavy'; }
   else if (route === 'healer_native' || route === 'mio' || unit.classId === 'cleric' || weapons.includes('staff')) { family = 'healer'; iconType = 'staff'; }
   else if (route.startsWith('magic') || unit.classId === 'mage' || weapons.some((w) => ['fire', 'thunder', 'wind', 'dark', 'light'].includes(w))) {
@@ -90,7 +92,7 @@ export function detailJobBadge(unit: DetailUnitLike, classDef?: Pick<ClassDef, '
   else if (route === 'bow' || unit.classId === 'archer' || weapons.includes('bow')) { family = 'bow'; iconType = 'bow'; }
   else { family = 'sword'; iconType = 'sword'; }
   const familyName: Record<DetailProfessionFamily, string> = {
-    sword: '劍系', bow: '弓系', cavalry: '槍騎系', magic: '魔導系', healer: '治癒系', heavy: '重甲系', flying: '飛行系',
+    sword: '劍系', bow: '弓系', cavalry: '槍騎系', magic: '魔導系', healer: '治癒系', heavy: '重甲系', flying: '飛行系', stealth: '潛行系',
   };
   return {
     movementLabel, family, iconType, className: `ud-job-${family}`,
@@ -103,6 +105,8 @@ export function detailJobSvg(badge: Pick<DetailJobBadge, 'family' | 'iconType'>)
     return '<svg class="wpn-svg ud-job-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L19 5 V11 C19 16 16 19 12 21 C8 19 5 16 5 11 V5 Z M12 7 V17 M8.5 10 H15.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   if (badge.family === 'flying')
     return '<svg class="wpn-svg ud-job-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15 C7 7 14 3 21 3 C20 10 16 15 9 17 L3 19 L6 15 Z M7 15 C10 11 14 8 18 7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  if (badge.family === 'stealth')
+    return '<svg class="wpn-svg ud-job-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 C8 6 6 10 6 14 L12 12 L18 14 C18 10 16 6 12 3 Z M5 19 L14 14 M15 13 L19 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   return weaponTypeSvg(badge.iconType).replace('class="wpn-svg"', 'class="wpn-svg ud-job-svg"');
 }
 
