@@ -185,7 +185,9 @@ export function forecast(
   }
   let defSide: ForecastSide | null = null;
   let defTotalDamage = 0;
-  if (defW && defW.type !== 'staff' && dist >= defW.range[0] && dist <= defW.range[1]) {
+  // 攻擊方第一擊傷害已足以擊殺目標時，目標在反擊前即陣亡，預測面板不得計入敵方反擊傷害
+  const firstHitKills = !!atkW && atkW.type !== 'staff' && atkDamage >= defender.hp;
+  if (!firstHitKills && defW && defW.type !== 'staff' && dist >= defW.range[0] && dist <= defW.range[1]) {
     const c = calcSide(data, chapter, defender, attacker, defW, atkW);
     const strikes = defenderAS - attackerAS >= 4 ? 2 : 1;
     defTotalDamage = c.damage * strikes;

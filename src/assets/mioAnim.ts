@@ -1,4 +1,8 @@
-// #26-B 澪戰鬥幀/地圖小人改外部 URL（base64 源 heroAnim.ts 僅供 build 解碼，runtime 禁 import）。
-import { EXTERNAL_ANIM, EXTERNAL_MAP_SPRITES, type AnimFrame } from './externalAssets';
-export const MIO_ANIM: Partial<Record<AnimFrame, string>> = EXTERNAL_ANIM.mio ?? {};
-export const MIO_MAP_SPRITE: string = EXTERNAL_MAP_SPRITES.mio ?? '';
+// #26-B 澪戰鬥幀/地圖小人改外部 URL（由 scripts/extract-assets.mjs 從 src/assets/sprites/mio/*.png 同步輸出，禁 import base64 源）。
+import type { AnimFrame } from './externalAssets';
+
+const MIO_FRAMES: AnimFrame[] = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'];
+export const MIO_ANIM: Partial<Record<AnimFrame, string>> = Object.fromEntries(
+  MIO_FRAMES.map((f) => [f, `assets/sprites/mio/t1/${f}.png`]),
+);
+export const MIO_MAP_SPRITE = 'assets/map/mio.png';

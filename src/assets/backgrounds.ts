@@ -36,9 +36,11 @@ export function storyBgFor(chapterId: string, bgKey?: string): { primary: string
   return { primary: BACKGROUNDS[key], fallback };
 }
 
-/** 軍議大廳背景解析（Ch.02 優先焦土村莊外圍圖，搭配 CSS 多層背景自動降級至 sortieMarch）。 */
+/** 軍議大廳背景解析（Ch.02 焦土村莊、Ch.03 血色礦坑入口，搭配 CSS 多層背景自動降級至 sortieMarch）。 */
 export function prepBgFor(chapterId: string): string {
-  return chapterId === 'chapter02' ? BACKGROUNDS.ch02BurningVillage : BACKGROUNDS.sortieMarch;
+  if (chapterId === 'chapter02') return BACKGROUNDS.ch02BurningVillage;
+  if (chapterId === 'chapter03') return BACKGROUNDS.ch03MineEntrance;
+  return BACKGROUNDS.sortieMarch;
 }
 
 /** #23-A-Final 詳細頁三國陣營背景：我方+佐倉栞=異世界光明、帝國軍=暗黑鐵血、山賊/魔王軍=邪惡深淵。 */
@@ -53,9 +55,11 @@ export function factionBgFor(charId: string, faction: string): string {
   return k === 'demon' ? BACKGROUNDS.factionDemon : k === 'empire' ? BACKGROUNDS.factionEmpire : BACKGROUNDS.factionOtherworld;
 }
 
-/** 地形 → 戰鬥背景：平地/道路/要塞用要塞平原，森林、橋樑各用專屬圖。 */
-export function battleBgForTerrainGroup(group: string): string {
+/** 地形＋章節 → 戰鬥背景：Ch.03 地下礦坑統一礦坑內景；Ch.02 焦土村莊（林／橋保留專屬圖）；Ch.01 要塞平原／森林／橋樑。 */
+export function battleBgForTerrainGroup(group: string, chapterId?: string): string {
+  if (chapterId === 'chapter03') return BACKGROUNDS.ch03MineInterior;
   if (group === 'forest') return BACKGROUNDS.forestBattle;
   if (group === 'bridge') return BACKGROUNDS.bridgeBattle;
+  if (chapterId === 'chapter02') return BACKGROUNDS.ch02BurningVillage;
   return BACKGROUNDS.plainFortress;
 }

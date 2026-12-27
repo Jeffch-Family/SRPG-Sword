@@ -3,9 +3,9 @@ import type { GameData, Unit } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
 import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
-import { MIO_ANIM } from '../assets/mioAnim'; // #26-B 外部URL
+import { MIO_ANIM, MIO_MAP_SPRITE } from '../assets/mioAnim'; // #26-B 外部URL
 import { portraitFor, battleVisualSign, frameVisualSign, NEW_PORTRAITS } from '../assets/portraits';
-import { EXTERNAL_MAP_SPRITES as SPRITES, EXTERNAL_ANIM as ANIM, EXTERNAL_HERO_ANIM as HERO_ANIM, type AnimFrame } from '../assets/externalAssets'; // #26-B 外部精靈，禁import base64源
+import { EXTERNAL_MAP_SPRITES as SPRITES, EXTERNAL_ANIM as ANIM, EXTERNAL_HERO_ANIM as HERO_ANIM, resolveSpriteCharId, type AnimFrame } from '../assets/externalAssets'; // #26-B 外部精靈，禁import base64源
 import { splitDamage, COMBO_TRACKS, COMBO_SEGMENT_DELAY_MS, COMBO_FX, HEAL_FX, HEAL_POSE_FRAME,
   MAGIC_FX, ARCHER_FX, SWORD_FX, KNIGHT_FX, CHANT_FX, CHANT_STYLE, chantTextFor,
   resolveHealTier, resolveMagicVisual, resolveArcherTier, resolveThrownWeapon, thrownStrikePlan, THROWN_FX, THROWN_LANCE_FX, resolveSkillKind, type SkillKind, type ThrownWeaponKind,
@@ -16,7 +16,7 @@ import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlas
 import { shouldPanPresentation, terrainBgGroup, isRangedPresentation, magicProjectileStyle, PROJECTILE_FX, PAN_BG_WIDTH_RATIO, rangedStrikeKind, CRESCENT_WAVE } from '../core/advanced';
 import { detectUltTier, runCycleFrames, ultSequence } from '../assets/spriteManifest';
 import { raceReadyGate, READY_GATE_TIMEOUT_MS } from '../assets/chapterPreloader'; // #26-A4 Ready Gate // #26-A tier/ult/run自動偵測（主線純函數，勿重複實作）
-import { battleBgForTerrainGroup } from '../assets/backgrounds';
+import { BACKGROUNDS, battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
@@ -89,8 +89,9 @@ export class BattleScene {
    *  root不可見＋地圖露臉＋HUD晚到=0.3~0.8s頓卡觀感）；逾時退空貼圖/idle降級，背景幀到齊後下一場即快取命中。 */
   private gateOk = true;
   private async texBounded(url: string): Promise<Texture | null> {
+    if (!url) return null;
     if (this.gateOk) return this.tex(url).catch(() => null);
-    return Promise.race([this.tex(url).catch(() => null), wait(250).then(() => null)]);
+    return Promise.race([this.tex(url).catch(() => null), wait(1200).then(() => null)]);
   }
   /** #26-A7 GPU預熱：decode完成≠已上傳GPU，首次繪製大背景/16幀精靈的upload是進戰鬥頓卡主因之一。
    *  章節載入期分批initSource預上傳，進戰鬥當下零同步上傳。 */
@@ -119,11 +120,13 @@ export class BattleScene {
   }
   private setFrame(f: Fighter, rawName: AnimFrame) {
     const name = this.ultFrameFor(f, rawName);
-    const t = f.frames[name] ?? f.frames.idle;
-    if (!t) return;
+    const cand = f.frames[name];
+    const t = (cand && cand.height > 1 ? cand : undefined) ?? (f.frames.idle && f.frames.idle.height > 1 ? f.frames.idle : undefined);
+    if (!t) { f.frame = name; return; }
     f.img.texture = t;
     // 逐幀體量正規化：澪/蒼真/楓 dodge x0.72，避免屈身幀被拉齊等高而突然變大張
-    const s = f.height / t.height * frameVisualScale(f.unit.charId, f.frames[name] ? name : 'idle');
+    const usedName = cand && cand.height > 1 ? name : 'idle';
+    const s = f.height / t.height * frameVisualScale(f.unit.charId, usedName);
     f.frame = name; f.img.scale.set(s * this.signOf(f), s); // 統一 signOf 派發（含 enemy_mage 左向幀鏡像）
   }
 
@@ -143,8 +146,8 @@ export class BattleScene {
     this.setFrame(f, frame ?? map[state]);
   }
   private bgUrlFor(terrainId: string): string {
-    // #23-A-Fix 新暗黑奇幻背景 import：平地/道路/要塞=要塞平原、森林、橋樑專屬圖
-    return battleBgForTerrainGroup(terrainBgGroup(terrainId));
+    // #23-A-Fix + QA P0-6：依章節＋地形派發戰鬥背景（Ch.03 礦坑內景、Ch.02 焦土村莊、Ch.01 要塞平原／森林／橋樑）
+    return battleBgForTerrainGroup(terrainBgGroup(terrainId), this.data.chapter.id);
   }
   /** #23-A-Fix 銀藍月牙劍氣圖形（薙刀2格反擊）：雙弧月牙＋白芯，禁白箭。 */
   private crescentGraphics(): Graphics {
@@ -166,7 +169,11 @@ export class BattleScene {
     // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
     // #26-A7 只預載戰鬥真正用的背景+精靈幀入Pixi快取；立繪是DOM img、小人開機已載，
     // 舊版全量並行100+圖與chapterPreloader的probe重複decode互相搶頻寬/主線程。
-    const urls = new Set<string>(['plain', 'forest', 'bridge', 'fort', 'fire', 'village'].map((tid) => this.bgUrlFor(tid))); // #27 Ch.02焦土背景一併預載
+    const urls = new Set<string>([
+      ...['plain', 'forest', 'bridge', 'fort', 'fire', 'village', 'rail'].map((tid) => this.bgUrlFor(tid)),
+      BACKGROUNDS.ch02BurningVillage,
+      BACKGROUNDS.ch03MineInterior,
+    ]); // #27 Ch.02焦土與Ch.03礦坑戰鬥背景一併預載
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
     softDiscTex(); beamTex(); shardTex(); // #26-A7 classFx離屏Canvas紋理預建，首戰不臨時建
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
@@ -202,13 +209,14 @@ export class BattleScene {
     const perfT0 = performance.now(); // #27 進戰鬥打點：點擊->Gate->首幀
     const gateUrls = new Set<string>([this.bgUrlFor(terrainId)]);
     for (const u of [attacker, defender]) {
-      const sheet = ANIM[u.charId] ?? (u.charId === 'mio' ? MIO_ANIM : undefined);
+      const spriteKey = resolveSpriteCharId(u.charId);
+      const sheet = u.charId === 'mio' ? MIO_ANIM : ANIM[spriteKey];
       if (sheet?.idle) gateUrls.add(sheet.idle); // #27 Gate只等背景+雙方idle，其餘幀背景補齊（舊版等全16+幀=頓卡主因）
-      else if (SPRITES[u.charId]) gateUrls.add(SPRITES[u.charId]);
+      else if (SPRITES[spriteKey]) gateUrls.add(SPRITES[spriteKey]);
       if (sheet) for (const url of Object.values(sheet)) if (url) void this.tex(url).catch(() => null); // 背景預熱不阻塞首幀
     }
     const gateCached = [...gateUrls].every((u) => this.textures.has(u));
-    this.gateOk = gateCached ? true : await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), 150); // #27 快取命中0ms；未命中上限150ms先上首幀
+    this.gateOk = gateCached ? true : await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), 450); // #27 + QA P0-3：首載寬限至 450ms 降低慢網空幀機率
     const perfGate = performance.now();
     const mkBg = async (tid: string) => {
       const wrap = new Container(); wrap.label = `bg-${tid}`;
@@ -351,15 +359,13 @@ export class BattleScene {
       .ellipse(0, 1, mounted ? 145 : 58, mounted ? 17 : 10).fill({ color: 0x05070a, alpha: .42 });
     shadow.label = 'shadow'; root.addChild(shadow);
     const frames: Partial<Record<AnimFrame, Texture>> = {};
-    const sheet = ANIM[unit.charId] ?? (unit.charId === 'mio' ? MIO_ANIM : undefined); // #23-A-Final ANIM.mio 8幀
-    if (sheet) {
-      // #27 只等idle上首幀，其餘幀背景補入frames（入場460ms內到齊，缺檔降級退idle）
-      const idleT = sheet.idle ? await this.texBounded(sheet.idle) : null;
-      if (idleT) frames.idle = idleT;
-      void Promise.all(Object.entries(sheet).map(async ([k, url]) => { if (url && k !== 'idle') { const t = await this.tex(url).catch(() => null); if (t) frames[k as AnimFrame] = t; } }));
-    }
+    const spriteKey = resolveSpriteCharId(unit.charId);
+    const sheet = unit.charId === 'mio' ? MIO_ANIM : ANIM[spriteKey]; // #23-A-Final ANIM.mio 8幀＋兵種別名映射
+    const idleT = sheet?.idle ? await this.texBounded(sheet.idle) : null;
+    if (idleT && idleT.height > 1) frames.idle = idleT;
     if (!frames.idle) {
-      frames.idle = (await this.texBounded(SPRITES[unit.charId] ?? portraitFor(unit.charId) ?? '')) ?? Texture.EMPTY; // 缺圖退地圖小人/立繪/空貼圖
+      const fbUrl = (unit.charId === 'mio' ? MIO_MAP_SPRITE : SPRITES[spriteKey]) ?? portraitFor(unit.charId) ?? '';
+      frames.idle = (await this.texBounded(fbUrl)) ?? Texture.EMPTY; // 缺圖退地圖小人/立繪/空貼圖
     }
     const img = new Sprite(frames.idle);
     img.anchor.set(0.5, 1); img.y = footOffsetY;
@@ -368,6 +374,23 @@ export class BattleScene {
     const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: battleCanvasHeight(unit.charId, mounted, unit.isBoss), dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0, visualSign: battleVisualSign(unit.charId, side, !!sheet), ultSeq: [], ultActive: false, ultStrikeCount: 0 };
     this.setFrame(f, 'idle');
     this.fighters.set(unit.uid, f);
+    if (sheet) {
+      // QA P0-3：即使首幀曾逾時或仍在背景載入，貼圖就緒後立即回寫 frames 並刷新當前幀，防止角色整場隱形
+      if ((!idleT || idleT.height <= 1) && sheet.idle) {
+        void this.tex(sheet.idle).then((t) => {
+          if (f.img.destroyed || !t || t.height <= 1) return;
+          f.frames.idle = t;
+          this.setFrame(f, f.frame);
+        }).catch(() => null);
+      }
+      void Promise.all(Object.entries(sheet).map(async ([k, url]) => {
+        if (!url || k === 'idle') return;
+        const t = await this.tex(url).catch(() => null);
+        if (!t || t.height <= 1 || f.img.destroyed) return;
+        f.frames[k as AnimFrame] = t;
+        if (f.frame === k || !f.img.texture || f.img.texture.height <= 1) this.setFrame(f, f.frame);
+      }));
+    }
   }
 
   hide() { this.root.visible = false; this.flash.alpha = 0; this.dip.alpha = 0; this.resetCamera(); warAmbience.stop(); }
@@ -1901,7 +1924,8 @@ export class BattleScene {
       : exitScreen && arc.highArc && kind !== 'magic' && !bowFlat ? y0 - Math.tan(arc.launchAngleDeg * Math.PI / 180) * Math.abs(x1 - x0)
       : exitScreen ? y0 - traj.risePx : to.groundY - 150;
     const segArc = fireWave ? 0 : exitScreen ? (arc.highArc && kind !== 'magic' && !bowFlat ? 0 : traj.arcHeight * 0.35) : traj.arcHeight;
-    g.position.set(x0, y0); g.scale.x = from.facing;
+    const thrownScale = thrown === 'lance' ? 0.62 : 1; // QA P0-3：飛投槍顯示縮放 0.62×（避免 300px 原圖過巨）
+    g.position.set(x0, y0); g.scale.set(from.facing * thrownScale, thrownScale);
     g.rotation = from.facing * projectilePoint(x0, y0, x1, y1, 0, segArc).angle;
     this.fx.addChild(g); // #25 禁add洗白，深描邊正常混合
     const baseMs = isBow ? (exitScreen ? ARCHER_FX.exitMs : ARCHER_FX.flightMs) // #25-A3 弓普攻飛行（同屏規格）

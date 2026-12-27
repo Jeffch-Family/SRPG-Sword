@@ -4,7 +4,7 @@ import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
 import { mapViewportFit, clampMapPan, screenToTileCoords, mapSpriteHeight } from '../core/viewport';
-import { EXTERNAL_MAP_SPRITES as SPRITES } from '../assets/externalAssets'; // #26-B 外部地圖小人
+import { EXTERNAL_MAP_SPRITES as SPRITES, resolveSpriteCharId } from '../assets/externalAssets'; // #26-B 外部地圖小人
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { MIO_MAP_SPRITE } from '../assets/mioAnim';
 
@@ -71,10 +71,23 @@ export class MapScene {
     if (this.lastUnits.length) this.syncUnits(this.lastUnits,this.lastSelected,this.lastHp);
     this.redrawOverlays();
   }
-  /** #22-v6 安全區外背景：HUD 欄下仍是戰場延伸，不留黑邊。 */
+  /** #22-v6 + QA P0-6 安全區外背景：依章節切換色調，Ch.02 焦土深褐、Ch.03 礦坑深石，杜絕 Ch.01 綠／青色圖外帶。 */
   private drawBackdrop() {
     const g = this.backdrop;
     g.clear();
+    const chId = this.data.chapter.id;
+    if (chId === 'chapter02') {
+      g.rect(0, 0, W, H).fill(0x1a1410);
+      g.rect(0, 0, W, 30).fill({ color: 0x0c0806, alpha: .3 });
+      g.rect(0, H - 30, W, 30).fill({ color: 0x0c0806, alpha: .35 });
+      return;
+    }
+    if (chId === 'chapter03') {
+      g.rect(0, 0, W, H).fill(0x14100e);
+      g.rect(0, 0, W, 30).fill({ color: 0x090706, alpha: .3 });
+      g.rect(0, H - 30, W, 30).fill({ color: 0x090706, alpha: .35 });
+      return;
+    }
     g.rect(0, 0, W, H).fill(0x2e5c36);
     for (let i = 0; i < 180; i++) {
       const bx = hash(i, 211) * W, by = hash(223, i) * H;
@@ -147,11 +160,19 @@ export class MapScene {
     for (const c of [...this.unitLayer.children]) if (!keep.has(c as Container)) c.destroy({ children: true });
   }
   setChapter() {
+    this.pan = { x: 0, y: 0 };
+    this.lastUnits = [];
+    this.waterG.clear();
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
-    for (const c of this.unitSprites.values()) c.destroy();
+    for (const c of this.unitLayer.removeChildren()) c.destroy({children:true});
+    for (const c of this.fxLayer.removeChildren()) c.destroy({children:true});
     this.unitSprites.clear();
     this.clearHighlights();
     this.setCursor(null);
+    const cssW = typeof window !== 'undefined' ? window.innerWidth : W;
+    const cssH = typeof window !== 'undefined' ? window.innerHeight : H;
+    this.drawBackdrop();
+    this.applyViewportFit(cssW, cssH);
     this.drawTerrain();
   }
 
@@ -985,7 +1006,8 @@ export class MapScene {
     shadow.ellipse(0, 24, 24 * s, 7).fill({ color: 0x000000, alpha: .5 }).ellipse(0, 24, 15 * s, 4.5).fill({ color: 0x000000, alpha: .45 }); // 接觸陰影貼腳底，禁飄
     c.addChild(shadow);
     const body = new Container(); body.label = 'body';
-    const url = SPRITES[u.charId] ?? (u.charId === 'mio' ? MIO_MAP_SPRITE : undefined); // #23-A-Final 澪地圖小人
+    const spriteKey = resolveSpriteCharId(u.charId);
+    const url = u.charId === 'mio' ? MIO_MAP_SPRITE : SPRITES[spriteKey]; // #23-A-Final 澪地圖小人＋兵種別名映射
     if (url) {
       // PixiJS v8: Texture.from(dataURL) 只查快取、不會載入，會得到空貼圖（單位只剩影子）。
       // 必須用 Assets.load 非同步載入；載入前先顯示後備小人，避免單位消失。

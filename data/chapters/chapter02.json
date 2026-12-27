@@ -80,8 +80,8 @@
       "turn": 1,
       "action": "reinforcement",
       "units": [
-        { "characterId": "ren", "x": 16, "y": 7, "faction": "player" },
-        { "characterId": "silas", "x": 17, "y": 6, "faction": "player" }
+        { "characterId": "ren", "x": 19, "y": 6, "faction": "player" },
+        { "characterId": "silas", "x": 18, "y": 6, "faction": "player" }
       ],
       "dialogueId": "ch02_reinforce"
     },

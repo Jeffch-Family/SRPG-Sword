@@ -24,3 +24,12 @@ export const EXTERNAL_MAP_SPRITES: Record<string, string> =
   Object.fromEntries(BATTLE_CHARS.map((c) => [c, `assets/map/${c}.webp`]));
 export const EXTERNAL_HERO_MAP_SPRITES: Record<string, string> =
   Object.fromEntries(HERO_CHARS.map((c) => [c, EXTERNAL_MAP_SPRITES[c]]));
+
+/** 泛用重甲／擴充兵種共享既有精靈映射（避免 Ch.03 帝國重甲兵等缺精靈顯示灰色剪影）。 */
+export const SPRITE_CHAR_ALIAS: Record<string, string> = {
+  imperial_knight: 'boss_garem',
+};
+
+export function resolveSpriteCharId(charId: string): string {
+  return SPRITE_CHAR_ALIAS[charId] ?? charId;
+}

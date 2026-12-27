@@ -1764,6 +1764,22 @@ async function chapterFlow(skipOpening = false) {
   }
 }
 
+/** 切章／開戰／讀中斷檔同步瀏覽器分頁標題、游標落點與左下地形條，杜絕殘留前章橋樑資訊。 */
+function syncChapterTitleAndTerrain() {
+  document.title = `${GAME_TITLE} — ${data.chapter.title}`;
+  const focus = state?.units?.find((u) => u.faction === 'player' && u.alive && u.isLord)
+    ?? state?.units?.find((u) => u.faction === 'player' && u.alive);
+  if (focus) {
+    cursor = { x: focus.x, y: focus.y };
+  } else {
+    cursor = {
+      x: Math.max(0, Math.min(data.chapter.map.width - 1, cursor.x)),
+      y: Math.max(0, Math.min(data.chapter.map.height - 1, cursor.y)),
+    };
+  }
+  updateTerrainInfoAt(cursor.x, cursor.y);
+}
+
 async function runChapterFlow(skipOpening: boolean) {
   checkEndBusy = false;
   setChapter(data, campaign.chapterId);
@@ -1783,6 +1799,7 @@ async function runChapterFlow(skipOpening: boolean) {
   const ordered = [...forced, ...roster.filter((m) => !forced.includes(m))]; // #24-C 蒼真澪強制出擊（經典模式排除已陣亡隊員）
   deployment = ordered.slice(0, maxDeploy).map((m, i) => ({ charId: m.charId, x: slots[i].x, y: slots[i].y }));
   state = createGame(data, undefined, { deployment, party: campaign.party });
+  syncChapterTitleAndTerrain();
   mapScene.root.visible = true;
   mode = skipOpening ? 'prep' : 'dialogue'; // 先切mode再refresh，浮水印不殘留到對話
   refreshHud();
@@ -1803,11 +1820,13 @@ function startBattle() {
   state = createGame(data, undefined, { deployment, party: campaign.party });
   bossDialogueDone = false;
   goldEarned = 0;
+  syncChapterTitleAndTerrain();
   mapScene.root.visible = true;
   mode = 'idle';
   playBgm('map_player');
   refreshHud();
   mapScene.setCursor(cursor.x, cursor.y);
+  mapScene.focusTile(cursor.x, cursor.y);
   void (async () => {
     await playDialogue([{ speaker: 'shiori', expression: 'normal', side: 'right',
       text: '出發前最後確認：編成與裝備都在軍議據點檢查過了。活著回來，這是老師的命令。' }], 'field');
@@ -2647,19 +2666,28 @@ async function init() {
     unlockAudio();
     const suspend = loadSuspend(storage);
     if (!suspend) return;
+    checkEndBusy = false;
     campaign = normalizeCampaign(data, suspend.campaign);
     setChapter(data, suspend.chapterId);
+    clearMapResidualLayers();
+    placeDebug('sys');
+    battleScene.hide();
     mapScene.setChapter();
     state = restoreSuspend(data, suspend);
     bossDialogueDone = suspend.bossDialogueDone;
     goldEarned = suspend.goldEarned;
     $('title-screen').style.display = 'none';
-  $('stage').classList.remove('in-title');
+    $('title-load-modal').style.display = 'none';
+    $('stage').classList.remove('in-title', 'in-prep', 'in-result', 'in-dialogue', 'in-battle', 'in-forecast', 'in-detail');
     titleBg.visible = false;
     mapScene.root.visible = true;
-    mode = state.phase === 'enemy' ? 'idle' : 'idle';
+    mode = 'idle';
     if (state.phase === 'enemy') { state.turn++; startPlayerTurn(state, { skipMinerExecution: qaGodMode }); }
-    playBgm('map_player');
+    syncChapterTitleAndTerrain();
+    mapScene.syncUnits(state.units);
+    mapScene.setCursor(cursor.x, cursor.y);
+    mapScene.focusTile(cursor.x, cursor.y);
+    playBgm(resolveMapBgm('player'));
     sfx.confirm();
     toast(`中斷存檔還原：第 ${state.turn} 回合`);
     refreshHud();
