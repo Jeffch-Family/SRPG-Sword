@@ -899,8 +899,23 @@ async function showLevelUps(unit: Unit, results: LevelUpResult[]) {
   for (const r of results) {
     const after = r.statsAfter ?? { ...unit.stats, hp: unit.maxHp };
     const el = $('levelup');
-    el.innerHTML = `<div class="lu-panel"><h2>LEVEL UP!</h2>
-      <div class="gain">${unit.name}　Lv.${r.level - 1} ▶ <b>Lv.${r.level}</b></div>
+    const promoHtml = (() => {
+      if (!r.promoted) return '';
+      const cls = data.classes.get(unit.classId);
+      const line = resolvePromotionLine(unit, cls);
+      const title = line[r.promoted.tier - 1] ?? `T${r.promoted.tier}`;
+      const unlockParts: string[] = [];
+      if (r.promoted.unlockedWeapons?.length) {
+        unlockParts.push(`解鎖武器：${r.promoted.unlockedWeapons.map((w) => WEAPON_TYPE_NAMES[w] ?? w).join('、')}`);
+      }
+      if (r.promoted.unlockedSkills?.length) {
+        unlockParts.push(`習得技能：${r.promoted.unlockedSkills.map((id) => data.skills.get(id)?.name ?? id).join('、')}`);
+      }
+      const sub = unlockParts.length ? `<div style="font-size:12px;color:#fde68a;margin-top:2px">${unlockParts.join('｜')}</div>` : '';
+      return `<div class="lu-promo" style="margin:6px 0 8px;padding:6px 10px;border-radius:8px;border:1px solid #f5c542;background:rgba(133,77,14,0.35);color:#fef08a;font-weight:700">★ 自動晉階 T${r.promoted.tier}：${title}（Wlv +${r.promoted.wlvBonus}）${sub}</div>`;
+    })();
+    el.innerHTML = `<div class="lu-panel"><h2>${r.promoted ? 'CLASS PROMOTION!' : 'LEVEL UP!'}</h2>
+      <div class="gain">${unit.name}　Lv.${r.level - 1} ▶ <b>Lv.${r.level}</b></div>${promoHtml}
       <div class="lu-grid">${keys.map((k) => {
         const gain = r.gains[k] ?? 0;
         return `<div class="lu-stat" data-stat="${k}"><span class="lu-dia"></span>

@@ -1,10 +1,17 @@
 import type { StatKey, Unit } from './types';
 import type { Rng } from './rng';
 
+export interface TierUnlockSpec {
+  weaponTypes?: string[];
+  skillIds?: string[];
+}
+
 export interface PromotionGain {
   tier: number;
   bonuses: Partial<Record<StatKey, number>>;
   wlvBonus: number;
+  unlockedWeapons?: string[];
+  unlockedSkills?: string[];
 }
 export interface LevelUpResult {
   level: number;
@@ -21,6 +28,13 @@ const STAT_KEYS: StatKey[] = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'r
 const MAGIC_CLASSES = new Set(['mage', 'cleric', 'dark_mage', 'singer', 'saint']);
 const MAGIC_WEAPONS = new Set(['fire', 'thunder', 'wind', 'ice', 'light', 'dark', 'staff', 'song']);
 
+/** 內建五階轉職武器／技能解鎖規則（對齊 docs/ROSTER_ID_MASTER.md 與 CLASSES_27.md）。 */
+const BUILTIN_TIER_UNLOCKS: Record<string, Record<number, TierUnlockSpec>> = {
+  mio: {
+    12: { weaponTypes: ['staff', 'light'] },
+  },
+};
+
 function isMagicUnit(unit: Unit): boolean {
   if (MAGIC_CLASSES.has(unit.classId)) return true;
   return (unit.weaponTypes ?? []).some((w) => MAGIC_WEAPONS.has(w));
@@ -35,6 +49,61 @@ export function promotionBonusesForLevel(level: number, unit: Unit): PromotionGa
   if (level === 22) return { tier: 4, bonuses: { hp: 3, [atkKey]: 1, skl: 1, spd: 1 }, wlvBonus: 2 };
   if (level === 32) return { tier: 5, bonuses: { hp: 3, [atkKey]: 2, def: 1, res: 1 }, wlvBonus: 2 };
   return null;
+}
+
+/** 查詢單位在指定等級節點應解鎖的新武器類型與技能（合併內建規則與 CharacterDef.promotionUnlocks）。 */
+export function promotionUnlocksForUnit(
+  unit: Pick<Unit, 'charId'>,
+  level: number,
+  customUnlocks?: Record<number, TierUnlockSpec>,
+): TierUnlockSpec {
+  const built = BUILTIN_TIER_UNLOCKS[unit.charId]?.[level];
+  const custom = customUnlocks?.[level];
+  const weaponTypes = [...new Set([...(built?.weaponTypes ?? []), ...(custom?.weaponTypes ?? [])])];
+  const skillIds = [...new Set([...(built?.skillIds ?? []), ...(custom?.skillIds ?? [])])];
+  return {
+    ...(weaponTypes.length ? { weaponTypes } : {}),
+    ...(skillIds.length ? { skillIds } : {}),
+  };
+}
+
+function applyTierUnlocks(unit: Unit, spec: TierUnlockSpec): { unlockedWeapons: string[]; unlockedSkills: string[] } {
+  const unlockedWeapons: string[] = [];
+  const unlockedSkills: string[] = [];
+  unit.weaponTypes ??= [];
+  unit.skillIds ??= [];
+  for (const w of spec.weaponTypes ?? []) {
+    if (!unit.weaponTypes.includes(w)) {
+      unit.weaponTypes.push(w);
+      unlockedWeapons.push(w);
+    }
+  }
+  for (const s of spec.skillIds ?? []) {
+    if (!unit.skillIds.includes(s)) {
+      unit.skillIds.push(s);
+      unlockedSkills.push(s);
+    }
+  }
+  return { unlockedWeapons, unlockedSkills };
+}
+
+/** 依單位目前等級補齊所有已跨越之轉職節點解鎖項目（供讀檔／出擊還原／高階入隊同步）。 */
+export function syncUnitPromotionUnlocks(
+  unit: Unit,
+  customUnlocks?: Record<number, TierUnlockSpec>,
+): { unlockedWeapons: string[]; unlockedSkills: string[] } {
+  const unlockedWeapons: string[] = [];
+  const unlockedSkills: string[] = [];
+  for (let i = 0; i < AUTO_PROMOTION_LEVELS.length; i++) {
+    const lv = AUTO_PROMOTION_LEVELS[i];
+    if (unit.level >= lv) {
+      unit.promotionStage = Math.max(unit.promotionStage ?? 0, i + 1);
+      const added = applyTierUnlocks(unit, promotionUnlocksForUnit(unit, lv, customUnlocks));
+      unlockedWeapons.push(...added.unlockedWeapons);
+      unlockedSkills.push(...added.unlockedSkills);
+    }
+  }
+  return { unlockedWeapons, unlockedSkills };
 }
 
 /** 多段成長判定：>100% 必+1、餘數再擲可+2；>200% 類推（每滿100必+1）。 */
@@ -67,7 +136,35 @@ export function effectiveStatCaps(baseCaps?: Record<string, number>, level = 1):
   return out;
 }
 
-function rollLevelUp(unit: Unit, rng: Rng, statCaps?: Record<string, number>): LevelUpResult {
+/** 依單位目前等級之有效上限（effectiveStatCaps）將所有能力值與 maxHp 夾限至上限內。 */
+export function clampUnitStatsToCaps(unit: Unit, baseCaps?: Record<string, number>): StatKey[] {
+  const caps = effectiveStatCaps(baseCaps, unit.level);
+  if (!caps) return [];
+  const clamped: StatKey[] = [];
+  for (const k of STAT_KEYS) {
+    const cap = caps[k];
+    if (typeof cap !== 'number') continue;
+    if (k === 'hp') {
+      if (unit.maxHp > cap) {
+        unit.maxHp = cap;
+        unit.stats.hp = cap;
+        unit.hp = Math.min(unit.hp, cap);
+        clamped.push('hp');
+      }
+    } else if (unit.stats[k] > cap) {
+      unit.stats[k] = cap;
+      clamped.push(k);
+    }
+  }
+  return clamped;
+}
+
+function rollLevelUp(
+  unit: Unit,
+  rng: Rng,
+  statCaps?: Record<string, number>,
+  customUnlocks?: Record<number, TierUnlockSpec>,
+): LevelUpResult {
   unit.level += 1;
   const caps = effectiveStatCaps(statCaps, unit.level);
   const gains: Partial<Record<StatKey, number>> = {};
@@ -80,7 +177,7 @@ function rollLevelUp(unit: Unit, rng: Rng, statCaps?: Record<string, number>): L
   let wlvGain = rollGrowthGain(unit.wlvGrowth ?? 0, rng);
   if (wlvGain > 0) unit.wlv = (unit.wlv ?? 1) + wlvGain;
 
-  // 五階自動轉職保底加成（Lv.5/12/22/32）
+  // 五階自動轉職保底加成與武器／技能解鎖（Lv.5/12/22/32）
   const promo = promotionBonusesForLevel(unit.level, unit);
   let promoted: PromotionGain | undefined;
   if (promo) {
@@ -95,27 +192,45 @@ function rollLevelUp(unit: Unit, rng: Rng, statCaps?: Record<string, number>): L
     unit.wlv = (unit.wlv ?? 1) + promo.wlvBonus;
     wlvGain += promo.wlvBonus;
     unit.promotionStage = Math.max(unit.promotionStage ?? 0, promo.tier - 1);
-    promoted = { tier: promo.tier, bonuses: applied, wlvBonus: promo.wlvBonus };
+    const unlocks = applyTierUnlocks(unit, promotionUnlocksForUnit(unit, unit.level, customUnlocks ?? unit.promotionUnlocks));
+    promoted = {
+      tier: promo.tier,
+      bonuses: applied,
+      wlvBonus: promo.wlvBonus,
+      ...(unlocks.unlockedWeapons.length ? { unlockedWeapons: unlocks.unlockedWeapons } : {}),
+      ...(unlocks.unlockedSkills.length ? { unlockedSkills: unlocks.unlockedSkills } : {}),
+    };
   }
   return { level: unit.level, gains, statsAfter: { ...unit.stats, hp: unit.maxHp }, wlvGain, wlvAfter: unit.wlv, promoted };
 }
 
 /** 加經驗，exp>=100 升級（可連升），上限 40（滿級 exp 歸零不再累積）。 */
-export function gainExp(unit: Unit, amount: number, rng: Rng, statCaps?: Record<string, number>): LevelUpResult[] {
+export function gainExp(
+  unit: Unit,
+  amount: number,
+  rng: Rng,
+  statCaps?: Record<string, number>,
+  customUnlocks?: Record<number, TierUnlockSpec>,
+): LevelUpResult[] {
   const results: LevelUpResult[] = [];
   if (unit.level >= LEVEL_CAP) { unit.exp = 0; return results; }
   unit.exp += amount;
   while (unit.exp >= 100 && unit.level < LEVEL_CAP) {
     unit.exp -= 100;
-    results.push(rollLevelUp(unit, rng, statCaps));
+    results.push(rollLevelUp(unit, rng, statCaps, customUnlocks));
   }
   if (unit.level >= LEVEL_CAP) unit.exp = 0;
   return results;
 }
 
 /** Debug 用：exp 歸零直接升一級（已滿級則不升、gains 為空）。 */
-export function forceLevelUp(unit: Unit, rng: Rng, statCaps?: Record<string, number>): LevelUpResult {
+export function forceLevelUp(
+  unit: Unit,
+  rng: Rng,
+  statCaps?: Record<string, number>,
+  customUnlocks?: Record<number, TierUnlockSpec>,
+): LevelUpResult {
   unit.exp = 0;
   if (unit.level >= LEVEL_CAP) return { level: unit.level, gains: {} };
-  return rollLevelUp(unit, rng, statCaps);
+  return rollLevelUp(unit, rng, statCaps, customUnlocks);
 }

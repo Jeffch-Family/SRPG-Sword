@@ -4,6 +4,7 @@ import type { SuspendData } from './save';
 import { addToBag, bagFullFor, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
 import { Rng } from './rng';
 import { manhattan, moveCostOf, terrainAt } from './grid';
+import { clampUnitStatsToCaps, LEVEL_CAP, syncUnitPromotionUnlocks } from './growth';
 
 export interface GameState {
   data: GameData;
@@ -40,7 +41,7 @@ export function makeUnit(
   const growthRates: Record<string, number> = {};
   for (const k of Object.keys(stats)) growthRates[k] = (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0);
   // 敵方指定 level 高於基礎時，依最終成長率期望值粗略補強（佔位平衡）
-  const level = member?.level ?? deploy.level ?? def.level;
+  const level = Math.min(LEVEL_CAP, member?.level ?? deploy.level ?? def.level);
   if (!member && level > def.level) {
     const ups = level - def.level;
     for (const k of Object.keys(stats) as (keyof Stats)[]) {
@@ -53,7 +54,7 @@ export function makeUnit(
   const enemyReqWlv = Math.max(0, ...bag.weapons.map((i) => data.weapons.get(i.itemId)?.reqWlv ?? 1));
   const baseWlv = member?.wlv ?? def.wlv ?? 3;
   const wlv = faction === 'enemy' && !member ? Math.max(baseWlv, enemyReqWlv) : baseWlv;
-  return {
+  const unit: Unit = {
     uid, charId: def.id, name: def.name, title: def.title, classId: def.classId,
     faction,
     level, exp: member?.exp ?? 0,
@@ -69,6 +70,7 @@ export function makeUnit(
     weaponTypes: [...new Set([...(def.weaponTypes ?? cls?.usableWeapons ?? []),
       ...(faction === 'enemy' ? bag.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[] : [])])],
     promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
+    promotionUnlocks: def.promotionUnlocks,
     goldDrop: deploy.gold ?? 0,
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
@@ -76,6 +78,9 @@ export function makeUnit(
     acted: false, alive: true,
     growthRates, portrait: def.portrait,
   };
+  syncUnitPromotionUnlocks(unit, def.promotionUnlocks);
+  clampUnitStatsToCaps(unit, cls?.statCaps);
+  return unit;
 }
 
 /**
@@ -393,6 +398,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       traits: [...(su.traits ?? def.traits ?? cls?.traits ?? [])].filter((t) => !(['soldier','brigand','enemy_archer','enemy_mage','boss_garem'].includes(su.charId) && ['undead','demon','flying'].includes(t))), // #23-E 僅舊人類敵兵去誤標；女天馬/妖鳥/女靈/魔族保留 flying/demon/undead
       weaponTypes: [...(def.weaponTypes ?? cls?.usableWeapons ?? [])],
       promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
+    promotionUnlocks: def.promotionUnlocks,
       goldDrop: su.goldDrop,
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
