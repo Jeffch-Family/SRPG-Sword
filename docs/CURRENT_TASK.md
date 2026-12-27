@@ -16,7 +16,7 @@
 ## 【主程任務】（指派給 Antigravity PC 版｜建議順序：`W1-01` → `W1-06`）
 - **允許修改範圍**：`src/core/`、`src/data/loader.ts`、`src/main.ts`、`index.html`、`data/terrain.json`、`data/characters.json`、`data/weapons.json`、`data/shops.json`、`tests/`
 - **Wave 1 工單清單**：
-  - [ ] **W1-01**（`feat/w1-01-campaign-pair-sorties`）：`Campaign` 新增 `pairSorties?: Record<string, number>` 與 `recordPairSorties`（小寫字母序鍵名、排除陣亡者、防重複累計），對齊 `flags` 讀寫與舊存檔遷移。
+  - [x] **W1-01**（`feat/w1-01-campaign-pair-sorties`）：`Campaign` 新增 `pairSorties?: Record<string, number>` 與 `recordPairSorties`（小寫字母序鍵名、排除陣亡者、防重複累計），對齊 `flags` 讀寫與舊存檔遷移。
   - [ ] **W1-02**（`feat/w1-02-weapons-whip-wind-nosell`）：`whip` / `wind` 武器入庫、補齊 `whip` UI SVG、商店／整備大廳加入專武禁賣防呆（UI 與底層雙重阻擋）。
   - [ ] **W1-03**（`feat/w1-03-terrain-rail`）：新增 `rail` 礦車軌道地形定義、通行／移動消耗與地形資訊欄顯示。
   - [ ] **W1-04**（`feat/w1-04-chests-and-keys`）：關卡 `chests` 物件與 `chest_key` 消耗開鎖、獎勵發放與存檔狀態持久化。

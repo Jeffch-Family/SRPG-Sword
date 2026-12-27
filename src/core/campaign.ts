@@ -8,6 +8,97 @@ export const PROTECTED_CHAR_IDS = new Set([
 ]);
 export const isProtectedChar = (charId: string): boolean => PROTECTED_CHAR_IDS.has(charId);
 
+/**
+ * 劇情、宿敵說得與結局分歧旗標唯一權威清單（對齊 docs/STORY_FLAGS_AND_ROSTER_CHECK.md §一～二）。
+ * 未登記鍵名禁止寫入 campaign.flags。
+ */
+export const STORY_FLAG_IDS = [
+  'FLAG_RIVAL1_CH02_TALK',
+  'FLAG_RIVAL1_CH08_TALK',
+  'FLAG_RIVAL1_SHIORI_TRUTH',
+  'FLAG_RIVAL2_CH04_REN_TALK',
+  'FLAG_RIVAL2_CH08_REN_TALK',
+  'FLAG_RIVAL2_CH10_SPARE_MARS',
+  'FLAG_RIVAL3_CH03_SAVE_MINERS',
+  'FLAG_RIVAL3_CH07_VETERANS',
+  'FLAG_RIVAL3_CH11_DUEL_SPARE',
+  'FLAG_RIVAL4_CH06_MIO_CLASH',
+  'FLAG_RIVAL4_CH09_MERCY',
+  'FLAG_RIVAL4_CH13_BREAK_STAFF',
+  'CHOICE_DESTROY_GATE',
+  'CHOICE_OPEN_GATE',
+  'CHOICE_STABILIZE_GATE',
+] as const;
+
+export type StoryFlagId = (typeof STORY_FLAG_IDS)[number];
+
+const STORY_FLAG_SET: ReadonlySet<string> = new Set(STORY_FLAG_IDS);
+
+export const isRegisteredStoryFlag = (flagId: string): flagId is StoryFlagId =>
+  STORY_FLAG_SET.has(flagId);
+
+/** 寫入已登記之劇情／宿敵旗標；未登記鍵名回傳 false 且不寫入存檔（DATA_SCHEMA 1A）。 */
+export function setStoryFlag(campaign: Campaign, flagId: string, value = true): boolean {
+  if (!isRegisteredStoryFlag(flagId)) return false;
+  campaign.flags ??= {};
+  campaign.flags[flagId] = Boolean(value);
+  return true;
+}
+
+/** 讀取劇情／宿敵旗標；未登記或未設定一律回傳 false。 */
+export function hasStoryFlag(campaign: Campaign, flagId: string): boolean {
+  if (!isRegisteredStoryFlag(flagId)) return false;
+  return campaign.flags?.[flagId] === true;
+}
+
+/** 配對並肩出擊鍵名：兩名角色 ID 轉小寫後依英文字母序以 '+' 串接（例："kai+mio"）。 */
+export function pairSortieKey(charA: string, charB: string): string {
+  const [a, b] = [charA.trim().toLowerCase(), charB.trim().toLowerCase()].sort();
+  return `${a}+${b}`;
+}
+
+/** 讀取兩名角色累計並肩出擊次數。 */
+export function getPairSortieCount(campaign: Campaign, charA: string, charB: string): number {
+  const a = charA.trim().toLowerCase();
+  const b = charB.trim().toLowerCase();
+  if (!a || !b || a === b) return 0;
+  return campaign.pairSorties?.[pairSortieKey(a, b)] ?? 0;
+}
+
+/**
+ * 每章過關結算時，針對該章實際出擊且存活之我方名單兩兩組合 +1（DATA_SCHEMA 1A）。
+ * - 排除敵方、本關陣亡者（!u.alive）與經典模式 deadUnits
+ * - 以 pairSortiesRecordedChapters 鎖定章節，避免重玩／重複結算重複累計
+ */
+export function recordPairSorties(campaign: Campaign, chapterId: string, units: Unit[]): string[] {
+  if (!chapterId) return [];
+  campaign.pairSorties ??= {};
+  campaign.pairSortiesRecordedChapters ??= [];
+  if (campaign.pairSortiesRecordedChapters.includes(chapterId)) return [];
+
+  const dead = new Set((campaign.deadUnits ?? []).map((id) => id.trim().toLowerCase()));
+  const survivors: string[] = [];
+  const seen = new Set<string>();
+  for (const u of units) {
+    if (u.faction !== 'player' || !u.alive) continue;
+    const id = u.charId.trim().toLowerCase();
+    if (!id || dead.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    survivors.push(id);
+  }
+
+  const updated: string[] = [];
+  for (let i = 0; i < survivors.length; i++) {
+    for (let j = i + 1; j < survivors.length; j++) {
+      const key = pairSortieKey(survivors[i], survivors[j]);
+      campaign.pairSorties[key] = (campaign.pairSorties[key] ?? 0) + 1;
+      updated.push(key);
+    }
+  }
+  campaign.pairSortiesRecordedChapters.push(chapterId);
+  return updated;
+}
+
 /** 跨章節保存的我方成員狀態（整備畫面編輯的對象）。 */
 export interface PartyMember {
   charId: string;
@@ -33,8 +124,12 @@ export interface Campaign {
   deadUnits?: string[];
   /** 每章商店限購已購買次數：{ chapterId: { itemId: count } }。 */
   shopPurchased?: Record<string, Record<string, number>>;
-  /** 劇情與宿敵說得旗標。 */
+  /** 劇情與宿敵說得旗標（鍵名權威見 STORY_FLAG_IDS）。 */
   flags?: Record<string, boolean>;
+  /** 兩兩角色並肩出擊次數（鍵名：小寫字母序 "a+b"，驅動 4 組配對後日談）。 */
+  pairSorties?: Record<string, number>;
+  /** 已結算並肩出擊累計之章節 ID（防止重玩／重複結算重複累計）。 */
+  pairSortiesRecordedChapters?: string[];
 }
 
 export const STARTING_GOLD = 3000;
@@ -73,6 +168,8 @@ export function newCampaign(data: GameData, mode: GameMode = 'casual'): Campaign
     deadUnits: [],
     shopPurchased: {},
     flags: {},
+    pairSorties: {},
+    pairSortiesRecordedChapters: [],
   };
 }
 
@@ -183,6 +280,28 @@ export function nextChapterId(chapterId: string): string | null {
 
 export { MAX_CONVOY };
 
+function sanitizeFlags(raw: unknown): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (isRegisteredStoryFlag(k) && typeof v === 'boolean') out[k] = v;
+  }
+  return out;
+}
+
+function sanitizePairSorties(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) continue;
+    const parts = k.split('+').map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (parts.length !== 2 || parts[0] === parts[1]) continue;
+    const key = pairSortieKey(parts[0], parts[1]);
+    out[key] = Math.max(out[key] ?? 0, Math.floor(v));
+  }
+  return out;
+}
+
 /** #23-A-Hotfix 舊存檔相容：補齊新欄位與新角色（澪），缺欄位不報錯。 */
 export function normalizeCampaign(data: GameData, raw: Partial<Campaign> | null | undefined): Campaign {
   const base = newCampaign(data);
@@ -195,7 +314,11 @@ export function normalizeCampaign(data: GameData, raw: Partial<Campaign> | null 
     mode: raw?.mode === 'classic' ? 'classic' : 'casual',
     deadUnits: Array.isArray(raw?.deadUnits) ? [...raw.deadUnits] : [],
     shopPurchased: raw?.shopPurchased && typeof raw.shopPurchased === 'object' ? { ...raw.shopPurchased } : {},
-    flags: raw?.flags && typeof raw.flags === 'object' ? { ...raw.flags } : {},
+    flags: sanitizeFlags(raw?.flags),
+    pairSorties: sanitizePairSorties(raw?.pairSorties),
+    pairSortiesRecordedChapters: Array.isArray(raw?.pairSortiesRecordedChapters)
+      ? [...new Set(raw.pairSortiesRecordedChapters.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+      : [],
   };
   for (const m of c.party) {
     const def = data.characters.get(m.charId);
