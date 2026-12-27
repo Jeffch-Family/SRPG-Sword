@@ -4,7 +4,7 @@ import { loadGameData, setChapter } from './data/loader';
 import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, pathCost, restoreSuspend, type GameState } from './core/state';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
-import { buyItem, sellItem } from './core/shop';
+import { buyItem, sellItem, canSellItem } from './core/shop';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine, GameMode } from './core/types';
@@ -1980,9 +1980,15 @@ function prepShopHtml(): string {
     .filter((id) => { const def = data.weapons.get(id); return !!def && (!def.classicOnly || isClassic); });
   const weaponShopIds = allShopIds.filter((id) => shopCategoryForDef(data.weapons.get(id)!) === 'weapon');
   const itemShopIds = allShopIds.filter((id) => shopCategoryForDef(data.weapons.get(id)!) === 'item');
-  const sellBtn = (itemId: string, attr: string) => data.weapons.get(itemId)?.exclusiveCharId
-    ? '<button class="prep-btn" disabled title="專屬武器不可販賣">專武</button>'
-    : `<button class="prep-btn" data-sell="${attr}">賣出</button>`;
+  const sellBtn = (itemId: string, attr: string) => {
+    const chk = canSellItem(data, itemId);
+    const isExcl = Boolean(data.weapons.get(itemId)?.exclusiveCharId);
+    if (!chk.ok || isExcl) {
+      const reason = !chk.ok ? chk.reason : '專屬武器不可販賣';
+      return `<button class="prep-btn prep-btn-locked" disabled aria-disabled="true" title="${reason}">專武禁賣</button>`;
+    }
+    return `<button class="prep-btn" data-sell="${attr}">賣出</button>`;
+  };
   const sellRows = campaign.convoy.map((item, i) => `
     <div class="prep-row"><div><b>${itemLabel(item)}</b><div class="sub">倉庫</div></div>
     <div class="right">${sellBtn(item.itemId, `convoy:${i}`)}</div></div>`).join('')
@@ -2197,6 +2203,7 @@ function bindPrepBody() {
         ? sellItem(data, campaign, { kind: 'convoy', index: Number(parts[1]) })
         : sellItem(data, campaign, { kind: 'member', member: campaign.party.find((m) => m.charId === parts[1])!, index: Number(parts[2]) });
       if (price >= 0) { sfx.coin(); toast(`賣出獲得 ${price} G`); }
+      else { sfx.cancel(); toast('專屬武器不可販賣'); }
       renderPrep();
     };
   });

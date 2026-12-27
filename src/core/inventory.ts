@@ -85,7 +85,7 @@ export function canEquip(data: GameData, unit: Pick<Unit,'charId'|'classId'|'wlv
 
 export function sellPrice(data: GameData, item: ItemInstance): number {
   const def = data.weapons.get(item.itemId) ?? data.items?.get(item.itemId);
-  if (!def?.price) return 0;
+  if (!def?.price || def.exclusiveCharId) return 0;
   return Math.floor((def.price * Math.max(0, item.uses)) / def.uses / 2);
 }
 

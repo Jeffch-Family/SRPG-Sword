@@ -39,6 +39,20 @@ export function buyItem(
   return { ok: true };
 }
 
+/** 判斷物品是否為角色專屬武器（exclusiveCharId 存在時禁止販賣）。 */
+export function isExclusiveItem(data: GameData, itemId: string): boolean {
+  const def = data.weapons.get(itemId) ?? data.items?.get(itemId);
+  return Boolean(def?.exclusiveCharId);
+}
+
+/** 商店／整備大廳販賣前檢查（UI 與底層共用單一來源防呆）。 */
+export function canSellItem(data: GameData, itemId: string): ShopResult {
+  const def = data.weapons.get(itemId) ?? data.items?.get(itemId);
+  if (!def) return { ok: false, reason: '未知物品' };
+  if (def.exclusiveCharId) return { ok: false, reason: '專屬武器不可販賣' };
+  return { ok: true };
+}
+
 /** 販賣倉庫或成員持有的道具（依耐久折價），回傳售價；專武不可賣出、索引無效皆回傳 -1。 */
 export function sellItem(
   data: GameData, campaign: Campaign,
@@ -47,8 +61,7 @@ export function sellItem(
   const holder: ItemInstance[] = from.kind === 'convoy' ? campaign.convoy : from.member.inventory;
   if (from.index < 0 || from.index >= holder.length) return -1;
   const target = holder[from.index];
-  const def = data.weapons.get(target.itemId) ?? data.items?.get(target.itemId);
-  if (def?.exclusiveCharId) return -1; // 專武禁止賣出，防誤刪為 0 金
+  if (!canSellItem(data, target.itemId).ok) return -1; // 專武禁止賣出，防誤刪為 0 金
   const [item] = holder.splice(from.index, 1);
   if (from.kind === 'member') { // 同步4+4欄位
     from.member.weapons = (from.member.weapons ?? []).filter((i) => i !== item);
