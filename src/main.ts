@@ -1322,11 +1322,16 @@ function finishUnit(unit?: Unit) {
 
 
 let checkEndBusy = false;
+/** #27-FIX 防重入：結算演出期間 busy，try/finally 必重置，跨章（Ch.01→Ch.02）可再次勝敗結算。 */
 async function checkEnd(): Promise<boolean> {
   if (checkEndBusy || (mode as Mode) === 'over') return (mode as Mode) === 'over';
   const r = checkVictory(state);
   if (!r) return false;
   checkEndBusy = true;
+  try { return await resolveEnd(r); } finally { checkEndBusy = false; }
+}
+
+async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   mode = 'over';
   hidePhaseBanner(); warAmbience.stop();
   $('stage').classList.add('in-result'); // 結算清場：隱藏地圖 HUD（CSS），全屏遮罩聚焦（#06）
@@ -1473,8 +1478,25 @@ function playDialogueById(id: string | undefined, kind: 'story' | 'field' = 'fie
   return playDialogue(def.lines, kind);
 }
 
+const storyBgPreloaded = new Set<string>();
+/** #27-FIX 過場背景預載＋decode：對話開始即暖好所有場景圖，切景零空窗。 */
+function preloadStoryBgs(lines: DialogueLine[]) {
+  const keys = new Set<string | undefined>([undefined, ...lines.map((l) => l.bg).filter(Boolean)]);
+  for (const k of keys) {
+    const { primary, fallback } = storyBgFor(campaign.chapterId, k);
+    for (const url of [primary, fallback]) {
+      if (storyBgPreloaded.has(url)) continue;
+      storyBgPreloaded.add(url);
+      const img = new Image();
+      img.src = url;
+      img.decode?.().catch(() => { /* 缺圖由 fallback 層接手 */ });
+    }
+  }
+}
+
 function playDialogue(lines: DialogueLine[], kind: 'story' | 'field' = 'field'): Promise<void> {
   if (!lines.length) return Promise.resolve(); // #22-v7 空台詞不進狀態機，防卡死
+  if (kind === 'story') preloadStoryBgs(lines);
   return new Promise((resolve) => {
     mode = 'dialogue';
     clearToast(); // #22-v8 VN對話隱藏戰場Toast（獲得金幣不蓋立繪）
@@ -1502,6 +1524,9 @@ function renderDialogueLine() {
     if (side === 'left') dlg.left = line.speaker; else dlg.right = line.speaker;
   }
   const storyBg = dlg.kind === 'story' ? storyBgFor(campaign.chapterId, dlg.bg) : null;
+  // #27-FIX 常駐底層：容器本身掛同張場景圖（缺圖自動露出 fallback 層），逐句重建 <img> 的空窗不再露出後方戰棋地圖
+  if (storyBg) el.style.setProperty('background', `url("${storyBg.primary}") center / cover no-repeat, #05070f url("${storyBg.fallback}") center / cover no-repeat`, 'important');
+  else el.style.removeProperty('background');
   const portrait = (charId: string | null, side: string) => {
     if (!charId || !portraitUrlById(charId)) return '';
     const speaking = line.speaker === charId;
@@ -1596,6 +1621,7 @@ function endDialogue() {
   const done = dlg.done;
   dlg = null;
   $('dialogue').style.opacity = '0'; $('dialogue').style.display = 'none'; $('dialogue').style.visibility = 'hidden'; $('dialogue').style.pointerEvents = 'none';
+  $('dialogue').style.removeProperty('background'); // #27-FIX 過場底層不殘留到戰場對話
   $('stage').classList.remove('in-dialogue');
   done();
 }
@@ -1696,6 +1722,19 @@ function onTileClick(x: number, y: number) {
 
 // ===== 章節流程：開場對話 → 整備 → 戰鬥 =====
 async function chapterFlow(skipOpening = false) {
+  try {
+    await runChapterFlow(skipOpening);
+  } catch (err) {
+    // #27-FIX 章節流程任何例外不得默默卡死：記錄錯誤並保底打開軍議大廳
+    console.error('[chapterFlow]', err);
+    try { endDialogue(); } catch { /* ignore */ }
+    try { showPrep(); } catch (err2) { console.error('[chapterFlow:showPrep]', err2); }
+    toast(`章節載入異常：${err instanceof Error ? err.message : String(err)}`, 4000);
+  }
+}
+
+async function runChapterFlow(skipOpening: boolean) {
+  checkEndBusy = false;
   setChapter(data, campaign.chapterId);
   mapScene.setChapter();
   titleBg.visible = false;
@@ -1724,6 +1763,7 @@ async function chapterFlow(skipOpening = false) {
 }
 
 function startBattle() {
+  checkEndBusy = false;
   placeDebug('sys');
   clearMapResidualLayers();
   $('stage').classList.remove('in-prep');
@@ -1793,6 +1833,8 @@ function showPrep() {
   renderPrep();
   $('stage').classList.add('in-prep');
   $('prep').style.opacity = '1'; $('prep').style.display = 'flex';
+  // #27-FIX 根因：startBattle()→clearMapResidualLayers() 會設 visibility:hidden，不恢復則 Ch.01→Ch.02 軍議隱形卡死
+  $('prep').style.visibility = 'visible'; $('prep').style.pointerEvents = 'auto';
   refreshHud();
 }
 
