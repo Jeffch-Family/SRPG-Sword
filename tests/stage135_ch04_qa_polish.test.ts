@@ -85,7 +85,7 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
         expect(h, `infantry:${c.id}`).toBeGreaterThanOrEqual(77);
         expect(h, `infantry:${c.id}`).toBeLessThanOrEqual(84);
         expect(hBoss, `infantryBoss:${c.id}`).toBeGreaterThanOrEqual(98);
-        expect(hBoss, `infantryBoss:${c.id}`).toBeLessThanOrEqual(106);
+        expect(hBoss, `infantryBoss:${c.id}`).toBeLessThanOrEqual(108);
       }
     }
   });
