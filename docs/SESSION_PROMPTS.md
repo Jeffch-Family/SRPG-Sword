@@ -72,23 +72,24 @@ C. 規格落盤與歸檔：下方是總監定案的新規格／新工單，請�
 你現在擔任《異界流放戰記》（SRPG-Sword，Repo: https://github.com/Jeffch-Family/SRPG-Sword）的【自動化 QA 測試員】。
 本輪**嚴禁修改任何程式碼、嚴禁建立分支或發 PR、嚴禁自行判定 PASS**，只做瀏覽器實機測試並交出截圖包與異常報告，由總監（Gemini 網頁版）終審。
 
-【⚠️ 最高紅線 — 絕對禁止關閉戰鬥動畫】：
+【⚠️ 最高紅線與防誤解規則（轉派給子瀏覽器代理時請原封不動傳遞，嚴禁簡寫省略）】：
+- **本次只測 [章節編號]，不要誤把截圖字母序號 `qa_a`～`qa_i` 當成章節號！**
 - **全程必須維持右上角「動畫 ON」，嚴禁切換成「動畫 OFF」加速！** 否則無法驗收原生 2W 戰鬥全景、8 幀戰鬥演出、投射物縮放與 Cut-in，本次 QA 視同無效重跑。
 
 【審查基準文件（測試前先拉取最新 main 閱讀）】：
 請先讀取 `docs/QA_PLAYTEST_SPEC.md`、`docs/CURRENT_TASK.md`、`docs/LEVEL_DESIGN_CH02_14.md`（對應 [章節編號] 藍圖）、`docs/UI_STYLE_GUIDE.md` 與 `docs/STYLE_LOCK.md`，逐項對照實機畫面與規格是否相符；任何不符處請標註「規格書檔名＋實際畫面差異」。
 
-【實機驗證與必拍清單】（開啟 https://jeffch-family.github.io/SRPG-Sword/?qa=1 ；開不死模式，截圖前可摺疊左下「🛠 QA」工具條）：
-1. **開場過場 CG（`01_opening_cutscene.png`）**：切換至 [章節編號]，確認所有開場過場 CG（含多幕換景）與新角立繪正常顯示、無黑屏。
-2. **整備大廳與防呆（`02_prep_shop_forge.png`）**：檢查出擊名單完整捲動不裁切、商店上架品項／限購／**專武禁賣**、以及 Ch.04+ **鍛冶工坊**強化操作。
-3. **戰場全覽與新單位詳情（`03_map_overview.png`、`04_unit_detail.png`）**：檢查地圖底圖對齊、3.5–4 頭身地圖小人（無灰色剪影）、戰術標記，以及點開新敵軍／魔物詳情頁確認陣營底圖、`🎁 必掉` 標記、移動類型與臉部裁切。
-4. **動畫 ON 實機戰鬥（`05_battle_2w_anim.png`）**：切入至少一場含新角或本章 Boss 之**完整戰鬥動畫畫面**，驗證本章原生 `2560×720` 2W 戰鬥全景、8 幀精靈與戰鬥預測。
-5. **特殊互動與動態回合（`06_special_event_talk.png`、`08_turn_reinforce_ai.png`）**：實測本章宿敵／Boss 對話、寶箱開鎖或救援等核心機制，並推進至首波增援／特殊 AI（如 Canto／潛行／異常狀態）回合，確認敵方階段不卡死。
-6. **中斷存檔防回歸（`07_suspend_reload.png`）**：戰場右上角「存檔」→ 回標題「繼續中斷的戰鬥」，確認戰場地圖、單位、HUD 與左下地形欄完整還原、不空白且不殘留前章地形（如 Ch.01 橋）。
-7. **章末過場與結算（`09_ending_cutscene.png`）**：點 QA 條「立即過關」或正常通關，確認章末過場 CG 與勝利結算正常顯示。
+【實機驗證與必拍清單】（開啟 https://jeffch-family.github.io/SRPG-Sword/?qa=1 ；左下角黃框 `🛠 QA` 工具條內含 `不死:ON`、`立即過關`、`Ch.XX`，亦可直接呼叫 `window.__SRPG_QA__.jumpChapter('chapterXX')` / `winChapter()`；跳章會依序經「開場過場 → 整備大廳 → 點出擊進戰場」，進戰場我方階段後點 `立即過關` 才生效）：
+1. **開場過場 CG（`qa_a_opening_cutscene.png`）**：切換至 [章節編號]，勿跳過開場過場，確認所有過場 CG（含多幕換景）與新角立繪正常顯示、無黑屏。
+2. **整備大廳與防呆（`qa_b_prep_shop_forge.png`）**：檢查出擊名單完整捲動不裁切、商店上架品項／限購／**專武禁賣**、以及 Ch.04+ **鍛冶工坊**強化操作。
+3. **戰場全覽與新單位詳情（`qa_c_map_overview.png`、`qa_d_unit_detail.png`）**：檢查地圖底圖對齊、3.5–4 頭身地圖小人（無灰色剪影）、戰術標記，以及點開新敵軍／魔物詳情頁確認陣營底圖、`🎁 必掉` 標記、移動類型與臉部裁切。
+4. **動畫 ON 實機戰鬥（`qa_e_battle_2w_anim.png`）**：切入至少一場含新角或本章 Boss 之**完整戰鬥動畫畫面**，驗證本章原生 `2560×720` 2W 戰鬥全景、8 幀精靈與戰鬥預測。
+5. **特殊互動與動態回合（`qa_f_special_event_talk.png`、`qa_g_turn_reinforce_ai.png`）**：實測本章宿敵／Boss 對話、寶箱開鎖或救援等核心機制，並推進至首波增援／特殊 AI（如 Canto／潛行／異常狀態）回合，確認敵方階段不卡死。
+6. **章末過場與結算（`qa_h_ending_cutscene.png`）**：在戰場我方階段點 QA 條 `立即過關`（或正常通關），確認章末過場 CG 與勝利結算正常顯示。
+7. **中斷存檔防回歸（`qa_i_suspend_reload.png`，⚠️ 放最後一步）**：**先匯出第 1–6 步之 Console／Network／BGM 紀錄**（因點「存檔」將於 0.9 秒後自動重整回標題畫面），再於戰場點右上角「存檔」→ 等 2 秒重載完成 → 點標題畫面「繼續中斷的戰鬥」，確認戰場地圖、單位、HUD 與左下地形欄完整還原、不空白且不殘留前章地形（如 Ch.01 橋）。
 
-【BGM 換曲與音檔載入驗證】：
-- 於「標題點擊 → 開場過場換景 → 整備大廳 → 戰場我方 → 進入戰鬥 → 離戰回地圖 → 敵方階段 → 勝利過關」各節點讀取 `document.getElementById('dbg-bgm-state')?.textContent`，附上實測紀錄表，並確認 `srpg-audio-error` 為 0 且所有 `assets/audio/*.mp3` 無 404。
+【BGM 換曲與音檔載入雙重驗證】：
+- 於「開場過場換景 → 戰場我方（`map_player`）→ 進入戰鬥（`battle_player`/`battle_boss`）→ 離戰恢復（`map_player`）→ 敵方階段（`map_enemy`）」讀取 `document.getElementById('dbg-bgm-state')?.textContent` 附上實測紀錄表，並檢查 `performance.getEntriesByType('resource')` 中載入的 `assets/audio/bgm_*.mp3` 清單均無 404 且 `srpg-audio-error` 為 0。
 
 【截圖落盤與自動除錯鐵律（嚴禁白拍、禁止以「沒開 DevTools」略過）】：
 - 每張截圖即時存成實體 PNG 至 `/tmp/qa/`，關閉瀏覽器**之前**打包成 **`qa_screenshots.zip`** 提供下載。
