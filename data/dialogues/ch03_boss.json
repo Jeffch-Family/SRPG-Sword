@@ -1,0 +1,8 @@
+{
+  "id": "ch03_boss",
+  "lines": [
+    { "speaker": "kai", "side": "left", "expression": "angry", "bgm": "battle_boss", "text": "維克托！把人當魔力電池榨取、拿礦工的命當籌碼——今天就是你的死期！" },
+    { "speaker": "viktor", "side": "right", "expression": "angry", "sfx": "clash", "text": "哼，低數值的廢物本來就只配當燃料！我的鐵鞭會把你們一個個抽回牢裡！" },
+    { "speaker": "riku", "side": "left", "expression": "angry", "text": "蒼真，盾交給我！這傢伙的鞭子再快，也別想越過我碰後排一下！" }
+  ]
+}

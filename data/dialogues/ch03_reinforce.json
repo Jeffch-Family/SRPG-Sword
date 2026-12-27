@@ -1,0 +1,9 @@
+{
+  "id": "ch03_reinforce",
+  "lines": [
+    { "speaker": "riku", "side": "left", "expression": "angry", "bg": "ch03MineInterior", "bgm": "map_underground", "sfx": "clash", "text": "蒼真！慢了一步啊——這面盾夠硬，後排的同學都躲我身後，一個也別想碰他們！" },
+    { "speaker": "suzu", "side": "right", "expression": "sad", "text": "他們每天抽我們的魔力……把倒下的同學直接拖進焚化爐……" },
+    { "speaker": "elena", "side": "left", "expression": "normal", "text": "多謝各位異鄉人相助。我原本以為所有穿越者都是帝國的走狗……但你們不一樣。" },
+    { "speaker": "viktor", "side": "right", "expression": "angry", "bgm": "battle_boss", "sfx": "phaseHorn", "text": "臭小鬼還敢劫牢？每過三回合就先宰一組礦坑奴隸，看你們救不救得完！" }
+  ]
+}

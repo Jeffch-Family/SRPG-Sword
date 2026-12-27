@@ -1,0 +1,12 @@
+{
+  "id": "ch03_opening",
+  "lines": [
+    { "speaker": null, "bg": "ch03MineEntrance", "bgm": "story_dark", "text": "離開焦土村落後，義軍北上抵達血色礦坑外圍。鏽紅崖壁下，木架坑口的火把在鐵柵後搖曳。" },
+    { "speaker": "silas", "side": "left", "expression": "normal", "text": "偵查回報——帝國把低數值穿越者與舊土遺民關在這裡，當作魔力電池日夜榨取。" },
+    { "speaker": "ren", "side": "right", "expression": "sad", "text": "陸和鈴也被關在裡面……他們的魔力被抽了這麼多天，再拖下去會撐不住的！" },
+    { "speaker": null, "bg": "ch03MineInterior", "bgm": "map_underground", "sfx": "clash", "text": "昏暗礦道深處傳來鐵鞭抽打與礦車軌道的轟鳴，牢區的鐵柵後擠滿了枯瘦的俘虜。" },
+    { "speaker": "barton", "side": "left", "expression": "angry", "text": "督軍維克托在北側高台坐鎮，四組礦工牢籠分散四角。拖得越久，被處決的人就越多！" },
+    { "speaker": "kai", "side": "right", "expression": "angry", "text": "全軍突入！先破牢救出陸、鈴和艾琳娜，再救下所有礦工——一個都不許少！" },
+    { "speaker": "shiori", "side": "left", "expression": "normal", "text": "軍議定案：擊破維克托解放礦坑；礦工四組全救觸發舊土信任，慎防處刑倒數。" }
+  ]
+}

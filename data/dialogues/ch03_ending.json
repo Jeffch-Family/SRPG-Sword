@@ -1,0 +1,11 @@
+{
+  "id": "ch03_ending",
+  "lines": [
+    { "speaker": null, "bg": "ch03MineInterior", "bgm": "victory", "text": "督軍倒下，鐵牢一一開啟。獲救的礦工與學生互相攙扶，走出不見天日的礦道。" },
+    { "speaker": "elena", "side": "left", "expression": "normal", "text": "舊土的槍，從今天起為解放而戰。蒼真，讓我跟你們一起走。" },
+    { "speaker": "shiori", "side": "right", "expression": "normal", "text": "繳獲的軍械已清點完畢。反抗軍完成初步整編——我們不再是逃亡者了。" },
+    { "speaker": null, "bg": "ch03RidgeValhart", "bgm": "story_dark", "text": "遠方山脊上，暗紅戰損披風的魁梧將領冷眼俯瞰礦坑的火光，手中巨劍紋絲不動。" },
+    { "speaker": "valhart", "side": "right", "expression": "angry", "text": "巴頓那老傢伙，竟然跟從天而降的異界災星混在一起？連艾琳娜都被他們迷了心智……" },
+    { "speaker": "valhart", "side": "right", "expression": "angry", "text": "法爾塞利亞的舊土，絕不能交給任何外來者！" }
+  ]
+}
