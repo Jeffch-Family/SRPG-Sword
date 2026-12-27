@@ -1,9 +1,9 @@
-import type { ChapterDef, ChestDef, DeployDef, Faction, GameData, ItemInstance, Pos, Stats, Unit } from './types';
-import type { Campaign, PartyMember } from './campaign';
+import type { ChapterDef, ChestDef, DeployDef, Faction, GameData, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, Unit } from './types';
+import { setStoryFlag, type Campaign, type PartyMember } from './campaign';
 import type { SuspendData } from './save';
 import { addToBag, bagFullFor, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
 import { Rng } from './rng';
-import { moveCostOf, terrainAt } from './grid';
+import { manhattan, moveCostOf, terrainAt } from './grid';
 
 export interface GameState {
   data: GameData;
@@ -13,6 +13,7 @@ export interface GameState {
   rng: Rng;
   reinforcementsDone: Set<number>; // 已觸發的 events 索引
   openedChests: Set<string>;       // 已開啟的寶箱鍵（chest.id 或 "x,y"）
+  minerCages: Record<string, MinerCageStatus>; // 礦工牢籠狀態（trapped / rescued / executed）
 }
 
 export function makeUnit(
@@ -109,9 +110,12 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
     ...playerDeploys.map((d) => makeUnit(data, uidFor(d.characterId), d, 'player', memberOf(d.characterId))),
     ...chapter.enemies.map((d) => makeUnit(data, uidFor(d.characterId), d, 'enemy')),
   ];
+  const minerCages: Record<string, MinerCageStatus> = {};
+  for (const c of chapter.minerCages ?? []) minerCages[c.id] = 'trapped';
   return {
     data, units, turn: 1, phase: 'player',
     rng: new Rng(seed), reinforcementsDone: new Set<number>(), openedChests: new Set<string>(),
+    minerCages,
   };
 }
 
@@ -194,12 +198,74 @@ export function openChest(state: GameState, campaign: Campaign, unit: Unit): Ope
   return { ok: true, chest, consumedKey, itemId: chest.itemId, gold, deliveredTo };
 }
 
+/** 計算牢籠距離處決尚餘回合數（0 代表本回合即處決或已處決）。 */
+export function minerCageRemainingTurns(state: GameState, cage: MinerCageDef): number {
+  return Math.max(0, cage.executeTurn - state.turn);
+}
+
+/** 回合開始更新礦工牢籠倒數：達 executeTurn 且仍 trapped 者標記 executed，回傳本回合遭處決之牢籠 ID。 */
+export function tickMinerCages(state: GameState): string[] {
+  const executed: string[] = [];
+  for (const cage of state.data.chapter.minerCages ?? []) {
+    const status = state.minerCages[cage.id] ?? 'trapped';
+    if (status === 'trapped' && state.turn >= cage.executeTurn) {
+      state.minerCages[cage.id] = 'executed';
+      executed.push(cage.id);
+    }
+  }
+  return executed;
+}
+
+/** 檢查單位是否位於未解放之礦工牢籠格上或相鄰 1 格內，可執行救援。 */
+export function canRescueMinerCage(
+  state: GameState, unit: Unit,
+): { ok: true; cage: MinerCageDef } | { ok: false; reason: string } {
+  if (unit.faction !== 'player' || !unit.alive) return { ok: false, reason: '僅存活我方單位可救援' };
+  for (const cage of state.data.chapter.minerCages ?? []) {
+    if ((state.minerCages[cage.id] ?? 'trapped') !== 'trapped') continue;
+    if (manhattan(unit, cage) <= 1) return { ok: true, cage };
+  }
+  return { ok: false, reason: '周圍沒有待救援的礦工牢籠' };
+}
+
+export type RescueMinerResult =
+  | { ok: true; cage: MinerCageDef; rescuedCount: number; totalCount: number; allRescued: boolean }
+  | { ok: false; reason: string };
+
+/** 救援相鄰或同格的礦工牢籠，更新狀態並回傳最新救援進度。 */
+export function rescueMinerCage(state: GameState, unit: Unit): RescueMinerResult {
+  const chk = canRescueMinerCage(state, unit);
+  if (!chk.ok) return { ok: false, reason: chk.reason };
+  state.minerCages[chk.cage.id] = 'rescued';
+  const cages = state.data.chapter.minerCages ?? [];
+  const rescuedCount = cages.filter((c) => state.minerCages[c.id] === 'rescued').length;
+  return {
+    ok: true,
+    cage: chk.cage,
+    rescuedCount,
+    totalCount: cages.length,
+    allRescued: cages.length > 0 && rescuedCount === cages.length,
+  };
+}
+
+/** 過關結算礦工全救 Flag：所有牢籠皆為 rescued 時自動寫入 FLAG_RIVAL3_CH03_SAVE_MINERS（或章節指定 Flag）。 */
+export function settleMinerCageFlags(state: GameState, campaign: Campaign): boolean {
+  const cages = state.data.chapter.minerCages ?? [];
+  if (cages.length === 0) return false;
+  if (!cages.every((c) => state.minerCages[c.id] === 'rescued')) return false;
+  const flagId = state.data.chapter.allRescuedFlag ?? 'FLAG_RIVAL3_CH03_SAVE_MINERS';
+  return setStoryFlag(campaign, flagId, true);
+}
+
 /** boss 死/退=勝；生存回合達標=勝；敗北角色（chapter.defeat.charIds）HP歸零重傷撤退=敗（同時發生時敗北優先）。 */
 export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
   const defeatIds = state.data.chapter.defeat?.charIds as string[] | undefined;
   if (defeatIds?.length
     ? state.units.some((u) => defeatIds.includes(u.charId) && !u.alive)
     : state.units.some((u) => u.isLord && !u.alive)) return 'defeat';
+  // Ch.03 敗北條件：所有礦工牢籠全數被處決即敗北（敗北優先於勝利）
+  const cages = state.data.chapter.minerCages ?? [];
+  if (cages.length > 0 && cages.every((c) => state.minerCages[c.id] === 'executed')) return 'defeat';
   // 2026-12-27 B組定案：rescue_escape 章（Ch.02）Boss 擊退/倒下不直接勝利，須救出指定角色全軍脫出或撐滿回合。
   if (state.data.chapter.victory?.type === 'rescue_escape') {
     const v = state.data.chapter.victory as { rescueCharId?: string; escapeMaxX?: number; surviveTurns?: number };
@@ -291,6 +357,7 @@ export function startPlayerTurn(state: GameState): void {
     // 焦土火焰地形：回合開始固定傷害（保底 1 HP，不因地形直接敗北）
     if ((terrain.damagePerTurn ?? 0) > 0) u.hp = Math.max(1, u.hp - (terrain.damagePerTurn ?? 0));
   }
+  tickMinerCages(state);
 }
 
 /**
@@ -340,9 +407,15 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
     u.wlv = Math.max(u.wlv ?? 3, ...u.weapons.map((i) => data.weapons.get(i.itemId)?.reqWlv ?? 1));
     u.weaponTypes = [...new Set([...u.weaponTypes, ...u.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[]])];
   }
+  const minerCages: Record<string, MinerCageStatus> = {};
+  for (const c of data.chapter.minerCages ?? []) {
+    const saved = suspend.minerCages?.[c.id];
+    minerCages[c.id] = saved === 'rescued' || saved === 'executed' ? saved : 'trapped';
+  }
   return {
     data, units, turn: suspend.turn, phase: suspend.phase,
     rng: new Rng(seed), reinforcementsDone: new Set(suspend.eventsDone),
     openedChests: new Set(suspend.openedChests ?? []),
+    minerCages,
   };
 }

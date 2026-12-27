@@ -101,6 +101,17 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
         throw new Error(`chapter ${ch.id}: unknown chest item ${chest.itemId}`);
       }
     }
+    const cageIds = new Set<string>();
+    for (const cage of ch.minerCages ?? []) {
+      if (!cage.id || cageIds.has(cage.id)) throw new Error(`chapter ${ch.id}: invalid or duplicate minerCage id ${cage.id}`);
+      cageIds.add(cage.id);
+      if (cage.x < 0 || cage.y < 0 || cage.x >= ch.map.width || cage.y >= ch.map.height) {
+        throw new Error(`chapter ${ch.id}: minerCage ${cage.id} out of bounds (${cage.x},${cage.y})`);
+      }
+      if (typeof cage.executeTurn !== 'number' || cage.executeTurn < 1) {
+        throw new Error(`chapter ${ch.id}: minerCage ${cage.id} invalid executeTurn`);
+      }
+    }
   }
   return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues, items };
 }
