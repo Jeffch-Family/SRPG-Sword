@@ -1,113 +1,131 @@
 [
-  {
-    "id": "vulnerary",
-    "name": "傷藥",
-    "type": "item",
-    "might": 0,
-    "hit": 100,
-    "crit": 0,
-    "weight": 0,
-    "range": [
-      0,
-      0
-    ],
-    "uses": 3,
-    "reqWlv": 1,
-    "magic": false,
-    "healAmount": 10,
-    "price": 300
-  },
-  {
-    "id": "guardian_charm",
-    "name": "護身符",
-    "type": "item",
-    "might": 0,
-    "hit": 100,
-    "crit": 0,
-    "weight": 0,
-    "range": [
-      0,
-      0
-    ],
-    "uses": 1,
-    "reqWlv": 1,
-    "magic": false,
-    "price": 2000,
-    "passive": "guardian_charm"
-  },
-  {
-    "id": "chest_key",
-    "name": "寶箱鑰匙",
-    "type": "item",
-    "might": 0,
-    "hit": 100,
-    "crit": 0,
-    "weight": 0,
-    "range": [
-      0,
-      0
-    ],
-    "uses": 2,
-    "reqWlv": 1,
-    "magic": false,
-    "price": 300,
-    "effect": "unlock"
-  },
-  {
-    "id": "revive_potion",
-    "name": "復活藥水",
-    "type": "item",
-    "might": 0,
-    "hit": 100,
-    "crit": 0,
-    "weight": 0,
-    "range": [
-      0,
-      0
-    ],
-    "uses": 1,
-    "reqWlv": 1,
-    "magic": false,
-    "price": 3500,
-    "effect": "revive_ally",
-    "prepOnly": true,
-    "classicOnly": true
-  },
-  {
-    "id": "flame_gem",
-    "name": "炎紋原石",
-    "type": "item",
-    "might": 0,
-    "hit": 100,
-    "crit": 0,
-    "weight": 0,
-    "range": [
-      0,
-      0
-    ],
-    "uses": 1,
-    "reqWlv": 1,
-    "magic": false,
-    "price": 0,
-    "effect": "forge_material",
-    "prepOnly": true
-  },
-  {
-    "id": "antidote",
-    "name": "解毒藥",
-    "type": "item",
-    "might": 0,
-    "hit": 100,
-    "crit": 0,
-    "weight": 0,
-    "range": [
-      0,
-      0
-    ],
-    "uses": 3,
-    "reqWlv": 1,
-    "magic": false,
-    "price": 400,
-    "effect": "cleanse_status"
-  }
+    {
+        "id": "vulnerary",
+        "name": "傷藥",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 3,
+        "reqWlv": 1,
+        "magic": false,
+        "healAmount": 10,
+        "price": 300
+    },
+    {
+        "id": "guardian_charm",
+        "name": "護身符",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 1,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 2000,
+        "passive": "guardian_charm"
+    },
+    {
+        "id": "chest_key",
+        "name": "寶箱鑰匙",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 2,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 300,
+        "effect": "unlock"
+    },
+    {
+        "id": "revive_potion",
+        "name": "復活藥水",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 1,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 3500,
+        "effect": "revive_ally",
+        "prepOnly": true,
+        "classicOnly": true
+    },
+    {
+        "id": "flame_gem",
+        "name": "炎紋原石",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 1,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 0,
+        "effect": "forge_material",
+        "prepOnly": true
+    },
+    {
+        "id": "antidote",
+        "name": "解毒藥",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 3,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 400,
+        "effect": "cleanse_status"
+    },
+    {
+        "id": "elixir",
+        "name": "特效藥",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 3,
+        "reqWlv": 1,
+        "magic": false,
+        "healAmount": 30,
+        "price": 900
+    }
 ]

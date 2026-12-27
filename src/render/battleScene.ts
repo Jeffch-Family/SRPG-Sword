@@ -144,11 +144,21 @@ export class BattleScene {
     this.setFrame(f, frame ?? map[state]);
   }
   private bgUrlFor(terrainId: string): string {
-    // #23-A-Fix + QA P0-5：依章節＋地形派發戰鬥背景（Ch.03 礦坑內景、Ch.02 焦土村莊、Ch.01 要塞平原／森林／橋樑）
+    // #23-A-Fix + QA P0-5 + 高配 2W 戰鬥背景（MAP_BG_SPEC §6.1）：Ch.01–Ch.04 全數派發原生 2560×720 2W 全景
     const chId = this.data.chapter.id;
-    if (chId === 'chapter03') return BACKGROUNDS.ch03MineInterior;
     const base = battleBgForTerrainGroup(terrainBgGroup(terrainId));
-    if (chId === 'chapter02' && base === BACKGROUNDS.plainFortress) return BACKGROUNDS.ch02BurningVillage;
+    if (chId === 'chapter04') return BACKGROUNDS.ch04BattleNight;
+    if (chId === 'chapter03') return BACKGROUNDS.ch03BattleMine;
+    if (chId === 'chapter02') {
+      if (base === BACKGROUNDS.forestBattle) return BACKGROUNDS.ch01BattleForest;
+      if (base === BACKGROUNDS.bridgeBattle) return BACKGROUNDS.bridgeBattle;
+      return BACKGROUNDS.ch02BattleScorched;
+    }
+    if (chId === 'chapter01') {
+      if (base === BACKGROUNDS.forestBattle) return BACKGROUNDS.ch01BattleForest;
+      if (base === BACKGROUNDS.bridgeBattle) return BACKGROUNDS.bridgeBattle;
+      return BACKGROUNDS.ch01BattlePlain;
+    }
     return base;
   }
   /** #23-A-Fix 銀藍月牙劍氣圖形（薙刀2格反擊）：雙弧月牙＋白芯，禁白箭。 */
@@ -173,9 +183,12 @@ export class BattleScene {
     // 舊版全量並行100+圖與chapterPreloader的probe重複decode互相搶頻寬/主線程。
     const urls = new Set<string>([
       ...['plain', 'forest', 'bridge', 'fort', 'fire', 'village', 'rail'].map((tid) => this.bgUrlFor(tid)),
-      BACKGROUNDS.ch02BurningVillage,
-      BACKGROUNDS.ch03MineInterior,
-    ]); // #27 Ch.02焦土與Ch.03礦坑戰鬥背景一併預載
+      BACKGROUNDS.ch01BattlePlain,
+      BACKGROUNDS.ch01BattleForest,
+      BACKGROUNDS.ch02BattleScorched,
+      BACKGROUNDS.ch03BattleMine,
+      BACKGROUNDS.ch04BattleNight,
+    ]); // 高配 2W 戰鬥全景一併預載
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
     softDiscTex(); beamTex(); shardTex(); // #26-A7 classFx離屏Canvas紋理預建，首戰不臨時建
     await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));

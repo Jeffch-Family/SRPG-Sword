@@ -140,7 +140,7 @@ export function applyClearGold(campaign: Campaign, clearGold: number): number {
   campaign.gold += clearGold;
   return campaign.gold;
 }
-export const CHAPTER_ORDER = ['chapter01', 'chapter02', 'chapter03'];
+export const CHAPTER_ORDER = ['chapter01', 'chapter02', 'chapter03', 'chapter04'];
 
 export function memberFromDef(data: GameData, charId: string): PartyMember {
   const def = data.characters.get(charId);
@@ -289,11 +289,13 @@ export function restoreCampaignSnapshot(snapshot: Campaign | null | undefined, f
   return structuredClone(snapshot ?? fallback);
 }
 
-/** 敗北畫面原因文案單一來源（含 Ch.03 礦工全遭處決、Ch.02 蓮／Ch.01 蒼真澪撤退）。 */
+/** 敗北畫面原因文案單一來源（含 Ch.04 守旗失守、Ch.03 礦工全遭處決、Ch.02 蓮／Ch.01 蒼真澪撤退）。 */
 export function defeatReasonText(
   chapter: ChapterDef,
   minerCages?: Record<string, MinerCageStatus>,
+  flagCaptured = false,
 ): string {
+  if (flagCaptured) return '敵軍佔領了中央守衛旗幟！調整防線再試一次吧。';
   const cages = chapter.minerCages ?? [];
   if (cages.length > 0 && cages.every((c) => minerCages?.[c.id] === 'executed')) {
     return '四組礦工俘虜全數遭處決了。調整分工再試一次吧。';

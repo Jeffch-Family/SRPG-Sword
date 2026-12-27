@@ -5,7 +5,7 @@ import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyRe
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
-import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, snapshotCampaign, restoreCampaignSnapshot, defeatReasonText, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
+import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, snapshotCampaign, restoreCampaignSnapshot, defeatReasonText, hasStoryFlag, setStoryFlag, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { isQaMode, buildQaChapterCampaign } from './core/qaMode';
 import { buyItem, sellItem, canSellItem } from './core/shop';
 import { isForgeUnlocked, canForgeWeapon, forgeWeapon, formatForgedWeaponName, effectiveWeaponDef, nextForgeUpgrade, clampForgeLevel, MAX_FORGE_LEVEL } from './core/forge';
@@ -507,6 +507,19 @@ function showCommands(u: Unit) {
       if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
       sfx.confirm();
       toast(res.allRescued ? `全數礦工（${res.rescuedCount}/${res.totalCount}）已成功救出！` : `救出礦工俘虜（${res.rescuedCount}/${res.totalCount}）`);
+      finishUnit();
+    }, false, 'cmd-heal');
+  }
+  const sakuTalkTarget = data.chapter.id === 'chapter04' && u.charId === 'ren' && !hasStoryFlag(campaign, 'FLAG_RIVAL2_CH04_REN_TALK')
+    ? state.units.find((e) => e.charId === 'saku' && e.alive && manhattan(u, e) === 1)
+    : undefined;
+  if (sakuTalkTarget) {
+    mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
+      sfx.confirm();
+      hideCommands();
+      setStoryFlag(campaign, 'FLAG_RIVAL2_CH04_REN_TALK', true);
+      await playDialogueById('ch04_saku_ren_talk', 'story');
+      toast('宿敵旗標達成：白石 蓮與霧島 朔對話！', 2800, 'gold');
       finishUnit();
     }, false, 'cmd-heal');
   }
@@ -1115,6 +1128,13 @@ async function doBattle(attacker: Unit, defender: Unit) {
   clearToast(); // 進戰鬥前清地圖提示，金幣等回地圖才顯示
   const bossFirst = !bossDialogueDone && (attacker.isBoss || defender.isBoss);
   if (bossFirst) bossDialogueDone = true;
+  const renSakuPair = data.chapter.id === 'chapter04'
+    && !hasStoryFlag(campaign, 'FLAG_RIVAL2_CH04_REN_TALK')
+    && ((attacker.charId === 'ren' && defender.charId === 'saku') || (attacker.charId === 'saku' && defender.charId === 'ren'));
+  if (renSakuPair) {
+    setStoryFlag(campaign, 'FLAG_RIVAL2_CH04_REN_TALK', true);
+    await playDialogueById('ch04_saku_ren_talk', 'story');
+  }
   mode = 'battle';
   hideCommands();
   mapScene.clearHighlights();
@@ -1402,7 +1422,9 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     if (!isAllyDeathBgm()) playBgm('off'); // #20 蒼真陣亡哀傷曲持續伴隨敗北畫面至重開/標題
     sfx.death();
     const el = $('result');
-    const defeatReason = defeatReasonText(data.chapter, state.minerCages);
+    const defendTile = data.chapter.defeat?.defendTile as { x: number; y: number } | undefined;
+    const flagCaptured = !!defendTile && state.units.some((u) => u.faction === 'enemy' && u.alive && u.x === defendTile.x && u.y === defendTile.y);
+    const defeatReason = defeatReasonText(data.chapter, state.minerCages, flagCaptured);
     const slots = listSlots(storage);
     const hasAnySave = slots.some(Boolean);
     const loadSlotBtns = slots.map((s, i) => `<button class="dia-btn result-slot" data-defeat-load="${i}" ${s ? '' : 'disabled'}>${slotLabel(i)}</button>`).join('');
@@ -2542,7 +2564,10 @@ async function init() {
   // 舊版兩者並行重複decode同一批圖互相搶頻寬，是首戰頓卡來源之一。
   void battleScene.preload()
     .then(() => battleScene.warmupGpu(app.renderer as never))
-    .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.plainFortress, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] }).then(() => preloadChapterAssets('ch02', { backgroundUrls: [BACKGROUNDS.ch02BurningVillage] }))) // #27 Ch.02素材預載
+    .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.ch01BattlePlain, BACKGROUNDS.ch01BattleForest, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] })
+      .then(() => preloadChapterAssets('ch02', { backgroundUrls: [BACKGROUNDS.ch02BattleScorched] }))
+      .then(() => preloadChapterAssets('ch03', { backgroundUrls: [BACKGROUNDS.ch03BattleMine] }))
+      .then(() => preloadChapterAssets('ch04', { backgroundUrls: [BACKGROUNDS.ch04BattleNight] }))) // Ch.01–04 2W 戰鬥背景預載
     .catch(() => null);
   document.addEventListener('pointerdown', () => warAmbience.warmup(), { once: true }); // #26-A7 AudioContext首觸預建，首戰不臨時建
   app.stage.addChild(mapScene.root, battleScene.root);

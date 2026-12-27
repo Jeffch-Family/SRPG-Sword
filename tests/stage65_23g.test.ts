@@ -6,7 +6,7 @@ const html = readFileSync('index.html', 'utf8');
 const src = readFileSync('src/assets/portraits.ts', 'utf8');
 describe('#23-G 錨點架構根治＋武器條撐滿', () => {
   it('單一權威表12人，舊雙表廢除無雙源', () => {
-    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(19);
+    expect(Object.keys(CHARACTER_PORTRAIT_ANCHOR)).toHaveLength(32);
     expect(src).not.toContain('export const PORTRAIT_FOCUS');
     expect(src).not.toContain('DETAIL_PORTRAIT_FOCUS:');
     expect(src).not.toContain('cropX');
@@ -29,7 +29,7 @@ describe('#23-G 錨點架構根治＋武器條撐滿', () => {
         const m = st.match(/inset\(([\d.]+)% ([\d.]+)% ([\d.]+)% ([\d.]+)%\)/)!;
         const center = +m[4] + (100 - +m[4] - +m[2]) / 2;
         const cx = view === 'face' ? (a.faceX ?? a.x) : view === 'detail' ? (a.detailX ?? a.x) : (a.bustX ?? a.x); // #23-H/H2 kai 專屬覆寫
-        if (!(view==='detail' && ['ren','silas','tsukasa','riku','suzu','elena','viktor'].includes(id))) expect(Math.abs(center - cx * 100), `${id}/${view}中心`).toBeLessThan(0.6); // 新角detail全寬裁窗
+        if (!(view==='detail' && ['ren','silas','tsukasa','riku','suzu','elena','viktor','hayato','gareth','lilith','mars','saku','demon_shaman','harpy','demon_warrior','demon_archer','demon_dark_knight','dark_wyvern','dire_wolf','skeleton'].includes(id))) expect(Math.abs(center - cx * 100), `${id}/${view}中心`).toBeLessThan(0.6); // 新角detail全寬裁窗
       }
     }
     expect(cropInsetsX(52, 40)).toEqual({ left: 32, right: 28 });

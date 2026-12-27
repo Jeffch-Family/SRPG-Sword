@@ -6,13 +6,27 @@ import { externalSpriteUrl } from './spriteManifest';
 export type AnimFrame = 'idle' | 'run1' | 'run2' | 'run3' | 'run4' | 'windup' | 'strike' | 'strike_low'
   | 'recovery' | 'hurt' | 'dodge' | 'ult_pose' | 'ult_windup' | 'ult_strike1' | 'ult_strike2' | 'ult_finish';
 
-export const BATTLE_CHARS = ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise',
-  'boss_garem', 'brigand', 'enemy_archer', 'enemy_mage', 'soldier', 'ren', 'silas', 'tsukasa', 'riku', 'suzu', 'elena', 'viktor'] as const;
-export const HERO_CHARS = ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise', 'ren', 'silas', 'riku', 'suzu', 'elena'] as const;
+export const BATTLE_CHARS = [
+  'kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise',
+  'boss_garem', 'brigand', 'enemy_archer', 'enemy_mage', 'soldier',
+  'ren', 'silas', 'tsukasa', 'riku', 'suzu', 'elena', 'viktor',
+  'hayato', 'gareth', 'lilith', 'mars', 'saku',
+  'demon_shaman', 'harpy', 'demon_warrior', 'demon_archer', 'demon_dark_knight',
+  'dark_wyvern', 'dire_wolf', 'skeleton',
+] as const;
+export const HERO_CHARS = [
+  'kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise',
+  'ren', 'silas', 'riku', 'suzu', 'elena',
+  'hayato', 'gareth', 'lilith',
+] as const;
 const BASE8: AnimFrame[] = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'];
 
 function sheet(charId: string): Partial<Record<AnimFrame, string>> {
-  const frames: AnimFrame[] = charId === 'barton' ? [...BASE8, 'strike_low', 'run3', 'run4'] : ['ren','silas','tsukasa','riku','suzu','elena','viktor'].includes(charId) ? [...BASE8, 'ult_windup', 'ult_strike1'] : BASE8;
+  const frames: AnimFrame[] = charId === 'barton'
+    ? [...BASE8, 'strike_low', 'run3', 'run4']
+    : ['ren', 'silas', 'tsukasa', 'riku', 'suzu', 'elena', 'viktor'].includes(charId)
+      ? [...BASE8, 'ult_windup', 'ult_strike1']
+      : BASE8;
   return Object.fromEntries(frames.map((f) => [f, externalSpriteUrl(charId, 't1', f)]));
 }
 

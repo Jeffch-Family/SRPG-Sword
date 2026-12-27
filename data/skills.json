@@ -1,237 +1,299 @@
 [
-  {
-    "id": "azure_combo",
-    "name": "裂空連斬",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "azure_combo",
+        "name": "裂空連斬",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 1.6,
+        "cutIn": true,
+        "description": "該擊化作連續3段斬擊，總傷害×1.6分3下跳出（不追加額外攻擊）"
     },
-    "value": 1.6,
-    "cutIn": true,
-    "description": "該擊化作連續3段斬擊，總傷害×1.6分3下跳出（不追加額外攻擊）"
-  },
-  {
-    "id": "flame_burst",
-    "name": "炎紋爆裂",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "flame_burst",
+        "name": "炎紋爆裂",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 2,
+        "cutIn": true,
+        "description": "該擊傷害×2"
     },
-    "value": 2,
-    "cutIn": true,
-    "description": "該擊傷害×2"
-  },
-  {
-    "id": "deadeye",
-    "name": "鷹眼狙擊",
-    "type": "crit_boost",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl_half",
-      "bonus": 10
+    {
+        "id": "deadeye",
+        "name": "鷹眼狙擊",
+        "type": "crit_boost",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl_half",
+                           "bonus": 10
+                       },
+        "value": 30,
+        "cutIn": true,
+        "description": "必殺率+30（必殺傷害×3；未必殺時保底傷害×1.25）"
     },
-    "value": 30,
-    "cutIn": true,
-    "description": "必殺率+30（必殺傷害×3；未必殺時保底傷害×1.25）"
-  },
-  {
-    "id": "aegis_guard",
-    "name": "盾之守護",
-    "type": "guard",
-    "trigger": "on_defend",
-    "activation": {
-      "formula": "level",
-      "bonus": 5
+    {
+        "id": "aegis_guard",
+        "name": "盾之守護",
+        "type": "guard",
+        "trigger": "on_defend",
+        "activation": {
+                           "formula": "level",
+                           "bonus": 5
+                       },
+        "value": 0.5,
+        "cutIn": false,
+        "description": "受擊時傷害減半"
     },
-    "value": 0.5,
-    "cutIn": false,
-    "description": "受擊時傷害減半"
-  },
-  {
-    "id": "miracle",
-    "name": "祈禱",
-    "type": "guard",
-    "trigger": "on_defend",
-    "activation": {
-      "formula": "lck"
+    {
+        "id": "miracle",
+        "name": "祈禱",
+        "type": "guard",
+        "trigger": "on_defend",
+        "activation": {
+                           "formula": "lck"
+                       },
+        "value": 0,
+        "cutIn": true,
+        "description": "致命傷害時以HP1存活（每章一次）"
     },
-    "value": 0,
-    "cutIn": true,
-    "description": "致命傷害時以HP1存活（每章一次）"
-  },
-  {
-    "id": "life_drain",
-    "name": "吸血劍",
-    "type": "heal_on_hit",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "life_drain",
+        "name": "吸血劍",
+        "type": "heal_on_hit",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 0.5,
+        "cutIn": false,
+        "description": "回復造成傷害的50%"
     },
-    "value": 0.5,
-    "cutIn": false,
-    "description": "回復造成傷害的50%"
-  },
-  {
-    "id": "vantage",
-    "name": "先制反擊",
-    "type": "negate_counter",
-    "trigger": "on_defend",
-    "activation": {
-      "formula": "fixed",
-      "rate": 100
+    {
+        "id": "vantage",
+        "name": "先制反擊",
+        "type": "negate_counter",
+        "trigger": "on_defend",
+        "activation": {
+                           "formula": "fixed",
+                           "rate": 100
+                       },
+        "value": 1,
+        "cutIn": false,
+        "description": "反擊時先於對方追擊出手"
     },
-    "value": 1,
-    "cutIn": false,
-    "description": "反擊時先於對方追擊出手"
-  },
-  {
-    "id": "barton_charge",
-    "name": "破陣衝鋒",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "barton_charge",
+        "name": "破陣衝鋒",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 2,
+        "cutIn": true,
+        "description": "騎槍衝鋒，該擊傷害×2"
     },
-    "value": 2,
-    "cutIn": true,
-    "description": "騎槍衝鋒，該擊傷害×2"
-  },
-  {
-    "id": "mio_holy",
-    "name": "聖光奇蹟",
-    "type": "heal_multiplier",
-    "trigger": "on_heal",
-    "activation": {
-      "formula": "skl",
-      "bonus": 5
+    {
+        "id": "mio_holy",
+        "name": "聖光奇蹟",
+        "type": "heal_multiplier",
+        "trigger": "on_heal",
+        "activation": {
+                           "formula": "skl",
+                           "bonus": 5
+                       },
+        "value": 1.8,
+        "cutIn": true,
+        "description": "治療量變為1.8倍（溢出回滿）"
     },
-    "value": 1.8,
-    "cutIn": true,
-    "description": "治療量變為1.8倍（溢出回滿）"
-  },
-  {
-    "id": "mio_moon_flash",
-    "name": "月影・一閃",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "mio_moon_flash",
+        "name": "月影・一閃",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 2,
+        "cutIn": true,
+        "description": "月影一閃，該擊傷害×2"
     },
-    "value": 2,
-    "cutIn": true,
-    "description": "月影一閃，該擊傷害×2"
-  },
-  {
-    "id": "garem_crush",
-    "name": "鋼鐵重壓",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "garem_crush",
+        "name": "鋼鐵重壓",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 2,
+        "cutIn": true,
+        "description": "鋼鐵守將重壓突刺，該擊傷害×2"
     },
-    "value": 2,
-    "cutIn": true,
-    "description": "鋼鐵守將重壓突刺，該擊傷害×2"
-  },
-  {
-    "id": "ren_holy_light",
-    "name": "聖光撫傷",
-    "type": "heal_multiplier",
-    "trigger": "on_heal",
-    "activation": {
-      "formula": "skl",
-      "bonus": 5
+    {
+        "id": "ren_holy_light",
+        "name": "聖光撫傷",
+        "type": "heal_multiplier",
+        "trigger": "on_heal",
+        "activation": {
+                           "formula": "skl",
+                           "bonus": 5
+                       },
+        "value": 1.6,
+        "cutIn": true,
+        "description": "治療量變為1.6倍（正式版兼解除異常狀態）"
     },
-    "value": 1.6,
-    "cutIn": true,
-    "description": "治療量變為1.6倍（正式版兼解除異常狀態）"
-  },
-  {
-    "id": "silas_forest_arrow",
-    "name": "林間無聲箭",
-    "type": "crit_boost",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl_half",
-      "bonus": 10
+    {
+        "id": "silas_forest_arrow",
+        "name": "林間無聲箭",
+        "type": "crit_boost",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl_half",
+                           "bonus": 10
+                       },
+        "value": 35,
+        "cutIn": true,
+        "description": "必殺率+35（必殺傷害×3；未必殺時保底傷害×1.25）"
     },
-    "value": 35,
-    "cutIn": true,
-    "description": "必殺率+35（必殺傷害×3；未必殺時保底傷害×1.25）"
-  },
-  {
-    "id": "tsukasa_dawn_lance",
-    "name": "黎明聖騎貫穿",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "tsukasa_dawn_lance",
+        "name": "黎明聖騎貫穿",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 2,
+        "cutIn": true,
+        "description": "聖騎衝鋒，該擊傷害×2（雙支援劍／槍）"
     },
-    "value": 2,
-    "cutIn": true,
-    "description": "聖騎衝鋒，該擊傷害×2（雙支援劍／槍）"
-  },
-  {
-    "id": "riku_iron_wall",
-    "name": "鐵壁反震",
-    "type": "guard",
-    "trigger": "on_defend",
-    "activation": {
-      "formula": "level",
-      "bonus": 10
+    {
+        "id": "riku_iron_wall",
+        "name": "鐵壁反震",
+        "type": "guard",
+        "trigger": "on_defend",
+        "activation": {
+                           "formula": "level",
+                           "bonus": 10
+                       },
+        "value": 0.5,
+        "cutIn": true,
+        "description": "受擊傷害減半（盾牆防線核心）"
     },
-    "value": 0.5,
-    "cutIn": true,
-    "description": "受擊傷害減半（盾牆防線核心）"
-  },
-  {
-    "id": "suzu_storm",
-    "name": "嵐風撕裂",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl_half"
+    {
+        "id": "suzu_storm",
+        "name": "嵐風撕裂",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl_half"
+                       },
+        "value": 2,
+        "cutIn": true,
+        "description": "風／雷魔法傷害×2"
     },
-    "value": 2,
-    "cutIn": true,
-    "description": "風／雷魔法傷害×2"
-  },
-  {
-    "id": "elena_old_lance",
-    "name": "舊土長槍",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "elena_old_lance",
+        "name": "舊土長槍",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 1.8,
+        "cutIn": true,
+        "description": "長槍突刺傷害×1.8"
     },
-    "value": 1.8,
-    "cutIn": true,
-    "description": "長槍突刺傷害×1.8"
-  },
-  {
-    "id": "viktor_iron_whip",
-    "name": "鐵鞭壓榨",
-    "type": "heal_on_hit",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "viktor_iron_whip",
+        "name": "鐵鞭壓榨",
+        "type": "heal_on_hit",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 0.3,
+        "cutIn": true,
+        "description": "鐵鞭抽擊並回復造成傷害的30%"
     },
-    "value": 0.3,
-    "cutIn": true,
-    "description": "鐵鞭抽擊並回復造成傷害的30%"
-  },
-  {
-    "id": "valhart_general_slash",
-    "name": "大將軍斬",
-    "type": "damage_multiplier",
-    "trigger": "on_attack",
-    "activation": {
-      "formula": "skl"
+    {
+        "id": "valhart_general_slash",
+        "name": "大將軍斬",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 2.2,
+        "cutIn": true,
+        "description": "舊土大將軍巨劍重斬，該擊傷害×2.2"
     },
-    "value": 2.2,
-    "cutIn": true,
-    "description": "舊土大將軍巨劍重斬，該擊傷害×2.2"
-  }
+    {
+        "id": "hayato_gale_lance",
+        "cutIn": true,
+        "name": "疾風突刺",
+        "type": "damage_multiplier",
+        "description": "輕騎疾風突刺，該擊傷害×1.8",
+        "value": 1.8,
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       }
+    },
+    {
+        "id": "gareth_bastion",
+        "cutIn": true,
+        "name": "王國鐵壁",
+        "type": "guard",
+        "description": "舊王國重騎士護盾，受擊傷害減半",
+        "value": 0.5,
+        "trigger": "on_defend",
+        "activation": {
+                           "formula": "level",
+                           "bonus": 10
+                       }
+    },
+    {
+        "id": "lilith_herb_grace",
+        "cutIn": true,
+        "name": "邊境草藥術",
+        "type": "heal_multiplier",
+        "description": "草藥精煉加持，治療量變為1.7倍",
+        "value": 1.7,
+        "trigger": "on_heal",
+        "activation": {
+                           "formula": "skl",
+                           "bonus": 5
+                       }
+    },
+    {
+        "id": "mars_abyss_cleave",
+        "cutIn": true,
+        "name": "深淵破陣",
+        "type": "damage_multiplier",
+        "description": "重裝魔騎士重戟破陣，該擊傷害×2",
+        "value": 2,
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       }
+    },
+    {
+        "id": "saku_void_curse",
+        "cutIn": true,
+        "name": "深淵黑咒",
+        "type": "damage_multiplier",
+        "description": "黑咒解放，該擊魔法傷害×1.9",
+        "value": 1.9,
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       }
+    }
 ]

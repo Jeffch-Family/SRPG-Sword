@@ -1,297 +1,613 @@
 [
-  {
-    "id": "lord",
-    "name": "領主",
-    "movType": "foot",
-    "baseMov": 5,
-    "usableWeapons": [
-      "sword"
-    ],
-    "statCaps": {
-      "hp": 60,
-      "str": 26,
-      "mag": 20,
-      "skl": 28,
-      "spd": 28,
-      "lck": 30,
-      "def": 24,
-      "res": 22,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "lord",
+        "name": "領主",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "sword"
+                          ],
+        "statCaps": {
+                         "hp": 60,
+                         "str": 26,
+                         "mag": 20,
+                         "skl": 28,
+                         "spd": 28,
+                         "lck": 30,
+                         "def": 24,
+                         "res": 22,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 10,
+                              "str": 5,
+                              "skl": 5,
+                              "spd": 5,
+                              "cha": 5,
+                              "con": 5
+                          },
+        "traits": [
+
+                   ]
     },
-    "growthBonuses": {
-      "hp": 10,
-      "str": 5,
-      "skl": 5,
-      "spd": 5,
-      "cha": 5,
-      "con": 5
+    {
+        "id": "cavalier",
+        "name": "騎士",
+        "movType": "mounted",
+        "baseMov": 7,
+        "usableWeapons": [
+                              "sword",
+                              "lance"
+                          ],
+        "statCaps": {
+                         "hp": 60,
+                         "str": 26,
+                         "mag": 20,
+                         "skl": 26,
+                         "spd": 27,
+                         "lck": 30,
+                         "def": 26,
+                         "res": 24,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 10,
+                              "str": 5,
+                              "def": 10,
+                              "con": 5
+                          },
+        "traits": [
+                       "mounted"
+                   ]
     },
-    "traits": []
-  },
-  {
-    "id": "cavalier",
-    "name": "騎士",
-    "movType": "mounted",
-    "baseMov": 7,
-    "usableWeapons": [
-      "sword",
-      "lance"
-    ],
-    "statCaps": {
-      "hp": 60,
-      "str": 26,
-      "mag": 20,
-      "skl": 26,
-      "spd": 27,
-      "lck": 30,
-      "def": 26,
-      "res": 24,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "archer",
+        "name": "弓手",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "bow"
+                          ],
+        "statCaps": {
+                         "hp": 55,
+                         "str": 25,
+                         "mag": 20,
+                         "skl": 29,
+                         "spd": 28,
+                         "lck": 30,
+                         "def": 22,
+                         "res": 22,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 5,
+                              "skl": 10,
+                              "spd": 5,
+                              "lck": 5
+                          },
+        "traits": [
+
+                   ]
     },
-    "growthBonuses": {
-      "hp": 10,
-      "str": 5,
-      "def": 10,
-      "con": 5
+    {
+        "id": "cleric",
+        "name": "修女",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "staff",
+                              "light"
+                          ],
+        "statCaps": {
+                         "hp": 52,
+                         "str": 18,
+                         "mag": 27,
+                         "skl": 25,
+                         "spd": 26,
+                         "lck": 30,
+                         "def": 20,
+                         "res": 28,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 5,
+                              "mag": 5,
+                              "res": 10,
+                              "lck": 5,
+                              "cha": 5
+                          },
+        "traits": [
+
+                   ]
     },
-    "traits": [
-      "mounted"
-    ]
-  },
-  {
-    "id": "archer",
-    "name": "弓手",
-    "movType": "foot",
-    "baseMov": 5,
-    "usableWeapons": [
-      "bow"
-    ],
-    "statCaps": {
-      "hp": 55,
-      "str": 25,
-      "mag": 20,
-      "skl": 29,
-      "spd": 28,
-      "lck": 30,
-      "def": 22,
-      "res": 22,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "mage",
+        "name": "魔導士",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "fire",
+                              "thunder",
+                              "wind",
+                              "dark",
+                              "light"
+                          ],
+        "statCaps": {
+                         "hp": 52,
+                         "str": 18,
+                         "mag": 28,
+                         "skl": 26,
+                         "spd": 27,
+                         "lck": 30,
+                         "def": 20,
+                         "res": 26,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 5,
+                              "mag": 10,
+                              "skl": 5,
+                              "res": 5
+                          },
+        "traits": [
+
+                   ]
     },
-    "growthBonuses": {
-      "hp": 5,
-      "skl": 10,
-      "spd": 5,
-      "lck": 5
+    {
+        "id": "soldier",
+        "name": "士兵",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "lance"
+                          ],
+        "statCaps": {
+                         "hp": 58,
+                         "str": 26,
+                         "mag": 22,
+                         "skl": 28,
+                         "spd": 28,
+                         "lck": 30,
+                         "def": 25,
+                         "res": 25,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 10,
+                              "str": 5,
+                              "def": 5,
+                              "skl": 5,
+                              "con": 5
+                          },
+        "traits": [
+
+                   ]
     },
-    "traits": []
-  },
-  {
-    "id": "cleric",
-    "name": "修女",
-    "movType": "foot",
-    "baseMov": 5,
-    "usableWeapons": [
-      "staff",
-      "light"
-    ],
-    "statCaps": {
-      "hp": 52,
-      "str": 18,
-      "mag": 27,
-      "skl": 25,
-      "spd": 26,
-      "lck": 30,
-      "def": 20,
-      "res": 28,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "fighter",
+        "name": "戰士",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "axe"
+                          ],
+        "statCaps": {
+                         "hp": 62,
+                         "str": 28,
+                         "mag": 18,
+                         "skl": 24,
+                         "spd": 26,
+                         "lck": 28,
+                         "def": 23,
+                         "res": 20,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 15,
+                              "str": 10,
+                              "def": 5,
+                              "con": 5
+                          },
+        "traits": [
+
+                   ]
     },
-    "growthBonuses": {
-      "hp": 5,
-      "mag": 5,
-      "res": 10,
-      "lck": 5,
-      "cha": 5
+    {
+        "id": "knight",
+        "name": "重裝騎士",
+        "movType": "armored",
+        "baseMov": 4,
+        "usableWeapons": [
+                              "lance"
+                          ],
+        "statCaps": {
+                         "hp": 64,
+                         "str": 27,
+                         "mag": 18,
+                         "skl": 24,
+                         "spd": 22,
+                         "lck": 28,
+                         "def": 29,
+                         "res": 22,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 15,
+                              "str": 5,
+                              "def": 15,
+                              "con": 10
+                          },
+        "traits": [
+                       "armored"
+                   ]
     },
-    "traits": []
-  },
-  {
-    "id": "mage",
-    "name": "魔導士",
-    "movType": "foot",
-    "baseMov": 5,
-    "usableWeapons": [
-      "fire",
-      "thunder",
-      "wind",
-      "dark",
-      "light"
-    ],
-    "statCaps": {
-      "hp": 52,
-      "str": 18,
-      "mag": 28,
-      "skl": 26,
-      "spd": 27,
-      "lck": 30,
-      "def": 20,
-      "res": 26,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "mentor",
+        "name": "導師",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+
+                          ],
+        "statCaps": {
+                         "hp": 50,
+                         "str": 18,
+                         "mag": 24,
+                         "skl": 24,
+                         "spd": 24,
+                         "lck": 30,
+                         "def": 20,
+                         "res": 26,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 5,
+                              "mag": 5,
+                              "res": 10,
+                              "cha": 10
+                          },
+        "traits": [
+
+                   ]
     },
-    "growthBonuses": {
-      "hp": 5,
-      "mag": 10,
-      "skl": 5,
-      "res": 5
+    {
+        "id": "troubadour",
+        "name": "騎乘醫官",
+        "movType": "mounted",
+        "baseMov": 7,
+        "usableWeapons": [
+                              "staff"
+                          ],
+        "statCaps": {
+                         "hp": 52,
+                         "str": 18,
+                         "mag": 27,
+                         "skl": 25,
+                         "spd": 26,
+                         "lck": 30,
+                         "def": 20,
+                         "res": 28,
+                         "cha": 30,
+                         "con": 20
+                     },
+        "growthBonuses": {
+                              "hp": 5,
+                              "mag": 5,
+                              "res": 10,
+                              "lck": 5,
+                              "cha": 5
+                          },
+        "traits": [
+                       "mounted"
+                   ]
     },
-    "traits": []
-  },
-  {
-    "id": "soldier",
-    "name": "士兵",
-    "movType": "foot",
-    "baseMov": 5,
-    "usableWeapons": [
-      "lance"
-    ],
-    "statCaps": {
-      "hp": 58,
-      "str": 26,
-      "mag": 22,
-      "skl": 28,
-      "spd": 28,
-      "lck": 30,
-      "def": 25,
-      "res": 25,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "great_knight",
+        "statCaps": {
+                         "str": 28,
+                         "con": 22,
+                         "cha": 26,
+                         "skl": 24,
+                         "mag": 16,
+                         "res": 22,
+                         "spd": 22,
+                         "def": 30,
+                         "lck": 26,
+                         "hp": 64
+                     },
+        "movType": "mounted",
+        "usableWeapons": [
+                              "lance",
+                              "axe",
+                              "sword"
+                          ],
+        "name": "重裝騎士",
+        "traits": [
+                       "mounted",
+                       "armored"
+                   ],
+        "growthBonuses": {
+                              "str": 5,
+                              "con": 5,
+                              "def": 15,
+                              "hp": 15
+                          },
+        "baseMov": 7
     },
-    "growthBonuses": {
-      "hp": 10,
-      "str": 5,
-      "def": 5,
-      "skl": 5,
-      "con": 5
+    {
+        "id": "dark_mage",
+        "statCaps": {
+                         "str": 16,
+                         "con": 16,
+                         "cha": 24,
+                         "skl": 26,
+                         "mag": 30,
+                         "res": 28,
+                         "spd": 24,
+                         "def": 22,
+                         "lck": 24,
+                         "hp": 54
+                     },
+        "movType": "foot",
+        "usableWeapons": [
+                              "dark",
+                              "thunder",
+                              "fire",
+                              "staff"
+                          ],
+        "name": "深淵術師",
+        "traits": [
+
+                   ],
+        "growthBonuses": {
+                              "res": 10,
+                              "skl": 5,
+                              "mag": 10,
+                              "hp": 5
+                          },
+        "baseMov": 5
     },
-    "traits": []
-  },
-  {
-    "id": "fighter",
-    "name": "戰士",
-    "movType": "foot",
-    "baseMov": 5,
-    "usableWeapons": [
-      "axe"
-    ],
-    "statCaps": {
-      "hp": 62,
-      "str": 28,
-      "mag": 18,
-      "skl": 24,
-      "spd": 26,
-      "lck": 28,
-      "def": 23,
-      "res": 20,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "demon_fighter",
+        "statCaps": {
+                         "str": 28,
+                         "con": 22,
+                         "cha": 20,
+                         "skl": 24,
+                         "mag": 16,
+                         "res": 18,
+                         "spd": 25,
+                         "def": 24,
+                         "lck": 24,
+                         "hp": 62
+                     },
+        "movType": "foot",
+        "usableWeapons": [
+                              "axe",
+                              "sword"
+                          ],
+        "name": "魔族戰士",
+        "traits": [
+                       "demon"
+                   ],
+        "growthBonuses": {
+                              "str": 10,
+                              "con": 5,
+                              "def": 5,
+                              "hp": 10
+                          },
+        "baseMov": 5
     },
-    "growthBonuses": {
-      "hp": 15,
-      "str": 10,
-      "def": 5,
-      "con": 5
+    {
+        "id": "dark_shaman",
+        "statCaps": {
+                         "str": 14,
+                         "con": 14,
+                         "cha": 22,
+                         "skl": 25,
+                         "mag": 28,
+                         "res": 28,
+                         "spd": 25,
+                         "def": 20,
+                         "lck": 24,
+                         "hp": 52
+                     },
+        "movType": "foot",
+        "usableWeapons": [
+                              "dark",
+                              "thunder",
+                              "fire"
+                          ],
+        "name": "暗咒師",
+        "traits": [
+                       "demon"
+                   ],
+        "growthBonuses": {
+                              "res": 10,
+                              "skl": 5,
+                              "mag": 10,
+                              "hp": 5
+                          },
+        "baseMov": 5
     },
-    "traits": []
-  },
-  {
-    "id": "knight",
-    "name": "重裝騎士",
-    "movType": "armored",
-    "baseMov": 4,
-    "usableWeapons": [
-      "lance"
-    ],
-    "statCaps": {
-      "hp": 64,
-      "str": 27,
-      "mag": 18,
-      "skl": 24,
-      "spd": 22,
-      "lck": 28,
-      "def": 29,
-      "res": 22,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "dark_knight",
+        "statCaps": {
+                         "str": 28,
+                         "con": 22,
+                         "cha": 22,
+                         "skl": 24,
+                         "mag": 18,
+                         "res": 22,
+                         "spd": 22,
+                         "def": 30,
+                         "lck": 24,
+                         "hp": 64
+                     },
+        "movType": "armored",
+        "usableWeapons": [
+                              "lance",
+                              "axe"
+                          ],
+        "name": "重裝魔騎士",
+        "traits": [
+                       "armored",
+                       "demon"
+                   ],
+        "growthBonuses": {
+                              "str": 5,
+                              "con": 10,
+                              "def": 15,
+                              "hp": 15
+                          },
+        "baseMov": 4
     },
-    "growthBonuses": {
-      "hp": 15,
-      "str": 5,
-      "def": 15,
-      "con": 10
+    {
+        "id": "monster_beast",
+        "statCaps": {
+                         "str": 26,
+                         "con": 18,
+                         "cha": 10,
+                         "skl": 24,
+                         "mag": 14,
+                         "res": 18,
+                         "spd": 28,
+                         "def": 22,
+                         "lck": 20,
+                         "hp": 55
+                     },
+        "movType": "foot",
+        "usableWeapons": [
+                              "monster"
+                          ],
+        "name": "魔獸",
+        "traits": [
+                       "beast"
+                   ],
+        "growthBonuses": {
+
+                          },
+        "baseMov": 6
     },
-    "traits": [
-      "armored"
-    ]
-  },
-  {
-    "id": "mentor",
-    "name": "導師",
-    "movType": "foot",
-    "baseMov": 5,
-    "usableWeapons": [],
-    "statCaps": {
-      "hp": 50,
-      "str": 18,
-      "mag": 24,
-      "skl": 24,
-      "spd": 24,
-      "lck": 30,
-      "def": 20,
-      "res": 26,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "monster_stealth",
+        "statCaps": {
+                         "str": 26,
+                         "con": 18,
+                         "cha": 10,
+                         "skl": 24,
+                         "mag": 14,
+                         "res": 18,
+                         "spd": 28,
+                         "def": 22,
+                         "lck": 20,
+                         "hp": 55
+                     },
+        "movType": "stealth",
+        "usableWeapons": [
+                              "monster"
+                          ],
+        "name": "潛行魔狼",
+        "traits": [
+                       "beast"
+                   ],
+        "growthBonuses": {
+
+                          },
+        "baseMov": 6
     },
-    "growthBonuses": {
-      "hp": 5,
-      "mag": 5,
-      "res": 10,
-      "cha": 10
+    {
+        "id": "monster_flying",
+        "statCaps": {
+                         "str": 26,
+                         "con": 14,
+                         "cha": 12,
+                         "skl": 26,
+                         "mag": 18,
+                         "res": 22,
+                         "spd": 29,
+                         "def": 20,
+                         "lck": 22,
+                         "hp": 55
+                     },
+        "movType": "flying",
+        "usableWeapons": [
+                              "monster"
+                          ],
+        "name": "飛行魔物",
+        "traits": [
+                       "flying",
+                       "beast"
+                   ],
+        "growthBonuses": {
+
+                          },
+        "baseMov": 7
     },
-    "traits": []
-  },
-  {
-    "id": "troubadour",
-    "name": "騎乘醫官",
-    "movType": "mounted",
-    "baseMov": 7,
-    "usableWeapons": [
-      "staff"
-    ],
-    "statCaps": {
-      "hp": 52,
-      "str": 18,
-      "mag": 27,
-      "skl": 25,
-      "spd": 26,
-      "lck": 30,
-      "def": 20,
-      "res": 28,
-      "cha": 30,
-      "con": 20
+    {
+        "id": "monster_dragon",
+        "statCaps": {
+                         "str": 28,
+                         "con": 22,
+                         "cha": 12,
+                         "skl": 24,
+                         "mag": 22,
+                         "res": 22,
+                         "spd": 24,
+                         "def": 26,
+                         "lck": 20,
+                         "hp": 65
+                     },
+        "movType": "flying",
+        "usableWeapons": [
+                              "monster"
+                          ],
+        "name": "飛翼魔龍",
+        "traits": [
+                       "flying",
+                       "dragon",
+                       "beast"
+                   ],
+        "growthBonuses": {
+
+                          },
+        "baseMov": 7
     },
-    "growthBonuses": {
-      "hp": 5,
-      "mag": 5,
-      "res": 10,
-      "lck": 5,
-      "cha": 5
-    },
-    "traits": [
-      "mounted"
-    ]
-  }
+    {
+        "id": "monster_undead",
+        "statCaps": {
+                         "str": 26,
+                         "con": 16,
+                         "cha": 10,
+                         "skl": 24,
+                         "mag": 14,
+                         "res": 18,
+                         "spd": 24,
+                         "def": 22,
+                         "lck": 15,
+                         "hp": 55
+                     },
+        "movType": "foot",
+        "usableWeapons": [
+                              "sword",
+                              "monster"
+                          ],
+        "name": "死靈兵",
+        "traits": [
+                       "undead"
+                   ],
+        "growthBonuses": {
+
+                          },
+        "baseMov": 5
+    }
 ]
