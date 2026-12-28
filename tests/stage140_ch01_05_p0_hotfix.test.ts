@@ -96,4 +96,18 @@ describe('stage140 Ch.01–Ch.05 全文件稽核 P0 硬傷一次修復回歸', (
     const amb = read('src/audio/warAmbience.ts');
     expect(amb).not.toContain('sawtooth');
   });
+
+  it('Ch.05 實機 QA 拋光：battleScene 派發 ch05BattleCanyon、imperial_cavalier 頭高、魔物職階、四陣營小地圖與手機頂欄', () => {
+    const bs = read('src/render/battleScene.ts');
+    expect(bs).toContain("if (chId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;");
+    expect(bs).toContain('BACKGROUNDS.ch05BattleCanyon');
+
+    expect(RIDER_HEAD_HEIGHT.imperial_cavalier).toBe(250);
+    expect(battleCanvasHeight('imperial_cavalier', true)).toBeLessThan(500);
+
+    const html = read('index.html');
+    expect(html).toContain('#minimap .mm-dot.ally_npc');
+    expect(html).toContain('#minimap .mm-dot.enemy2');
+    expect(html).toContain('@media (max-width:960px)');
+  });
 });
