@@ -26,15 +26,15 @@ export function derivedStats(data: GameData, unit: Unit): DerivedStats {
 
 export const WEAPON_TYPE_NAMES: Record<string, string> = {
   sword: '劍', lance: '槍', axe: '斧', bow: '弓', whip: '鞭', fire: '炎魔法', thunder: '雷魔法',
-  wind: '風魔法', dark: '暗魔法', light: '光魔法', staff: '杖', item: '道具', monster: '魔物兵器',
+  wind: '風魔法', dark: '暗魔法', light: '光魔法', staff: '杖', song: '歌', item: '道具', monster: '魔物兵器',
 };
 export const WEAPON_TYPE_SHORT_NAMES: Record<string, string> = {
   sword: '劍', lance: '槍', axe: '斧', bow: '弓', whip: '鞭', fire: '炎', thunder: '雷',
-  wind: '風', dark: '暗', light: '光', staff: '杖', item: '道具', monster: '魔物',
+  wind: '風', dark: '暗', light: '光', staff: '杖', song: '歌', item: '道具', monster: '魔物',
 };
 export const WEAPON_TYPE_ICONS: Record<string, string> = {
   sword: '🗡', lance: '🔱', axe: '🪓', bow: '🏹', whip: '〰', fire: '🔥', thunder: '⚡', wind: '🌪',
-  dark: '🌑', light: '✨', staff: '✚', item: '🧪', monster: '👁',
+  dark: '🌑', light: '✨', staff: '✚', song: '♪', item: '🧪', monster: '👁',
 };
 /** #22武器類型精細內嵌SVG圖示（離屏/SVG內嵌，禁僅public破圖）。 */
 export function weaponTypeSvg(type: string): string {
@@ -50,6 +50,7 @@ export function weaponTypeSvg(type: string): string {
     dark: 'M15 4 A8 8 0 1 0 20 15 A6.5 6.5 0 0 1 15 4 Z',
     light: 'M12 2 L14 9 L21 12 L14 15 L12 22 L10 15 L3 12 L10 9 Z',
     staff: 'M12 3 L12 21 M7 8 L17 8 M9 5 C9 2 15 2 15 5',
+    song: 'M9 17 A2.5 2 0 1 1 5 17 A2.5 2 0 1 1 9 17 M9 17 V6 L18 4 V15 M18 15 A2.5 2 0 1 1 14 15 A2.5 2 0 1 1 18 15 M19 8 C21 9.5 21 12.5 19 14',
     item: 'M9 3 L15 3 L15 8 L18 12 L18 21 L6 21 L6 12 L9 8 Z',
     monster: 'M3 12 C7 5 17 5 21 12 C17 19 7 19 3 12 Z M12 9 A3 3 0 1 0 12 15 A3 3 0 1 0 12 9 Z',
   };
@@ -138,6 +139,7 @@ export const PROMOTION_ROUTES = {
   magic_native: ['見習法師', '魔導士', '賢者', '魔導將', '大賢者'], // #22-v9 泛用敵魔導去專屬化
   magic_lise: ['見習法師', '魔導士', '炎紋賢者', '魔導將', '大賢者'], // 莉瑟專屬
   healer_student: ['異界學生', '巡禮修女', '祭司', '主教', '大聖司'],
+  singer: ['異界學生', '戰場歌姬', '聖歌巫女', '黎明歌后', '蒼穹聖歌姬'],
   healer_native: ['見習修女', '巡禮修女', '祭司', '主教', '聖光修女長'],
   ren: ['異界學生', '見習司祭', '祭司', '主教', '淨光大聖司'],
   silas: ['見習弓手', '弓手', '狙擊手', '弓箭達人', '林影神射手'],

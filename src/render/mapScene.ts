@@ -1141,6 +1141,10 @@ export class MapScene {
     } else if (type === 'staff') {
       g.moveTo(-4, 8).lineTo(3, -4).stroke({width: 2.8, color: 0xc49a63, cap: 'round'});
       g.circle(4.5, -6, 3.6).fill(0x7dff9a).stroke({width: 1.6, color: ink});
+    } else if (type === 'song') {
+      g.circle(-3.5, 5, 2.8).fill(0xffd76a).stroke({width: 1.3, color: ink});
+      g.moveTo(-1, 5).lineTo(-1, -6).lineTo(6, -8).lineTo(6, 3).stroke({width: 2, color: 0xffd76a, cap: 'round'});
+      g.circle(3.5, 3, 2.6).fill(0xffd76a).stroke({width: 1.3, color: ink});
     } else if (def?.magic) {
       g.roundRect(-6, -7, 12, 14, 2).fill(0x7a4fd0).stroke({width: 1.8, color: ink});
       g.moveTo(0, -7).lineTo(0, 7).stroke({width: 1.8, color: ink});
@@ -1262,6 +1266,39 @@ export class MapScene {
     this.mapFloat(b.x, b.y - 64, `+${amount}`, skillName ? 42 : 34, skillName ? 0xffd23c : 0x7dff9a);
     if (skillName) this.mapFloat(b.x, b.y - 98, 'CRITICAL HEAL', 26, 0xffd23c);
     await wait(360);
+  }
+
+  /** W3-02 歌姬「歌唱」聲波環地圖演出：歌姬與目標綻放多層金色同心聲波環＋音符粒子＋再行動浮字（SFX 自動降級）。 */
+  async playMapSong(singer: Unit, target: Unit) {
+    const a = this.tileCenter(singer), b = this.tileCenter(target);
+    sfx.song();
+    const spawnWaves = (cx: number, cy: number, delayMs: number, col: number) => {
+      for (let i = 0; i < 3; i++) {
+        window.setTimeout(() => {
+          const ring = new Graphics().ellipse(0, 0, 22, 11).stroke({ width: 3, color: col, alpha: .95 });
+          ring.position.set(cx, cy + 12);
+          ring.blendMode = 'add';
+          this.fxLayer.addChild(ring);
+          void tween(520, (t) => {
+            ring.scale.set(1 + t * 1.9);
+            ring.alpha = (1 - t) * .9;
+          }).then(() => ring.destroy());
+        }, delayMs + i * 110);
+      }
+    };
+    spawnWaves(a.x, a.y, 0, 0xffd76a);
+    spawnWaves(b.x, b.y, 120, 0x7df0ff);
+    for (let i = 0; i < 16; i++) {
+      const x = b.x + (Math.random() - .5) * 48;
+      const y0 = b.y + 10;
+      const g = new Graphics().circle(0, 0, 3.4).fill({ color: i % 2 ? 0xffd76a : 0xfff2b2, alpha: .95 });
+      g.position.set(x, y0); g.blendMode = 'add'; this.fxLayer.addChild(g);
+      const dy = 56 + Math.random() * 34;
+      void tween(540, (t) => { g.y = y0 - dy * t; g.alpha = t < .7 ? 1 : 1 - (t - .7) / .3; }).then(() => g.destroy());
+    }
+    await wait(320);
+    this.mapFloat(b.x, b.y - 68, '♪ 再行動！', 30, 0xffd76a);
+    await wait(340);
   }
 
   async animateMove(u: Unit, path: { x: number; y: number }[]) {

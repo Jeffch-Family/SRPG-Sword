@@ -29,12 +29,12 @@ export function strikeDamageMultiplier(
 
 /** 基礎命中（Single Source of Truth）：武器命中 + Skl×2 + floor(Lck/2) + floor(Cha/2)（四項衍生公式對稱採 Cha/2）。 */
 export function baseHitRate(weapon: WeaponDef | null, unit: Unit): number {
-  if (!weapon || weapon.type === 'staff' || weapon.type === 'item') return 0;
+  if (!weapon || weapon.type === 'staff' || weapon.type === 'song' || weapon.type === 'item') return 0;
   return weapon.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + Math.floor((unit.stats.cha ?? 0) / 2);
 }
 /** 基礎必殺（同上 SSOT；對方必避在 calcSide 另扣）。 */
 export function baseCritRate(weapon: WeaponDef | null, unit: Unit): number {
-  if (!weapon || weapon.type === 'staff' || weapon.type === 'item') return 0;
+  if (!weapon || weapon.type === 'staff' || weapon.type === 'song' || weapon.type === 'item') return 0;
   return weapon.crit + Math.floor(unit.stats.skl / 2) + Math.floor((unit.stats.cha ?? 0) / 2);
 }
 
@@ -64,7 +64,7 @@ export function combatStatsForWeapon(
   unit: Unit, weapon: WeaponDef | null,
   terrain?: Pick<TerrainDef, 'avoidBonus' | 'defBonus' | 'resBonus'>,
 ): CombatStats {
-  const might = weapon && weapon.type !== 'staff' && weapon.type !== 'item' ? weapon.might : 0;
+  const might = weapon && weapon.type !== 'staff' && weapon.type !== 'song' && weapon.type !== 'item' ? weapon.might : 0;
   const physAtk = unit.stats.str + (weapon && !weapon.magic && weapon.damageType !== 'magic' ? might : 0);
   const magAtk = unit.stats.mag + (weapon && (weapon.magic || weapon.damageType === 'magic') ? might : 0);
   return {
