@@ -44,7 +44,7 @@
 3. ~~T2標籤/副武器/職業武器權威~~ 已解決：APPEARANCE §七、WEAPON_STYLE §6、CLASSES 權威順序+troubadour 入庫。
 4. ~~Ch.02 勝利三版~~ 已解決：rescue_escape 救蓮脫出或撐10回合，黑羽 Turn5 登場（ch02_tsukasa_arrive 警示＋aggressive 追擊），火地形實裝；脫出即時判定、火焰／脫出區標記、地形條灼傷顯示（stage109 鎖定）。
 5. 城門不回血已定案；~~Flag 存檔格式待該章~~ **已定案（2026-12-27 1A）**：`campaign.flags: Record<string, boolean>`（鍵名權威見 `docs/STORY_FLAGS_AND_ROSTER_CHECK.md`）＋ `campaign.pairSorties?: Record<string, number>`（詳見 `docs/DATA_SCHEMA.md`）；data 入庫分批計畫：每章登場前入庫該章角色/職業/技能/遺言並加一致性測試，舊 ID（kai/nia/sister_mio/boss_garem）維持別名至全章遷移完成再淘汰，禁新資產用舊 ID。
-6. LEVEL_DESIGN ~~Ch.04–14~~ **Ch.05–14** 逐章藍圖缺失（Ch.03 與 Ch.04 詳細藍圖已補齊於 `LEVEL_DESIGN_CH02_14.md` §四～五；全 15 章過場 CG 清冊已補齊於 `MAP_BG_SPEC.md` §8；全 15 章逐章 BGM 與 7 大氣氛表已補齊於 `BGM_TRACKS.md` §五～七）。
+6. LEVEL_DESIGN ~~Ch.04–14~~ ~~Ch.05–14~~ **Ch.06–14** 逐章藍圖缺失（Ch.03、Ch.04 與 Ch.05 詳細藍圖已補齊於 `LEVEL_DESIGN_CH02_14.md` §四～六；全 15 章過場 CG 清冊已補齊於 `MAP_BG_SPEC.md` §8；全 15 章逐章 BGM 與 7 大氣氛表已補齊於 `BGM_TRACKS.md` §五～七）。
 7. **桌機網頁版多視窗適配專項（延後排程）**：已登記於 `docs/UI_STYLE_GUIDE.md` §5.2，待行動端單端主線穩定後再統一處理超寬／4:3 視窗 HUD 邊界、1366×768／1440p 斷點與滑鼠鍵盤操作。
 
 ## 四、自動化防線

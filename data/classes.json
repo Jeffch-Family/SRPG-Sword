@@ -609,5 +609,141 @@
 
                           },
         "baseMov": 5
+    },
+    {
+        "id": "supply_cart",
+        "name": "補給馬車",
+        "movType": "mounted",
+        "baseMov": 4,
+        "usableWeapons": [],
+        "traits": [],
+        "growthBonuses": {},
+        "statCaps": {
+                         "hp": 50,
+                         "str": 0,
+                         "mag": 0,
+                         "skl": 0,
+                         "spd": 10,
+                         "lck": 20,
+                         "def": 20,
+                         "res": 20,
+                         "cha": 0,
+                         "con": 20
+                     }
+    },
+    {
+        "id": "singer",
+        "name": "聖歌巫女",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "song",
+                              "staff"
+                          ],
+        "traits": [],
+        "growthBonuses": {
+                              "hp": 5,
+                              "spd": 5,
+                              "lck": 10,
+                              "cha": 10,
+                              "res": 5
+                          },
+        "statCaps": {
+                         "hp": 48,
+                         "str": 14,
+                         "mag": 24,
+                         "skl": 24,
+                         "spd": 28,
+                         "lck": 30,
+                         "def": 18,
+                         "res": 28,
+                         "cha": 30,
+                         "con": 12
+                     }
+    },
+    {
+        "id": "pegasus_knight",
+        "name": "天馬騎士",
+        "movType": "flying",
+        "baseMov": 7,
+        "usableWeapons": [
+                              "lance",
+                              "sword"
+                          ],
+        "traits": [
+                       "flying"
+                   ],
+        "growthBonuses": {
+                              "hp": 10,
+                              "spd": 10,
+                              "res": 10,
+                              "skl": 5
+                          },
+        "statCaps": {
+                         "hp": 54,
+                         "str": 24,
+                         "mag": 20,
+                         "skl": 28,
+                         "spd": 30,
+                         "lck": 30,
+                         "def": 22,
+                         "res": 28,
+                         "cha": 28,
+                         "con": 16
+                     }
+    },
+    {
+        "id": "berserker",
+        "name": "狂戰士",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "axe",
+                              "hammer"
+                          ],
+        "traits": [],
+        "growthBonuses": {
+                              "hp": 15,
+                              "str": 15,
+                              "spd": 5,
+                              "con": 5
+                          },
+        "statCaps": {
+                         "hp": 66,
+                         "str": 30,
+                         "mag": 12,
+                         "skl": 24,
+                         "spd": 26,
+                         "lck": 26,
+                         "def": 22,
+                         "res": 18,
+                         "cha": 22,
+                         "con": 22
+                     }
+    },
+    {
+        "id": "monster_giant",
+        "name": "魔獸巨人",
+        "movType": "foot",
+        "baseMov": 4,
+        "usableWeapons": [
+                              "monster"
+                          ],
+        "traits": [
+                       "beast"
+                   ],
+        "growthBonuses": {},
+        "statCaps": {
+                         "hp": 70,
+                         "str": 30,
+                         "mag": 10,
+                         "skl": 20,
+                         "spd": 16,
+                         "lck": 15,
+                         "def": 28,
+                         "res": 16,
+                         "cha": 0,
+                         "con": 25
+                     }
     }
 ]

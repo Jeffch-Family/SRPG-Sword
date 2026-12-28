@@ -127,5 +127,45 @@
         "magic": false,
         "healAmount": 30,
         "price": 900
+    },
+    {
+        "id": "angelic_robe",
+        "name": "天使之衣",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 1,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 0,
+        "effect": "stat_booster",
+        "statBoost": {
+                          "hp": 5
+                      }
+    },
+    {
+        "id": "starsteel",
+        "name": "星鋼",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [
+                      0,
+                      0
+                  ],
+        "uses": 1,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 0,
+        "effect": "forge_material",
+        "prepOnly": true
     }
 ]
