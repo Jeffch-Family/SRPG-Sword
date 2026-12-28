@@ -2566,7 +2566,7 @@
         "level": 1,
         "baseStats": {
                           "hp": 36, "str": 0, "mag": 0, "skl": 0, "spd": 4,
-                          "lck": 8, "def": 8, "res": 6, "cha": 0, "con": 10, "mov": 4
+                          "lck": 8, "def": 8, "res": 6, "cha": 0, "con": 10, "mov": 2
                       },
         "growthRates": {
                             "hp": 0, "str": 0, "mag": 0, "skl": 0, "spd": 0,

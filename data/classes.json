@@ -614,7 +614,7 @@
         "id": "supply_cart",
         "name": "補給馬車",
         "movType": "mounted",
-        "baseMov": 4,
+        "baseMov": 2,
         "usableWeapons": [],
         "traits": [],
         "growthBonuses": {},

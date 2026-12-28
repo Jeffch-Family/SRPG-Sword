@@ -190,10 +190,13 @@ export function decideAi(
   const weapon = equippedWeapon(data, unit);
   const foes = units.filter((u) => u.alive && areFactionsHostile(unitTeam(unit), unitTeam(u)));
 
-  // ally_npc_escort AI（W2-06／W3-01）：逃難／馬車型採真實繞行距離朝脫出點前進，永不主動攻擊
+  // ally_npc_escort AI（W2-06／W3-01／Q1）：僅符合章節 escortCharId（如 supply_cart）朝脫出點前進；非護送車（如 kotone）改朝最近我方靠攏且不自動脫出
   if (unit.ai === 'ally_npc_escort') {
     const range = movementRange(data, chapter, units, unit);
-    const escapes = ctx?.escapeTiles ?? chapter.escapeTiles ?? [];
+    const v = chapter.victory as { escortCharId?: string; anyOf?: Array<{ escortCharId?: string }> } | undefined;
+    const escortCharId = v?.escortCharId ?? (Array.isArray(v?.anyOf) ? v.anyOf.find((c) => c.escortCharId)?.escortCharId : undefined);
+    const isEscortEscaper = !escortCharId || unit.charId === escortCharId || unit.classId === escortCharId;
+    const escapes = isEscortEscaper ? (ctx?.escapeTiles ?? chapter.escapeTiles ?? []) : [];
     if (escapes.length > 0) {
       const distMap = escapeDistanceMap(data, chapter, units, unit, escapes);
       let bestEsc: { score: number; tile: { x: number; y: number; path: Pos[] } } | null = null;
