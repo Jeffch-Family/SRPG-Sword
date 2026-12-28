@@ -1,6 +1,6 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.05《斷罪的十字路》Step 0 藍圖落盤與 Wave 3A 核心引擎開發（`W3-01`～`W3-04`）**
+- **目前階段**：Milestone — **Ch.05《斷罪的十字路》視覺 ALL PASS 封板 ＋ Q1–Q8 規格定案落盤 ＋ Wave 3B 啟動**
 - **上一階段成果（Ch.01–Ch.04 封板 PASS＋PR #53–#56 全綠合併）**：
   - **PR #46–#52**：完成 Ch.04《黎明堡之夜》完整實裝、151 份外部 WebP 資產、5 張原生 `2560×720` 2W 戰鬥全景、實機 QA 4 項拋光修復與雙軌地圖小人比例守衛（`stage134`–`stage135`）。
   - **PR #53–#56**：完成全規格書總同步（`QA_PLAYTEST_SPEC.md` 9 項盲區檢查＋5 大區域人物比例全檢）、重甲騎乘誤判小修、Ch.01–Ch.04 全 15 張 3.5 頭身地圖小人統一重繪入庫（總監 15/15 PASS）、以及全作 6 級體型比例規格與 Ch.05 邪眼＋魔獸巨人規格鎖定（`main` `6b6b554`，658/658 全綠）。
@@ -51,7 +51,21 @@
 ### 【驗收標準 AC】（Gemini Neon 網頁版 獨立終審）
 - [x] Step 0 與 Wave 3A（`W3-01`～`W3-04`）各 PR 均附對應 `stage136`～`stage139` 測試，且 `npm test`、`npm run build`、`stage107`/`stage114`/`stage115` 與 GitHub Actions CI 全綠。
 - [x] Muse `feat/muse-ch05-art` 3 張聯絡表與 v3 修正包經總監核對畫風、武器（鬼塚槌、巴爾托斧、琴音音叉杖、馬庫斯天馬槍）與 6 級比例 **ALL PASS**，83 份外部 WebP 由 Antigravity 代推入庫並完成 `W3-04` 最終組裝。
-- [ ] Ch.05 最終組裝後由 Antigravity PC 跑完 `docs/QA_PLAYTEST_SPEC.md` 實機 QA 並交付 `ch05_qa_overview.png`，經總監獨立終審裁定 **PASS**。
+- [x] Ch.05 最終組裝後由 Antigravity PC 跑完 `docs/QA_PLAYTEST_SPEC.md` 實機 QA 並交付 `ch05_qa_overview.png`，經總監獨立終審裁定 **10/10 視覺 ALL PASS**（PR #64–#66 合併，CI 131 檔 / 681 測試全綠；`mars/t1/idle.webp` 紫邊修圖亦獲 PASS 入庫）。
+
+---
+
+## 【2026-12-28 總監定案（Q1–Q8）與 Wave 3B 工單】
+
+### 步驟 1｜Ch.05 封板與主線串接
+- [x] **Q8｜純文件規格總校正 PR**：落盤 Q1–Q8 拍板、清掉 10 處規格衝突、鎖定 6 核心主角美術紅線、`docs/QA_PLAYTEST_SPEC.md` 增列 **L1.5 平衡與經濟自動快檢** 與 **L1 實圖像素量測 CI**。
+- [ ] **Q1｜Ch.05 平衡熱修 ＋ 串接主線 `CHAPTER_ORDER`**（`stage141`）：`supply_cart` 改 `baseMov = 2`、鎖定 `kotone` 不自動脫出、`?qa=1` 跳關自動升至該章標準等級（Ch.05 基準 Lv.11），CI 全綠後正式將 `chapter05` 接進主線 `CHAPTER_ORDER`。
+
+### 步驟 2｜Wave 3B 核心引擎與系統補完（每單獨立 PR＋單元測試，維持 CI 全綠）
+- [ ] **`W3B-01`｜Q4 戰場核心 UX 補完（最高優先，零新美術）**：頂部目標條＋`update_objective` 變更橫幅、全敵危險範圍、戰場交換（Trade）、結束回合防誤觸、每章 3 次時光回溯、地圖頭頂 `💬/🎁/毒改暗綠`、戰前預測補技能%／致死紅警／鎖 1 提示、行動端熱區 `>= 44×44px`（含整備頁 `844×390`）、魔物詳情卡隱藏 5 階人類進度條。
+- [ ] **`W3B-02`｜Q2 成長／演習／BEXP ＋ Q3 完整鍛冶／經濟重校**：上調基礎 EXP、修 `state.ts` 敵軍跨等重複疊加職業成長 Bug、導入過關 BEXP 與限量邊境演習關；落地 `data/forge.json`（武器修復／`flame_gem`・`starsteel` 合成／分解／`+2/+3` 綁素材）、壓低 Ch.02–05 雜兵掉金回 `18,000–24,000G`、重校 Wlv 門檻。
+- [ ] **`W3B-03`｜Q5 點名簿 UI ＋ Q6 武器擊破星與固定支援**：實裝據點《佐倉栞的點名簿＋宿敵命運線》UI；接通 `winPoints` 武器擊破星（★1–★3）、25–30 條固定劇情 3 格支援補正（無農度）、室內格騎兵移動懲罰；同步對齊 Ch.09/10/11–13 宿敵規則與 Ch.11x 必做外傳／Ch.14 雙軍 27 人排程。
+- [ ] **`W3B-04`｜Q7 iOS 跨平台音訊與授權頁**：改用 Web Audio `GainNode` 控音、全 43 個 SE 轉 `.m4a`/`.mp3`、補 `visibilitychange` 切頁靜音、設定頁音量滑桿與標題頁 Credits 彈窗。
 
 ---
 

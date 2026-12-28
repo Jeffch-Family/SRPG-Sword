@@ -8,7 +8,7 @@
 1. **每人獨立幀**：42 具名各自生圖，禁止以他角幀換色／換頭冒充，禁止 Canvas 手繪人形／小兵，禁止靜態立繪平移互撞。
 2. **雜兵共用模板**：`soldier`／`brigand`／`enemy_archer`／`enemy_mage` 等全 14 種敵方一般兵（含帝國女修女 `imperial_cleric`、帝國女天馬騎士 `imperial_pegasus`、魔族女暗咒師 `demon_shaman`）與 8 種魔物（含黑翼妖鳥 `harpy`、哀嚎女靈 `banshee`）共用職業模板 8 幀，無專屬必殺幀、無 Cut-in、無專屬技能（僅通用被動，見 `SKILLS_42` 附錄與 `docs/ENEMY_UNITS_AND_MONSTERS.md`）。
 3. **T1／T3／T5 進化與分級產圖（對齊 `STYLE_LOCK.md` §8／`APPEARANCE_EVOLUTION_42.md`）**：
-   - **我方核心主角群（6–8 人）**：T1（Lv.1）→T3（Lv.12）→T5（Lv.32）三形態各完整獨立繪製；其餘配角優先實裝入隊登場形態，進階形態得採同角色骨架微調（披風／鎧甲／武器升級）以控管 14 章總工期，待進度需要再升級全獨立繪製。T2／T4 沿用前階幀＋武器外觀升級。
+   - **我方核心主角群（2026-12-28 Q8 定案鎖定 6 人）**：僅 **神城 蒼真（C01）、月見里 澪（C02）、早乙女 楓（C03）、白石 蓮（C04）、巴頓（C15）、蕾娜（C16）** 完整獨立繪製 T1（Lv.1）→T3（Lv.12）→T5（Lv.32）三形態；其餘我方角色一律單一登場形態＋職業徽章／武器特效區分（四表情差分鎖定核心 10–12 人），嚴控總工期與資源體積。T2／T4 沿用前階幀＋武器外觀升級。
    - **敵方 15 人形態定案**：僅雙階段終極 Boss（**C35 神無月 零、C43 教皇塞拉菲姆**）具「初登場＋覺醒」**2 套形態**；其餘 13 名敵方專屬 Boss（C29–C34、C36–C42）統一為 **1 套初登場標準形態**（與 `APPEARANCE_EVOLUTION_42.md` §四完全一致，取消舊版「全敵方三形態」虛胖要求）。
    - 穿越者 T1 必為破損學校衣服（制服或社團服），轉職後漸換大陸裝、保留小印記可選（`CHARACTERS_43.md` 服裝鐵律）。
 4. **分批順序**：Ch02 首批白石 蓮／賽拉斯／黑羽 司（敵方形態）→ 其後依加入／登場章節（清單見 SKILLS_42 文末）；現行 6 人＋葛雷姆先補必殺幀。
@@ -35,7 +35,7 @@
 | skill（雜魚） | — | 0 | — | 無專屬必殺幀、無 Cut-in，僅紅光閃爍＋頓幀（#25-A 三級分層） |
 | hurt | hurt（騎兵用 idle 微後仰） | 1 | 80ms | 後仰、武器下垂；騎兵四蹄著地禁抬蹄定格 |
 | dodge | dodge（騎兵用 idle 微退） | 1 | 90ms | 後跳閃避衣襬揚起；屈身幀以 FRAME_VISUAL_SCALE 補償體量 |
-| return | recovery（騎兵：勒馬轉身拉開身位） | 1 | Ease-Out 急退緩停 | 收招回位；騎兵 recovery 明確為勒馬轉身拉開身位姿勢（非 idle 煞滑冒充），四蹄煞滑回起跑點 |
+| return | recovery（現行騎兵依 `#26-A6` 以四蹄 `idle` 煞滑回位，禁人立幀） | 1 | Ease-Out 急退緩停 | 收招回位；步兵播 `recovery`，騎兵依防呆鐵律 #4 以四蹄 `idle` 煞滑回起跑點（待未來重繪四蹄轉身版 `recovery` 再啟用） |
 | death | hurt（淡出） | 0（程式旋轉淡出） | — | 不另生圖；具名角色先遺言停格再消散 |
 
 合計：基礎 8 幀（idle／run1／run2／windup／strike／recovery／hurt／dodge）＋騎乘 strike_low＋必殺幀（S 級 4–5／A 級 2–3／雜魚 0）；× T1／T3／T5 三形態。
@@ -59,7 +59,8 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 
 ### 幀數定案（兼顧 42 人三形態產能）
 - 步兵／弓手／法師：鎖定**基礎 8 幀＋必殺幀分級（S 級 4–5 共 12–13 幀／A 級 2–3 共 10–11 幀／雜魚 0）**，不強求拉高至 15～18 幀；流暢度靠下方不等速播幀＋程式特效補足。
-- 騎兵系（巴頓等）例外補強：除 `strike_low`（俯刺）外，`recovery` 幀明確定義為**「勒馬轉身拉開身位」**姿勢；衝刺循環擴充為 **4 幀馬蹄奔跑循環（`run1`–`run4`）**（#26-A 定案，引擎自動偵測、缺圖降級 2 幀）。
+- 騎兵系（巴頓等）例外補強：除 `strike_low`（俯刺）外，衝刺循環擴充為 **4 幀馬蹄奔跑循環（`run1`–`run4`）**（#26-A 定案，引擎自動偵測、缺圖降級 2 幀）；收招回位現行統一依 `#26-A6` 鐵律 #4 採四蹄 `idle` 煞滑回位（禁人立 `recovery` 幀穿幫）。
+- **實圖高度量測 CI（2026-12-28 Q8 定案）**：各角 `SPRITE_OPAQUE_HEIGHT`／`RIDER_HEAD_HEIGHT` 改由 CI 腳本自動掃描 `public/assets/sprites/**` 實圖像素生成／校驗，取代人工手填 `viewport.ts` 防遺漏爆高。
 
 ### 不等速播幀（Variable Timing）
 1. `windup` 蓄勢拉長至 **130–160ms** 製造張力；
@@ -84,7 +85,7 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 | :--- | :--- | :---: | :---: |
 | **1. 四足小型野獸** | `dire_wolf`（焦土魔狼）、`jail_spider`（監牢魔蛛） | `256×240` ／ **`64–72px`**（預設 `68px`） | **`0.82×`（約 `225px`）** |
 | **2. 一般步兵／無坐騎飛行** | 人類步兵、雜兵、`harpy`、`evil_eye`、`banshee`、`skeleton` | `190×240` ／ **`77–84px`**（立姿 Boss `98–108px`） | **`1.00×`（`274px`）**（立姿 Boss `1.18×` / `323px`） |
-| **3. 大型步行巨獸** | `ogre_beast`（魔獸巨人，`monster_giant`，Ch.05 起） | `256×240` ／ **`90–98px`**（預設 `94px`） | **`1.32×`（約 `362px`）** |
+| **3. 大型步行巨獸** | `ogre_beast`（魔獸巨人，`monster_giant`，Ch.05 起） | `256×240` ／ **`107px`**（`MAP_GIANT_H`，略高於騎兵 `104px`） | **`1.32×`（約 `362px`）** |
 | **4. 飛行坐騎（天馬）／覺醒魔王** | 馬庫斯、桐生翼、帝國女天馬（`pegasus_knight`）；神無月零覺醒（`kannazuki_awake`） | `256×240` ／ **`104px`**（Boss 禁雙重放大） | **`1.30×`（約 `356px`）**（飛行系懸空 `y=290`） |
 | **5. 騎兵／飛龍騎士／飛翼魔龍** | `mounted` 騎兵、羅蘭／塞蓮／魔王軍飛龍騎（`wyvern_rider`）、`dark_wyvern`（`monster_dragon`） | `256×240` ／ **`104px`**（野生 `dark_wyvern` `88–96px`，預設 `92px`） | **`1.35–1.38×`（`370–378px`）**（飛行系懸空 `y=290`） |
 | **6. 終極超大 Boss** | 教皇塞拉菲姆 Phase 2（星界聚合體，Ch.14） | `256×240` ／ **`104px`** | **`640×400` 專屬畫布（約 `1.45×`）** |
@@ -107,7 +108,7 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 - **騎兵命中/煞車**：命中與 `mountedBrake` 皆揚**煞車土煙**（馬蹄前後雙團）＋地面**錐形衝擊波**（`sonicCone` 土色）；騎兵命中頓幀 **100ms**；`run1–run4` 四幀馬蹄循環每幀 **75ms**（引擎自動偵測，缺圖降級 2 幀）。
 
 ## 站位安全線・HUD・擊殺回鏡（#26-A2 定案）
-- **groundY 安全線**：一般地形地面線下移 **40px**（平原 608/616→648/656、森林 642/650、要塞 632/640），**橋/河統一標準 648/656**（#26-A3 低視角全景橋面鋪滿 68%~92%+，移除橋特例偏移）。單一來源 `src/core/viewport.ts` `groundYsForTerrain/groundYForSide`，陰影/特效/腳底共用錨點。
+- **groundY 安全線與地平線區分**：`2560×720` 2W 背景美術繪製線 `y = 562/720`（`78%`）為**遠景地平線／可站立地板上緣**；實際戰鬥單位腳底立足於前景地板 **`groundY`**（一般地形下移 40px：平原 648/656、森林 642/650、要塞 632/640；**橋/河統一標準 648/656**，#26-A3 低視角全景橋面鋪滿 68%~92%+）。單一來源 `src/core/viewport.ts` `groundYsForTerrain/groundYForSide`，陰影/特效/腳底共用錨點。
 - **Top Safe-Zone Clamp**：戰鬥精靈畫布頂不得進入 HUD 區，安全線 `BATTLE_TOP_SAFE_Y=132`（邏輯座標，720 高）；`topSafeClampGroundY(groundY, canvasHeight)` 於進場派發，越界整體下移防擋頭，腳底錨點不變形。
 - **HUD 緊湊**：戰鬥 HUD 頭像 9.2→6.2cqw、姓名/HP/meta 字級與 HP 條高同步縮減（index.html #26-A2 覆寫層），HUD 底緣讓出 Top Safe-Zone。
 - **遠程擊殺回鏡結算**：Pan 遠程（距>=2）擊殺消散後，鏡頭 **300ms**（`RANGED_KILL_RETURN_MS`）平滑回拉至擊殺者側，再進 EXP 結算；禁停守方空場、禁瞬移。非擊殺/近戰維持原結算鏡頭。

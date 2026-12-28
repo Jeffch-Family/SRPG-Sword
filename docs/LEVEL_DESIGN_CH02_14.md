@@ -34,7 +34,7 @@
 | **Ch.02 焦土與叛旗** | 22×16 | 7 | 14＋6（含黑羽隊） | Lv.4–6（黑羽 Lv.12） | 3000 | 1800 | 燃燒村莊（火格每回合 -3 HP）、Turn 1 蓮＆賽拉斯參戰、Turn 5 黑羽司壓陣撤退／守 10 回合 | **✅ 已實裝封板 PASS** |
 | **Ch.03 血色礦坑** | 24×16 | 8 | 16＋4 | Lv.6–9（維克托 Lv.9） | 3500 | 2000 | 礦車軌道（移動耗減半）、4 組礦工（Turn 6/9/12/15 處決）、2 寶箱（破甲劍／炎紋原石） | **✅ 已實裝封板 PASS** |
 | **Ch.04 黎明堡之夜** | 22×18 | 9 | 18＋7 | Lv.8–11（瑪爾斯 Lv.11） | 4000 | 2200 | 守衛中央旗幟 10 回合、雙城門堵口、2 寶箱（☆鷹眼短弓／特效藥）、Ch.04 整備開放鍛冶 | **✅ 已實裝封板 PASS** |
-| **Ch.05 斷罪的十字路** | 26×18 | 10 | 22＋6（三方） | Lv.10–14 | 4500 | 2500 | 首度四陣營三方 AI 混戰、護送琴音與 3 台補給馬車、峽谷岩壁 `cliff`（含 `evil_eye` 邪眼＋`ogre_beast` 魔獸巨人）＋星鋼寶箱 | **藍圖定案（Wave 3A 實作中）** |
+| **Ch.05 斷罪的十字路** | 26×18 | 10 | 22＋6（三方） | Lv.10–14 | 4500 | 2500 | 首度四陣營三方 AI 混戰、護送琴音與 3 台補給馬車、峽谷岩壁 `cliff`（含 `evil_eye` 邪眼＋`ogre_beast` 魔獸巨人）＋星鋼寶箱 | **視覺 ALL PASS（Q1 平衡熱修後串接主線）** |
 | **Ch.06 聖痕的真相** | 24×18 | 10 | 19＋10 | Lv.12–15 | 5000 | 2800 | 前 2 回合潛行警戒、鐵柵開鎖救 6 俘虜、熔爐核心超載倒數（Turn 18）、☆月影薙刀寶箱 | 規劃定案 |
 | **Ch.07 舊土的鐵騎** | 26×18 | 11 | 15＋5 | Lv.14–17 | 5500 | 3000 | 雙騎兵大道防線＋守糧倉（HP 80）、Turn 3 救援綾香、戰後葛雷姆投降回收伏筆 | 規劃定案 |
 | **Ch.08 大平原會戰** | 30×20 | 12 | 26＋5（三方） | Lv.16–19 | 6000 | 3500 | 大型三方絞肉機＋護送 6 組難民（收割小隊威脅）、Turn 3 羅蘭飛龍馳援、雙宿敵接觸 | 規劃定案 |
@@ -273,7 +273,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 - **南側脫出區 `escapeTiles`（8 格）**：`(11,16)`..`(14,16)`, `(11,17)`..`(14,17)`
 - **友軍初始（`ally_npc`）**：
   - `kotone`（C08 水瀨 琴音，Lv.12 `singer`，裝備 `["dawn_tuning_staff", "clear_song", "mend_staff"]`）：`(12,8)`（我方相鄰對話轉為 `player`；過關存活亦自動入隊）
-  - `supply_cart`×3（補給馬車，專屬兵種 `supply_cart`，`movType: "mounted"` 不掛騎兵弱點 trait，`baseMov: 4`，`HP 36 / Def 8 / Res 6 / Spd 4 / Lck 8 / Con 10`，武器 `[]` 純移動不反擊，AI `ally_npc_escort` 遇阻繞行朝 `E` 脫出）：`(13,8)`, `(12,9)`, `(13,9)`
+  - `supply_cart`×3（補給馬車，專屬兵種 `supply_cart`，`movType: "mounted"` 不掛騎兵弱點 trait，**`baseMov: 2`**〔2026-12-28 Q1 平衡熱修由 4 下調至 2，確保 Turn 1–4 觸發三方混戰護送壓力，且 `kotone` 鎖定不自動脫出〕，`HP 36 / Def 8 / Res 6 / Spd 4 / Lck 8 / Con 10`，武器 `[]` 純移動不反擊，AI `ally_npc_escort` 遇阻繞行朝 `E` 脫出）：`(13,8)`, `(12,9)`, `(13,9)`
 - **我方增援**：Turn 2 玩家回合初 `marcus`（C21 馬庫斯，Lv.12 `pegasus_knight`，`flying`，裝備 `["silver_lance", "javelin", "vulnerary"]`）於 `(12,15)` 登場入隊
 - **寶箱座標（`chests` 2 座）**：
   - 東北岩壁內側 `(23,2)` → **`starsteel`（星鋼）** ×1（供 `flying` 飛越 `#` 岩壁直取）
@@ -312,5 +312,5 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 - **對話 JSON 清單**：`ch05_opening.json`、`ch05_marcus_kotone.json`、`ch05_boss_retreat.json`、`ch05_ending.json`
 - **3 項實裝邊界定案（Step 0 落盤）**：
   1. `data/terrain.json` 新增 `cliff`（`flying: 1`，其餘 `99`），不動既有 `wall`。
-  2. `data/classes.json` 新增 `supply_cart`（無 `mounted` 弱點 trait、`movType: "mounted"`、`baseMov: 4`）、`singer`、`pegasus_knight`、`berserker`、`monster_giant`。
+  2. `data/classes.json` 新增 `supply_cart`（無 `mounted` 弱點 trait、`movType: "mounted"`、`baseMov: 2`〔Q1 平衡熱修定案〕）、`singer`、`pegasus_knight`、`berserker`、`monster_giant`。
   3. `data/items.json` 新增 `angelic_robe`（永久最大 HP +5）與 `starsteel`（鍛冶素材）。
