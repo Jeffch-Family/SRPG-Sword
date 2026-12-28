@@ -1,5 +1,5 @@
 import type { AiTeam, ChapterDef, GameData, MinerCageStatus, Pos, Unit } from './types';
-import { equippedWeapon, manhattan, movementRange, targetsInRange, terrainAt } from './grid';
+import { equippedWeapon, keyOf, manhattan, moveCostOf, movementRange, targetsInRange, terrainAt } from './grid';
 import { forecast, isEffectiveAgainst } from './combat';
 import { chestKeyOf } from './state';
 
@@ -25,8 +25,13 @@ export interface AiContext {
 /** 宿敵避開難民格規則（LEVEL_DESIGN_CH02_14 §一）：黑羽司與霧島朔強制不攻擊友軍難民。 */
 const AVOID_REFUGEE_CHAR_IDS = new Set(['tsukasa', 'saku']);
 
-/** 取得單位所屬戰場陣營（支援 team 覆寫為 ally 友軍 NPC 或 third_party 第三方勢力）。 */
-export const unitTeam = (u: Pick<Unit, 'faction' | 'team'>): AiTeam => u.team ?? u.faction;
+/** 取得單位所屬戰場陣營（支援 team 覆寫，並將 ally_npc→ally、enemy2→third_party）。 */
+export const unitTeam = (u: Pick<Unit, 'faction' | 'team'>): AiTeam => {
+  if (u.team) return u.team;
+  if (u.faction === 'ally_npc') return 'ally';
+  if (u.faction === 'enemy2') return 'third_party';
+  return u.faction;
+};
 
 /** 判斷兩陣營是否敵對（player 與 ally 同盟；enemy 與 third_party 彼此及對我方皆敵對）。 */
 export function areFactionsHostile(a: AiTeam, b: AiTeam): boolean {
@@ -123,14 +128,59 @@ export function decideCantoRetreat(
 }
 
 /**
+ * 計算由全圖各格抵達最近脫出格（escapeTiles）之真實可通行繞行距離（反向 Dijkstra）。
+ * 不可通行地形視為阻斷，敵對單位佔格施加高額繞行懲罰（+6），使補給馬車遇阻自動繞道前往南側脫出區。
+ */
+function escapeDistanceMap(
+  data: GameData, chapter: ChapterDef, units: Unit[], unit: Unit, escapes: readonly Pos[],
+): Map<string, number> {
+  const { width, height } = chapter.map;
+  const hostileAt = new Set<string>();
+  const myTeam = unitTeam(unit);
+  for (const u of units) {
+    if (u.alive && u.uid !== unit.uid && areFactionsHostile(myTeam, unitTeam(u))) {
+      hostileAt.add(keyOf(u.x, u.y));
+    }
+  }
+  const dist = new Map<string, number>();
+  const queue: { x: number; y: number; d: number }[] = [];
+  for (const e of escapes) {
+    if (e.x < 0 || e.y < 0 || e.x >= width || e.y >= height) continue;
+    const k = keyOf(e.x, e.y);
+    if (!dist.has(k)) { dist.set(k, 0); queue.push({ x: e.x, y: e.y, d: 0 }); }
+  }
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  while (queue.length) {
+    let mi = 0;
+    for (let i = 1; i < queue.length; i++) if (queue[i].d < queue[mi].d) mi = i;
+    const cur = queue.splice(mi, 1)[0];
+    if (dist.get(keyOf(cur.x, cur.y)) !== cur.d) continue;
+    for (const [dx, dy] of dirs) {
+      const nx = cur.x + dx, ny = cur.y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const step = moveCostOf(data, chapter, unit, nx, ny);
+      if (step >= 99) continue;
+      const penalty = hostileAt.has(keyOf(nx, ny)) ? 4 : 0;
+      const nd = cur.d + 1 + penalty;
+      const nk = keyOf(nx, ny);
+      if (nd < (dist.get(nk) ?? Infinity)) {
+        dist.set(nk, nd);
+        queue.push({ x: nx, y: ny, d: nd });
+      }
+    }
+  }
+  return dist;
+}
+
+/**
  * 敵軍／友軍／第三方 AI 決策：
  * - guard：不移動，只打射程內目標。
  * - stationary：只有能移動到可攻擊格時才動，否則原地。
  * - healer：移動至杖射程治療傷兵，優先 Boss/具名＞HP比例最低；無傷員跟隨主力保持 2 格。
  * - objective_hunter（W1-06）：優先鎖定目標格／牢籠／寶箱推進，被阻擋才攻擊，無目標降級為 aggressive。
  * - cavalry_hit_run（W2-06）：攻擊後利用剩餘移動力退回安全／地形加成格（retreatTo/retreatPath）。
- * - ally_npc_escort（W2-06）：有撤離格時全力朝撤離點移動並避敵；否則朝最近我方靠攏護衛。
- * - third_party_hate（W2-06）：依三方仇恨權重動態鎖定目標（反擊挑釁方優先；黑羽司／霧島朔避開難民）。
+ * - ally_npc_escort（W2-06／W3-01）：有撤離格時以真實可通行繞行距離朝脫出點移動、遇阻繞道且不主動攻擊；否則朝最近我方靠攏護衛。
+ * - third_party_hate（W2-06／W3-01）：依三方仇恨權重動態鎖定目標（帝國與魔王軍互打＋反擊挑釁方優先；黑羽司／霧島朔避開難民）。
  * - aggressive（預設）：優先可擊殺＞預估總傷害＞命中率＞移動成本低；無法攻擊時朝最近敵對目標推進。
  */
 export function decideAi(
@@ -140,16 +190,21 @@ export function decideAi(
   const weapon = equippedWeapon(data, unit);
   const foes = units.filter((u) => u.alive && areFactionsHostile(unitTeam(unit), unitTeam(u)));
 
-  // ally_npc_escort AI（W2-06）：逃難型朝撤離點全力撤退；護衛型向最近我方靠攏（被逼近可反擊）
+  // ally_npc_escort AI（W2-06／W3-01）：逃難／馬車型採真實繞行距離朝脫出點前進，永不主動攻擊
   if (unit.ai === 'ally_npc_escort') {
     const range = movementRange(data, chapter, units, unit);
     const escapes = ctx?.escapeTiles ?? chapter.escapeTiles ?? [];
     if (escapes.length > 0) {
+      const distMap = escapeDistanceMap(data, chapter, units, unit, escapes);
       let bestEsc: { score: number; tile: { x: number; y: number; path: Pos[] } } | null = null;
       for (const tile of range.values()) {
-        const escDist = Math.min(...escapes.map((e) => manhattan(tile, e)));
+        const bfsDist = distMap.get(keyOf(tile.x, tile.y));
+        const manhDist = Math.min(...escapes.map((e) => manhattan(tile, e)));
+        const escDist = bfsDist ?? (manhDist + 50);
         const foeDist = foes.length ? Math.min(...foes.map((f) => manhattan(tile, f))) : 10;
-        const score = -escDist * 100 + Math.min(foeDist, 6) * 8 - tile.cost;
+        // 抵達脫出格給予壓倒性優先權
+        const reachedBonus = escDist === 0 ? 10000 : 0;
+        const score = reachedBonus - escDist * 100 - manhDist * 5 + Math.min(foeDist, 6) * 8 - tile.cost;
         if (!bestEsc || score > bestEsc.score) bestEsc = { score, tile };
       }
       return bestEsc
@@ -310,13 +365,19 @@ export function decideAi(
   }
   if (unit.ai === 'guard' || unit.ai === 'stationary') return stay;
 
-  // 追擊移動：third_party_hate 依最高仇恨目標優先推進；其餘朝最近敵人推進
-  const chaseTargets = isThirdParty
-    ? (() => {
-        const maxHate = Math.max(...validFoes.map((f) => thirdPartyHateWeight(unit, f, ctx)));
-        return validFoes.filter((f) => thirdPartyHateWeight(unit, f, ctx) === maxHate);
-      })()
-    : validFoes;
+  // 追擊移動：third_party_hate 綜合仇恨權重與實際距離（使帝國與魔王軍在十字路實戰接近互打，同時威脅我方與馬車）；其餘朝最近敵人推進
+  let chaseTargets = validFoes;
+  if (isThirdParty) {
+    let bestScore = -Infinity;
+    let chosen: Unit | null = null;
+    for (const f of validFoes) {
+      const w = thirdPartyHateWeight(unit, f, ctx);
+      const d = manhattan(unit, f);
+      const s = w - d * 6;
+      if (s > bestScore) { bestScore = s; chosen = f; }
+    }
+    if (chosen) chaseTargets = [chosen];
+  }
 
   let bestTile: { dist: number; cost: number; tile: { x: number; y: number; path: Pos[] } } | null = null;
   for (const tile of range.values()) {

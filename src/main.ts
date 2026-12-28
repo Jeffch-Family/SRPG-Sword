@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, endFactionTurnStatuses, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -11,7 +11,7 @@ import { buyItem, sellItem, canSellItem } from './core/shop';
 import { isForgeUnlocked, canForgeWeapon, forgeWeapon, formatForgedWeaponName, effectiveWeaponDef, nextForgeUpgrade, clampForgeLevel, MAX_FORGE_LEVEL } from './core/forge';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
-import type { DialogueLine, GameMode } from './core/types';
+import type { DialogueLine, GameMode, TurnPhase } from './core/types';
 import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
 import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml, battleHudName } from './core/detail';
@@ -122,10 +122,10 @@ function syncDebugBgm() {
   if (el) el.textContent = `BGM：${mode}`;
   if (typeof document !== 'undefined' && document.body) document.body.dataset.bgm = mode;
 }
-/** 回合軍旗橫幅850ms，點擊略過；回傳 Promise 供敵方階段播完才移動。 */
-function showPhaseBanner(side: 'player' | 'enemy'): Promise<void> {
+/** 四陣營回合軍旗橫幅850ms（藍／綠／紅／紫），點擊略過；回傳 Promise 供非我方階段播完才移動。 */
+function showPhaseBanner(side: TurnPhase): Promise<void> {
   if (!phaseBannerAllowed(mode, side)) return Promise.resolve();
-  playBgm(resolveMapBgm(side)); // #16 橫幅彈出瞬間<=120ms切地圖曲（敵方陰沉行軍/我方明朗）
+  playBgm(resolveMapBgm(side)); // #16 橫幅彈出瞬間<=120ms切地圖曲（敵方陰沉行軍/我方與友軍明朗）
   syncDebugBgm();
   if (!warFxEnabled()) return Promise.resolve();
   finishPhaseBanner();
@@ -135,14 +135,22 @@ function showPhaseBanner(side: 'player' | 'enemy'): Promise<void> {
   battleOverlayHidden = false;
   const el = $('phase-banner');
   el.className = `overlay ${side}`;
-  el.querySelector('.pb-main')!.textContent = side === 'player' ? '異鄉義軍進軍' : '帝國軍進擊';
-  el.querySelector('.pb-sub')!.textContent = `${side === 'player' ? 'PLAYER' : 'ENEMY'} PHASE · TURN ${state.turn}`;
+  const mainTitle = side === 'player' ? '異鄉義軍進軍'
+    : side === 'ally_npc' ? '友軍補給隊行動'
+    : side === 'enemy2' ? '魔王軍進擊'
+    : '帝國軍進擊';
+  const subTitle = side === 'player' ? 'PLAYER'
+    : side === 'ally_npc' ? 'ALLY'
+    : side === 'enemy2' ? 'DEMON'
+    : 'ENEMY';
+  el.querySelector('.pb-main')!.textContent = mainTitle;
+  el.querySelector('.pb-sub')!.textContent = `${subTitle} PHASE · TURN ${state.turn}`;
   el.style.removeProperty('display'); el.style.removeProperty('visibility'); el.style.removeProperty('opacity');
   el.style.opacity = '1'; el.style.visibility = 'visible'; el.style.display = 'flex';
   el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
   phaseBannerShownAt = performance.now(); // #13 顯示後450ms內點擊不略過，防對話連點/搶點吃掉橫幅
   el.onclick = () => { if (phaseBannerSkipAllowed(phaseBannerShownAt, performance.now())) finishPhaseBanner(); };
-  warAmbience.banner(side === 'enemy');
+  warAmbience.banner(side === 'enemy' || side === 'enemy2');
   return new Promise((resolve) => {
     phaseBannerDone = resolve;
     phaseBannerTimer = window.setTimeout(finishPhaseBanner, 850);
@@ -1524,45 +1532,79 @@ async function enemyPhase() {
   endFactionTurnStatuses(state, 'player');
   mode = 'enemy';
   deselectSilent();
-  startEnemyTurnStatuses(state);
-  refreshHud();
-  await showPhaseBanner('enemy'); // 每回合播完橫幅才移動第一隻敵人（氛圍關閉時仍切敵方曲）
-  if (!warFxEnabled()) { toast('敵方階段', 1200); if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn(); await wait(800); }
-  for (const enemy of state.units.filter((u) => u.faction === 'enemy' && u.alive)) {
-    if ((mode as Mode) === 'over') return;
-    mapScene.focusTile(enemy.x, enemy.y); // #22-v7 敵方行動鏡頭跟隨
-    const decision = decideAi(data, data.chapter, state.units, enemy, {
-      openedChests: state.openedChests,
-      minerCages: state.minerCages,
-    });
-    if (decision.path.length > 1) {
-      sfx.move();
-      await mapScene.animateMove(enemy, decision.path);
-      enemy.x = decision.moveTo.x; enemy.y = decision.moveTo.y;
+
+  // W3-01 四陣營回合流：player 結束後依序輪替 ally_npc（綠）→ enemy（帝國・紅）→ enemy2（魔王軍・紫），自動略過空陣營
+  let step = nextActivePhase(state);
+  while (!step.newTurn && step.phase !== 'player') {
+    const activePhase = step.phase;
+    startFactionTurn(state, activePhase);
+    // 支援指定非玩家階段初登場增援（如 Ch.05 Turn 5 enemy 初／Turn 6 enemy2 初）
+    const phaseReinf = applyReinforcements(state, campaign.party, activePhase);
+    if (phaseReinf.units.length > 0) {
       mapScene.syncUnits(state.units);
-      await wait(180);
+      mapScene.focusTile(phaseReinf.units[0].x, phaseReinf.units[0].y);
     }
-    const target = decision.targetUid ? state.units.find((u) => u.uid === decision.targetUid && u.alive) : undefined;
-    if (target) {
-      selected = enemy;
-      remainingMov = 0;
-      await doBattle(enemy, target);
-      if ((mode as Mode) === 'over') return;
-      // cavalry_hit_run 攻擊後 Canto 再移動撤退
-      if (enemy.alive && decision.retreatTo && decision.retreatPath && decision.retreatPath.length > 1) {
-        sfx.move();
-        await mapScene.animateMove(enemy, decision.retreatPath);
-        enemy.x = decision.retreatTo.x;
-        enemy.y = decision.retreatTo.y;
-        mapScene.syncUnits(state.units);
-        await wait(160);
-      }
-    }
-    enemy.acted = true;
     refreshHud();
+    if (activePhase === 'enemy') {
+      await showPhaseBanner('enemy'); // 每回合播完橫幅才移動第一隻敵人（氛圍關閉時仍切敵方曲）
+    } else {
+      await showPhaseBanner(activePhase);
+    }
+    if (!warFxEnabled()) {
+      const label = activePhase === 'ally_npc' ? '友軍階段' : activePhase === 'enemy2' ? '魔王軍階段' : '敵方階段';
+      toast(label, 1200);
+      if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn();
+      await wait(800);
+    }
+    for (const actor of state.units.filter((u) => u.faction === activePhase && u.alive)) {
+      if ((mode as Mode) === 'over') return;
+      if (!actor.alive) continue;
+      mapScene.focusTile(actor.x, actor.y); // #22-v7 行動鏡頭跟隨
+      const decision = decideAi(data, data.chapter, state.units, actor, {
+        openedChests: state.openedChests,
+        minerCages: state.minerCages,
+        escapeTiles: data.chapter.escapeTiles,
+        hateBonus: hateBonusFor(state, actor),
+      });
+      if (decision.path.length > 1) {
+        sfx.move();
+        await mapScene.animateMove(actor, decision.path);
+        actor.x = decision.moveTo.x; actor.y = decision.moveTo.y;
+        mapScene.syncUnits(state.units);
+        await wait(180);
+      }
+      if (activePhase === 'ally_npc' && checkUnitEscaped(state, actor)) {
+        mapScene.syncUnits(state.units);
+        toast(`${actor.name} 安全脫出！`, 1800);
+        if (await checkEnd()) return;
+        refreshHud();
+        continue;
+      }
+      const target = decision.targetUid ? state.units.find((u) => u.uid === decision.targetUid && u.alive) : undefined;
+      if (target) {
+        recordFactionAttackHate(state, actor, target);
+        selected = actor;
+        remainingMov = 0;
+        await doBattle(actor, target);
+        if ((mode as Mode) === 'over') return;
+        // cavalry_hit_run 攻擊後 Canto 再移動撤退
+        if (actor.alive && decision.retreatTo && decision.retreatPath && decision.retreatPath.length > 1) {
+          sfx.move();
+          await mapScene.animateMove(actor, decision.retreatPath);
+          actor.x = decision.retreatTo.x;
+          actor.y = decision.retreatTo.y;
+          mapScene.syncUnits(state.units);
+          await wait(160);
+        }
+      }
+      actor.acted = true;
+      refreshHud();
+    }
+    endFactionTurnStatuses(state, activePhase);
+    step = nextActivePhase(state);
   }
+  void startEnemyTurnStatuses;
   // 新回合
-  endFactionTurnStatuses(state, 'enemy');
   state.turn++;
   startPlayerTurn(state, { skipMinerExecution: qaGodMode });
   const reinf = applyReinforcements(state, campaign.party);
@@ -2867,7 +2909,7 @@ async function init() {
     titleBg.visible = false;
     mapScene.root.visible = true;
     mode = 'idle';
-    if (state.phase === 'enemy') { state.turn++; startPlayerTurn(state, { skipMinerExecution: qaGodMode }); }
+    if (state.phase !== 'player') { state.turn++; startPlayerTurn(state, { skipMinerExecution: qaGodMode }); }
     syncChapterTitleAndTerrain();
     mapScene.syncUnits(state.units);
     mapScene.setCursor(cursor.x, cursor.y);
@@ -2889,6 +2931,7 @@ async function init() {
       eventsDone: [...state.reinforcementsDone],
       openedChests: [...state.openedChests],
       minerCages: { ...state.minerCages },
+      factionHate: state.factionHate ? structuredClone(state.factionHate) : undefined,
       bossDialogueDone, goldEarned,
     });
     sfx.confirm();

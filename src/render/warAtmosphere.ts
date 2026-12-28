@@ -50,8 +50,8 @@ export function clampCameraOffset(zoom: number, focusX: number, focusY: number, 
     y: clamp((h / 2 - focusY) * (zoom - 1), maxY),
   };
 }
-/** 回合橫幅可顯示模式：僅地圖我方(idle)/敵方(enemy)回合，title/prep/dialogue/over 等不誤觸。 */
-export function phaseBannerAllowed(mode: string, side: 'player' | 'enemy'): boolean {
+/** 回合橫幅可顯示模式：僅地圖我方(idle)／非我方陣營(enemy)回合，title/prep/dialogue/over 等不誤觸。 */
+export function phaseBannerAllowed(mode: string, side: 'player' | 'ally_npc' | 'enemy' | 'enemy2'): boolean {
   return side === 'player' ? mode === 'idle' : mode === 'enemy';
 }
 /** #12 增援對話結束回地圖後補播當回合玩家橫幅。 */
@@ -62,7 +62,7 @@ export function phaseBannerAfterDialogue(hadDialogue: boolean, mode: string): bo
  * in-battle/in-dialogue/in-title/in-result 只可能是殘留（其 CSS 以 !important 隱藏橫幅，
  * inline display:flex 蓋不過），顯示前一律移除；不允許顯示的 mode 回空陣列不亂清。 */
 export const PHASE_BANNER_RESIDUAL_CLASSES = ['in-battle', 'in-dialogue', 'in-title', 'in-result'] as const;
-export function phaseBannerResidualClasses(mode: string, side: 'player' | 'enemy'): readonly string[] {
+export function phaseBannerResidualClasses(mode: string, side: 'player' | 'ally_npc' | 'enemy' | 'enemy2'): readonly string[] {
   return phaseBannerAllowed(mode, side) ? PHASE_BANNER_RESIDUAL_CLASSES : [];
 }
 /** #13 推鏡倍率：一般近戰1.06、衝鋒/必殺1.13（舊1.04被背景1.05 overscan吃掉幾乎無感）。 */

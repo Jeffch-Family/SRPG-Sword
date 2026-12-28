@@ -24,7 +24,7 @@
 - [x] **Step 0｜規格與基礎資料落盤（`docs/ch05-blueprint-and-data`）**：
   - 將總監定案之《Ch.05 斷罪的十字路 26×18 詳細配置藍圖》附加至 `docs/LEVEL_DESIGN_CH02_14.md` §六並同步 `docs/SPEC_AUTHORITY_INDEX.md`、`docs/CURRENT_TASK.md`。
   - 基礎資料先行落盤：`data/terrain.json` 新增 `cliff`（`flying: 1`，其餘 `99`，不動既有 `wall`）、`data/items.json` 新增 `angelic_robe`（永久 MaxHP +5）與 `starsteel`（鍛冶素材）、`data/classes.json` 新增 `supply_cart`（無 `mounted` 弱點 trait）、`singer`、`pegasus_knight`、`berserker`、`monster_giant`。
-- [ ] **`W3-01`｜四陣營回合流與 AI 接線（`feat/w3-01-four-factions`，`stage136`）**：
+- [x] **`W3-01`｜四陣營回合流與 AI 接線（`feat/w3-01-four-factions`，`stage136`）**：
   - 實作 `player`（藍）→ `ally_npc`（綠）→ `enemy`（帝國・紅）→ `enemy2`（魔王軍・紫）四階段回合狀態機、陣營橫幅與空陣營自動略過（Ch.01–04 零回歸）。
   - 接線 `third_party_hate`（帝國與魔王軍實戰互打＋動態仇恨加成，同時威脅我方與馬車）與 `ally_npc_escort`（3 台 `supply_cart` 遇阻繞行朝南側 `E` 脫出，不主動攻擊）。
 - [ ] **`W3-02`｜歌姬 `song` 再行動指令（`feat/w3-02-singer-react`，`stage137`）**：
