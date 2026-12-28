@@ -38,6 +38,10 @@ export const NEW_PORTRAITS: Record<string, string> = {
   demon_warrior: 'assets/portraits/demon_warrior.webp', demon_archer: 'assets/portraits/demon_archer.webp',
   demon_dark_knight: 'assets/portraits/demon_dark_knight.webp', dark_wyvern: 'assets/portraits/dark_wyvern.webp',
   dire_wolf: 'assets/portraits/dire_wolf.webp', skeleton: 'assets/portraits/skeleton.webp',
+  kotone: 'assets/portraits/kotone.webp', marcus: 'assets/portraits/marcus.webp',
+  makoto: 'assets/portraits/makoto.webp', onizuka: 'assets/portraits/onizuka.webp',
+  barto: 'assets/portraits/barto.webp', evil_eye: 'assets/portraits/evil_eye.webp',
+  ogre_beast: 'assets/portraits/ogre_beast.webp', supply_cart: 'assets/map/supply_cart.webp',
   ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
@@ -97,6 +101,15 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   dark_wyvern:       { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
   dire_wolf:         { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
   skeleton:          { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  // Ch.05 新角與魔王軍魔物全身立繪（864×1152）＋補給馬車
+  kotone:            { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  marcus:            { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  supply_cart:       { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  makoto:            { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  onizuka:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  barto:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  evil_eye:          { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  ogre_beast:        { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined =>

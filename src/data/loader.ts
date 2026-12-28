@@ -27,6 +27,10 @@ import dlg4Opening from '../../data/dialogues/ch04_opening.json';
 import dlg4SakuRenTalk from '../../data/dialogues/ch04_saku_ren_talk.json';
 import dlg4Boss from '../../data/dialogues/ch04_boss.json';
 import dlg4Ending from '../../data/dialogues/ch04_ending.json';
+import dlg5Opening from '../../data/dialogues/ch05_opening.json';
+import dlg5MarcusKotone from '../../data/dialogues/ch05_marcus_kotone.json';
+import dlg5BossRetreat from '../../data/dialogues/ch05_boss_retreat.json';
+import dlg5Ending from '../../data/dialogues/ch05_ending.json';
 import type {
   ChapterDef, CharacterDef, ClassDef, DialogueDef, GameData, ShopDef, SkillDef, TerrainDef, WeaponDef,
 } from '../core/types';
@@ -46,6 +50,7 @@ const DIALOGUE_JSON = [
   dlg2Opening, dlg2Reinforce, dlg2Boss, dlg2Ending, dlg2TsukasaArrive,
   dlg3Opening, dlg3Reinforce, dlg3Boss, dlg3Ending,
   dlg4Opening, dlg4SakuRenTalk, dlg4Boss, dlg4Ending,
+  dlg5Opening, dlg5MarcusKotone, dlg5BossRetreat, dlg5Ending,
 ];
 
 /** 載入 data/*.json（全部章節/商店/對話）並驗證引用；data.chapter 為 chapterId 指定章節。 */

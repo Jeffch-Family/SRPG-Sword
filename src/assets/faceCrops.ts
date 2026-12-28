@@ -32,4 +32,12 @@ export const FACE_CROPS: Record<string, string> = {
   dark_wyvern: 'assets/face/dark_wyvern.webp',
   dire_wolf: 'assets/face/dire_wolf.webp',
   skeleton: 'assets/face/skeleton.webp',
+  kotone: 'assets/face/kotone.webp',
+  marcus: 'assets/face/marcus.webp',
+  makoto: 'assets/face/makoto.webp',
+  onizuka: 'assets/face/onizuka.webp',
+  barto: 'assets/face/barto.webp',
+  evil_eye: 'assets/face/evil_eye.webp',
+  ogre_beast: 'assets/face/ogre_beast.webp',
+  supply_cart: 'assets/map/supply_cart.webp',
 };

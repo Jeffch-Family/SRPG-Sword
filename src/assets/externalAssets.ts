@@ -13,20 +13,23 @@ export const BATTLE_CHARS = [
   'hayato', 'gareth', 'lilith', 'mars', 'saku',
   'demon_shaman', 'harpy', 'demon_warrior', 'demon_archer', 'demon_dark_knight',
   'dark_wyvern', 'dire_wolf', 'skeleton',
+  'kotone', 'marcus', 'supply_cart', 'makoto', 'onizuka', 'barto', 'evil_eye', 'ogre_beast',
 ] as const;
 export const HERO_CHARS = [
   'kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise',
   'ren', 'silas', 'riku', 'suzu', 'elena',
-  'hayato', 'gareth', 'lilith',
+  'hayato', 'gareth', 'lilith', 'kotone', 'marcus',
 ] as const;
 const BASE8: AnimFrame[] = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'];
 
 function sheet(charId: string): Partial<Record<AnimFrame, string>> {
-  const frames: AnimFrame[] = charId === 'barton'
-    ? [...BASE8, 'strike_low', 'run3', 'run4']
-    : ['ren', 'silas', 'tsukasa', 'riku', 'suzu', 'elena', 'viktor'].includes(charId)
-      ? [...BASE8, 'ult_windup', 'ult_strike1']
-      : BASE8;
+  const frames: AnimFrame[] = charId === 'supply_cart'
+    ? ['idle', 'hurt']
+    : charId === 'barton'
+      ? [...BASE8, 'strike_low', 'run3', 'run4']
+      : ['ren', 'silas', 'tsukasa', 'riku', 'suzu', 'elena', 'viktor'].includes(charId)
+        ? [...BASE8, 'ult_windup', 'ult_strike1']
+        : BASE8;
   return Object.fromEntries(frames.map((f) => [f, externalSpriteUrl(charId, 't1', f)]));
 }
 
@@ -39,9 +42,10 @@ export const EXTERNAL_MAP_SPRITES: Record<string, string> =
 export const EXTERNAL_HERO_MAP_SPRITES: Record<string, string> =
   Object.fromEntries(HERO_CHARS.map((c) => [c, EXTERNAL_MAP_SPRITES[c]]));
 
-/** 泛用重甲／擴充兵種共享既有精靈映射（避免 Ch.03 帝國重甲兵等缺精靈顯示灰色剪影）。 */
+/** 泛用重甲／擴充兵種共享既有精靈映射（避免 Ch.03 帝國重甲兵與 Ch.05 帝國騎兵缺精靈顯示灰色剪影）。 */
 export const SPRITE_CHAR_ALIAS: Record<string, string> = {
   imperial_knight: 'boss_garem',
+  imperial_cavalier: 'tsukasa',
 };
 
 export function resolveSpriteCharId(charId: string): string {

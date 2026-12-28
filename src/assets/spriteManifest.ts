@@ -17,6 +17,7 @@ export const CHAPTER_SPRITES: Record<string, string[]> = {
   // Ch.02 首批（白石蓮/賽拉斯/黑羽司）實裝時在此登記 charId
   ch02: ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise', 'ren', 'silas', 'tsukasa'],
   ch04: ['kai','mio','nia','barton','sister_mio','lise','ren','silas','riku','suzu','elena','hayato','gareth','lilith','mars','saku','demon_shaman','harpy','demon_warrior','demon_archer','demon_dark_knight','dark_wyvern','dire_wolf','skeleton'],
+  ch05: ['kai','mio','nia','barton','sister_mio','lise','ren','silas','riku','suzu','elena','hayato','gareth','lilith','kotone','marcus','supply_cart','makoto','onizuka','barto','evil_eye','ogre_beast','harpy','demon_warrior','demon_shaman','soldier','enemy_archer','enemy_mage','boss_garem','tsukasa'],
   ch03: ['kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise', 'ren', 'silas', 'riku', 'suzu', 'elena', 'viktor'],
 };
 

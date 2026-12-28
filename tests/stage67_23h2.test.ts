@@ -21,7 +21,7 @@ describe('#23-H2 僅蒼真 detail/bust 左拉置中（截圖兩處仍歪）', ()
   });
   it('僅kai有detailX/bustX，其他11人參數與裁窗中心完全不變', () => {
     const others = Object.entries(CHARACTER_PORTRAIT_ANCHOR).filter(([id]) => id !== 'kai');
-    expect(others).toHaveLength(31);
+    expect(others).toHaveLength(39);
     const expectX: Record<string, number> = {
       mio: 0.506, nia: 0.545, shiori: 0.506, barton: 0.47, sister_mio: 0.478, lise: 0.52,
       boss_garem: 0.495, soldier: 0.50, enemy_archer: 0.475, brigand: 0.49, enemy_mage: 0.50,
@@ -29,13 +29,15 @@ describe('#23-H2 僅蒼真 detail/bust 左拉置中（截圖兩處仍歪）', ()
       hayato: 0.48, gareth: 0.50, lilith: 0.49, mars: 0.50, saku: 0.46,
       demon_shaman: 0.50, harpy: 0.50, demon_warrior: 0.50, demon_archer: 0.50,
       demon_dark_knight: 0.50, dark_wyvern: 0.50, dire_wolf: 0.50, skeleton: 0.50,
+      kotone: 0.50, marcus: 0.50, supply_cart: 0.50, makoto: 0.50, onizuka: 0.50,
+      barto: 0.50, evil_eye: 0.50, ogre_beast: 0.50,
     };
     for (const [id, a] of others) {
       expect(a.detailX, id).toBeUndefined();
       expect(a.bustX, id).toBeUndefined();
       expect(a.x, id).toBe(expectX[id]);
       for (const view of ['detail', 'bust'] as const) {
-        if (!(view==='detail' && ['ren','silas','tsukasa','riku','suzu','elena','viktor','hayato','gareth','lilith','mars','saku','demon_shaman','harpy','demon_warrior','demon_archer','demon_dark_knight','dark_wyvern','dire_wolf','skeleton'].includes(id))) expect(Math.abs(centerOf(portraitStyle(id, view)).center - expectX[id] * 100), `${id}/${view}`).toBeLessThan(0.6);
+        if (!(view==='detail' && ['ren','silas','tsukasa','riku','suzu','elena','viktor','hayato','gareth','lilith','mars','saku','demon_shaman','harpy','demon_warrior','demon_archer','demon_dark_knight','dark_wyvern','dire_wolf','skeleton','kotone','marcus','supply_cart','makoto','onizuka','barto','evil_eye','ogre_beast'].includes(id))) expect(Math.abs(centerOf(portraitStyle(id, view)).center - expectX[id] * 100), `${id}/${view}`).toBeLessThan(0.6);
       }
     }
   });
