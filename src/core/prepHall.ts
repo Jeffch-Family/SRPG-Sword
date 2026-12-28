@@ -12,7 +12,7 @@ export function shioriBriefing(chapterTitle: string, deployCount: number, maxDep
     lines: roster.length ? [
       `${chapterTitle}：依本章目標出擊，奪回主動權。`,
       `編成 ${deployCount}/${maxDeploy}：${roster.join('・')}。前排壓制，遠程與治療勿過度前壓。`,
-      ...(chapterId === 'chapter02' ? ['黑羽司第 5 回合自北方登場，實力懸殊勿近身；救出蓮後向西脫出，或撐滿 10 回合。焦土火焰格每回合 -3 HP。'] : []),
+      ...(chapterId === 'chapter02' ? ['黑羽司第 5 回合自北方登場，實力懸殊勿近身硬拚；蒼真可在 3 格內隔空對話埋下說得伏筆後向西脫出，或撐滿 10 回合。焦土火焰格每回合 -3 HP。'] : []),
       '裝備確認好就出發，老師等你們回來。',
     ] : [
       `${chapterTitle}：擊敗葛雷姆，奪回要塞。`,
@@ -68,9 +68,9 @@ export function prepCharacterAsideHtml(p: PrepCharacterPreview): string {
   </aside>`;
 }
 
-/** 轉職入口（#23-B 預留）：disabled＋提示，不可點、不影響出擊。 */
+/** 五階自動轉職規則提示（Lv.5/12/22/32 達標自動晉階，無須手動轉職道具）。 */
 export function promotionEntryHtml(): string {
-  return `<button class="prep-btn prep-promotion-btn" id="prep-promotion" disabled aria-disabled="true" title="轉職系統將於 #23-B 開放">轉職（即將開放）</button>`;
+  return `<button class="prep-btn prep-promotion-btn" id="prep-promotion" disabled aria-disabled="true" title="五階自動轉職：升至 Lv.5／12／22／32 時自動晉階並獲得保底加成">五階自動轉職（Lv.5/12/22/32）</button>`;
 }
 
 /** Phase 3 經典模式據點「復活藥水」面板：列出陣亡隊友與可用復活藥水數量。 */

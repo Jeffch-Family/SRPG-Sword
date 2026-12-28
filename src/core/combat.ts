@@ -400,7 +400,11 @@ export function resolveCombat(
   else if (canCounter && defAS - atkAS >= 4) doStrike(defender, attacker, false); // 防守方追擊
 
   let expGained: number;
-  if (!defender.alive) {
+  const bossRetreatTriggered = defender.isBoss
+    && typeof defender.retreatHpPercent === 'number'
+    && defender.retreatHpPercent > 0
+    && defender.hp <= Math.floor((Math.max(1, defender.maxHp) * defender.retreatHpPercent) / 100);
+  if (!defender.alive || bossRetreatTriggered) {
     expGained = Math.max(5, 30 + (defender.level - attacker.level) * 3) + (defender.isBoss ? 60 : 0);
   } else {
     expGained = attackerHitAny ? Math.max(2, Math.min(15, 10 + (defender.level - attacker.level) * 2)) : 1; // 命中EXP等級遞減（治療15不遞減，紅線）

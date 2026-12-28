@@ -19,7 +19,7 @@ export const FORGE_LEVEL_TABLE: Record<1 | 2 | 3, ForgeLevelBonus> = {
   3: { level: 3, might: 3, hit: 15, crit: 10, cost: 1400 },
 };
 
-const UNFORGEABLE_TYPES = new Set(['item', 'monster', 'staff']);
+const UNFORGEABLE_TYPES = new Set(['item', 'monster', 'staff', 'song']);
 
 /** 從 chapterId 解析章節編號（例："chapter04" → 4；無數字回傳 0）。 */
 export function chapterNumberOf(chapterId: string): number {
@@ -98,7 +98,7 @@ export function canForgeWeapon(
   if (!item) return { ok: false, reason: '未指定武器' };
   const def = data.weapons.get(item.itemId);
   if (!def) return { ok: false, reason: '未知的武器資料' };
-  if (UNFORGEABLE_TYPES.has(def.type)) return { ok: false, reason: '道具、法杖與魔物兵器無法鍛冶強化' };
+  if (UNFORGEABLE_TYPES.has(def.type)) return { ok: false, reason: '道具、法杖、歌譜與魔物兵器無法鍛冶強化' };
   if (item.uses <= 0) return { ok: false, reason: '武器耐久已耗盡，無法強化' };
   const currentLevel = clampForgeLevel(item.forgeLevel);
   const next = nextForgeUpgrade(currentLevel);

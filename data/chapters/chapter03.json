@@ -81,7 +81,7 @@
     { "characterId": "enemy_mage", "x": 9, "y": 6, "ai": "stationary", "level": 7, "gold": 220, "inventory": ["fire_tome"] },
     { "characterId": "enemy_mage", "x": 14, "y": 6, "ai": "stationary", "level": 7, "gold": 220, "inventory": ["fire_tome"] },
     { "characterId": "enemy_mage", "x": 11, "y": 3, "ai": "aggressive", "level": 7, "gold": 220, "inventory": ["thunder_tome"] },
-    { "characterId": "imperial_knight", "x": 4, "y": 9, "ai": "guard", "level": 7, "gold": 260, "inventory": ["steel_lance", "chest_key"] },
+    { "characterId": "imperial_knight", "x": 4, "y": 9, "ai": "guard", "level": 7, "gold": 260, "inventory": ["steel_lance"], "dropTable": [{ "itemId": "chest_key", "chance": 1 }] },
     { "characterId": "imperial_knight", "x": 19, "y": 9, "ai": "guard", "level": 7, "gold": 260, "inventory": ["steel_lance"] },
     { "characterId": "imperial_knight", "x": 12, "y": 2, "ai": "guard", "level": 8, "gold": 260, "inventory": ["iron_hammer"] },
     { "characterId": "brigand", "x": 16, "y": 3, "ai": "objective_hunter", "level": 8, "gold": 300, "inventory": ["steel_axe"] },

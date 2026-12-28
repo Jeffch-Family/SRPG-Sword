@@ -279,9 +279,9 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
   if (defeatIds?.length
     ? state.units.some((u) => defeatIds.includes(u.charId) && !u.alive)
     : state.units.some((u) => u.isLord && !u.alive)) return 'defeat';
-  // Ch.04 敗北條件：任一敵軍踩踏／佔領中央守旗目標格（defendTile）即敗北
+  // Ch.04+ 敗北條件：任一敵對陣營（enemy／enemy2）踩踏／佔領守旗目標格（defendTile）即敗北
   const defendTile = state.data.chapter.defeat?.defendTile as Pos | undefined;
-  if (defendTile && state.units.some((u) => u.faction === 'enemy' && u.alive && u.x === defendTile.x && u.y === defendTile.y)) {
+  if (defendTile && state.units.some((u) => (u.faction === 'enemy' || u.faction === 'enemy2') && u.alive && u.x === defendTile.x && u.y === defendTile.y)) {
     return 'defeat';
   }
   // Ch.03 敗北條件：所有礦工牢籠全數被處決即敗北（敗北優先於勝利）
@@ -381,6 +381,34 @@ export function settleEscortBonus(
   const gold = bonus.gold ?? 0;
   if (gold > 0) campaign.gold += gold;
   return { awarded: true, itemId: bonus.itemId, gold, deliveredTo };
+}
+
+/** 過關劇情武器／道具頒發（防重複入庫；如 Ch.04 過關贈送巴頓專武 frontier_lance）。 */
+export function awardChapterClearItem(
+  data: GameData,
+  campaign: Campaign,
+  units: Unit[],
+  itemId: string,
+  preferredCharId?: string,
+): { awarded: boolean; deliveredTo?: 'unit' | 'convoy' | 'full' } {
+  if (!data.weapons.has(itemId)) return { awarded: false };
+  const alreadyOwned = units.some((u) => u.faction === 'player' && u.inventory.some((i) => i.itemId === itemId))
+    || campaign.party.some((m) => m.weapons.some((i) => i.itemId === itemId) || m.items.some((i) => i.itemId === itemId))
+    || campaign.convoy.some((i) => i.itemId === itemId);
+  if (alreadyOwned) return { awarded: false };
+  const inst = makeItem(data, itemId);
+  const target = preferredCharId
+    ? units.find((u) => u.faction === 'player' && u.alive && u.charId === preferredCharId)
+    : units.find((u) => u.isLord && u.alive);
+  if (target && !bagFullFor(data, target, itemId)) {
+    addToBag(data, target, inst);
+    return { awarded: true, deliveredTo: 'unit' };
+  }
+  if (campaign.convoy.length < MAX_CONVOY) {
+    campaign.convoy.push(inst);
+    return { awarded: true, deliveredTo: 'convoy' };
+  }
+  return { awarded: false, deliveredTo: 'full' };
 }
 
 /** W3-03：使用永久能力提升道具（如 angelic_robe 永久 MaxHP +5）。 */
