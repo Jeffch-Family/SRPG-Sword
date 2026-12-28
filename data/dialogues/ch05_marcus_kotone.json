@@ -1,0 +1,30 @@
+{
+  "id": "ch05_marcus_kotone",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch05CanyonCrossroads",
+      "bgm": "map_player",
+      "sfx": "wind",
+      "text": "第 2 回合，南側高空傳來振翅聲——銀翼騎士馬庫斯騎乘飛馬俯衝而下。"
+    },
+    {
+      "speaker": "marcus",
+      "side": "right",
+      "expression": "normal",
+      "text": "邊境自由騎士團，馬庫斯。帝國與魔王軍在我的糧道上開戰，這筆帳，我站在護送補給隊的一邊！"
+    },
+    {
+      "speaker": "kotone",
+      "side": "left",
+      "expression": "normal",
+      "text": "馬庫斯先生，謝謝你！我的歌能讓同伴再行動一次——請帶我跟上大家！"
+    },
+    {
+      "speaker": "kai",
+      "side": "left",
+      "expression": "angry",
+      "text": "琴音、馬庫斯，入隊！琴音跟緊護衛，馬庫斯從高空牽制兩翼，補給車往南走！"
+    }
+  ]
+}
