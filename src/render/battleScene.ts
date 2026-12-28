@@ -144,9 +144,10 @@ export class BattleScene {
     this.setFrame(f, frame ?? map[state]);
   }
   private bgUrlFor(terrainId: string): string {
-    // #23-A-Fix + QA P0-5 + 高配 2W 戰鬥背景（MAP_BG_SPEC §6.1）：Ch.01–Ch.04 全數派發原生 2560×720 2W 全景
+    // #23-A-Fix + QA P0-5 + 高配 2W 戰鬥背景（MAP_BG_SPEC §6.1）：Ch.01–Ch.05 全數派發原生 2560×720 2W 全景
     const chId = this.data.chapter.id;
     const base = battleBgForTerrainGroup(terrainBgGroup(terrainId));
+    if (chId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;
     if (chId === 'chapter04') return BACKGROUNDS.ch04BattleNight;
     if (chId === 'chapter03') return BACKGROUNDS.ch03BattleMine;
     if (chId === 'chapter02') {
@@ -188,6 +189,7 @@ export class BattleScene {
       BACKGROUNDS.ch02BattleScorched,
       BACKGROUNDS.ch03BattleMine,
       BACKGROUNDS.ch04BattleNight,
+      BACKGROUNDS.ch05BattleCanyon,
     ]); // 高配 2W 戰鬥全景一併預載
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
     softDiscTex(); beamTex(); shardTex(); // #26-A7 classFx離屏Canvas紋理預建，首戰不臨時建

@@ -152,7 +152,7 @@ export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
 };
 /** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：實測 512×320 idle.webp，防漏登退回 203 暴漲踩出畫面底緣。 */
 export const RIDER_HEAD_HEIGHT: Record<string, number> = {
-  barton: 272, tsukasa: 250,
+  barton: 272, tsukasa: 250, imperial_cavalier: 250,
   hayato: 276, gareth: 247, mars: 291,
 };
 export const SPRITE_CANVAS_H = 320;
