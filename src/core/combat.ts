@@ -316,7 +316,7 @@ export function resolveCombat(
     let healed: number | undefined;
 
     if (hit) {
-      const isGenericEnemy = actor.faction === 'enemy' && !actor.isBoss && !actor.isNamed;
+      const isGenericEnemy = (actor.faction === 'enemy' || actor.faction === 'enemy2') && !actor.isBoss && !actor.isNamed;
       const critMult = isGenericEnemy ? GENERIC_CRITICAL_DAMAGE_MULT : CRITICAL_DAMAGE_MULT;
       const skillMult = skill?.type === 'damage_multiplier'
         ? skill.value
@@ -341,6 +341,9 @@ export function resolveCombat(
       }
       // QA 測試鎖血不死模式（?qa=1）：我方最低鎖在 1 HP，不消耗護身符、不觸發 Game Over，戰鬥演出照常播放
       if (opts?.playerInvincible && target.faction === 'player' && damage >= target.hp && target.hp > 0) {
+        damage = Math.max(0, target.hp - 1);
+      } else if (typeof target.retreatHpPercent === 'number' && target.retreatHpPercent > 0 && damage >= target.hp && target.hp > 0) {
+        // W3-03 三將／具名撤退 Boss 防卡關：單擊或追擊致 HP 歸 0 時強制鎖 HP=1，交戰後 checkBossRetreat 播撤退台詞並離場結算掉落
         damage = Math.max(0, target.hp - 1);
       } else if (damage >= target.hp && target.hp > 0) {
         // #22護身符（道具欄被動）：致命傷自動留1HP、碎裂消耗1個，跳過陣亡流程

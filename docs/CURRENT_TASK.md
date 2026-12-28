@@ -29,7 +29,7 @@
   - 接線 `third_party_hate`（帝國與魔王軍實戰互打＋動態仇恨加成，同時威脅我方與馬車）與 `ally_npc_escort`（3 台 `supply_cart` 遇阻繞行朝南側 `E` 脫出，不主動攻擊）。
 - [x] **`W3-02`｜歌姬 `song` 再行動指令（`feat/w3-02-singer-react`，`stage137`）**：
   - 水瀨琴音（`kotone`）相鄰已行動友軍顯示「歌唱」指令；恢復行動權、**每回合每人限 1 次**（禁歌姬套娃）、固定 **15 EXP**、掛接聲波環演出與既有 SFX 自動降級。
-- [ ] **`W3-03`｜複合勝敗條件、三將撤退與新武器／商店入庫（`feat/w3-03-ch05-rules-weapons`，`stage138`）**：
+- [x] **`W3-03`｜複合勝敗條件、三將撤退與新武器／商店入庫（`feat/w3-03-ch05-rules-weapons`，`stage138`）**：
   - 勝利：≥1 台 `supply_cart` 抵南側 `E` 且剩餘存活馬車皆脫出，**或** `makoto`/`onizuka`/`barto` 三將全撤退；敗北：主角陣亡、3 車全滅、或 `kotone` 入隊前陣亡。
   - 三將撤退：戰鬥結算 `hp <= Math.floor(maxHp * 0.25)`（含單擊歸 0）強制鎖 HP=1 → 播撤退台詞 → 離場並結算一般掉落（不含專武）。
   - 3 車全存獎勵 `angelic_robe`＋`1500G`；實作 `hammer` 對重甲特效／SVG／砸擊演出；入庫 `ogre_smash`、`clear_song`、`dawn_tuning_staff`、`zanbato` 與三將武器；Ch.05 商店上架對齊 `WEAPONS_SPEC.md`（嚴禁 `hammer`/`whip`，`naginata` 維持前 3）。

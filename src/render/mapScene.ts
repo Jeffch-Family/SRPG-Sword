@@ -1133,6 +1133,9 @@ export class MapScene {
     } else if (type === 'axe') {
       g.moveTo(-5, 7).lineTo(3, -5).stroke({width: 2.8, color: 0xc49a63, cap: 'round'});
       g.arc(2, -4, 6, -1.2, 1.5).stroke({width: 4, color: ink, cap: 'round'});
+    } else if (type === 'hammer') {
+      g.moveTo(-6, 7).lineTo(2, -2).stroke({width: 2.6, color: 0xc49a63, cap: 'round'});
+      g.poly([-1, -6, 6, -1, 2, 3, -5, -2]).fill(0xb8c4d4).stroke({width: 1.4, color: ink});
     } else if (type === 'bow') {
       g.arc(-2, 0, 8, -1.25, 1.25).stroke({width: 2.8, color: 0xc49a63, cap: 'round'});
       g.moveTo(1, -7.5).lineTo(1, 7.5).stroke({width: 1.4, color: ink, alpha: .8});

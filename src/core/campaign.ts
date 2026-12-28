@@ -289,12 +289,15 @@ export function restoreCampaignSnapshot(snapshot: Campaign | null | undefined, f
   return structuredClone(snapshot ?? fallback);
 }
 
-/** 敗北畫面原因文案單一來源（含 Ch.04 守旗失守、Ch.03 礦工全遭處決、Ch.02 蓮／Ch.01 蒼真澪撤退）。 */
+/** 敗北畫面原因文案單一來源（含 Ch.05 馬車全滅／琴音陣亡、Ch.04 守旗失守、Ch.03 礦工全遭處決、Ch.02 蓮／Ch.01 蒼真澪撤退）。 */
 export function defeatReasonText(
   chapter: ChapterDef,
   minerCages?: Record<string, MinerCageStatus>,
   flagCaptured = false,
+  extra?: { escortsLost?: boolean; protectorFallen?: string },
 ): string {
+  if (extra?.escortsLost) return '三台補給馬車全數遭摧毀了。調整護衛陣線再試一次吧。';
+  if (extra?.protectorFallen) return `${extra.protectorFallen} 在入隊前陣亡了。搶先護駕再試一次吧。`;
   if (flagCaptured) return '敵軍佔領了中央守衛旗幟！調整防線再試一次吧。';
   const cages = chapter.minerCages ?? [];
   if (cages.length > 0 && cages.every((c) => minerCages?.[c.id] === 'executed')) {

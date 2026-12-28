@@ -97,5 +97,39 @@
                             "chest_key": 2,
                             "revive_potion": 1
                         }
+    },
+    {
+        "chapterId": "chapter05",
+        "armory": [
+                       "steel_sword",
+                       "steel_lance",
+                       "naginata",
+                       "zanbato",
+                       "steel_axe",
+                       "steel_bow",
+                       "javelin",
+                       "thunder_bolt",
+                       "holy_radiance",
+                       "clear_song",
+                       "heal_staff",
+                       "mend_staff",
+                       "physic_staff"
+                   ],
+        "itemShop": [
+                         "vulnerary",
+                         "elixir",
+                         "antidote",
+                         "chest_key",
+                         "revive_potion"
+                     ],
+        "stockLimits": {
+                            "zanbato": 1,
+                            "clear_song": 1,
+                            "holy_radiance": 1,
+                            "thunder_bolt": 2,
+                            "elixir": 1,
+                            "chest_key": 2,
+                            "revive_potion": 1
+                        }
     }
 ]

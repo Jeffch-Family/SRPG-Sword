@@ -836,8 +836,13 @@ export class BattleScene {
       for (let gi = 0; gi < STRIKE_RHYTHM.ghostLayers; gi++) this.afterimage(actor, isMio ? CRESCENT_WAVE.color : 0x9fd8ff, STRIKE_RHYTHM.ghostAlphas[gi], 260 + gi * 60); // #25-B strike 2~3層殘影
       this.setFrame(actor, mountedStrikeFrame(actor.mounted, target.mounted, !!actor.frames.strike_low)); // #14 對步兵俯刺/對騎乘水平
       sfx.weapon(weapon?.type, !!weapon?.magic);
-      this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big || isMio,
-        isMio ? CRESCENT_WAVE.color : undefined); // 接觸點：受擊框邊緣；澪銀藍薙刀弧光
+      if (weapon?.type === 'hammer') {
+        // W3-03 槌類砸擊演出：地面震波環＋飛濺碎石＋重震動（WEAPON_STYLE 禁借斧弧光）
+        this.hammerSmashFx(target.root.x, target.groundY, actor.facing);
+      } else {
+        this.slashArc(target.root.x - actor.facing * 42, this.chestY(target), actor.facing, big || isMio,
+          isMio ? CRESCENT_WAVE.color : undefined); // 接觸點：受擊框邊緣；澪銀藍薙刀弧光
+      }
       if (ev.hit) {
         if (ev.crit && ultStyleOf(this.data.characters.get(actor.unit.charId)).tier === 'generic') await this.genericCritFx(actor); // #25-A 雜魚暴擊無Cut-in
         if (actor.mounted) { // 封板補丁 騎兵命中煙塵煞車+錐形衝擊波+100ms頓幀
@@ -1962,6 +1967,34 @@ export class BattleScene {
       if (fireWave) trailDot(this.fx, g.x - from.facing * 30, from.groundY - 24, 0xff8a3c, 66, 0.55);
     });
     g.destroy();
+  }
+
+  /** W3-03 槌類砸擊地面震波環與碎石粒子（對重甲粉碎視覺回饋，與斧斬弧光區隔）。 */
+  private hammerSmashFx(x: number, groundY: number, facing: number) {
+    this.shake(7, 260);
+    for (let i = 0; i < 2; i++) {
+      const ring = new Graphics().ellipse(0, 0, 32 + i * 16, 11 + i * 5)
+        .stroke({ width: 4 - i, color: i === 0 ? 0xffd27a : 0xc8a468, alpha: .95 });
+      ring.position.set(x, groundY - 4);
+      this.fx.addChild(ring);
+      void tween(360 + i * 90, (t) => {
+        ring.scale.set(1 + t * 2.1, 1 + t * 1.4);
+        ring.alpha = (1 - t) * .9;
+      }).then(() => ring.destroy());
+    }
+    for (let i = 0; i < 12; i++) {
+      const sz = 4 + Math.random() * 6;
+      const g = new Graphics().poly([-sz, 0, 0, -sz * 0.8, sz, 0, 0, sz * 0.7]).fill({ color: i % 2 ? 0x9aa4b2 : 0xc4a882, alpha: .95 });
+      const vx = facing * (40 + Math.random() * 90) + (Math.random() - .5) * 90;
+      const vy = -(90 + Math.random() * 110);
+      g.position.set(x + (Math.random() - .5) * 34, groundY - 8);
+      this.fx.addChild(g);
+      void tween(420, (t) => {
+        g.position.set(x + vx * t, groundY - 8 + vy * t + 260 * t * t);
+        g.rotation = t * 5 * (i % 2 ? 1 : -1);
+        g.alpha = t < .65 ? 1 : 1 - (t - .65) / .35;
+      }).then(() => g.destroy());
+    }
   }
 
   /** 細碎金屬火花：短線段放射，非大圓 */

@@ -13,9 +13,11 @@ export interface DropAward {
 /** 機率 >= 1（100%）視為必掉項目。 */
 export const isGuaranteedDrop = (entry: DropEntry): boolean => entry.chance >= 1;
 
-/** 取得敵軍清單中所有必掉項目（供詳情頁／速查卡標記）。 */
+const isHostileFaction = (f: Unit['faction']) => f === 'enemy' || f === 'enemy2';
+
+/** 取得敵軍清單中所有必掉項目（供詳情頁／速查卡標記，支援 enemy 與 enemy2）。 */
 export function guaranteedDropsOf(unit: Pick<Unit, 'faction' | 'dropTable'>): DropEntry[] {
-  if (unit.faction !== 'enemy' || !unit.dropTable?.length) return [];
+  if (!isHostileFaction(unit.faction) || !unit.dropTable?.length) return [];
   return unit.dropTable.filter(isGuaranteedDrop);
 }
 
@@ -44,7 +46,7 @@ export function rollEnemyDrops(
   killer: Unit | null | undefined,
   rng: Rng,
 ): DropAward[] {
-  if (defeatedEnemy.faction !== 'enemy' || defeatedEnemy.alive || !defeatedEnemy.dropTable?.length) {
+  if (!isHostileFaction(defeatedEnemy.faction) || defeatedEnemy.alive || !defeatedEnemy.dropTable?.length) {
     return [];
   }
   const awards: DropAward[] = [];

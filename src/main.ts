@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -533,6 +533,22 @@ function showCommands(u: Unit) {
       setStoryFlag(campaign, 'FLAG_RIVAL2_CH04_REN_TALK', true);
       await playDialogueById('ch04_saku_ren_talk', 'story');
       toast('宿敵旗標達成：白石 蓮與霧島 朔對話！', 2800, 'gold');
+      finishUnit();
+    }, false, 'cmd-heal');
+  }
+  // W3-03：我方相鄰對話招募友軍 NPC（如 Ch.05 水瀨琴音 kotone 轉為 player 入隊）
+  const recruitNpcTarget = state.units.find(
+    (e) => e.faction === 'ally_npc' && e.alive && e.charId === 'kotone' && manhattan(u, e) === 1,
+  );
+  if (recruitNpcTarget) {
+    mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
+      sfx.confirm();
+      hideCommands();
+      if (recruitAllyOnTalk(state, u, recruitNpcTarget)) {
+        if (data.dialogues.has('ch05_marcus_kotone')) await playDialogueById('ch05_marcus_kotone', 'story');
+        toast(`${recruitNpcTarget.name} 加入我方隊伍！`, 2600, 'gold');
+        mapScene.syncUnits(state.units);
+      }
       finishUnit();
     }, false, 'cmd-heal');
   }
@@ -1133,7 +1149,7 @@ const expRecipient = expRecipientFor;
 
 function collectGold(attacker: Unit, defender: Unit) {
   for (const [u, other] of [[attacker, defender], [defender, attacker]] as const) {
-    if (!u.alive && u.faction === 'enemy') {
+    if (!u.alive && (u.faction === 'enemy' || u.faction === 'enemy2')) {
       if (u.goldDrop > 0) {
         campaign.gold += u.goldDrop;
         goldEarned += u.goldDrop;
@@ -1197,12 +1213,17 @@ async function doBattle(attacker: Unit, defender: Unit) {
     refreshHud();
     // #20 隊友陣亡回地圖哀傷曲600ms淡出恢復地圖曲；蒼真陣亡保留至敗北畫面
     if (isAllyDeathBgm() && state.units.find((u) => u.isLord)?.alive)
-      playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player'), ALLY_DEATH_BGM.returnMapFadeMs);
+      playBgm(resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player'), ALLY_DEATH_BGM.returnMapFadeMs);
     const retreatedBossM = [attacker, defender].find((u) => checkBossRetreat(u));
     if (retreatedBossM) {
+      collectGold(attacker, defender); // W3-03 三將撤退時正常結算金幣與一般掉落（不含專武）
       refreshHud();
       const played = await playDeathQuote(retreatedBossM, { force: true });
-      if (!played) toast(`${retreatedBossM.name} 負傷撤退！`, 2600);
+      if (!played && data.chapter.id === 'chapter05' && data.dialogues.has('ch05_boss_retreat')) {
+        await playDialogueById('ch05_boss_retreat', 'story');
+      } else if (!played) {
+        toast(`${retreatedBossM.name} 負傷撤退！`, 2600);
+      }
     }
     if (await checkEnd()) return;
     if (attacker.faction === 'player') { selected = attacker; await afterAction(attacker); }
@@ -1286,9 +1307,14 @@ async function doBattle(attacker: Unit, defender: Unit) {
   refreshHud();
   const retreatedBoss = [attacker, defender].find((u) => checkBossRetreat(u));
   if (retreatedBoss) {
+    collectGold(attacker, defender); // W3-03 三將撤退時正常結算金幣與一般掉落（不含專武）
     refreshHud();
     const played = await playDeathQuote(retreatedBoss, { force: true });
-    if (!played) toast(`${retreatedBoss.name} 負傷撤退！`, 2600);
+    if (!played && data.chapter.id === 'chapter05' && data.dialogues.has('ch05_boss_retreat')) {
+      await playDialogueById('ch05_boss_retreat', 'story');
+    } else if (!played) {
+      toast(`${retreatedBoss.name} 負傷撤退！`, 2600);
+    }
   }
 
   if (await checkEnd()) return;
@@ -1474,8 +1500,14 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     sfx.death();
     const el = $('result');
     const defendTile = data.chapter.defeat?.defendTile as { x: number; y: number } | undefined;
-    const flagCaptured = !!defendTile && state.units.some((u) => u.faction === 'enemy' && u.alive && u.x === defendTile.x && u.y === defendTile.y);
-    const defeatReason = defeatReasonText(data.chapter, state.minerCages, flagCaptured);
+    const flagCaptured = !!defendTile && state.units.some((u) => (u.faction === 'enemy' || u.faction === 'enemy2') && u.alive && u.x === defendTile.x && u.y === defendTile.y);
+    const escortId = data.chapter.defeat?.escortCharId as string | undefined;
+    const escorts = escortId ? state.units.filter((u) => u.charId === escortId) : [];
+    const escortsLost = escorts.length > 0 && escorts.every((u) => !u.alive && !u.escaped);
+    const protId = data.chapter.defeat?.protectBeforeRecruitId as string | undefined;
+    const protNpc = protId ? state.units.find((u) => u.charId === protId) : undefined;
+    const protectorFallen = protNpc && protNpc.faction === 'ally_npc' && !protNpc.alive && !protNpc.escaped ? protNpc.name : undefined;
+    const defeatReason = defeatReasonText(data.chapter, state.minerCages, flagCaptured, { escortsLost, protectorFallen });
     const slots = listSlots(storage);
     const hasAnySave = slots.some(Boolean);
     const loadSlotBtns = slots.map((s, i) => `<button class="dia-btn result-slot" data-defeat-load="${i}" ${s ? '' : 'disabled'}>${slotLabel(i)}</button>`).join('');
@@ -1521,11 +1553,22 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     $('result-title').onclick = () => location.reload();
     return true;
   }
-  // 勝利：過關金錢 → 章末對話 → 結算 → 存檔 → 下一章整備
+  // 勝利：過關金錢 → 護送全存獎勵（若有）→ 存活友軍琴音自動入隊 → 章末對話 → 結算
   const clearGold = data.chapter.clearGold ?? 0;
   applyClearGold(campaign, clearGold);
   goldEarned += clearGold;
   refreshHud(); // 發獎當下立即同步 #gold-bar，不等結算窗（#06）
+  const escortBonus = settleEscortBonus(state, campaign);
+  if (escortBonus.awarded) {
+    goldEarned += escortBonus.gold;
+    const itemName = escortBonus.itemId ? (data.weapons.get(escortBonus.itemId)?.name ?? escortBonus.itemId) : '';
+    toast(`全補給馬車生還獎勵：${itemName}${escortBonus.gold ? ` ＋ ${escortBonus.gold} G` : ''}！`, 3200, 'gold');
+    refreshHud();
+  }
+  // Ch.05 琴音若過關時仍為存活 ally_npc，自動編入我方隊伍
+  for (const u of state.units) {
+    if (u.faction === 'ally_npc' && u.alive && u.charId === 'kotone') u.faction = 'player';
+  }
   syncPartyFromBattle(campaign, state.units);
   recordPairSorties(campaign, campaign.chapterId, state.units);
   settleMinerCageFlags(state, campaign);
