@@ -150,8 +150,11 @@ export const SPRITE_OPAQUE_HEIGHT: Record<string, number> = {
   brigand: 318, enemy_archer: 301, enemy_mage: 288, boss_garem: 312, mio: 312,
   ren: 273, silas: 286, tsukasa: 300, // Track B idle bbox實測（缺登錄時ren/silas戰鬥矮15%、黑羽騎乘預設203放大26%）
 };
-/** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：barton idle 目視+列寬量測，頭頂y≈117、馬蹄y=320。 */
-export const RIDER_HEAD_HEIGHT: Record<string, number> = { barton: 272, tsukasa: 250 }; // 黑羽騎士頭頂y≈70至馬蹄320 // #24-D docs版騎馬幀騎士頭頂至馬蹄（512x320量測）
+/** #13 騎士頭頂至馬蹄高度（排除高舉長槍）：實測 512×320 idle.webp，防漏登退回 203 暴漲踩出畫面底緣。 */
+export const RIDER_HEAD_HEIGHT: Record<string, number> = {
+  barton: 272, tsukasa: 250,
+  hayato: 276, gareth: 247, mars: 291,
+};
 export const SPRITE_CANVAS_H = 320;
 export const INFANTRY_VISUAL_H = 274; // #13 中近景：232*1.181，頭頂距HUD仍有餘裕
 export const INFANTRY_CANVAS_H = INFANTRY_VISUAL_H;

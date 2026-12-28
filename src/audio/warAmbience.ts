@@ -105,25 +105,13 @@ export class WarAmbience {
       window.setTimeout(() => { if (!isMuted()) this.drum(vol, bridge ? 96 : 68); }, at);
     }
   }
-  /** 回合橫幅：我方短亮銅管號角感、敵方低沉重鼓。 */
+  /** 回合橫幅：僅以低通戰鼓呼應氛圍（嚴守 BGM_TRACKS §四.2，禁合成銅管／旋律）。 */
   banner(enemy: boolean) {
     if (!this.canPlay()) return;
     const ctx = this.ensureCtx(); if (!ctx || !this.master) return;
     if (!this.playing) this.master.gain.setValueAtTime(MASTER_VOL, ctx.currentTime);
     if (enemy) { this.drum(1, 62); window.setTimeout(() => this.drum(0.7, 54), 190); return; }
     this.drum(0.7, 82);
-    const t = ctx.currentTime;
-    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 720;
-    const g = ctx.createGain();
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.07, t + 0.09);
-    g.gain.setValueAtTime(0.07, t + 0.3);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
-    lp.connect(g); g.connect(this.master);
-    for (const f of [392, 587]) { // G4+D5 銅管感和聲
-      const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f;
-      o.connect(lp); o.start(t); o.stop(t + 0.58);
-    }
   }
 }
 

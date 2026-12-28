@@ -20,7 +20,7 @@ describe('#23-A-Hotfix 軍議據點卡死修復', () => {
     const foot = main.slice(main.indexOf('id="prep-foot"'));
     expect(foot).toContain('promotionEntryHtml()');
     expect(foot).toContain('⚔️ 開始出擊');
-    expect(promotionEntryHtml()).toContain('轉職（即將開放）');
+    expect(promotionEntryHtml()).toContain('五階自動轉職');
     // 矮螢幕版面數學：head~44 + tabs~36 + foot~54，hall 仍有正高度可捲
     for (const [w, h] of [[844, 390], [915, 412]] as const) {
       const hallH = h - 44 - 36 - 54;

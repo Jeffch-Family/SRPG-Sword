@@ -248,9 +248,13 @@ export function expRecipientFor(attacker: Unit, defender: Unit, result: CombatRe
   }
   if (defender.faction === 'player' && defender.alive) {
     const killExp = Math.max(5, 30 + (attacker.level - defender.level) * 3) + (attacker.isBoss ? 60 : 0);
+    const attackerRetreatTriggered = attacker.isBoss
+      && typeof attacker.retreatHpPercent === 'number'
+      && attacker.retreatHpPercent > 0
+      && attacker.hp <= Math.floor((Math.max(1, attacker.maxHp) * attacker.retreatHpPercent) / 100);
     return {
       unit: defender,
-      amount: result.attackerDied ? killExp
+      amount: result.attackerDied || attackerRetreatTriggered ? killExp
         : result.events.some((e) => e.actorUid === defender.uid && e.hit)
           ? Math.max(2, Math.min(15, 10 + (attacker.level - defender.level) * 2)) : 1,
     };

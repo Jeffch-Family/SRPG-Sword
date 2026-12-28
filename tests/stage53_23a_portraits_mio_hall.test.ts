@@ -83,7 +83,7 @@ describe('#23-A 佐倉栞軍議據點大廳', () => {
     expect(html).toContain('image/webp');
     expect(html).toContain('佐倉 栞');
     const btn = promotionEntryHtml();
-    expect(btn).toContain('轉職（即將開放）');
+    expect(btn).toContain('五階自動轉職');
     expect(btn).toContain('disabled');
     const main = read('src/main.ts');
     expect(main).toContain('軍議據點大廳');

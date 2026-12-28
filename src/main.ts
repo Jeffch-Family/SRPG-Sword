@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -503,6 +503,22 @@ function showCommands(u: Unit) {
       void afterAction(u);
     }, false, 'cmd-heal');
   }
+  const statBoosterItem = (u.items ?? u.inventory).find((i) => {
+    const d = data.weapons.get(i.itemId);
+    return d?.effect === 'stat_booster' && i.uses > 0;
+  });
+  if (statBoosterItem) {
+    const bDef = data.weapons.get(statBoosterItem.itemId)!;
+    mk(cmdSvg('M12 3 L14.5 9.5 L21 12 L14.5 14.5 L12 21 L9.5 14.5 L3 12 L9.5 9.5 Z'), bDef.name, () => {
+      const res = useStatBooster(data, u, statBoosterItem);
+      if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+      sfx.levelup();
+      const summary = Object.entries(res.applied).map(([k, v]) => `${k.toUpperCase()} +${v}`).join('、');
+      toast(`${u.name} 使用${bDef.name}，永久提升 ${summary}！`, 2800, 'gold');
+      hideCommands(); refreshHud();
+      void afterAction(u);
+    }, false, 'cmd-item');
+  }
   if (canOpenChest(state, u).ok) {
     mk(cmdSvg('M4 9 H20 V19 H4 Z M4 9 L7 5 H17 L20 9 M11 13 H13 V16 H11 Z'), '開箱', () => {
       const res = openChest(state, campaign, u);
@@ -520,6 +536,19 @@ function showCommands(u: Unit) {
       if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
       sfx.confirm();
       toast(res.allRescued ? `全數礦工（${res.rescuedCount}/${res.totalCount}）已成功救出！` : `救出礦工俘虜（${res.rescuedCount}/${res.totalCount}）`);
+      finishUnit();
+    }, false, 'cmd-heal');
+  }
+  const tsukasaTalkTarget = data.chapter.id === 'chapter02' && u.charId === 'kai' && !hasStoryFlag(campaign, 'FLAG_RIVAL1_CH02_TALK')
+    ? state.units.find((e) => e.charId === 'tsukasa' && e.alive && manhattan(u, e) <= 3)
+    : undefined;
+  if (tsukasaTalkTarget) {
+    mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
+      sfx.confirm();
+      hideCommands();
+      setStoryFlag(campaign, 'FLAG_RIVAL1_CH02_TALK', true);
+      if (data.dialogues.has('ch02_tsukasa_arrive')) await playDialogueById('ch02_tsukasa_arrive', 'story');
+      toast('宿敵旗標達成：神城蒼真與黑羽 司隔空對話！', 2800, 'gold');
       finishUnit();
     }, false, 'cmd-heal');
   }
@@ -1172,6 +1201,13 @@ async function doBattle(attacker: Unit, defender: Unit) {
   clearToast(); // 進戰鬥前清地圖提示，金幣等回地圖才顯示
   const bossFirst = !bossDialogueDone && (attacker.isBoss || defender.isBoss);
   if (bossFirst) bossDialogueDone = true;
+  const kaiTsukasaPair = data.chapter.id === 'chapter02'
+    && !hasStoryFlag(campaign, 'FLAG_RIVAL1_CH02_TALK')
+    && ((attacker.charId === 'kai' && defender.charId === 'tsukasa') || (attacker.charId === 'tsukasa' && defender.charId === 'kai'));
+  if (kaiTsukasaPair) {
+    setStoryFlag(campaign, 'FLAG_RIVAL1_CH02_TALK', true);
+    toast('宿敵旗標達成：神城蒼真與黑羽 司交鋒！', 2600, 'gold');
+  }
   const renSakuPair = data.chapter.id === 'chapter04'
     && !hasStoryFlag(campaign, 'FLAG_RIVAL2_CH04_REN_TALK')
     && ((attacker.charId === 'ren' && defender.charId === 'saku') || (attacker.charId === 'saku' && defender.charId === 'ren'));
@@ -1302,7 +1338,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   exitBattlePresentation(); // 回大地圖才恢復 HUD
   // #20 哀傷曲中：隊友陣亡600ms淡出恢復地圖曲；蒼真陣亡保留伴隨敗北畫面（checkEnd不切）
   if (!(isAllyDeathBgm() && !state.units.find((u) => u.isLord)?.alive))
-    playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player'),
+    playBgm(resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player'),
       isAllyDeathBgm() ? ALLY_DEATH_BGM.returnMapFadeMs : undefined); // #16 離戰續播地圖曲
   syncDebugBgm();
   collectGold(attacker, defender); // 回地圖後才跳金幣
@@ -1397,7 +1433,7 @@ async function doHeal(healer: Unit, target: Unit) {
   battleScene.hide(); warAmbience.stop();
   mapScene.root.visible = true;
   exitBattlePresentation();
-  playBgm(resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player')); // #16 治療後續播地圖曲
+  playBgm(resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player')); // #16 治療後續播地圖曲
   syncDebugBgm();
   refreshHud();
   if (ups.length) await showLevelUps(healer, ups);
@@ -1568,6 +1604,11 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     const itemName = escortBonus.itemId ? (data.weapons.get(escortBonus.itemId)?.name ?? escortBonus.itemId) : '';
     toast(`全補給馬車生還獎勵：${itemName}${escortBonus.gold ? ` ＋ ${escortBonus.gold} G` : ''}！`, 3200, 'gold');
     refreshHud();
+  }
+  // Ch.04 過關劇情贈禮：巴頓專武 frontier_lance（對齊 LEVEL_DESIGN_CH02_14 §5.1）
+  if (campaign.chapterId === 'chapter04') {
+    const fl = awardChapterClearItem(data, campaign, state.units, 'frontier_lance', 'barton');
+    if (fl.awarded) toast(`獲得巴頓專武「邊境長槍」${fl.deliveredTo === 'convoy' ? '（送入倉庫）' : ''}！`, 3000, 'gold');
   }
   // Ch.05 琴音若過關時仍為存活 ally_npc，自動編入我方隊伍
   for (const u of state.units) {
@@ -2838,7 +2879,7 @@ async function init() {
   const syncMute = () => { muteBtn.textContent = isMuted() ? '靜音' : '音效'; muteBtn.classList.toggle('off', isMuted()); };
   if (storage.getItem('srpg-muted') === 'on') setMuted(true);
   syncMute();
-  muteBtn.onclick = () => { unlockAudio(); setMuted(!isMuted()); if (isMuted()) warAmbience.stop(); storage.setItem('srpg-muted', isMuted() ? 'on' : 'off'); syncMute(); if (!isMuted()) { playBgm(mode === 'title' ? 'title' : resolveMapBgm(state.phase === 'enemy' ? 'enemy' : 'player')); sfx.confirm(); } };
+  muteBtn.onclick = () => { unlockAudio(); setMuted(!isMuted()); if (isMuted()) warAmbience.stop(); storage.setItem('srpg-muted', isMuted() ? 'on' : 'off'); syncMute(); if (!isMuted()) { playBgm(mode === 'title' ? 'title' : resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player')); sfx.confirm(); } };
   let audioToastAt = 0;
   window.addEventListener('srpg-audio-error', (e) => {
     const d = (e as CustomEvent).detail;
