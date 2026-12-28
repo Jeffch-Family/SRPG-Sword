@@ -2,7 +2,7 @@
 
 - **宿敵終局**：奧蕾莉亞 (C27，可說得反戈加入)
 - **敵方 Boss**：紅衣典獄長（主教）多米尼克 (C40，本章戰死)、神權審判官鷹宮 沙耶 (C33，本章戰死)
-- **關鍵 Flag**：`FLAG_RIVAL4_CH13_BREAK_STAFF`（前置 `FLAG_RIVAL4_CH06_MIO_CLASH`＋`FLAG_RIVAL4_CH09_MERCY`，澪相鄰「對話」並給予最後一擊觸發破壞法杖封印判定）
+- **關鍵 Flag**：`FLAG_RIVAL4_CH13_BREAK_STAFF`（前置僅需 `FLAG_RIVAL4_CH06_MIO_CLASH`；`FLAG_RIVAL4_CH09_MERCY` 僅影響東側禁衛換防通道地形優勢，**不鎖奧蕾莉亞說得與結局 C**〔2026-12-28 Q5 定案〕；澪相鄰「對話」解鎖綠色專屬指令「**破印一擊**」觸發破壞法杖封印判定）
 
 ## 一、關卡基本參數
 
