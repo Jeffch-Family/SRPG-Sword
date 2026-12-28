@@ -20,7 +20,7 @@ import { BACKGROUNDS, battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
 import { WarAtmosphere, clampCameraOffset, warFxEnabled, CAMERA_ZOOM, MAGIC_DIM } from './warAtmosphere';
 import { warAmbience } from '../audio/warAmbience';
-import { battleCanvasHeight, battleCameraMode, battleHomeX, rangedHomeX, panHomeX, clampPanCamX, panCamXAt, panCamXForFocus, panFlightMs, panWorldWidth, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, topSafeClampGroundY, isPanoramaBg, INFANTRY_SKILL_AURA, isMountedVisual, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
+import { battleCanvasHeight, battleHoverOffsetY, battleCameraMode, battleHomeX, rangedHomeX, panHomeX, clampPanCamX, panCamXAt, panCamXForFocus, panFlightMs, panWorldWidth, battleSides, clampCamera, damageFloatY, facingForSide, footOffsetYFor, groundYForSide, topSafeClampGroundY, isPanoramaBg, INFANTRY_SKILL_AURA, isMountedVisual, magicFlashTransition, MODE_B_BG_RATIO, MODE_B_CHARGE_MS, MODE_B_COUNTER_GAP, MODE_B_HITSTOP_MS, modeBChargeEase, modeBChargeCamTo, MODE_B_RUN_FRAME_MS, MODE_B_GALLOP_BOB_PX, MODE_B_GALLOP_PITCH_RAD, MODE_B_BRAKE, QUICK_THRUST, quickThrust, shouldRetreatAfterStrike, STRIKE_LOCK_MS, mountedStrikeFrame, frameVisualScale, rangedArcParams, projectileTrajectory, projectilePoint, type ProjectileKind, standoffPx, battleBgGrade, VIGNETTE_STRENGTH, type BattleCameraMode, type BattleSide } from '../core/viewport';
 
 // 階段1.6：戰鬥場只用小比例多幀 sprite（高約畫面 32%，Boss 36%），
 // 大立繪僅用於頭像/對話/Cut-in，禁止靜態立繪平移互撞。
@@ -36,7 +36,7 @@ const FIGHTER_H = 274; // #13 中近景步兵畫布高（232*1.181）
 export type FighterState = 'idle' | 'charge' | 'dash' | 'attack' | 'skill' | 'hurt' | 'dodge' | 'return';
 interface Fighter {
   unit: Unit; root: Container; img: Sprite; homeX: number; facing: 1 | -1; state: FighterState; terrainId: string;
-  height: number; dead: boolean; groundY: number; mounted: boolean; side: BattleSide; footOffsetY: number; frames: Partial<Record<AnimFrame, Texture>>;
+  height: number; dead: boolean; groundY: number; mounted: boolean; side: BattleSide; footOffsetY: number; hoverOffsetY: number; frames: Partial<Record<AnimFrame, Texture>>;
   frame: AnimFrame; runClock: number; visualSign: 1 | -1;
   ultSeq: AnimFrame[]; ultActive: boolean; ultStrikeCount: number; // #26-A 必殺幀自動偵測派發
 }
@@ -365,13 +365,18 @@ export class BattleScene {
   private async addFighter(unit: Unit, x: number, side: BattleSide, terrainId = 'plain') {
     const facing = facingForSide(side);
     const footOffsetY = footOffsetYFor(unit.charId);
-    const groundY = topSafeClampGroundY(groundYForSide(terrainId, side), battleCanvasHeight(unit.charId, isMountedVisual(unit.charId, unit.classId, this.data.classes.get(unit.classId)?.movType), unit.isBoss)); // #26-A2 陰影/特效/腳底共用錨點+Top Safe-Zone Clamp防擋頭
+    const movType = this.data.classes.get(unit.classId)?.movType;
+    const mounted = isMountedVisual(unit.charId, unit.classId, movType);
+    const hoverOffsetY = battleHoverOffsetY(unit.charId, movType); // W3-04 飛行／浮空單位 y=290 懸空基準（-30px）
+    const canvasH = battleCanvasHeight(unit.charId, mounted, unit.isBoss);
+    const groundY = topSafeClampGroundY(groundYForSide(terrainId, side), canvasH + Math.abs(hoverOffsetY)); // #26-A2 陰影/特效/腳底共用錨點+Top Safe-Zone Clamp防擋頭
     const root = new Container(); root.x = x; root.y = groundY;
-    const mounted = isMountedVisual(unit.charId, unit.classId, this.data.classes.get(unit.classId)?.movType);
-    // 接觸陰影：柔和半透明深灰橢圓（拔掉UI感亮色細圓環）
+    // 接觸陰影：柔和半透明深灰橢圓（拔掉UI感亮色細圓環；飛行單位陰影更柔和）
+    const shadowAlphaOuter = hoverOffsetY < 0 ? .24 : .34;
+    const shadowAlphaInner = hoverOffsetY < 0 ? .30 : .42;
     const shadow = new Graphics()
-      .ellipse(0, 2, mounted ? 190 : 82, mounted ? 22 : 14).fill({ color: 0x10151c, alpha: .34 })
-      .ellipse(0, 1, mounted ? 145 : 58, mounted ? 17 : 10).fill({ color: 0x05070a, alpha: .42 });
+      .ellipse(0, 2, mounted ? 190 : 82, mounted ? 22 : 14).fill({ color: 0x10151c, alpha: shadowAlphaOuter })
+      .ellipse(0, 1, mounted ? 145 : 58, mounted ? 17 : 10).fill({ color: 0x05070a, alpha: shadowAlphaInner });
     shadow.label = 'shadow'; root.addChild(shadow);
     const frames: Partial<Record<AnimFrame, Texture>> = {};
     const spriteKey = resolveSpriteCharId(unit.charId);
@@ -383,10 +388,10 @@ export class BattleScene {
       frames.idle = (await this.texBounded(fbUrl)) ?? Texture.EMPTY; // 缺檔降級退地圖小人/立繪/空貼圖
     }
     const img = new Sprite(frames.idle);
-    img.anchor.set(0.5, 1); img.y = footOffsetY;
+    img.anchor.set(0.5, 1); img.y = footOffsetY + hoverOffsetY;
     root.addChild(img);
     this.root.addChild(root);
-    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: battleCanvasHeight(unit.charId, mounted, unit.isBoss), dead: false, groundY, mounted, side, footOffsetY, frames, frame: 'idle', runClock: 0, visualSign: battleVisualSign(unit.charId, side, !!sheet), ultSeq: [], ultActive: false, ultStrikeCount: 0 };
+    const f: Fighter = { unit, root, img, homeX: x, facing, state: 'idle', terrainId, height: canvasH, dead: false, groundY, mounted, side, footOffsetY, hoverOffsetY, frames, frame: 'idle', runClock: 0, visualSign: battleVisualSign(unit.charId, side, !!sheet), ultSeq: [], ultActive: false, ultStrikeCount: 0 };
     this.setFrame(f, 'idle');
     this.fighters.set(unit.uid, f);
     if (sheet) {
@@ -2046,9 +2051,9 @@ export class BattleScene {
     for (const f of this.fighters.values()) {
       if (f.dead || f.root.alpha <= 0) continue;
       if (!this.busy && f.frame === 'idle') {
-        // 待機呼吸：輕微上下與披風感縮放（幀本身已是待機姿勢）
+        // 待機呼吸：地面單位微幅呼吸；飛行／浮空單位於 y=290 基準（hoverOffsetY=-30）輕微上下浮動
         const ph = this.time * 2.6 + f.homeX * 0.01;
-        f.img.y = Math.sin(ph) * 2.5;
+        f.img.y = f.footOffsetY + f.hoverOffsetY + Math.sin(ph) * (f.hoverOffsetY < 0 ? 5.5 : 2.5);
         const s = f.height / f.img.texture.height;
         f.img.scale.set(s * this.signOf(f) * (1 - Math.sin(ph) * 0.006), s * (1 + Math.sin(ph) * 0.01));
       }

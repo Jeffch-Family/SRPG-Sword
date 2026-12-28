@@ -14,6 +14,15 @@ export function isQaMode(search?: string): boolean {
   return val === '1' || val === 'true';
 }
 
+/** QA 模式可跳轉章節清單（含尚未接上正式流程之開發中骨架章，如 chapter05）。 */
+export function qaChapterIds(data: GameData): string[] {
+  const ordered = [...CHAPTER_ORDER];
+  for (const id of data.chapters.keys()) {
+    if (!ordered.includes(id)) ordered.push(id);
+  }
+  return ordered;
+}
+
 /**
  * 建立可供 QA 直接跳轉指定章節的乾淨 Campaign 狀態：
  * - 自動補齊該章以前（含過往增援）應已入隊之我方核心隊員
@@ -24,8 +33,9 @@ export function buildQaChapterCampaign(
   chapterId: string,
   mode: GameMode = 'casual',
 ): Campaign {
+  const order = qaChapterIds(data);
   const targetId = data.chapters.has(chapterId) ? chapterId : CHAPTER_ORDER[0];
-  const targetIdx = Math.max(0, CHAPTER_ORDER.indexOf(targetId));
+  const targetIdx = Math.max(0, order.indexOf(targetId));
   const c = newCampaign(data, mode);
   c.chapterId = targetId;
   c.gold = Math.max(c.gold, 3000 + targetIdx * 3000);
@@ -33,7 +43,7 @@ export function buildQaChapterCampaign(
   // 依序收集 targetIdx 以前各章初始出擊與增援的我方角色
   const expectedIds = new Set<string>(c.party.map((m) => m.charId));
   for (let i = 0; i <= targetIdx; i++) {
-    const ch = data.chapters.get(CHAPTER_ORDER[i]);
+    const ch = data.chapters.get(order[i]);
     if (!ch) continue;
     for (const d of ch.playerDeploy) expectedIds.add(d.characterId);
     if (i < targetIdx) {

@@ -9,6 +9,7 @@ import chapter01Json from '../../data/chapters/chapter01.json';
 import chapter02Json from '../../data/chapters/chapter02.json';
 import chapter03Json from '../../data/chapters/chapter03.json';
 import chapter04Json from '../../data/chapters/chapter04.json';
+import chapter05Json from '../../data/chapters/chapter05.json';
 import dlgOpening from '../../data/dialogues/chapter01.json';
 import dlgReinforce from '../../data/dialogues/ch01_reinforce.json';
 import dlgBoss from '../../data/dialogues/ch01_boss.json';
@@ -56,7 +57,7 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
   for (const [id, def] of items) { if (weapons.has(id)) throw new Error(`duplicate weapon/item id ${id}`); weapons.set(id, def); } // 合併查找表，items另存分欄判定
   const skills = toMap(skillsJson as unknown as SkillDef[], 'skills');
   const terrains = toMap(terrainJson as unknown as TerrainDef[], 'terrains');
-  const chapters = toMap([chapter01Json, chapter02Json, chapter03Json, chapter04Json] as unknown as ChapterDef[], 'chapters');
+  const chapters = toMap([chapter01Json, chapter02Json, chapter03Json, chapter04Json, chapter05Json] as unknown as ChapterDef[], 'chapters');
   const shops = new Map<string, ShopDef>((shopsJson as unknown as ShopDef[]).map((s) => [s.chapterId, s]));
   const dialogues = toMap(DIALOGUE_JSON as unknown as DialogueDef[], 'dialogues');
   const chapter = chapters.get(chapterId);

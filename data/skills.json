@@ -308,5 +308,53 @@
                            "formula": "fixed",
                            "rate": 100
                        }
+    },
+    {
+        "id": "marcus_silver_dive",
+        "cutIn": true,
+        "name": "銀翼俯衝",
+        "type": "damage_multiplier",
+        "description": "天馬高空俯衝貫穿，該擊傷害×2",
+        "value": 2,
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       }
+    },
+    {
+        "id": "ichijo_silver_flash",
+        "cutIn": true,
+        "name": "銀劍一閃",
+        "type": "crit_boost",
+        "description": "細劍高速連刺，必殺率 +40",
+        "value": 40,
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       }
+    },
+    {
+        "id": "onizuka_crush",
+        "cutIn": true,
+        "name": "狂槌碎骨",
+        "type": "damage_multiplier",
+        "description": "狼牙戰槌重砸破甲，該擊傷害×2.2",
+        "value": 2.2,
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       }
+    },
+    {
+        "id": "balto_beast_axe",
+        "cutIn": true,
+        "name": "獸王巨斧",
+        "type": "damage_multiplier",
+        "description": "魔族巨斧劈裂戰線，該擊傷害×2.4",
+        "value": 2.4,
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       }
     }
 ]

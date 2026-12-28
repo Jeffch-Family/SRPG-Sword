@@ -3,7 +3,7 @@ import type { GameData, Unit, WeaponDef } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
-import { mapViewportFit, clampMapPan, screenToTileCoords, mapSpriteHeight } from '../core/viewport';
+import { mapViewportFit, clampMapPan, screenToTileCoords, mapSpriteHeight, isFloatingMapUnit } from '../core/viewport';
 import { EXTERNAL_MAP_SPRITES as SPRITES, resolveSpriteCharId } from '../assets/externalAssets'; // #26-B 外部地圖小人
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { MIO_MAP_SPRITE } from '../assets/mioAnim';
@@ -20,6 +20,8 @@ const TERRAIN_COLORS: Record<string, [number, number]> = {
   plain: [0x3d7a44, 0x356b3b], forest: [0x24543a, 0x1e4630], mountain: [0x6b6f7a, 0x5a5e68],
   river: [0x1d5f9e, 0x18507f], bridge: [0x8a6a42, 0x7a5c38], village: [0x4a7a4e, 0x3f6b43],
   fort: [0x5d6470, 0x4e545f], gate: [0x6a5a48, 0x5a4c3c], wall: [0x4a4f5a, 0x3e434d],
+  cliff: [0x3c3f4a, 0x262831], fire: [0x8c3a1e, 0x6b2814], rail: [0x6e6254, 0x584e42],
+  ford: [0x3b789c, 0x2f6485], pillar: [0x6b707c, 0x565b66],
 };
 
 function hash(x: number, y: number) { let h = (x * 374761393 + y * 668265263) ^ 0x5bf03635; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
@@ -41,6 +43,7 @@ export class MapScene {
   private fxLayer = new Container();
   private cursorG = new Graphics();
   private unitSprites = new Map<string, Container>();
+  private floatingUids = new Set<string>();
   private time = 0;
 
   private terrainLayer = new Container();
@@ -1046,7 +1049,7 @@ export class MapScene {
         ring.ellipse(0, 22, 19, 6).stroke({ width: 1.6, color: ringCol, alpha: .62 });
       }
     }
-    for (const [uid, c] of this.unitSprites) if (!seen.has(uid)) { c.destroy({children:true}); this.unitSprites.delete(uid); }
+    for (const [uid, c] of this.unitSprites) if (!seen.has(uid)) { c.destroy({children:true}); this.unitSprites.delete(uid); this.floatingUids.delete(uid); }
     this.redrawPathPreview();
     this.unitLayer.children.sort((a, b) => a.y - b.y);
   }
@@ -1054,8 +1057,14 @@ export class MapScene {
   private makeUnitSprite(u: Unit): Container {
     const c = new Container();
     const s = u.isBoss ? 1.28 : 1; // #26-A2 Boss小人1.28x
+    const movType = this.data.classes.get(u.classId)?.movType;
+    const isFloating = isFloatingMapUnit(u.charId, movType);
+    if (isFloating) this.floatingUids.add(u.uid);
     const shadow = new Graphics();
-    shadow.ellipse(0, 24, 24 * s, 7).fill({ color: 0x000000, alpha: .5 }).ellipse(0, 24, 15 * s, 4.5).fill({ color: 0x000000, alpha: .45 }); // 接觸陰影貼腳底，禁飄
+    shadow.label = 'shadow';
+    // W3-04 飛行／浮空單位（天馬／邪眼／妖鳥／魔龍）於腳底呈現半透明懸空地面陰影
+    const a1 = isFloating ? .34 : .5, a2 = isFloating ? .28 : .45;
+    shadow.ellipse(0, 24, 24 * s, 7).fill({ color: 0x000000, alpha: a1 }).ellipse(0, 24, 15 * s, 4.5).fill({ color: 0x000000, alpha: a2 }); // 接觸陰影貼腳底，禁飄
     c.addChild(shadow);
     const body = new Container(); body.label = 'body';
     const spriteKey = resolveSpriteCharId(u.charId);
@@ -1344,12 +1353,21 @@ export class MapScene {
     this.highlightLayer.alpha = .93 + Math.sin(this.time * 4.2) * .07;
     this.pathG.alpha = .9 + Math.sin(this.time * 6) * .1;
     if (this.cursorPos) this.drawCursor();
-    for (const c of this.unitSprites.values()) {
+    for (const [uid, c] of this.unitSprites) {
       const badge = c.getChildByLabel('badge') as Container | null;
       if (badge && badge.visible) badge.y = -82 + Math.sin(this.time * 2.6 + c.x * 0.04) * 2.2;
       const body = c.getChildByLabel('body') as Container | null;
       if (body) {
-        body.y = 0; body.scale.y = 1; // 腳底貼地，禁呼吸浮動（我方小人飄感根因）
+        if (this.floatingUids.has(uid)) {
+          // W3-04 飛行／浮空單位（如天馬 marcus、異形邪眼 evil_eye）輕微待機浮動＋陰影微縮放
+          const bob = Math.sin(this.time * 3.2 + c.x * 0.04) * 3.5;
+          body.y = -4 + bob;
+          body.scale.y = 1;
+          const sh = c.getChildByLabel('shadow') as Graphics | null;
+          if (sh) sh.scale.set(0.92 - bob * 0.015, 0.92 - bob * 0.015);
+        } else {
+          body.y = 0; body.scale.y = 1; // 腳底貼地，禁呼吸浮動（我方小人飄感根因）
+        }
       }
       const ring = c.getChildByLabel('ring') as Graphics | null;
       if (ring) ring.alpha = 0.82 + Math.sin(this.time * 4) * 0.18;
