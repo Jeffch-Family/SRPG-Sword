@@ -235,6 +235,7 @@ function playMagicCast(vol = 0.8) {
 }
 
 function playSeDelayed(name: string, delayMs: number, vol = 0.9, rate = 1) {
+  if (typeof window === 'undefined') return;
   window.setTimeout(() => playSe(name, vol, rate), delayMs);
 }
 
@@ -315,6 +316,11 @@ export const sfx = {
   // #18 補師：豎琴上行琶音（ding階梯音高）＋神聖風鈴共鳴，無戰場鼓底噪
   harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.5, 1 + i * 0.14); },
   windChime: () => { playSe('heal', 0.62); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.36, 1.5 + (i % 2) * 0.22); },
+  // W3-02 歌姬再動音效：未有專屬 se_song 實檔前以真實魔王魂／効果音ラボ音檔（ding/heal）安全分層降級，禁 Web Audio 合成
+  song: () => {
+    playSe('heal', 0.58, 1.15);
+    for (let i = 0; i < 4; i++) playSeDelayed('ding', i * 75, 0.48, 1.15 + i * 0.16);
+  },
   // #20 法師：魔王魂真實SE（起手炎02火焰呼嘯/命中炎01/雷01/闇01/風01），刪卡通彈跳與合成掃頻
   magicCast: () => playMagicCast(0.8),
   stopMagicCast: () => stopMagicCast(),
@@ -345,9 +351,13 @@ export const sfx = {
   },
 };
 
-/** 過場／事件對話音效 Cue 播放：接受 SE_FILE 鍵名或 se_* snake_case 別名，缺檔靜默略過。 */
+/** 過場／事件對話音效 Cue 播放：接受 SE_FILE 鍵名或 se_* snake_case 別名，缺檔靜默略過（song/se_song 自動降級至 sfx.song）。 */
 export function playCueSfx(key: string | undefined): boolean {
   if (!key) return false;
+  if (key === 'song' || key === 'se_song') {
+    sfx.song();
+    return true;
+  }
   const direct = SE_FILE[key] ? key : undefined;
   const normalized = direct ?? Object.keys(SE_FILE).find((k) => SE_FILE[k] === `${key}.ogg` || `se_${k.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`)}` === key);
   if (!normalized) return false;

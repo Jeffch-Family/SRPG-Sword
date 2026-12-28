@@ -144,7 +144,7 @@ export function threatRange(
 ): Set<string> {
   const out = new Set<string>();
   const weapon = equippedWeapon(data, unit);
-  if (!weapon || weapon.type === 'staff') return out;
+  if (!weapon || weapon.type === 'staff' || weapon.type === 'song') return out;
   for (const tile of movementRange(data, chapter, units, unit).values()) {
     for (const p of attackTilesFrom(tile, weapon)) {
       if (p.x >= 0 && p.y >= 0 && p.x < chapter.map.width && p.y < chapter.map.height) {
@@ -156,7 +156,7 @@ export function threatRange(
 }
 
 
-export type ActionKind = 'attack' | 'heal';
+export type ActionKind = 'attack' | 'heal' | 'song';
 export interface LegalWeaponOption { index: number; item: ItemInstance; weapon: WeaponDef; equipped: boolean }
 export interface ActionAvailability {
   attackWeapons: LegalWeaponOption[]; healWeapons: LegalWeaponOption[];
@@ -173,8 +173,9 @@ export function legalWeaponOptions(data: GameData, unit: Unit, action?: ActionKi
     const weapon = data.weapons.get(item.itemId);
     if (!weapon || weapon.type === 'item' || item.uses <= 0) return;
     if (!canEquip(data, unit, item.itemId).ok) return;
-    if (action === 'attack' && weapon.type === 'staff') return;
+    if (action === 'attack' && (weapon.type === 'staff' || weapon.type === 'song')) return;
     if (action === 'heal' && weapon.type !== 'staff') return;
+    if (action === 'song' && weapon.type !== 'song') return;
     out.push({ index: unit.inventory.indexOf(item), item, weapon, equipped: item === eq });
   });
   return out;

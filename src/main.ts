@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -54,7 +54,7 @@ let remainingMov = 0;
 let moveTiles = new Map<string, { x: number; y: number; cost: number; path: Pos[] }>();
 let pendingTarget: Unit | null = null;
 let forecastBaselineWeaponId: string | null = null; // #22-v3 Dock差值基準=進入預測時裝備（切換後不歸零）
-let pendingAction: 'attack' | 'heal' = 'attack';
+let pendingAction: 'attack' | 'heal' | 'song' = 'attack';
 let pendingHealWeaponIndex: number | null = null; // #22-v2 治療切換列選中法杖（確認目標才自動裝備）
 let pendingDebugGrant22Lise = false;
 interface SmartApproachState { kind: 'attack' | 'heal'; actorUid: string; targetUid: string; origin: Pos; equippedWeaponIndex?: number; chosenIndex: number }
@@ -484,6 +484,9 @@ function showCommands(u: Unit) {
   const labels = availableCommandLabels({ canAttack: avail.canAttack, canHeal: avail.canHeal, hasHealItem: hasItem, hp: u.hp, maxHp: u.maxHp });
   if (labels.includes('攻擊')) mk(cmdSvg('M4 20 L16 4 M13 3 L17 3 L17 7 M6 14 L10 18 M20 20 L8 4 M11 3 L7 3 L7 7'), '攻擊', () => startTarget('attack'), false, 'cmd-attack');
   if (labels.includes('治療')) mk(cmdSvg('M12 3 V21 M7 8 H17 M9 5 C9 2 15 2 15 5'), '治療', () => startTarget('heal'), false, 'cmd-heal');
+  if (canSing(state, u).ok) {
+    mk(cmdSvg('M9 17 A2.5 2 0 1 1 5 17 A2.5 2 0 1 1 9 17 M9 17 V6 L18 4 V15 M18 15 A2.5 2 0 1 1 14 15 A2.5 2 0 1 1 18 15'), '歌唱', () => startTarget('song'), false, 'cmd-heal');
+  }
   if (labels.includes('傷藥')) mk(cmdSvg('M9 3 H15 V8 L18 12 V21 H6 V12 L9 8 Z M9 15 H15'), '傷藥', useItem, false, 'cmd-item');
   if (canUseAntidote(u, u.inventory)) {
     mk(cmdSvg('M10 3 H14 V7 L18 13 V20 H6 V13 L10 7 Z M9 14 L15 14 M12 11 L12 17'), '解毒', () => {
@@ -616,11 +619,26 @@ async function moveSelectedTo(tile: { x: number; y: number; cost: number; path: 
   showCommands(selected);
 }
 
-function startTarget(action: 'attack' | 'heal') {
+function startTarget(action: 'attack' | 'heal' | 'song') {
   if (!selected) return;
   pendingAction = action;
   mode = 'target';
   const avail = actionAvailability(data, state.units, selected);
+  if (action === 'song') {
+    pendingHealWeaponIndex = null;
+    const targets = songTargetsInRange(state, selected);
+    mapScene.setHighlights(new Set(), new Set(), new Set(targets.map((t) => `${t.x},${t.y}`)));
+    const box = $('commands');
+    box.innerHTML = '';
+    const cancel = document.createElement('button');
+    cancel.className = 'cmd-btn cmd-cancel'; cancel.innerHTML = '<span class="ico">✕</span>取消';
+    cancel.onclick = () => { unlockAudio(); sfx.cancel(); mapScene.clearHighlights(); showCommands(selected!); };
+    box.appendChild(cancel);
+    box.style.display = 'flex';
+    toast('選擇要再行動的已行動友軍', 1500);
+    refreshHud();
+    return;
+  }
   if (action === 'heal') {
     const staves = avail.healWeapons;
     // 預選：目前主手法杖（若合法）→ 第一把能治到人的 → 第一把
@@ -1357,6 +1375,28 @@ async function doHeal(healer: Unit, target: Unit) {
   await afterAction(healer);
 }
 
+/** W3-02 歌姬「歌唱」再行動執行流：聲波環演出 → 恢復目標行動權 → 固定 15 EXP 與升級結算。 */
+async function doSong(singer: Unit, target: Unit) {
+  mode = 'battle';
+  mapScene.clearHighlights();
+  hideCommands();
+  await mapScene.playMapSong(singer, target);
+  const res = performSong(state, singer, target);
+  if (!res.ok) {
+    sfx.cancel();
+    toast(res.reason, 1800);
+    mode = 'idle';
+    refreshHud();
+    return;
+  }
+  toast(`${singer.name} 歌唱鼓舞 ${target.name} 再次行動！（+${res.expGained} EXP）`, 2200, 'gold');
+  mapScene.syncUnits(state.units);
+  refreshHud();
+  if (res.levelUps.length) await showLevelUps(singer, res.levelUps);
+  selected = singer;
+  await afterAction(singer);
+}
+
 function useItem() {
   if (!selected) return;
   const itemInst = selected.inventory.find((i) => { const d = data.weapons.get(i.itemId); return d?.type === 'item' && (d.healAmount ?? 0) > 0 && i.uses > 0; }); // 護身符被動不可手動使用
@@ -1876,6 +1916,17 @@ function onTileClick(x: number, y: number) {
   }
   if (mode === 'target' && selected) {
     const avail = actionAvailability(data, state.units, selected);
+    if (pendingAction === 'song') {
+      const targets = songTargetsInRange(state, selected);
+      const t = targets.find((u) => u.x === x && u.y === y);
+      if (t) {
+        hideCommands();
+        void doSong(selected, t);
+      } else {
+        sfx.cancel(); showCommands(selected);
+      }
+      return;
+    }
     if (pendingAction === 'heal') {
       const staff = avail.healWeapons.find((o) => o.index === pendingHealWeaponIndex) ?? avail.healWeapons[0];
       const targets = staff ? targetsForWeapon(data, state.units, selected, staff.weapon) : [];
@@ -2932,6 +2983,7 @@ async function init() {
       openedChests: [...state.openedChests],
       minerCages: { ...state.minerCages },
       factionHate: state.factionHate ? structuredClone(state.factionHate) : undefined,
+      refreshedThisTurn: [...state.refreshedThisTurn],
       bossDialogueDone, goldEarned,
     });
     sfx.confirm();

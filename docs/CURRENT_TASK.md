@@ -27,7 +27,7 @@
 - [x] **`W3-01`｜四陣營回合流與 AI 接線（`feat/w3-01-four-factions`，`stage136`）**：
   - 實作 `player`（藍）→ `ally_npc`（綠）→ `enemy`（帝國・紅）→ `enemy2`（魔王軍・紫）四階段回合狀態機、陣營橫幅與空陣營自動略過（Ch.01–04 零回歸）。
   - 接線 `third_party_hate`（帝國與魔王軍實戰互打＋動態仇恨加成，同時威脅我方與馬車）與 `ally_npc_escort`（3 台 `supply_cart` 遇阻繞行朝南側 `E` 脫出，不主動攻擊）。
-- [ ] **`W3-02`｜歌姬 `song` 再行動指令（`feat/w3-02-singer-react`，`stage137`）**：
+- [x] **`W3-02`｜歌姬 `song` 再行動指令（`feat/w3-02-singer-react`，`stage137`）**：
   - 水瀨琴音（`kotone`）相鄰已行動友軍顯示「歌唱」指令；恢復行動權、**每回合每人限 1 次**（禁歌姬套娃）、固定 **15 EXP**、掛接聲波環演出與既有 SFX 自動降級。
 - [ ] **`W3-03`｜複合勝敗條件、三將撤退與新武器／商店入庫（`feat/w3-03-ch05-rules-weapons`，`stage138`）**：
   - 勝利：≥1 台 `supply_cart` 抵南側 `E` 且剩餘存活馬車皆脫出，**或** `makoto`/`onizuka`/`barto` 三將全撤退；敗北：主角陣亡、3 車全滅、或 `kotone` 入隊前陣亡。

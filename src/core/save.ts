@@ -32,6 +32,7 @@ export interface SuspendData {
   openedChests?: string[];
   minerCages?: Record<string, MinerCageStatus>;
   factionHate?: FactionHateMap;
+  refreshedThisTurn?: string[];
   bossDialogueDone: boolean;
   goldEarned: number;
 }

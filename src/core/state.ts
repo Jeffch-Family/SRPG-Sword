@@ -3,8 +3,8 @@ import { setStoryFlag, type Campaign, type PartyMember } from './campaign';
 import type { SuspendData } from './save';
 import { addToBag, bagFullFor, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
 import { Rng } from './rng';
-import { manhattan, moveCostOf, terrainAt } from './grid';
-import { clampUnitStatsToCaps, LEVEL_CAP, syncUnitPromotionUnlocks } from './growth';
+import { manhattan, moveCostOf, terrainAt, legalWeaponOptions } from './grid';
+import { clampUnitStatsToCaps, gainExp, LEVEL_CAP, syncUnitPromotionUnlocks, type LevelUpResult } from './growth';
 import { tickPoisonTurnStart, tickStatusesTurnEnd } from './status';
 
 /** 四陣營標準回合順序：我方 → 友軍補給隊 → 聖輝帝國軍 → 魔王軍。 */
@@ -20,6 +20,7 @@ export interface GameState {
   openedChests: Set<string>;       // 已開啟的寶箱鍵（chest.id 或 "x,y"）
   minerCages: Record<string, MinerCageStatus>; // 礦工牢籠狀態（trapped / rescued / executed）
   factionHate?: FactionHateMap;    // 三方混戰動態仇恨（受第三方攻擊後對該陣營 +80 持續 3 回合）
+  refreshedThisTurn: Set<string>;  // W3-02：本回合已接受歌唱再行動之單位 uid（每回合每人限 1 次）
 }
 
 export function makeUnit(
@@ -130,7 +131,7 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   return {
     data, units, turn: 1, phase: 'player',
     rng: new Rng(seed), reinforcementsDone: new Set<number>(), openedChests: new Set<string>(),
-    minerCages, factionHate: {},
+    minerCages, factionHate: {}, refreshedThisTurn: new Set<string>(),
   };
 }
 
@@ -435,6 +436,91 @@ export function checkUnitEscaped(state: GameState, unit: Unit): boolean {
   return true;
 }
 
+/** W3-02 歌姬再行動固定獲得經驗值（不隨等級衰減）。 */
+export const SONG_EXP_GAIN = 15;
+
+/** 判斷單位是否屬歌姬系（職業 singer、可使用 song 武器、或具備 re_act 技能；供禁套娃與顯示歌唱指令）。 */
+export function isSingerUnit(data: GameData, unit: Pick<Unit, 'classId' | 'weaponTypes' | 'skillIds'>): boolean {
+  if (unit.classId === 'singer') return true;
+  if (unit.weaponTypes?.includes('song')) return true;
+  return (unit.skillIds ?? []).some((sid) => data.skills.get(sid)?.type === 're_act');
+}
+
+/** 查詢歌姬目前可歌唱再行動之相鄰已行動友軍（每回合每人限 1 次，且禁止歌姬互相套娃）。 */
+export function songTargetsInRange(state: GameState, singer: Unit, from?: Pos): Unit[] {
+  if (!singer.alive || singer.faction !== 'player') return [];
+  if (!isSingerUnit(state.data, singer)) return [];
+  const songWeapons = legalWeaponOptions(state.data, singer, 'song');
+  // 歌姬若裝備/持有合法 song 武器依其射程（預設 1–1）；即使尚無 song 武器仍支援自帶 re_act 技能相鄰 1 格
+  const hasReActSkill = (singer.skillIds ?? []).some((sid) => state.data.skills.get(sid)?.type === 're_act');
+  if (songWeapons.length === 0 && !hasReActSkill) return [];
+  const origin = from ?? singer;
+  const [minR, maxR] = songWeapons[0]?.weapon.range ?? [1, 1];
+  const refreshed = state.refreshedThisTurn ?? new Set<string>();
+  return state.units.filter((u) => {
+    if (!u.alive || u.uid === singer.uid) return false;
+    if (u.faction !== 'player') return false;
+    if (!u.acted) return false; // 僅限已行動友軍
+    if (refreshed.has(u.uid)) return false; // 每回合每人限 1 次
+    if (isSingerUnit(state.data, u)) return false; // 禁止歌姬互相套娃
+    const d = manhattan(origin, u);
+    return d >= minR && d <= maxR;
+  });
+}
+
+/** 檢查歌姬目前位置是否可執行「歌唱」指令。 */
+export function canSing(
+  state: GameState, singer: Unit, from?: Pos,
+): { ok: true; targets: Unit[] } | { ok: false; reason: string } {
+  if (!singer.alive || singer.faction !== 'player') return { ok: false, reason: '僅存活我方歌姬可歌唱' };
+  if (!isSingerUnit(state.data, singer)) return { ok: false, reason: '非歌姬單位無法歌唱' };
+  const targets = songTargetsInRange(state, singer, from);
+  if (targets.length === 0) return { ok: false, reason: '周圍沒有可再行動的已行動友軍' };
+  return { ok: true, targets };
+}
+
+export type PerformSongResult =
+  | { ok: true; targetUid: string; expGained: number; levelUps: LevelUpResult[]; weaponId?: string }
+  | { ok: false; reason: string };
+
+/**
+ * 執行歌姬「歌唱」再行動（W3-02）：
+ * - 恢復目標行動權（target.acted = false）並登記至 state.refreshedThisTurn（每回合每人限 1 次）
+ * - 消耗 1 次合法 song 武器耐久（專武歸零保留破損不移除）
+ * - 歌姬固定獲得 15 EXP 並結算升級
+ */
+export function performSong(state: GameState, singer: Unit, target: Unit): PerformSongResult {
+  const validTargets = songTargetsInRange(state, singer);
+  if (!validTargets.some((t) => t.uid === target.uid)) {
+    if (isSingerUnit(state.data, target)) return { ok: false, reason: '禁止對歌姬使用再行動' };
+    if (state.refreshedThisTurn?.has(target.uid)) return { ok: false, reason: '該單位本回合已接受過再行動' };
+    if (!target.acted) return { ok: false, reason: '目標尚未行動，無需再行動' };
+    return { ok: false, reason: '目標不在歌唱範圍內' };
+  }
+
+  target.acted = false;
+  if (!state.refreshedThisTurn) state.refreshedThisTurn = new Set<string>();
+  state.refreshedThisTurn.add(target.uid);
+
+  // 消耗 1 次合法 song 武器耐久（優先已裝備之 song 武器）
+  const songOpts = legalWeaponOptions(state.data, singer, 'song');
+  const chosen = songOpts.find((o) => o.equipped) ?? songOpts[0];
+  let weaponId: string | undefined;
+  if (chosen) {
+    weaponId = chosen.item.itemId;
+    chosen.item.uses = Math.max(0, chosen.item.uses - 1);
+    if (chosen.item.uses <= 0 && !chosen.weapon.exclusiveCharId) {
+      const wIdx = singer.weapons.indexOf(chosen.item);
+      if (wIdx >= 0) singer.weapons.splice(wIdx, 1);
+    }
+    syncInventory(singer);
+  }
+
+  const cls = state.data.classes.get(singer.classId);
+  const levelUps = gainExp(singer, SONG_EXP_GAIN, state.rng, cls?.statCaps);
+  return { ok: true, targetUid: target.uid, expGained: SONG_EXP_GAIN, levelUps, weaponId };
+}
+
 /** 啟動指定陣營階段：重設 acted 並結算該陣營回合開始異常狀態（player 走完整 startPlayerTurn）。 */
 export function startFactionTurn(state: GameState, faction: TurnPhase, opts?: { skipMinerExecution?: boolean }): void {
   if (faction === 'player') {
@@ -456,6 +542,8 @@ export function startFactionTurn(state: GameState, faction: TurnPhase, opts?: { 
  */
 export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: boolean }): void {
   state.phase = 'player';
+  if (state.refreshedThisTurn) state.refreshedThisTurn.clear();
+  else state.refreshedThisTurn = new Set<string>();
   for (const u of state.units) {
     if (u.faction !== 'player' || !u.alive) continue;
     u.acted = false;
@@ -555,5 +643,6 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
     openedChests: new Set(suspend.openedChests ?? []),
     minerCages,
     factionHate: suspend.factionHate ? structuredClone(suspend.factionHate) : {},
+    refreshedThisTurn: new Set(suspend.refreshedThisTurn ?? []),
   };
 }

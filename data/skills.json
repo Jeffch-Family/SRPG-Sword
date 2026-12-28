@@ -295,5 +295,18 @@
         "activation": {
                            "formula": "skl"
                        }
+    },
+    {
+        "id": "kotone_dawn_song",
+        "cutIn": false,
+        "name": "黎明之歌",
+        "type": "re_act",
+        "description": "相鄰 1 名已行動友軍再次行動（每回合每人限 1 次，禁對歌姬套娃，固定 15 EXP）",
+        "value": 1,
+        "trigger": "on_action",
+        "activation": {
+                           "formula": "fixed",
+                           "rate": 100
+                       }
     }
 ]
