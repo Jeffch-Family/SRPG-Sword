@@ -745,5 +745,33 @@
                          "cha": 0,
                          "con": 25
                      }
+    },
+    {
+        "id": "swordmaster",
+        "name": "劍豪",
+        "movType": "foot",
+        "baseMov": 5,
+        "usableWeapons": [
+                              "sword"
+                          ],
+        "traits": [],
+        "growthBonuses": {
+                              "hp": 10,
+                              "str": 5,
+                              "skl": 10,
+                              "spd": 10
+                          },
+        "statCaps": {
+                         "hp": 56,
+                         "str": 26,
+                         "mag": 18,
+                         "skl": 30,
+                         "spd": 30,
+                         "lck": 28,
+                         "def": 22,
+                         "res": 22,
+                         "cha": 26,
+                         "con": 17
+                     }
     }
 ]

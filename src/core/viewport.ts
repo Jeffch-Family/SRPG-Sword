@@ -103,6 +103,23 @@ export const groundYForSide = (terrainId: string, side: BattleSide) =>
 
 /** #26-A2 Top Safe-Zone：戰鬥精靈畫布頂不得進入 HUD 區（緊湊HUD底約118+餘裕14）。 */
 export const BATTLE_TOP_SAFE_Y = 132;
+/** W3-04 飛行／浮空單位戰鬥懸空基準（BATTLE_ANIM_SPEC y=290，相對 320px 畫布底上浮 30px 預留地面陰影）。 */
+export const FLYING_HOVER_OFFSET_Y = 30;
+/** 飛行／浮空單位清單（戰鬥懸空 y=290、地圖小人輕微浮動＋半透明地面陰影）。 */
+export const FLYING_HOVER_CHAR_IDS = new Set([
+  'evil_eye', 'harpy', 'banshee', 'dark_wyvern',
+  'marcus', 'tsubasa', 'roland', 'serene', 'imperial_pegasus', 'demon_wyvern_rider',
+]);
+export function battleHoverOffsetY(charId: string, movType?: string): number {
+  return movType === 'flying' || FLYING_HOVER_CHAR_IDS.has(charId) ? -FLYING_HOVER_OFFSET_Y : 0;
+}
+export function isFloatingMapUnit(charId: string, movType?: string): boolean {
+  return movType === 'flying' || FLYING_HOVER_CHAR_IDS.has(charId);
+}
+/** 計算戰鬥精靈頂部與頂部 HUD 下緣間之實際留白（px）；ogre_beast 等大型巨獸須 ≥ 48px 不裁切血條。 */
+export function battleHudHeadroom(groundY: number, canvasHeight: number, hudBottomY = 118, hoverOffsetY = 0): number {
+  return (groundY + hoverOffsetY - canvasHeight) - hudBottomY;
+}
 export function topSafeClampGroundY(groundY: number, canvasHeight: number, safeY = BATTLE_TOP_SAFE_Y): number {
   return Math.max(groundY, safeY + canvasHeight); // 頂部越界時整體下移，腳底錨點不變形
 }

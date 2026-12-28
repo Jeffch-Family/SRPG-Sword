@@ -2483,5 +2483,308 @@
                      },
         "classId": "monster_undead",
         "battleSprite": "assets/sprites/skeleton/t1/"
+    },
+    {
+        "id": "kotone",
+        "name": "琴音",
+        "fullName": "水瀨 琴音",
+        "title": "聖歌巫女",
+        "classId": "singer",
+        "faction": "player",
+        "level": 12,
+        "baseStats": {
+                          "hp": 26, "str": 2, "mag": 9, "skl": 10, "spd": 15,
+                          "lck": 14, "def": 5, "res": 12, "cha": 16, "con": 4, "mov": 5
+                      },
+        "growthRates": {
+                            "hp": 55, "str": 10, "mag": 45, "skl": 45, "spd": 65,
+                            "lck": 70, "def": 20, "res": 55, "cha": 70, "con": 5
+                        },
+        "wlv": 7,
+        "wlvGrowth": 45,
+        "weaponTypes": ["song", "staff"],
+        "traits": [],
+        "skillIds": ["kotone_dawn_song"],
+        "inventory": ["dawn_tuning_staff", "clear_song", "mend_staff"],
+        "colorTheme": "#d66b88",
+        "isProtected": false,
+        "isNamed": true,
+        "promotionStage": 2,
+        "promotionRoute": "singer",
+        "promotionLine": ["異界學生", "戰場歌姬", "聖歌巫女", "黎明歌后", "蒼穹聖歌姬"],
+        "portrait": "assets/portraits/kotone.webp",
+        "mapSprite": "assets/map/kotone.webp",
+        "battleSprite": "assets/sprites/kotone/t1/",
+        "ultStyle": {
+                         "tier": "hero", "cutin": false, "quote": "願這首歌，化作拂曉的光！",
+                         "themeColor": "#d66b88", "accentColor": "#ffd76a", "fxPreset": "holy_gold", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "marcus",
+        "name": "馬庫斯",
+        "fullName": "馬庫斯",
+        "title": "銀翼騎士",
+        "classId": "pegasus_knight",
+        "faction": "player",
+        "level": 12,
+        "baseStats": {
+                          "hp": 30, "str": 12, "mag": 3, "skl": 13, "spd": 16,
+                          "lck": 11, "def": 9, "res": 12, "cha": 11, "con": 8, "mov": 7
+                      },
+        "growthRates": {
+                            "hp": 70, "str": 45, "mag": 15, "skl": 55, "spd": 65,
+                            "lck": 50, "def": 35, "res": 50, "cha": 45, "con": 8
+                        },
+        "wlv": 8,
+        "wlvGrowth": 50,
+        "weaponTypes": ["lance", "sword"],
+        "traits": ["flying"],
+        "skillIds": ["marcus_silver_dive"],
+        "inventory": ["silver_lance", "javelin", "vulnerary"],
+        "colorTheme": "#78c2f0",
+        "isProtected": false,
+        "isNamed": true,
+        "promotionStage": 2,
+        "promotionRoute": "flying_native",
+        "promotionLine": ["馭風見習", "天馬騎士", "銀翼騎士", "白銀天馬騎將", "銀翼天騎將"],
+        "portrait": "assets/portraits/marcus.webp",
+        "mapSprite": "assets/map/marcus.webp",
+        "battleSprite": "assets/sprites/marcus/t1/",
+        "ultStyle": {
+                         "tier": "hero", "cutin": true, "quote": "銀翼劃破長空——俯衝突擊！",
+                         "themeColor": "#78c2f0", "accentColor": "#e8f6ff", "fxPreset": "azure_slash", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "supply_cart",
+        "name": "補給馬車",
+        "fullName": "反抗軍補給馬車",
+        "title": "友軍補給隊",
+        "classId": "supply_cart",
+        "faction": "ally_npc",
+        "level": 1,
+        "baseStats": {
+                          "hp": 36, "str": 0, "mag": 0, "skl": 0, "spd": 4,
+                          "lck": 8, "def": 8, "res": 6, "cha": 0, "con": 10, "mov": 4
+                      },
+        "growthRates": {
+                            "hp": 0, "str": 0, "mag": 0, "skl": 0, "spd": 0,
+                            "lck": 0, "def": 0, "res": 0, "cha": 0, "con": 0
+                        },
+        "wlv": 1,
+        "wlvGrowth": 0,
+        "weaponTypes": [],
+        "traits": [],
+        "skillIds": [],
+        "inventory": [],
+        "colorTheme": "#4cc87a",
+        "isProtected": false,
+        "promotionStage": 0,
+        "portrait": "assets/portraits/supply_cart.webp",
+        "mapSprite": "assets/map/supply_cart.webp",
+        "battleSprite": "assets/sprites/supply_cart/t1/",
+        "ultStyle": {
+                         "tier": "generic", "cutin": false, "quote": "",
+                         "themeColor": "#4cc87a", "accentColor": "#c8f0d8", "fxPreset": "generic_crit", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "makoto",
+        "name": "一條 誠",
+        "fullName": "一條 誠",
+        "title": "帝國銀劍將",
+        "classId": "swordmaster",
+        "faction": "enemy",
+        "level": 14,
+        "baseStats": {
+                          "hp": 36, "str": 15, "mag": 3, "skl": 17, "spd": 17,
+                          "lck": 10, "def": 11, "res": 8, "cha": 12, "con": 8, "mov": 5
+                      },
+        "growthRates": {
+                            "hp": 70, "str": 50, "mag": 10, "skl": 65, "spd": 65,
+                            "lck": 40, "def": 35, "res": 30, "cha": 40, "con": 5
+                        },
+        "wlv": 9,
+        "wlvGrowth": 45,
+        "weaponTypes": ["sword"],
+        "traits": [],
+        "skillIds": ["ichijo_silver_flash"],
+        "inventory": ["silver_flash_rapier"],
+        "colorTheme": "#c8d4e8",
+        "isProtected": false,
+        "isNamed": true,
+        "promotionStage": 2,
+        "portrait": "assets/portraits/makoto.webp",
+        "mapSprite": "assets/map/makoto.webp",
+        "battleSprite": "assets/sprites/makoto/t1/",
+        "ultStyle": {
+                         "tier": "boss", "cutin": true, "quote": "別擋在回家的路上——銀劍一閃！",
+                         "themeColor": "#b82838", "accentColor": "#e0eaff", "fxPreset": "boss_crimson", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "onizuka",
+        "name": "鬼塚 剛",
+        "fullName": "鬼塚 剛",
+        "title": "帝國狂槌將",
+        "classId": "berserker",
+        "faction": "enemy",
+        "level": 14,
+        "baseStats": {
+                          "hp": 42, "str": 17, "mag": 1, "skl": 11, "spd": 10,
+                          "lck": 6, "def": 12, "res": 5, "cha": 7, "con": 14, "mov": 5
+                      },
+        "growthRates": {
+                            "hp": 85, "str": 65, "mag": 5, "skl": 40, "spd": 35,
+                            "lck": 25, "def": 45, "res": 15, "cha": 20, "con": 10
+                        },
+        "wlv": 9,
+        "wlvGrowth": 40,
+        "weaponTypes": ["hammer", "axe"],
+        "traits": [],
+        "skillIds": ["onizuka_crush"],
+        "inventory": ["fang_war_hammer"],
+        "colorTheme": "#a83828",
+        "isProtected": false,
+        "isNamed": true,
+        "promotionStage": 2,
+        "portrait": "assets/portraits/onizuka.webp",
+        "mapSprite": "assets/map/onizuka.webp",
+        "battleSprite": "assets/sprites/onizuka/t1/",
+        "ultStyle": {
+                         "tier": "boss", "cutin": true, "quote": "連鎧甲一起給我砸成肉泥吧！",
+                         "themeColor": "#a83828", "accentColor": "#ffd27a", "fxPreset": "boss_crimson", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "barto",
+        "name": "巴爾托",
+        "fullName": "巴爾托",
+        "title": "魔族巨斧將",
+        "classId": "berserker",
+        "faction": "enemy2",
+        "level": 14,
+        "baseStats": {
+                          "hp": 44, "str": 18, "mag": 2, "skl": 12, "spd": 11,
+                          "lck": 7, "def": 13, "res": 6, "cha": 9, "con": 15, "mov": 5
+                      },
+        "growthRates": {
+                            "hp": 85, "str": 65, "mag": 5, "skl": 40, "spd": 35,
+                            "lck": 30, "def": 45, "res": 20, "cha": 30, "con": 10
+                        },
+        "wlv": 9,
+        "wlvGrowth": 40,
+        "weaponTypes": ["axe"],
+        "traits": ["demon"],
+        "skillIds": ["balto_beast_axe"],
+        "inventory": ["beast_king_axe"],
+        "colorTheme": "#8a5cff",
+        "isProtected": false,
+        "isNamed": true,
+        "promotionStage": 2,
+        "portrait": "assets/portraits/barto.webp",
+        "mapSprite": "assets/map/barto.webp",
+        "battleSprite": "assets/sprites/barto/t1/",
+        "ultStyle": {
+                         "tier": "boss", "cutin": true, "quote": "踐踏焦土的血債——拿命來償！",
+                         "themeColor": "#7a30c8", "accentColor": "#ff9e5e", "fxPreset": "boss_crimson", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "evil_eye",
+        "name": "異形邪眼",
+        "title": "浮空魔物",
+        "classId": "monster_flying",
+        "faction": "enemy2",
+        "level": 10,
+        "baseStats": {
+                          "hp": 22, "str": 2, "mag": 12, "skl": 9, "spd": 7,
+                          "lck": 4, "def": 5, "res": 10, "cha": 0, "con": 5, "mov": 5
+                      },
+        "growthRates": {
+                            "hp": 55, "str": 10, "mag": 55, "skl": 45, "spd": 35,
+                            "lck": 15, "def": 25, "res": 50, "cha": 0, "con": 5
+                        },
+        "wlv": 5,
+        "wlvGrowth": 20,
+        "weaponTypes": ["monster"],
+        "traits": ["flying", "demon"],
+        "skillIds": [],
+        "inventory": ["evil_eye_ray"],
+        "colorTheme": "#8a5cff",
+        "isProtected": false,
+        "promotionStage": 1,
+        "portrait": "assets/portraits/evil_eye.webp",
+        "mapSprite": "assets/map/evil_eye.webp",
+        "battleSprite": "assets/sprites/evil_eye/t1/",
+        "ultStyle": {
+                         "tier": "generic", "cutin": false, "quote": "",
+                         "themeColor": "#8a5cff", "accentColor": "#d2b4ff", "fxPreset": "generic_crit", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "ogre_beast",
+        "name": "魔獸巨人",
+        "title": "巨獸魔物",
+        "classId": "monster_giant",
+        "faction": "enemy2",
+        "level": 10,
+        "baseStats": {
+                          "hp": 42, "str": 16, "mag": 1, "skl": 7, "spd": 3,
+                          "lck": 4, "def": 10, "res": 2, "cha": 0, "con": 18, "mov": 4
+                      },
+        "growthRates": {
+                            "hp": 90, "str": 60, "mag": 5, "skl": 25, "spd": 15,
+                            "lck": 15, "def": 50, "res": 10, "cha": 0, "con": 10
+                        },
+        "wlv": 5,
+        "wlvGrowth": 20,
+        "weaponTypes": ["monster"],
+        "traits": ["beast"],
+        "skillIds": [],
+        "inventory": ["ogre_smash"],
+        "colorTheme": "#785a46",
+        "isProtected": false,
+        "promotionStage": 1,
+        "portrait": "assets/portraits/ogre_beast.webp",
+        "mapSprite": "assets/map/ogre_beast.webp",
+        "battleSprite": "assets/sprites/ogre_beast/t1/",
+        "ultStyle": {
+                         "tier": "generic", "cutin": false, "quote": "",
+                         "themeColor": "#785a46", "accentColor": "#e2b07a", "fxPreset": "generic_crit", "cutinOffsetY": 0
+                     }
+    },
+    {
+        "id": "imperial_cavalier",
+        "name": "帝國騎兵",
+        "title": "帝國軍",
+        "classId": "cavalier",
+        "faction": "enemy",
+        "level": 4,
+        "baseStats": {
+                          "hp": 24, "str": 8, "mag": 1, "skl": 7, "spd": 8,
+                          "lck": 4, "def": 6, "res": 2, "cha": 4, "con": 9, "mov": 7
+                      },
+        "growthRates": {
+                            "hp": 70, "str": 45, "mag": 5, "skl": 40, "spd": 45,
+                            "lck": 20, "def": 35, "res": 15, "cha": 15, "con": 5
+                        },
+        "wlv": 5,
+        "wlvGrowth": 25,
+        "weaponTypes": ["lance", "sword"],
+        "traits": ["mounted"],
+        "skillIds": [],
+        "inventory": ["steel_lance"],
+        "colorTheme": "#c84048",
+        "isProtected": false,
+        "promotionStage": 1,
+        "portrait": "assets/portraits/imperial_cavalier.webp",
+        "mapSprite": "assets/map/imperial_cavalier.webp",
+        "battleSprite": "assets/sprites/imperial_cavalier/t1/",
+        "ultStyle": {
+                         "tier": "generic", "cutin": false, "quote": "",
+                         "themeColor": "#c84048", "accentColor": "#f0c090", "fxPreset": "generic_crit", "cutinOffsetY": 0
+                     }
     }
 ]

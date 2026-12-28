@@ -33,7 +33,7 @@
   - 勝利：≥1 台 `supply_cart` 抵南側 `E` 且剩餘存活馬車皆脫出，**或** `makoto`/`onizuka`/`barto` 三將全撤退；敗北：主角陣亡、3 車全滅、或 `kotone` 入隊前陣亡。
   - 三將撤退：戰鬥結算 `hp <= Math.floor(maxHp * 0.25)`（含單擊歸 0）強制鎖 HP=1 → 播撤退台詞 → 離場並結算一般掉落（不含專武）。
   - 3 車全存獎勵 `angelic_robe`＋`1500G`；實作 `hammer` 對重甲特效／SVG／砸擊演出；入庫 `ogre_smash`、`clear_song`、`dawn_tuning_staff`、`zanbato` 與三將武器；Ch.05 商店上架對齊 `WEAPONS_SPEC.md`（嚴禁 `hammer`/`whip`，`naginata` 維持前 3）。
-- [ ] **`W3-04`｜飛行移動、6 級體型實戰對接與 Ch.05 骨架（`feat/w3-04-flying-scale-ch05`，`stage139`）**：
+- [x] **`W3-04`｜飛行移動、6 級體型實戰對接與 Ch.05 骨架（`feat/w3-04-flying-scale-ch05`，`stage139`）**：
   - `flying`（`marcus`/`evil_eye`/`harpy`）無視 `cliff`（`#`）與河川（耗 1），可直取 `(23,2)` 星鋼寶箱。
   - 實戰對接 6 級體型：天馬 `marcus`（地圖 `104px`＋輕微浮動／戰鬥 `356px`）、`ogre_beast`（戰鬥 `1.32×`／`362px`，HUD 頂部留白 ≥ 48px 不裁切血條）、`evil_eye`（戰鬥 `y=290` 懸空＋地圖地面陰影）。
   - 預備 `data/chapters/chapter05.json` 骨架與 `?qa=1` 跳關測試（待 Muse `feat/muse-ch05-art` 總監 PASS 後完成最終組裝）。

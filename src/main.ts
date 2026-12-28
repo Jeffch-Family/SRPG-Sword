@@ -6,7 +6,7 @@ import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, snapshotCampaign, restoreCampaignSnapshot, defeatReasonText, hasStoryFlag, setStoryFlag, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
-import { isQaMode, buildQaChapterCampaign } from './core/qaMode';
+import { isQaMode, buildQaChapterCampaign, qaChapterIds } from './core/qaMode';
 import { buyItem, sellItem, canSellItem } from './core/shop';
 import { isForgeUnlocked, canForgeWeapon, forgeWeapon, formatForgedWeaponName, effectiveWeaponDef, nextForgeUpgrade, clampForgeLevel, MAX_FORGE_LEVEL } from './core/forge';
 import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
@@ -3043,8 +3043,9 @@ let qaGodMode = qaModeEnabled;
 /** 僅網址帶 ?qa=1 時掛載迷你 QA 控制條與 window.__SRPG_QA__，一般玩家完全不可見。 */
 function setupQaModeUi() {
   if (!qaModeEnabled) return;
+  const qaChapters = qaChapterIds(data);
   const qaJumpChapter = (chapterId: string) => {
-    if (!CHAPTER_ORDER.includes(chapterId)) return;
+    if (!data.chapters.has(chapterId)) return;
     flowSeq++;
     checkEndBusy = false;
     unlockAudio();
@@ -3078,7 +3079,7 @@ function setupQaModeUi() {
 
   (window as unknown as Record<string, unknown>).__SRPG_QA__ = {
     enabled: true,
-    chapters: [...CHAPTER_ORDER],
+    chapters: [...qaChapters],
     isGodMode: () => qaGodMode,
     setGodMode: (on: boolean) => { qaGodMode = Boolean(on); syncGodBtn(); },
     healAll: qaHealAll,
@@ -3118,7 +3119,7 @@ function setupQaModeUi() {
   body.appendChild(godBtn);
   body.appendChild(mkBtn('全補', qaHealAll));
   body.appendChild(mkBtn('立即過關', qaWinChapter));
-  CHAPTER_ORDER.forEach((id, idx) => {
+  qaChapters.forEach((id, idx) => {
     body.appendChild(mkBtn(`Ch.0${idx + 1}`, () => qaJumpChapter(id)));
   });
   bar.appendChild(toggleBtn);
