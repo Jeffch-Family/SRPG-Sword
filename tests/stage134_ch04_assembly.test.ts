@@ -81,7 +81,7 @@ describe('stage134 Ch.04《黎明堡之夜》完整組裝、151 份外部 WebP �
   });
 
   it('CHAPTER_ORDER 串接至 chapter04，loadGameData("chapter04") 通過全部引用與座標檢驗（含 1A/2A 定案）', () => {
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04']);
+    expect(CHAPTER_ORDER.slice(0, 4)).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04']);
     expect(nextChapterId('chapter03')).toBe('chapter04');
 
     const data = loadGameData('chapter04');

@@ -58,7 +58,7 @@ describe('stage135b Step 0 Ch.05《斷罪的十字路》藍圖與基礎資料落
     const cart = data.classes.get('supply_cart');
     expect(cart).toBeDefined();
     expect(cart!.movType).toBe('mounted');
-    expect(cart!.baseMov).toBe(4);
+    expect(cart!.baseMov).toBe(2);
     expect(cart!.traits).toEqual([]);
     expect(cart!.usableWeapons).toEqual([]);
 

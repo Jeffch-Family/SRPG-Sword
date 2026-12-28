@@ -563,9 +563,12 @@ export function tickFactionHate(state: GameState, faction: TurnPhase): void {
   }
 }
 
-/** 檢查友軍 NPC（如補給馬車）是否抵達章節脫出區（escapeTiles）；抵達即標記 escaped 並安全離場。 */
+/** 檢查友軍 NPC（如補給馬車）是否抵達章節脫出區（escapeTiles）；僅符合 escortCharId 者可脫出（Q1 鎖定 kotone 不自動脫出）。 */
 export function checkUnitEscaped(state: GameState, unit: Unit): boolean {
   if (!unit.alive || unit.faction !== 'ally_npc') return false;
+  const v = state.data.chapter.victory as { escortCharId?: string; anyOf?: Array<{ escortCharId?: string }> } | undefined;
+  const escortCharId = v?.escortCharId ?? (Array.isArray(v?.anyOf) ? v.anyOf.find((c) => c.escortCharId)?.escortCharId : undefined);
+  if (escortCharId && unit.charId !== escortCharId && unit.classId !== escortCharId) return false;
   const escapes = state.data.chapter.escapeTiles ?? [];
   if (!escapes.some((e) => e.x === unit.x && e.y === unit.y)) return false;
   unit.escaped = true;
