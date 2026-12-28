@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign';
-import type { DropEntry, MinerCageStatus, Unit, UnitStatus } from './types';
+import type { DropEntry, Faction, FactionHateMap, MinerCageStatus, TurnPhase, Unit, UnitStatus } from './types';
 
 export const SAVE_VERSION = 1;
 export const SAVE_SLOTS = 3;
@@ -11,11 +11,11 @@ export interface SaveData {
 }
 
 export interface SuspendUnit {
-  uid: string; charId: string; faction: 'player' | 'enemy';
+  uid: string; charId: string; faction: Faction;
   level: number; exp: number; stats: Unit['stats']; maxHp: number; hp: number;
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
-  isBoss: boolean; isNamed?: boolean; ai?: string; acted: boolean; alive: boolean; goldDrop: number;
+  isBoss: boolean; isNamed?: boolean; ai?: string; acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
   statuses?: UnitStatus[]; sealCooldown?: number;
   dropTable?: DropEntry[];
 }
@@ -26,11 +26,12 @@ export interface SuspendData {
   campaign: Campaign;
   chapterId: string;
   turn: number;
-  phase: 'player' | 'enemy';
+  phase: TurnPhase;
   units: SuspendUnit[];
   eventsDone: number[];
   openedChests?: string[];
   minerCages?: Record<string, MinerCageStatus>;
+  factionHate?: FactionHateMap;
   bossDialogueDone: boolean;
   goldEarned: number;
 }
@@ -79,7 +80,8 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     weapons: (u.weapons ?? []).map((i) => ({ ...i })), items: (u.items ?? []).map((i) => ({ ...i })),
     equippedWeaponIndex: u.equippedWeaponIndex,
     wlv: u.wlv, winPoints: u.winPoints, traits: [...(u.traits ?? [])],
-    isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai, acted: u.acted, alive: u.alive, goldDrop: u.goldDrop,
+    isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai, acted: u.acted, alive: u.alive,
+    ...(u.escaped ? { escaped: true } : {}), goldDrop: u.goldDrop,
     ...(u.statuses?.length ? { statuses: u.statuses.map((s) => ({ ...s })) } : {}),
     ...(typeof u.sealCooldown === 'number' && u.sealCooldown > 0 ? { sealCooldown: u.sealCooldown } : {}),
     ...(u.dropTable?.length ? { dropTable: u.dropTable.map((d) => ({ ...d })) } : {}),

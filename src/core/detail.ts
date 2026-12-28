@@ -191,12 +191,14 @@ export function promotionStageForUnit(unit: Pick<Unit, 'charId' | 'level'>): num
   return unit.charId === 'barton' ? Math.max(2, promotionStageForLevel(unit.level)) : promotionStageForLevel(unit.level);
 }
 const DEMON_ARMY_CHAR_IDS = new Set([
-  'mars', 'saku', 'demon_shaman', 'harpy', 'demon_warrior',
+  'mars', 'saku', 'barto', 'ogre_beast', 'evil_eye', 'demon_shaman', 'harpy', 'demon_warrior',
   'demon_archer', 'demon_dark_knight', 'dark_wyvern', 'dire_wolf', 'skeleton',
 ]);
 
-/** #22-v4 第一章建國前陣營：學生為異鄉義軍，大陸民依身分顯示同盟職稱；魔王軍單位顯示「魔王軍」。 */
+/** #22-v4 陣營標籤：四陣營（我方／友軍／帝國軍／魔王軍）對齊 UI_STYLE_GUIDE。 */
 export function factionLabelForUnit(unit: Pick<Unit, 'charId' | 'faction'>): string {
+  if (unit.faction === 'ally_npc') return '友軍';
+  if (unit.faction === 'enemy2') return '魔王軍';
   if (unit.faction === 'enemy') {
     if (DEMON_ARMY_CHAR_IDS.has(unit.charId)) return '魔王軍';
     return '帝國軍';

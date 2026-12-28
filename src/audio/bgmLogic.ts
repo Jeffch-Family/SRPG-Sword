@@ -25,17 +25,17 @@ export const ALLY_DEATH_TRACK = { file: 'assets/audio/bgm_ally_death.mp3', label
 export const BANNER_CUT_MS = 100; // 回合橫幅瞬間切曲 <=120ms
 export const BATTLE_CUT_MS = 30; // 進戰鬥硬切 <=40ms
 
-export function resolveMapBgm(phase: 'player' | 'enemy'): BgmScene {
-  return phase === 'enemy' ? 'map_enemy' : 'map_player';
+export function resolveMapBgm(phase: 'player' | 'ally_npc' | 'enemy' | 'enemy2'): BgmScene {
+  return phase === 'enemy' || phase === 'enemy2' ? 'map_enemy' : 'map_player';
 }
 /** 進戰鬥判定優先序：治療 > Boss（任一方）> 敵方主動攻擊=危機曲 > 我方主動攻擊。 */
 export function resolveBattleBgm(opts: {
   heal?: boolean; attackerIsBoss?: boolean; defenderIsBoss?: boolean;
-  attackerFaction: 'player' | 'enemy';
+  attackerFaction: 'player' | 'ally_npc' | 'enemy' | 'enemy2';
 }): BgmScene {
   if (opts.heal) return 'battle_heal';
   if (opts.attackerIsBoss || opts.defenderIsBoss) return 'battle_boss';
-  return opts.attackerFaction === 'enemy' ? 'battle_enemy' : 'battle_player';
+  return opts.attackerFaction === 'enemy' || opts.attackerFaction === 'enemy2' ? 'battle_enemy' : 'battle_player';
 }
 export const isMapScene = (m: BgmMode): m is 'map_player' | 'map_enemy' =>
   m === 'map_player' || m === 'map_enemy';

@@ -1006,15 +1006,19 @@ export class MapScene {
       c.alpha = acted ? 0.82 : 1;
       const spr = (c.getChildByLabel('body') as Container | null)?.getChildByLabel('sprite') as Sprite | null;
       if (spr) spr.tint = acted ? 0x8d939e : 0xffffff; // 新像素小人原色，禁藍灰染色降低辨識度
-      // 腳下弧形 HP（青=我方 / 粉紅=敵方，依比例掃過下半弧）
+      // 腳下弧形 HP（青藍=我方 / 翠綠=友軍 / 緋紅=帝國敵 / 幽紫=魔王軍敵2）
       const hp = c.getChildByLabel('hp') as Graphics;
       hp.clear();
       const frac = Math.max(0, Math.min(1, (hpOverride?.get(u.uid) ?? u.hp) / u.maxHp));
       const a0 = Math.PI * 0.14, a1 = Math.PI * 0.86;
+      const factionHpCol = u.faction === 'player' ? 0x2ee6ff
+        : u.faction === 'ally_npc' ? 0x4cc87a
+        : u.faction === 'enemy2' ? 0x8a5cff
+        : 0xff5a7a;
       hp.arc(0, 0, 23, a0, a1).stroke({width: 8, color: 0x0a1420, alpha: .72, cap: 'round'});
       if (frac > 0)
         hp.arc(0, 0, 23, a0, a0 + (a1 - a0) * frac)
-          .stroke({width: 5, color: u.faction === 'player' ? 0x2ee6ff : 0xff5a7a, alpha: .98, cap: 'round'});
+          .stroke({width: 5, color: factionHpCol, alpha: .98, cap: 'round'});
       // 小型菱形標記：僅 Boss/選中顯示，不遮小人頭部（舊菱形立繪徽章已移除）
       const badge = c.getChildByLabel('badge') as Container | null;
       if (badge) {
@@ -1035,7 +1039,11 @@ export class MapScene {
         ring.poly([0, 6, 30, 21, 0, 36, -30, 21]).stroke({ width: 2.5, color: 0xc06aff, alpha: .95 })
           .ellipse(0, 21, 25, 8).fill({ color: 0x8e44ad, alpha: .28 });
       } else {
-        ring.ellipse(0, 22, 19, 6).stroke({ width: 1.6, color: u.faction === 'player' ? 0x35c4ff : 0xff5040, alpha: .55 });
+        const ringCol = u.faction === 'player' ? 0x35c4ff
+          : u.faction === 'ally_npc' ? 0x4cc87a
+          : u.faction === 'enemy2' ? 0xa47bff
+          : 0xff5040;
+        ring.ellipse(0, 22, 19, 6).stroke({ width: 1.6, color: ringCol, alpha: .62 });
       }
     }
     for (const [uid, c] of this.unitSprites) if (!seen.has(uid)) { c.destroy({children:true}); this.unitSprites.delete(uid); }
@@ -1108,7 +1116,10 @@ export class MapScene {
     const item = u.weapons?.[u.equippedWeaponIndex ?? 0] ?? u.inventory[0];
     const def = item ? this.data.weapons.get(item.itemId) : undefined;
     const type = def?.type ?? 'item';
-    const col = u.faction === 'player' ? 0x2ee6ff : 0xff5a7a;
+    const col = u.faction === 'player' ? 0x2ee6ff
+      : u.faction === 'ally_npc' ? 0x4cc87a
+      : u.faction === 'enemy2' ? 0x8a5cff
+      : 0xff5a7a;
     g.roundRect(-11, -11, 22, 22, 5).fill({color: 0x0d2138, alpha: .92})
       .stroke({width: 1.8, color: col, alpha: .95});
     const ink = 0xeaf6ff;

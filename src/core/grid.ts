@@ -1,7 +1,20 @@
-import type { ChapterDef, GameData, ItemInstance, Pos, TerrainDef, Unit, WeaponDef } from './types';
+import type { AiTeam, ChapterDef, GameData, ItemInstance, Pos, TerrainDef, Unit, WeaponDef } from './types';
 import { canEquip, ensureBag } from './inventory';
 import { effectiveWeaponDef } from './forge';
 import { isFrozen } from './status';
+
+function gridTeamOf(u: Pick<Unit, 'faction' | 'team'>): AiTeam {
+  if (u.team) return u.team;
+  if (u.faction === 'ally_npc') return 'ally';
+  if (u.faction === 'enemy2') return 'third_party';
+  return u.faction;
+}
+function gridAreHostile(a: Pick<Unit, 'faction' | 'team'>, b: Pick<Unit, 'faction' | 'team'>): boolean {
+  const ta = gridTeamOf(a), tb = gridTeamOf(b);
+  if (ta === tb) return false;
+  if ((ta === 'player' && tb === 'ally') || (ta === 'ally' && tb === 'player')) return false;
+  return true;
+}
 
 export const keyOf = (x: number, y: number): string => `${x},${y}`;
 export const manhattan = (a: Pos, b: Pos): number => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -46,11 +59,11 @@ export function equippedItem(data: GameData, unit: Unit): ItemInstance | null {
   unit.equippedWeaponIndex = fallbackIndex;
   return weapons[fallbackIndex];
 }
-/** 單位traits（#22）：unit.traits＋職業movType推導(mounted/flying/armored)去重。 */
+/** 單位traits（#22）：unit.traits＋職業movType推導(mounted/flying/armored)去重；supply_cart 不掛騎兵弱點 trait。 */
 export function unitTraits(data: GameData, unit: Unit): string[] {
   const cls = data.classes.get(unit.classId);
   const set = new Set<string>([...(unit.traits ?? []), ...(cls?.traits ?? [])]);
-  if (cls?.movType === 'mounted') set.add('mounted');
+  if (cls?.movType === 'mounted' && unit.classId !== 'supply_cart') set.add('mounted');
   if (cls?.movType === 'flying') set.add('flying');
   if (cls?.movType === 'armored') set.add('armored');
   return [...set];
@@ -91,7 +104,7 @@ export function movementRange(
       const nx = cur.x + dx, ny = cur.y + dy;
       if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
       const occ = occupied.get(keyOf(nx, ny));
-      if (occ && occ.faction !== unit.faction) continue; // 敵方不可穿越
+      if (occ && gridAreHostile(unit, occ)) continue; // 敵對陣營不可穿越；同盟（player/ally_npc）可穿越不可停留
       const step = moveCostOf(data, chapter, unit, nx, ny);
       if (step >= 99) continue;
       const cost = cur.cost + step;
@@ -167,7 +180,7 @@ export function legalWeaponOptions(data: GameData, unit: Unit, action?: ActionKi
   return out;
 }
 
-/** 指定武器可命中的目標；治療只認受傷友軍，攻擊只認敵軍。 */
+/** 指定武器可命中的目標；治療認同盟受傷單位（含 ally_npc），攻擊認敵對陣營（含 enemy2）。 */
 export function targetsForWeapon(data: GameData, units: Unit[], unit: Unit, weapon: WeaponDef, from?: Pos): Unit[] {
   const origin = from ?? unit;
   const [min, max] = weapon.range;
@@ -176,8 +189,8 @@ export function targetsForWeapon(data: GameData, units: Unit[], unit: Unit, weap
     const d = manhattan(origin, u);
     if (d < min || d > max) return false;
     return weapon.type === 'staff'
-      ? u.faction === unit.faction && u.hp < u.maxHp
-      : u.faction !== unit.faction;
+      ? !gridAreHostile(unit, u) && u.hp < u.maxHp
+      : gridAreHostile(unit, u);
   });
   void data;
 }
@@ -238,13 +251,13 @@ export interface SmartApproach {
   tile: MoveTile; distance: number; canCounter: boolean; terrainScore: number;
 }
 export type SmartClickDecision = 'attack' | 'heal' | 'switch' | 'inspect';
-/** 點選判定：敵=攻擊、傷友（有杖）=治療、滿血未行動友=切選、其餘查看。 */
+/** 點選判定：敵對=攻擊、傷同盟（有杖）=治療、滿血未行動我方=切選、其餘查看。 */
 export function smartClickDecision(actor: Unit, clicked: Unit, hasHealStaff: boolean): SmartClickDecision {
   if (clicked.uid === actor.uid) return 'inspect';
-  if (clicked.faction !== actor.faction) return 'attack';
+  if (gridAreHostile(actor, clicked)) return 'attack';
   if (clicked.hp < clicked.maxHp && hasHealStaff) return 'heal';
-  if (!clicked.acted && clicked.hp >= clicked.maxHp) return 'switch';
-  if (!clicked.acted && !hasHealStaff) return 'switch';
+  if (clicked.faction === actor.faction && !clicked.acted && clicked.hp >= clicked.maxHp) return 'switch';
+  if (clicked.faction === actor.faction && !clicked.acted && !hasHealStaff) return 'switch';
   return 'inspect';
 }
 function approachTilesFor(
@@ -286,8 +299,8 @@ export function findBestApproachTile(
   data: GameData, chapter: ChapterDef, units: Unit[], actor: Unit, target: Unit, kind: ActionKind,
 ): SmartApproach | null {
   if (!actor.alive || !target.alive || actor.uid === target.uid) return null;
-  if (kind === 'attack' && target.faction === actor.faction) return null;
-  if (kind === 'heal' && (target.faction !== actor.faction || target.hp >= target.maxHp)) return null;
+  if (kind === 'attack' && !gridAreHostile(actor, target)) return null;
+  if (kind === 'heal' && (gridAreHostile(actor, target) || target.hp >= target.maxHp)) return null;
   const options = legalWeaponOptions(data, actor, kind);
   if (!options.length) return null;
   const moveTiles = movementRange(data, chapter, units, actor);

@@ -1,4 +1,4 @@
-import type { ChapterDef, ChestDef, DeployDef, Faction, GameData, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, Unit } from './types';
+import type { AiTeam, ChapterDef, ChestDef, DeployDef, Faction, FactionHateMap, GameData, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, TurnPhase, Unit } from './types';
 import { setStoryFlag, type Campaign, type PartyMember } from './campaign';
 import type { SuspendData } from './save';
 import { addToBag, bagFullFor, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
@@ -7,15 +7,19 @@ import { manhattan, moveCostOf, terrainAt } from './grid';
 import { clampUnitStatsToCaps, LEVEL_CAP, syncUnitPromotionUnlocks } from './growth';
 import { tickPoisonTurnStart, tickStatusesTurnEnd } from './status';
 
+/** 四陣營標準回合順序：我方 → 友軍補給隊 → 聖輝帝國軍 → 魔王軍。 */
+export const PHASE_ORDER: readonly TurnPhase[] = ['player', 'ally_npc', 'enemy', 'enemy2'];
+
 export interface GameState {
   data: GameData;
   units: Unit[];
   turn: number;
-  phase: 'player' | 'enemy';
+  phase: TurnPhase;
   rng: Rng;
   reinforcementsDone: Set<number>; // 已觸發的 events 索引
   openedChests: Set<string>;       // 已開啟的寶箱鍵（chest.id 或 "x,y"）
   minerCages: Record<string, MinerCageStatus>; // 礦工牢籠狀態（trapped / rescued / executed）
+  factionHate?: FactionHateMap;    // 三方混戰動態仇恨（受第三方攻擊後對該陣營 +80 持續 3 回合）
 }
 
 export function makeUnit(
@@ -51,10 +55,11 @@ export function makeUnit(
   }
   const maxHp = member?.maxHp ?? stats.hp;
   const faction = factionOverride ?? ((deploy.faction as Faction) ?? (def.faction as Faction));
+  const isHostileFaction = faction === 'enemy' || faction === 'enemy2';
   // #22-Hotfix：敵兵配發武器不得被Wlv門檻鎖死（山賊手斧/士兵飛投槍req4但模板wlv3→equippedWeapon回null空手）。
   const enemyReqWlv = Math.max(0, ...bag.weapons.map((i) => data.weapons.get(i.itemId)?.reqWlv ?? 1));
   const baseWlv = member?.wlv ?? def.wlv ?? 3;
-  const wlv = faction === 'enemy' && !member ? Math.max(baseWlv, enemyReqWlv) : baseWlv;
+  const wlv = isHostileFaction && !member ? Math.max(baseWlv, enemyReqWlv) : baseWlv;
   const unit: Unit = {
     uid, charId: def.id, name: def.name, title: def.title, classId: def.classId,
     faction,
@@ -69,7 +74,7 @@ export function makeUnit(
     traits: [...(def.traits ?? cls?.traits ?? [])],
     // 敵兵配發武器種一律可裝備（ch02魔導兵落雷thunder不在模板fire/dark內亦然）
     weaponTypes: [...new Set([...(def.weaponTypes ?? cls?.usableWeapons ?? []),
-      ...(faction === 'enemy' ? bag.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[] : [])])],
+      ...(isHostileFaction ? bag.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[] : [])])],
     promotionStage: def.promotionStage ?? 0, promotionLine: def.promotionLine, promotionRoute: def.promotionRoute, fullName: def.fullName,
     promotionUnlocks: def.promotionUnlocks,
     goldDrop: deploy.gold ?? 0,
@@ -100,7 +105,7 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   const chapter = data.chapter;
   const counts = new Map<string, number>();
   const allDeploys: DeployDef[] = [
-    ...chapter.playerDeploy, ...chapter.enemies,
+    ...chapter.playerDeploy, ...(chapter.allyNpcs ?? []), ...chapter.enemies,
     ...chapter.events.flatMap((e) => e.units ?? []),
   ];
   for (const d of allDeploys) counts.set(d.characterId, (counts.get(d.characterId) ?? 0) + 1);
@@ -117,14 +122,15 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   const memberOf = (charId: string) => opts?.party?.find((m) => m.charId === charId);
   const units: Unit[] = [
     ...playerDeploys.map((d) => makeUnit(data, uidFor(d.characterId), d, 'player', memberOf(d.characterId))),
-    ...chapter.enemies.map((d) => makeUnit(data, uidFor(d.characterId), d, 'enemy')),
+    ...(chapter.allyNpcs ?? []).map((d) => makeUnit(data, uidFor(d.characterId), d, (d.faction as Faction) ?? 'ally_npc')),
+    ...chapter.enemies.map((d) => makeUnit(data, uidFor(d.characterId), d, (d.faction as Faction) ?? 'enemy')),
   ];
   const minerCages: Record<string, MinerCageStatus> = {};
   for (const c of chapter.minerCages ?? []) minerCages[c.id] = 'trapped';
   return {
     data, units, turn: 1, phase: 'player',
     rng: new Rng(seed), reinforcementsDone: new Set<number>(), openedChests: new Set<string>(),
-    minerCages,
+    minerCages, factionHate: {},
   };
 }
 
@@ -328,15 +334,19 @@ export function victorySummaryText(chapter: ChapterDef): string {
 }
 
 /**
- * 觸發符合目前 turn 的增援事件（每個 event 只觸發一次），新單位加入 state.units。
- * 回傳 { units: 新單位, dialogueId?: 第一個觸發事件的 dialogueId }。
+ * 觸發符合目前 turn（與可選 phase）的增援事件（每個 event 只觸發一次），新單位加入 state.units。
+ * event 未指定 phase 時預設於 player 回合開始觸發（保持 Ch.01–04 100% 相容）。
  */
-export function applyReinforcements(state: GameState, party?: PartyMember[]): { units: Unit[]; dialogueId?: string } {
+export function applyReinforcements(
+  state: GameState, party?: PartyMember[], phase: TurnPhase = 'player',
+): { units: Unit[]; dialogueId?: string } {
   const added: Unit[] = [];
   let dialogueId: string | undefined;
   state.data.chapter.events.forEach((ev, idx) => {
     if (state.reinforcementsDone.has(idx)) return;
     if (ev.trigger !== 'turn_start' || ev.action !== 'reinforcement' || ev.turn !== state.turn) return;
+    const evPhase: TurnPhase = (ev.phase as TurnPhase | undefined) ?? 'player';
+    if (evPhase !== phase) return;
     state.reinforcementsDone.add(idx);
     if (dialogueId === undefined) dialogueId = ev.dialogueId;
     for (const d of ev.units ?? []) {
@@ -352,6 +362,91 @@ export function applyReinforcements(state: GameState, party?: PartyMember[]): { 
     }
   });
   return { units: added, dialogueId };
+}
+
+/** 計算下一有效相位：依 player → ally_npc → enemy → enemy2 輪替，自動略過場上無存活單位的非我方陣營。 */
+export function nextActivePhase(state: GameState): { phase: TurnPhase; newTurn: boolean } {
+  const curIdx = PHASE_ORDER.indexOf(state.phase);
+  for (let offset = 1; offset <= PHASE_ORDER.length; offset++) {
+    const nextIdx = (curIdx + offset) % PHASE_ORDER.length;
+    const nextPhase = PHASE_ORDER[nextIdx];
+    const wrapped = curIdx + offset >= PHASE_ORDER.length;
+    if (nextPhase === 'player') return { phase: 'player', newTurn: wrapped };
+    if (state.units.some((u) => u.faction === nextPhase && u.alive)) {
+      return { phase: nextPhase, newTurn: wrapped };
+    }
+  }
+  return { phase: 'player', newTurn: true };
+}
+
+/** 取得單位所屬陣營之 AiTeam。 */
+function stateTeamOf(u: Pick<Unit, 'faction' | 'team'>): AiTeam {
+  if (u.team) return u.team;
+  if (u.faction === 'ally_npc') return 'ally';
+  if (u.faction === 'enemy2') return 'third_party';
+  return u.faction;
+}
+
+/** 三方混戰仇恨寫入：當帝國（enemy）與魔王軍（enemy2/third_party）互相攻擊時，受擊方對攻擊方 +80 持續 3 回合。 */
+export function recordFactionAttackHate(state: GameState, attacker: Unit, defender: Unit): void {
+  const atkTeam = stateTeamOf(attacker);
+  const defTeam = stateTeamOf(defender);
+  const isCrossEnemy = (atkTeam === 'enemy' && defTeam === 'third_party')
+    || (atkTeam === 'third_party' && defTeam === 'enemy');
+  if (!isCrossEnemy) return;
+  if (!state.factionHate) state.factionHate = {};
+  if (!state.factionHate[defTeam]) state.factionHate[defTeam] = {};
+  state.factionHate[defTeam]![atkTeam] = { bonus: 80, turns: 3 };
+}
+
+/** 查詢單位目前有效之三方仇恨加成表（供 AiContext.hateBonus 使用）。 */
+export function hateBonusFor(state: GameState, unit: Pick<Unit, 'faction' | 'team'>): Partial<Record<AiTeam, number>> {
+  const team = stateTeamOf(unit);
+  const entries = state.factionHate?.[team];
+  if (!entries) return {};
+  const out: Partial<Record<AiTeam, number>> = {};
+  for (const [target, info] of Object.entries(entries)) {
+    if (info && info.turns > 0 && info.bonus > 0) out[target as AiTeam] = info.bonus;
+  }
+  return out;
+}
+
+/** 該陣營回合結束時遞減三方仇恨持續回合。 */
+export function tickFactionHate(state: GameState, faction: TurnPhase): void {
+  const team: AiTeam = faction === 'ally_npc' ? 'ally' : faction === 'enemy2' ? 'third_party' : faction;
+  const entries = state.factionHate?.[team];
+  if (!entries) return;
+  for (const k of Object.keys(entries) as AiTeam[]) {
+    const e = entries[k];
+    if (!e) continue;
+    e.turns -= 1;
+    if (e.turns <= 0) delete entries[k];
+  }
+}
+
+/** 檢查友軍 NPC（如補給馬車）是否抵達章節脫出區（escapeTiles）；抵達即標記 escaped 並安全離場。 */
+export function checkUnitEscaped(state: GameState, unit: Unit): boolean {
+  if (!unit.alive || unit.faction !== 'ally_npc') return false;
+  const escapes = state.data.chapter.escapeTiles ?? [];
+  if (!escapes.some((e) => e.x === unit.x && e.y === unit.y)) return false;
+  unit.escaped = true;
+  unit.alive = false;
+  unit.acted = true;
+  return true;
+}
+
+/** 啟動指定陣營階段：重設 acted 並結算該陣營回合開始異常狀態（player 走完整 startPlayerTurn）。 */
+export function startFactionTurn(state: GameState, faction: TurnPhase, opts?: { skipMinerExecution?: boolean }): void {
+  if (faction === 'player') {
+    startPlayerTurn(state, opts);
+    return;
+  }
+  state.phase = faction;
+  for (const u of state.units) {
+    if (u.faction !== faction || !u.alive) continue;
+    u.acted = false;
+    tickPoisonTurnStart(u);
+  }
 }
 
 /**
@@ -388,12 +483,13 @@ export function startEnemyTurnStatuses(state: GameState): void {
   }
 }
 
-/** 陣營回合結束遞減該方所有存活單位之異常狀態剩餘回合與 Boss 封印冷卻。 */
+/** 陣營回合結束遞減該方所有存活單位之異常狀態剩餘回合、Boss 封印冷卻與三方仇恨。 */
 export function endFactionTurnStatuses(state: GameState, faction: Faction): void {
   for (const u of state.units) {
     if (u.faction !== faction || !u.alive) continue;
     tickStatusesTurnEnd(u);
   }
+  tickFactionHate(state, faction);
 }
 
 /**
@@ -436,6 +532,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
       retreatHpPercent: [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && typeof e.retreatHpPercent === 'number')?.retreatHpPercent,
       acted: su.acted, alive: su.alive,
+      ...(su.escaped ? { escaped: true } : {}),
       ...(su.statuses?.length ? { statuses: su.statuses.map((s) => ({ ...s })) } : {}),
       ...(typeof su.sealCooldown === 'number' && su.sealCooldown > 0 ? { sealCooldown: su.sealCooldown } : {}),
       growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
@@ -443,7 +540,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       portrait: def.portrait,
     };
   });
-  for (const u of units) if (u.faction === 'enemy') { // 舊中斷存檔同修：敵兵武器不被Wlv/武器種鎖死
+  for (const u of units) if (u.faction === 'enemy' || u.faction === 'enemy2') { // 舊中斷存檔同修：敵兵武器不被Wlv/武器種鎖死
     u.wlv = Math.max(u.wlv ?? 3, ...u.weapons.map((i) => data.weapons.get(i.itemId)?.reqWlv ?? 1));
     u.weaponTypes = [...new Set([...u.weaponTypes, ...u.weapons.map((i) => data.weapons.get(i.itemId)?.type).filter(Boolean) as string[]])];
   }
@@ -457,5 +554,6 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
     rng: new Rng(seed), reinforcementsDone: new Set(suspend.eventsDone),
     openedChests: new Set(suspend.openedChests ?? []),
     minerCages,
+    factionHate: suspend.factionHate ? structuredClone(suspend.factionHate) : {},
   };
 }

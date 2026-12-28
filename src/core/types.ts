@@ -1,8 +1,11 @@
 export type StatKey = 'hp' | 'str' | 'mag' | 'skl' | 'spd' | 'lck' | 'def' | 'res' | 'cha' | 'con';
 export type Stats = Record<StatKey, number>;
 export type MovType = 'foot' | 'mounted' | 'flying' | 'armored' | 'stealth';
-export type Faction = 'player' | 'enemy';
-export type AiTeam = Faction | 'ally' | 'third_party';
+export type Faction = 'player' | 'ally_npc' | 'enemy' | 'enemy2';
+export type TurnPhase = Faction;
+export type AiTeam = 'player' | 'enemy' | 'ally' | 'third_party';
+export interface FactionHateEntry { bonus: number; turns: number }
+export type FactionHateMap = Partial<Record<AiTeam, Partial<Record<AiTeam, FactionHateEntry>>>>;
 export type GameMode = 'casual' | 'classic';
 export type Trait = 'mounted' | 'flying' | 'armored' | 'undead' | 'demon' | 'beast' | 'dragon';
 export const ALL_TRAITS: Trait[] = ['mounted','flying','armored','undead','demon','beast','dragon'];
@@ -75,7 +78,7 @@ export interface DeployDef {
   [key: string]: unknown;
 }
 export interface ChapterEvent {
-  trigger: string; turn?: number; action: string;
+  trigger: string; turn?: number; phase?: TurnPhase; action: string;
   units?: DeployDef[]; dialogueId?: string;
   [key: string]: unknown;
 }
@@ -98,6 +101,7 @@ export interface ChapterDef {
   id: string; title: string;
   map: { width: number; height: number; terrain: string[]; legend: Record<string, string> };
   playerDeploy: DeployDef[]; enemies: DeployDef[];
+  allyNpcs?: DeployDef[];
   victory: { type: string; [key: string]: unknown };
   defeat: { type: string; [key: string]: unknown };
   events: ChapterEvent[];
@@ -129,7 +133,7 @@ export interface Unit {
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   retreatHpPercent?: number;
-  acted: boolean; alive: boolean; goldDrop: number;
+  acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
   statuses?: UnitStatus[];
   sealCooldown?: number;
   dropTable?: DropEntry[];
