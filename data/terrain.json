@@ -208,5 +208,22 @@
         "resBonus": 1,
         "healPercent": 0,
         "tile": "assets/tiles/fort.png"
+    },
+    {
+        "id": "cliff",
+        "name": "峽谷岩壁",
+        "moveCost": {
+                         "foot": 99,
+                         "mounted": 99,
+                         "flying": 1,
+                         "armored": 99,
+                         "stealth": 99
+                     },
+        "avoidBonus": 0,
+        "defBonus": 0,
+        "resBonus": 0,
+        "healPercent": 0,
+        "moveHint": "僅飛行單位可飛越",
+        "tile": "assets/tiles/wall.png"
     }
 ]

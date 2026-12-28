@@ -34,7 +34,7 @@
 | **Ch.02 焦土與叛旗** | 22×16 | 7 | 14＋6（含黑羽隊） | Lv.4–6（黑羽 Lv.12） | 3000 | 1800 | 燃燒村莊（火格每回合 -3 HP）、Turn 1 蓮＆賽拉斯參戰、Turn 5 黑羽司壓陣撤退／守 10 回合 | **✅ 已實裝封板 PASS** |
 | **Ch.03 血色礦坑** | 24×16 | 8 | 16＋4 | Lv.6–9（維克托 Lv.9） | 3500 | 2000 | 礦車軌道（移動耗減半）、4 組礦工（Turn 6/9/12/15 處決）、2 寶箱（破甲劍／炎紋原石） | **✅ 已實裝封板 PASS** |
 | **Ch.04 黎明堡之夜** | 22×18 | 9 | 18＋7 | Lv.8–11（瑪爾斯 Lv.11） | 4000 | 2200 | 守衛中央旗幟 10 回合、雙城門堵口、2 寶箱（☆鷹眼短弓／特效藥）、Ch.04 整備開放鍛冶 | **✅ 已實裝封板 PASS** |
-| **Ch.05 斷罪的十字路** | 26×18 | 10 | 22＋6（三方） | Lv.10–13 | 4500 | 2500 | 首度三方 AI 混戰、護送琴音與補給隊、峽谷隘口（含 `evil_eye` 邪眼浮游哨＋`ogre_beast` 魔獸巨人堵口）＋星鋼寶箱 | 規劃定案 |
+| **Ch.05 斷罪的十字路** | 26×18 | 10 | 22＋6（三方） | Lv.10–14 | 4500 | 2500 | 首度四陣營三方 AI 混戰、護送琴音與 3 台補給馬車、峽谷岩壁 `cliff`（含 `evil_eye` 邪眼＋`ogre_beast` 魔獸巨人）＋星鋼寶箱 | **藍圖定案（Wave 3A 實作中）** |
 | **Ch.06 聖痕的真相** | 24×18 | 10 | 19＋10 | Lv.12–15 | 5000 | 2800 | 前 2 回合潛行警戒、鐵柵開鎖救 6 俘虜、熔爐核心超載倒數（Turn 18）、☆月影薙刀寶箱 | 規劃定案 |
 | **Ch.07 舊土的鐵騎** | 26×18 | 11 | 15＋5 | Lv.14–17 | 5500 | 3000 | 雙騎兵大道防線＋守糧倉（HP 80）、Turn 3 救援綾香、戰後葛雷姆投降回收伏筆 | 規劃定案 |
 | **Ch.08 大平原會戰** | 30×20 | 12 | 26＋5（三方） | Lv.16–19 | 6000 | 3500 | 大型三方絞肉機＋護送 6 組難民（收割小隊威脅）、Turn 3 羅蘭飛龍馳援、雙宿敵接觸 | 規劃定案 |
@@ -221,3 +221,96 @@ y=15: wwwwwwwwwppppppwwwwwwwww
   - 開放武器強化 `+1`～`+3`（`W2-02` `forgeLevel` 系統）。
   - 銜接 `WEAPONS_SPEC.md` §6.3 既定 Ch.04 項目：專武合成 **☆炎紋法杖（`flamecrest_staff`）**＝`flame_gem`（Ch.03 寶箱取得，原規格稱 `flamecrest_ore`）×1＋`blaze_tome`×1＋1000G、主幹鐵→鋼升級鍛冶、通用武器修復。
 - **實裝進度（✅ 已完成並封板 PASS）**：Wave 2（`W2-01`～`W2-06`）與上述 13 個新單位、5 張原生 2W 戰鬥背景及 `chapter04.json` 已全數實裝入庫並通過 `stage134`／`stage135` 與總監實機終審 PASS。
+
+---
+
+## 六、Ch.05《斷罪的十字路》詳細配置藍圖（規劃定案・對齊 Wave 3A）
+
+> 對齊權威：`docs/scripts/ch05_crossroads.md`、`docs/ROSTER_ID_MASTER.md`、`docs/CHARACTER_STATS_43.md`、`docs/WEAPONS_SPEC.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md` §6、`docs/BGM_TRACKS.md` §五、`docs/MAP_BG_SPEC.md` §8、`data/terrain.json`、`data/items.json`、`data/classes.json`。
+
+### 6.1 關卡基本參數與勝敗條件
+- **章節 ID／標題**：`chapter05`｜`第五章 斷罪的十字路`
+- **地圖尺寸與底圖**：**`26 × 18`**（`x: 0..25`, `y: 0..17`）｜2x 峽谷全景底圖 `public/assets/bg/bg_ch05_map.webp`（`3120×2160`）
+- **四陣營回合順序**：`player`（我方・藍）→ `ally_npc`（友軍補給隊・綠）→ `enemy`（神聖帝國軍・紅）→ `enemy2`（魔王軍・紫）
+- **出擊上限**：`maxDeploy: 10`（**強制出擊**：蒼真 `kai`、澪 `mio`，其餘 8 格自由編成）
+- **通關獎勵與額外獎勵**：`clearGold: 4500`；**3 台補給馬車全數存活脫出**時額外發放 **`angelic_robe`（天使之衣，永久最大 HP +5）＋ 1500G**
+- **勝利條件**（採總監防拖台錢定案，微調自劇本摘要）：
+  1. ≥1 台 `supply_cart` 抵達南側脫出區 `E`（`x=11..14, y=16..17`），且場上所有其餘存活 `supply_cart` 皆已脫出；**或**
+  2. 敵方三指揮官（帝國 `makoto`、`onizuka` ＋ 魔王軍 `barto`）全數觸發 HP ≤ 25% 撤退離場。
+- **敗北條件**：蒼真（`kai`）或澪（`mio`）重傷撤退；3 台 `supply_cart` 全滅；或水瀨 琴音（`kotone`）入隊前陣亡。
+- **三將撤退規則（防卡關，對齊 `WEAPONS_SPEC.md` 本關不掉專武）**：`makoto`／`onizuka`／`barto` 戰鬥結算後若 `hp <= Math.floor(maxHp * 0.25)`（含單擊歸 0），強制鎖 `hp = 1` → 播放撤退台詞（`ch05_boss_retreat.json`）→ 結算過場金幣與一般掉落（不含專武）→ 移出戰場（計為撤退）。
+- **場景與音訊配置**：
+  - 戰鬥全景：`public/assets/bg/bg_ch05_battle_canyon.webp`（原生 `2W` `2560×720`，地平線 `y = 562/720`）
+  - 過場背景 CG：`ch05CanyonCrossroads`（`public/assets/bg/bg_ch05_canyon_crossroads.webp`）
+  - BGM：沿用 `resolveCueBgm()` 自動降級（`map_act2`、`battle_player`、`battle_boss` 等，嚴守 4A 音訊規範）
+
+### 6.2 26×18 網格地形藍圖（ASCII 座標 `x=0..25, y=0..17`）
+圖例：`#` 峽谷岩壁（`cliff`，新增獨立地形：`flying: 1`，其餘移動類型 `99`，`def: 0, avoid: 0`；既有 `wall` 維持 `flying: 99` 不動以確保 Ch.01–04 零回歸）、`.` 平地（`plain`）、`^` 山地高地掩體（`mountain`，`flying: 1`）、`T` 林地（`forest`）；圖中 `E`（南側脫出區）與 `C`（寶箱）底層皆為 `plain`，由 `chapter05.json` 之 `escapeTiles` 與 `chests` 定義。
+
+```text
+   01234567890123456789012345
+00 ########..........########
+01 ######..^........^..######
+02 ##C.##..T........T..##.C##
+03 ####....^........^....####
+04 ###..T..............T..###
+05 ##..^....T......T....^..##
+06 #........................#
+07 .....T...^......^...T.....
+08 ..........................
+09 ..........................
+10 .....T...^......^...T.....
+11 #........................#
+12 ##..^....T......T....^..##
+13 ###..T..............T..###
+14 ####....^........^....####
+15 #####...T........T...#####
+16 ######.....EEEE.....######
+17 ########...EEEE...########
+```
+
+- **我方 `deploySlots`（10 格）**：`(12,1)`, `(13,1)`, `(10,2)`, `(11,2)`, `(12,2)`, `(13,2)`, `(14,2)`, `(15,2)`, `(11,3)`, `(14,3)`
+- **南側脫出區 `escapeTiles`（8 格）**：`(11,16)`..`(14,16)`, `(11,17)`..`(14,17)`
+- **友軍初始（`ally_npc`）**：
+  - `kotone`（C08 水瀨 琴音，Lv.12 `singer`，裝備 `["dawn_tuning_staff", "clear_song", "mend_staff"]`）：`(12,8)`（我方相鄰對話轉為 `player`；過關存活亦自動入隊）
+  - `supply_cart`×3（補給馬車，專屬兵種 `supply_cart`，`movType: "mounted"` 不掛騎兵弱點 trait，`baseMov: 4`，`HP 36 / Def 8 / Res 6 / Spd 4 / Lck 8 / Con 10`，武器 `[]` 純移動不反擊，AI `ally_npc_escort` 遇阻繞行朝 `E` 脫出）：`(13,8)`, `(12,9)`, `(13,9)`
+- **我方增援**：Turn 2 玩家回合初 `marcus`（C21 馬庫斯，Lv.12 `pegasus_knight`，`flying`，裝備 `["silver_lance", "javelin", "vulnerary"]`）於 `(12,15)` 登場入隊
+- **寶箱座標（`chests` 2 座）**：
+  - 東北岩壁內側 `(23,2)` → **`starsteel`（星鋼）** ×1（供 `flying` 飛越 `#` 岩壁直取）
+  - 西北岩壁內側 `(2,2)` → **`elixir`（特效藥）** ×1
+
+### 6.3 三方混戰敵軍編成（帝國 `enemy` ＋ 魔王軍 `enemy2` ＋ 增援）
+
+#### 西側 `enemy`（神聖帝國軍，AI `third_party_hate`）
+| 編號 | 單位（權威 ID） | Lv | 座標 `(x,y)` | AI | 裝備 | 金幣／掉落／備註 |
+|---:|---|---:|---|---|---|---|
+| 1 | **Boss 一條 誠（`makoto`，C29）** | **14** | `(2,8)` | `third_party_hate` | `silver_flash_rapier` | HP ≤ 25% 鎖 1 撤退；500G＋掉落 `elixir`（不掉專武） |
+| 2 | **Boss 鬼塚 剛（`onizuka`，C30）** | **14** | `(2,9)` | `third_party_hate` | `fang_war_hammer`（`hammer` 類，對重甲特效） | HP ≤ 25% 鎖 1 撤退；500G（不掉專武） |
+| 3–4 | 帝國重甲兵（`imperial_knight`）×2 | 12 | `(4,8)`, `(4,9)` | `third_party_hate` | `(4,8)`: `iron_hammer`, `steel_lance`；`(4,9)`: `steel_lance` | 150G（不掉槌）／120G |
+| 5–6 | 帝國槍兵（`soldier`）×2 | 11 | `(4,7)`, `(4,10)` | `third_party_hate` | `steel_lance`、`iron_lance` | 各 100G |
+| 7 | 帝國弓兵（`enemy_archer`） | 11 | `(3,6)` | `third_party_hate` | `steel_bow` | 100G |
+| 8 | 帝國法師（`enemy_mage`） | 11 | `(3,11)` | `third_party_hate` | `thunder_tome`（或 `thunder_bolt`） | 120G |
+| 9 | 帝國騎兵（`imperial_cavalier`） | 12 | `(3,9)` | `third_party_hate` | `steel_lance` | 140G |
+| 援 1–2 | Turn 5 `enemy` 初：`soldier`、`enemy_archer` | 11 | `(0,8)`, `(0,9)` | `third_party_hate` | `steel_lance`、`steel_bow` | 各 100G |
+
+#### 東側 `enemy2`（魔王軍，AI `third_party_hate`）
+| 編號 | 單位（權威 ID） | Lv | 座標 `(x,y)` | AI | 裝備 | 金幣／掉落／備註 |
+|---:|---|---:|---|---|---|---|
+| 1 | **Boss 巴爾托（`barto`，C39）** | **14** | `(23,8)` | `third_party_hate` | `beast_king_axe` | HP ≤ 25% 鎖 1 撤退；500G（不掉專武） |
+| 2 | 魔獸巨人（`ogre_beast`） | 13 | `(21,8)` | `third_party_hate` | `ogre_smash`（`monster` 專屬，禁共用 `wolf_claw`） | 300G＋掉落 `vulnerary`；戰鬥 `1.32×`（`362px`） |
+| 3–4 | 異形邪眼（`evil_eye`）×2 | 12 | `(21,6)`, `(21,11)` | `third_party_hate` | `evil_eye_ray`（1–2 格暗） | 各 180G；`(21,6)` 掉 `antidote`；`flying` 懸空 `y=290` |
+| 5–6 | 黑翼妖鳥（`harpy`）×2 | 12 | `(23,9)`, `(22,10)` | `third_party_hate` | `harpy_talon` | 各 130G；複用 Ch.04 資產、`flying` |
+| 7–8 | 魔族戰士（`demon_warrior`）×2 | 12 | `(20,7)`, `(20,10)` | `third_party_hate` | `steel_axe`、`iron_axe` | 各 120G |
+| 9 | 魔族女暗咒師（`demon_shaman`） | 12 | `(20,9)` | `third_party_hate` | 暗法書（對齊 Ch.04 `demon_shaman` 裝備） | 140G |
+| 援 3–4 | Turn 6 `enemy2` 初：`demon_warrior`、`evil_eye` | 12 | `(25,8)`, `(25,9)` | `third_party_hate` | `steel_axe`、`evil_eye_ray` | 120G／180G |
+
+### 6.4 Ch.05 軍需商店、對話檔與實裝定案摘要
+- **Ch.05 商店上架（`data/shops.json` 新增 `chapter05`，對齊 `WEAPONS_SPEC.md` 與 `stage56` 薙刀前 3 規則；嚴禁上架 `hammer` 與 `whip`）**：
+  - `armory`：`["steel_sword", "steel_lance", "naginata", "zanbato", "steel_axe", "steel_bow", "javelin", "thunder_bolt", "holy_radiance", "clear_song", "heal_staff", "mend_staff", "physic_staff"]`
+  - `itemShop`：`["vulnerary", "elixir", "antidote", "chest_key", "revive_potion"]`（`revive_potion` 維持 `classicOnly`）
+  - `stockLimits`：`{ "zanbato": 1, "clear_song": 1, "holy_radiance": 1, "thunder_bolt": 2, "elixir": 1, "chest_key": 2, "revive_potion": 1 }`
+- **對話 JSON 清單**：`ch05_opening.json`、`ch05_marcus_kotone.json`、`ch05_boss_retreat.json`、`ch05_ending.json`
+- **3 項實裝邊界定案（Step 0 落盤）**：
+  1. `data/terrain.json` 新增 `cliff`（`flying: 1`，其餘 `99`），不動既有 `wall`。
+  2. `data/classes.json` 新增 `supply_cart`（無 `mounted` 弱點 trait、`movType: "mounted"`、`baseMov: 4`）、`singer`、`pegasus_knight`、`berserker`、`monster_giant`。
+  3. `data/items.json` 新增 `angelic_robe`（永久最大 HP +5）與 `starsteel`（鍛冶素材）。
