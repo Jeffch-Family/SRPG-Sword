@@ -38,19 +38,19 @@
   - 實戰對接 6 級體型：天馬 `marcus`（地圖 `104px`＋輕微浮動／戰鬥 `356px`）、`ogre_beast`（戰鬥 `1.32×`／`362px`，HUD 頂部留白 ≥ 48px 不裁切血條）、`evil_eye`（戰鬥 `y=290` 懸空＋地圖地面陰影）。
   - 預備 `data/chapters/chapter05.json` 骨架與 `?qa=1` 跳關測試（待 Muse `feat/muse-ch05-art` 總監 PASS 後完成最終組裝）。
 
-### 【外包任務】（Muse AI Agent 網頁版｜獨立分支 `feat/muse-ch05-art` 發 PR）
-- [ ] **7 名新角色／魔物外部 WebP 全套**（立繪 `864×1152`、臉部 `256×256`、3.5–4 頭身地圖小人、戰鬥 8 幀 `512×320`）：
+### 【外包任務】（Muse AI Agent 網頁版｜獨立分支 `feat/muse-ch05-art` 發 PR，二進位由 Antigravity 代推入庫）
+- [x] **7 名新角色／魔物外部 WebP 全套**（立繪 `864×1152`、臉部 `256×256`、3.5–4 頭身地圖小人、戰鬥 8 幀 `512×320`）：
   - 我方：`kotone`（C08 水瀨 琴音）、`marcus`（C21 馬庫斯，天馬騎乘）
-  - 敵方 Boss：`makoto`（C29 一條 誠）、`onizuka`（C30 鬼塚 剛）、`barto`（C39 巴爾托）
-  - 魔物／敵兵：`evil_eye`（異形邪眼，懸空 `y=290`）、`ogre_beast`（魔獸巨人，寬體巨獸）；視需求補 `imperial_cavalier`（或共用帝國騎兵模板）
-- [ ] **簡化友軍單位 `supply_cart`（補給馬車）**：地圖小人 `256×240`＋基礎待命／受擊呈現（不主動攻擊，可簡化戰鬥幀）
-- [ ] **3 張大型場景外部 WebP**：`bg_ch05_map.webp`（`3120×2160`，`26×18` 落格精準）、`bg_ch05_battle_canyon.webp`（原生 `2W` `2560×720`，地平線 `y=562/720`）、`bg_ch05_canyon_crossroads.webp`（`1280×720` 過場 CG）
-- [ ] **4 份對話 JSON**：`data/dialogues/ch05_opening.json`、`ch05_marcus_kotone.json`、`ch05_boss_retreat.json`、`ch05_ending.json`（含 `bg`/`bgm`/`sfx` Cue，對齊 `docs/scripts/ch05_crossroads.md`）
-- [ ] **必附 3 張送審聯絡表**：`review_01_characters.png`（含基準尺與**地圖小人同基線合照**）、`review_02_battle_bgs.png`（含 `y=78%` 地平虛線）、`review_03_sprites_frames.png`
+  - 敵方 Boss：`makoto`（C29 一條 誠）、`onizuka`（C30 鬼塚 剛）、`barto`（C39 巴爾托，含 `strike.webp` 頂端 1px 細線清理）
+  - 魔物／敵兵：`evil_eye`（異形邪眼，懸空 `y=290`）、`ogre_beast`（魔獸巨人，寬體巨獸）；`imperial_cavalier` 共用帝國騎兵模板
+- [x] **簡化友軍單位 `supply_cart`（補給馬車）**：地圖小人 `256×240`＋基礎待命／受擊呈現（不主動攻擊，可簡化戰鬥幀）
+- [x] **3 張大型場景外部 WebP**：`bg_ch05_map.webp`（`3120×2160`，`26×18` 落格精準）、`bg_ch05_battle_canyon.webp`（原生 `2W` `2560×720`，地平線 `y=562/720`）、`bg_ch05_canyon_crossroads.webp`（`1280×720` 過場 CG）
+- [x] **4 份對話 JSON**：`data/dialogues/ch05_opening.json`、`ch05_marcus_kotone.json`、`ch05_boss_retreat.json`、`ch05_ending.json`（含 `bg`/`bgm`/`sfx` Cue，對齊 `docs/scripts/ch05_crossroads.md`，PR #57 合併）
+- [x] **必附 3 張送審聯絡表**：`review_01_characters.png`（含基準尺與**地圖小人同基線合照**）、`review_02_battle_bgs.png`（含 `y=78%` 地平虛線）、`review_03_sprites_frames.png`（總監複審 ALL PASS）
 
 ### 【驗收標準 AC】（Gemini Neon 網頁版 獨立終審）
-- [ ] Step 0 與 Wave 3A（`W3-01`～`W3-04`）各 PR 均附對應 `stage136`～`stage139` 測試，且 `npm test`、`npm run build`、`stage107`/`stage114`/`stage115` 與 GitHub Actions CI 全綠。
-- [ ] Muse `feat/muse-ch05-art` 3 張聯絡表經總監核對畫風、武器（鬼塚槌、巴爾托斧、琴音音叉杖、馬庫斯天馬槍）與 6 級比例 **PASS**。
+- [x] Step 0 與 Wave 3A（`W3-01`～`W3-04`）各 PR 均附對應 `stage136`～`stage139` 測試，且 `npm test`、`npm run build`、`stage107`/`stage114`/`stage115` 與 GitHub Actions CI 全綠。
+- [x] Muse `feat/muse-ch05-art` 3 張聯絡表與 v3 修正包經總監核對畫風、武器（鬼塚槌、巴爾托斧、琴音音叉杖、馬庫斯天馬槍）與 6 級比例 **ALL PASS**，83 份外部 WebP 由 Antigravity 代推入庫並完成 `W3-04` 最終組裝。
 - [ ] Ch.05 最終組裝後由 Antigravity PC 跑完 `docs/QA_PLAYTEST_SPEC.md` 實機 QA 並交付 `ch05_qa_overview.png`，經總監獨立終審裁定 **PASS**。
 
 ---

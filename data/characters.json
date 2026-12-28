@@ -2581,7 +2581,7 @@
         "colorTheme": "#4cc87a",
         "isProtected": false,
         "promotionStage": 0,
-        "portrait": "assets/portraits/supply_cart.webp",
+        "portrait": "assets/map/supply_cart.webp",
         "mapSprite": "assets/map/supply_cart.webp",
         "battleSprite": "assets/sprites/supply_cart/t1/",
         "ultStyle": {
@@ -2779,9 +2779,9 @@
         "colorTheme": "#c84048",
         "isProtected": false,
         "promotionStage": 1,
-        "portrait": "assets/portraits/imperial_cavalier.webp",
-        "mapSprite": "assets/map/imperial_cavalier.webp",
-        "battleSprite": "assets/sprites/imperial_cavalier/t1/",
+        "portrait": "assets/portraits/tsukasa.webp",
+        "mapSprite": "assets/map/tsukasa.webp",
+        "battleSprite": "assets/sprites/tsukasa/t1/",
         "ultStyle": {
                          "tier": "generic", "cutin": false, "quote": "",
                          "themeColor": "#c84048", "accentColor": "#f0c090", "fxPreset": "generic_crit", "cutinOffsetY": 0

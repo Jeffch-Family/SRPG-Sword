@@ -97,6 +97,12 @@ export class MapScene {
       g.rect(0, H - 30, W, 30).fill({ color: 0x06070d, alpha: .4 });
       return;
     }
+    if (chId === 'chapter05') {
+      g.rect(0, 0, W, H).fill(0x1b1614);
+      g.rect(0, 0, W, 30).fill({ color: 0x0d0a09, alpha: .35 });
+      g.rect(0, H - 30, W, 30).fill({ color: 0x0d0a09, alpha: .4 });
+      return;
+    }
     g.rect(0, 0, W, H).fill(0x2e5c36);
     for (let i = 0; i < 180; i++) {
       const bx = hash(i, 211) * W, by = hash(223, i) * H;
@@ -652,12 +658,50 @@ export class MapScene {
     }).catch(() => { /* 維持夜間深藍石牆佔位 */ });
   }
 
+  // Ch.05 斷罪的十字路地圖底圖（外部化 assets/bg/bg_ch05_map.webp，並疊繪南側脫出區 E 與寶箱標記）
+  private drawChapter05Bg() {
+    const ch = this.data.chapter;
+    const token = ++this.terrainToken;
+    this.waterTiles = [];
+    const ext = new Graphics();
+    ext.rect(0, 0, W, H).fill(0x1b1614);
+    ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x3a2e26);
+    const grid = new Graphics();
+    for (let x = 0; x <= ch.map.width; x++)
+      grid.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .07 });
+    for (let y = 0; y <= ch.map.height; y++)
+      grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .07 });
+    for (const esc of ch.escapeTiles ?? []) {
+      const px = MAP_X + esc.x * TILE, py = MAP_Y + esc.y * TILE;
+      grid.rect(px + 6, py + 6, TILE - 12, TILE - 12).fill({ color: 0x3cc878, alpha: .24 })
+        .stroke({ width: 2, color: 0x7ef2a8, alpha: .85 });
+    }
+    for (const chest of ch.chests ?? []) {
+      const px = MAP_X + chest.x * TILE, py = MAP_Y + chest.y * TILE;
+      grid.rect(px + 10, py + 12, TILE - 20, TILE - 24).fill({ color: 0xd4a438, alpha: .35 })
+        .stroke({ width: 2, color: 0xffd76a, alpha: .85 });
+    }
+    grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
+      .stroke({ width: 3, color: 0xd4af37, alpha: .62 });
+    this.terrainLayer.addChild(ext, grid);
+    loadTexture('assets/bg/bg_ch05_map.webp').then((tex) => {
+      if (token !== this.terrainToken || grid.destroyed) return;
+      const spr = new Sprite(tex);
+      spr.x = MAP_X; spr.y = MAP_Y;
+      spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1);
+    }).catch(() => { /* 維持峽谷岩褐佔位 */ });
+  }
+
   private drawTerrain() {
     const ch = this.data.chapter;
     if (ch.id === 'chapter01' && ch.map.width === 16 && ch.map.height === 12) { this.drawChapter01Bg(); return; }
     if (ch.id === 'chapter02' && ch.map.width === 22 && ch.map.height === 16) { this.drawChapter02Bg(); return; }
     if (ch.id === 'chapter03' && ch.map.width === 24 && ch.map.height === 16) { this.drawChapter03Bg(); return; }
     if (ch.id === 'chapter04' && ch.map.width === 22 && ch.map.height === 18) { this.drawChapter04Bg(); return; }
+    if (ch.id === 'chapter05' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter05Bg(); return; }
     this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）

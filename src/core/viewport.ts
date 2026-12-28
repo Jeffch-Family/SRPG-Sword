@@ -211,14 +211,18 @@ export function frameVisualScale(charId: string, frame: string): number {
 // #26-A2 小人分級：步兵微縮約13.5%（94->81基準，不跨格互擋）；騎兵/Boss 1.28x步兵（104）一眼可辨。
 export const MAP_INFANTRY_H = 81;
 export const MAP_CAVALRY_H = 104; // 81*1.28（騎兵／天馬騎／飛龍騎）
-export const MAP_GIANT_H = 94;    // 大型步行巨獸（ogre_beast）
+export const MAP_GIANT_H = 107;   // 大型步行巨獸（ogre_beast，Ch.05 總監 ALL PASS 定案高於騎兵 104px）
 export const MAP_DRAGON_H = 92;   // 野生飛翼魔龍（dark_wyvern）
 export const MAP_QUADRUPED_H = 68; // 四足小型野獸（dire_wolf／jail_spider）
 export const MAP_BOSS_SCALE = 1.28;
+/** 已於 MAP_SPRITE_H 採專屬定高之命名指揮官（不套用步兵 Boss 1.28x 雙重放大）。 */
+export const NO_BOSS_SCALE_IDS = new Set(['makoto', 'onizuka', 'barto']);
 export const MAP_SPRITE_H: Record<string, number> = {
   kai: 83, mio: 82, nia: 77, sister_mio: 82, lise: 81, barton: MAP_CAVALRY_H,
   // 2026-12-28 實機比例校正：ren/silas 回歸標準步兵高（原 94px 視覺過大）；dire_wolf 四足橫幅收斂至 68px 不跨格壓人
   ren: 82, silas: 82, dire_wolf: 68,
+  // Ch.05 總監 ALL PASS 顯示高定案（CH05_FIX_MANIFEST.md）：kotone 82、makoto 84、onizuka 90、barto 104
+  kotone: 82, makoto: 84, onizuka: 90, barto: MAP_CAVALRY_H,
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false, movType?: string): number {
   const isMountedOrFlyMount = (movType === 'mounted')
@@ -232,8 +236,8 @@ export function mapSpriteHeight(charId: string, classId?: string, isBoss = false
       : isGiant ? MAP_GIANT_H
       : isDragon ? MAP_DRAGON_H
       : MAP_INFANTRY_H);
-  // Boss 1.28x 僅步兵：騎兵與天馬／飛龍坐騎已是 104px（1.28x），嚴禁雙重放大
-  return base * (isBoss && !isMountedOrFlyMount && !isGiant && !isDragon ? MAP_BOSS_SCALE : 1);
+  // Boss 1.28x 僅一般步兵：騎兵／天馬／飛龍坐騎／巨獸／魔龍／專屬定高指揮官嚴禁雙重放大
+  return base * (isBoss && !isMountedOrFlyMount && !isGiant && !isDragon && !NO_BOSS_SCALE_IDS.has(charId) ? MAP_BOSS_SCALE : 1);
 }
 export function battleCanvasHeight(charId: string, mounted: boolean, isBoss = false): number {
   const opaque = SPRITE_OPAQUE_HEIGHT[charId] ?? SPRITE_CANVAS_H;

@@ -6,7 +6,7 @@ import { makeUnit } from '../src/core/state';
 import { factionLabelForUnit, epithetForUnit, resolvePromotionLine } from '../src/core/detail';
 import { buildQaChapterCampaign } from '../src/core/qaMode';
 import { livingParty } from '../src/core/campaign';
-import { mapSpriteHeight, isMountedVisual, battleCanvasHeight, MAP_CAVALRY_H, MAP_INFANTRY_H, MAP_GIANT_H, MAP_DRAGON_H, MAP_QUADRUPED_H, FLYING_MOUNT_CLASSES, GIANT_MAP_CLASSES, DRAGON_MAP_CLASSES, QUADRUPED_MAP_IDS } from '../src/core/viewport';
+import { mapSpriteHeight, isMountedVisual, battleCanvasHeight, MAP_CAVALRY_H, MAP_INFANTRY_H, MAP_GIANT_H, MAP_DRAGON_H, MAP_QUADRUPED_H, FLYING_MOUNT_CLASSES, GIANT_MAP_CLASSES, DRAGON_MAP_CLASSES, QUADRUPED_MAP_IDS, NO_BOSS_SCALE_IDS } from '../src/core/viewport';
 
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
@@ -81,9 +81,16 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
         expect(h, `mountedOrFlyMount:${c.id}`).toBeGreaterThanOrEqual(98);
         expect(h, `mountedOrFlyMount:${c.id}`).toBeLessThanOrEqual(106);
         expect(hBoss, `mountedBoss:${c.id}`).toBeLessThanOrEqual(106);
-      } else if (GIANT_MAP_CLASSES.has(c.classId) || DRAGON_MAP_CLASSES.has(c.classId)) {
-        expect(h, `giantOrDragon:${c.id}`).toBeGreaterThanOrEqual(88);
-        expect(h, `giantOrDragon:${c.id}`).toBeLessThanOrEqual(98);
+      } else if (GIANT_MAP_CLASSES.has(c.classId)) {
+        expect(h, `giant:${c.id}`).toBeGreaterThanOrEqual(100);
+        expect(h, `giant:${c.id}`).toBeLessThanOrEqual(110);
+      } else if (DRAGON_MAP_CLASSES.has(c.classId)) {
+        expect(h, `dragon:${c.id}`).toBeGreaterThanOrEqual(88);
+        expect(h, `dragon:${c.id}`).toBeLessThanOrEqual(98);
+      } else if (NO_BOSS_SCALE_IDS.has(c.id)) {
+        expect(h, `namedCommander:${c.id}`).toBeGreaterThanOrEqual(82);
+        expect(h, `namedCommander:${c.id}`).toBeLessThanOrEqual(106);
+        expect(hBoss, `namedCommanderNoDouble:${c.id}`).toBe(h);
       } else {
         expect(h, `infantry:${c.id}`).toBeGreaterThanOrEqual(77);
         expect(h, `infantry:${c.id}`).toBeLessThanOrEqual(84);

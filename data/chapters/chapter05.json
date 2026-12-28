@@ -104,6 +104,7 @@
       "turn": 2,
       "phase": "player",
       "action": "reinforcement",
+      "dialogueId": "ch05_marcus_kotone",
       "units": [
         { "characterId": "marcus", "x": 12, "y": 15, "faction": "player", "level": 12, "inventory": ["silver_lance", "javelin", "vulnerary"] }
       ]
@@ -144,6 +145,10 @@
     "charIds": ["kai", "mio"],
     "escortCharId": "supply_cart",
     "protectBeforeRecruitId": "kotone"
+  },
+  "dialogues": {
+    "opening": "ch05_opening",
+    "ending": "ch05_ending"
   },
   "bgm": {
     "opening": "story_dark",

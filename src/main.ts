@@ -1220,7 +1220,9 @@ async function doBattle(attacker: Unit, defender: Unit) {
       refreshHud();
       const played = await playDeathQuote(retreatedBossM, { force: true });
       if (!played && data.chapter.id === 'chapter05' && data.dialogues.has('ch05_boss_retreat')) {
-        await playDialogueById('ch05_boss_retreat', 'story');
+        const def = data.dialogues.get('ch05_boss_retreat')!;
+        const filtered = def.lines.filter((l) => l.speaker === retreatedBossM.charId || l.speaker === null);
+        await playDialogue(filtered.length ? filtered : def.lines, 'field');
       } else if (!played) {
         toast(`${retreatedBossM.name} 負傷撤退！`, 2600);
       }
@@ -1311,7 +1313,9 @@ async function doBattle(attacker: Unit, defender: Unit) {
     refreshHud();
     const played = await playDeathQuote(retreatedBoss, { force: true });
     if (!played && data.chapter.id === 'chapter05' && data.dialogues.has('ch05_boss_retreat')) {
-      await playDialogueById('ch05_boss_retreat', 'story');
+      const def = data.dialogues.get('ch05_boss_retreat')!;
+      const filtered = def.lines.filter((l) => l.speaker === retreatedBoss.charId || l.speaker === null);
+      await playDialogue(filtered.length ? filtered : def.lines, 'field');
     } else if (!played) {
       toast(`${retreatedBoss.name} 負傷撤退！`, 2600);
     }
@@ -2721,7 +2725,8 @@ async function init() {
     .then(() => preloadChapterAssets('ch01', { backgroundUrls: [BACKGROUNDS.ch01BattlePlain, BACKGROUNDS.ch01BattleForest, BACKGROUNDS.forestBattle, BACKGROUNDS.bridgeBattle] })
       .then(() => preloadChapterAssets('ch02', { backgroundUrls: [BACKGROUNDS.ch02BattleScorched] }))
       .then(() => preloadChapterAssets('ch03', { backgroundUrls: [BACKGROUNDS.ch03BattleMine] }))
-      .then(() => preloadChapterAssets('ch04', { backgroundUrls: [BACKGROUNDS.ch04BattleNight] }))) // Ch.01–04 2W 戰鬥背景預載
+      .then(() => preloadChapterAssets('ch04', { backgroundUrls: [BACKGROUNDS.ch04BattleNight] }))
+      .then(() => preloadChapterAssets('ch05', { backgroundUrls: [BACKGROUNDS.ch05BattleCanyon] }))) // Ch.01–05 2W 戰鬥背景預載
     .catch(() => null);
   document.addEventListener('pointerdown', () => warAmbience.warmup(), { once: true }); // #26-A7 AudioContext首觸預建，首戰不臨時建
   app.stage.addChild(mapScene.root, battleScene.root);
