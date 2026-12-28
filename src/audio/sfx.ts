@@ -343,6 +343,7 @@ export const sfx = {
   weapon: (type?: string, magic = false) => {
     if (magic || type === 'fire') playSe('fire', 0.95);
     else if (type === 'lance') playSe('lance', 0.95);
+    else if (type === 'hammer') { playSe('axe', 1.0, 0.78); playSeDelayed('hit', 45, 0.92, 0.8); }
     else if (type === 'axe') playSe('axe', 0.98);
     else if (type === 'bow') playSe('bow', 0.92);
     else if (type === 'thunder') playSe('magic', 0.95, 1.25);

@@ -873,5 +873,147 @@
                   ],
         "uses": 99,
         "weight": 2
+    },
+    {
+        "id": "clear_song",
+        "damageType": "magic",
+        "hit": 100,
+        "might": 0,
+        "magic": true,
+        "name": "清澄之歌",
+        "type": "song",
+        "price": 1200,
+        "rankReq": "E",
+        "reqWlv": 1,
+        "crit": 0,
+        "range": [
+                      1,
+                      1
+                  ],
+        "uses": 30,
+        "weight": 1
+    },
+    {
+        "id": "dawn_tuning_staff",
+        "damageType": "magic",
+        "hit": 100,
+        "exclusiveCharId": "kotone",
+        "might": 0,
+        "magic": true,
+        "name": "☆黎明音叉杖",
+        "type": "song",
+        "price": 0,
+        "rankReq": "D",
+        "reqWlv": 4,
+        "crit": 0,
+        "range": [
+                      1,
+                      1
+                  ],
+        "uses": 30,
+        "weight": 2
+    },
+    {
+        "id": "zanbato",
+        "damageType": "physical",
+        "hit": 80,
+        "might": 9,
+        "magic": false,
+        "name": "斬馬刀",
+        "type": "sword",
+        "price": 1400,
+        "rankReq": "C",
+        "effectiveAgainst": [
+                                 "mounted"
+                             ],
+        "reqWlv": 5,
+        "crit": 0,
+        "range": [
+                      1,
+                      1
+                  ],
+        "uses": 20,
+        "weight": 8
+    },
+    {
+        "id": "ogre_smash",
+        "damageType": "physical",
+        "hit": 70,
+        "might": 14,
+        "magic": false,
+        "name": "魔獸巨拳",
+        "type": "monster",
+        "price": 0,
+        "reqWlv": 1,
+        "crit": 5,
+        "range": [
+                      1,
+                      1
+                  ],
+        "uses": 99,
+        "weight": 10
+    },
+    {
+        "id": "silver_flash_rapier",
+        "damageType": "physical",
+        "hit": 95,
+        "exclusiveCharId": "makoto",
+        "might": 12,
+        "magic": false,
+        "name": "☆銀閃細劍",
+        "type": "sword",
+        "price": 0,
+        "rankReq": "C",
+        "reqWlv": 6,
+        "crit": 20,
+        "range": [
+                      1,
+                      1
+                  ],
+        "uses": 40,
+        "weight": 4
+    },
+    {
+        "id": "fang_war_hammer",
+        "damageType": "physical",
+        "hit": 70,
+        "exclusiveCharId": "onizuka",
+        "might": 15,
+        "magic": false,
+        "name": "☆狼牙戰槌",
+        "type": "hammer",
+        "price": 0,
+        "rankReq": "C",
+        "effectiveAgainst": [
+                                 "armored"
+                             ],
+        "reqWlv": 6,
+        "crit": 5,
+        "range": [
+                      1,
+                      1
+                  ],
+        "uses": 40,
+        "weight": 14
+    },
+    {
+        "id": "beast_king_axe",
+        "damageType": "physical",
+        "hit": 70,
+        "exclusiveCharId": "barto",
+        "might": 16,
+        "magic": false,
+        "name": "☆獸骨巨斧",
+        "type": "axe",
+        "price": 0,
+        "rankReq": "C",
+        "reqWlv": 6,
+        "crit": 10,
+        "range": [
+                      1,
+                      1
+                  ],
+        "uses": 40,
+        "weight": 14
     }
 ]

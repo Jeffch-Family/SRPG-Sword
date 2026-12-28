@@ -25,15 +25,15 @@ export function derivedStats(data: GameData, unit: Unit): DerivedStats {
 }
 
 export const WEAPON_TYPE_NAMES: Record<string, string> = {
-  sword: '劍', lance: '槍', axe: '斧', bow: '弓', whip: '鞭', fire: '炎魔法', thunder: '雷魔法',
+  sword: '劍', lance: '槍', axe: '斧', bow: '弓', whip: '鞭', hammer: '槌', fire: '炎魔法', thunder: '雷魔法',
   wind: '風魔法', dark: '暗魔法', light: '光魔法', staff: '杖', song: '歌', item: '道具', monster: '魔物兵器',
 };
 export const WEAPON_TYPE_SHORT_NAMES: Record<string, string> = {
-  sword: '劍', lance: '槍', axe: '斧', bow: '弓', whip: '鞭', fire: '炎', thunder: '雷',
+  sword: '劍', lance: '槍', axe: '斧', bow: '弓', whip: '鞭', hammer: '槌', fire: '炎', thunder: '雷',
   wind: '風', dark: '暗', light: '光', staff: '杖', song: '歌', item: '道具', monster: '魔物',
 };
 export const WEAPON_TYPE_ICONS: Record<string, string> = {
-  sword: '🗡', lance: '🔱', axe: '🪓', bow: '🏹', whip: '〰', fire: '🔥', thunder: '⚡', wind: '🌪',
+  sword: '🗡', lance: '🔱', axe: '🪓', bow: '🏹', whip: '〰', hammer: '🔨', fire: '🔥', thunder: '⚡', wind: '🌪',
   dark: '🌑', light: '✨', staff: '✚', song: '♪', item: '🧪', monster: '👁',
 };
 /** #22武器類型精細內嵌SVG圖示（離屏/SVG內嵌，禁僅public破圖）。 */
@@ -44,6 +44,7 @@ export function weaponTypeSvg(type: string): string {
     axe: 'M6 4 C14 2 18 7 16 13 C12 10 8 10 6 12 Z M8 10 L6 21',
     bow: 'M7 3 C16 8 16 16 7 21 M7 3 L7 21 M7 12 L19 12 M16 9 L19 12 L16 15',
     whip: 'M4 20 L8 16 M8 16 C11 13 6 9 11 6 C15 4 19 8 15 12 C13 14 17 16 20 13',
+    hammer: 'M4 20 L13 11 M11 5 L19 13 L15 17 L7 9 Z M14 4 L16 2 M20 10 L22 8',
     fire: 'M12 3 C15 8 18 10 16 16 C14 20 9 20 7 16 C6 12 9 9 10 6 C11 8 12 9 13 9 C12 7 12 5 12 3 Z',
     thunder: 'M13 2 L6 13 L11 13 L9 22 L18 10 L13 10 Z',
     wind: 'M4 9 C10 5 16 7 15 11 C14 14 10 13 10 11 M3 15 C9 12 17 13 18 17',

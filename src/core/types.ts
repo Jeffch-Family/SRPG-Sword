@@ -55,6 +55,7 @@ export interface WeaponDef {
   reqWlv?: number; exclusiveCharId?: string; element?: MagicElementId;
   damageType?: 'physical' | 'magic'; passive?: string;
   effect?: string; prepOnly?: boolean; classicOnly?: boolean;
+  statBoost?: Partial<Record<StatKey, number>>;
   inflictStatus?: { id: StatusId; turns?: number; sealScope?: SealScope };
   [key: string]: unknown;
 }
@@ -133,7 +134,7 @@ export interface Unit {
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   retreatHpPercent?: number;
-  acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
+  acted: boolean; alive: boolean; escaped?: boolean; retreated?: boolean; goldDrop: number;
   statuses?: UnitStatus[];
   sealCooldown?: number;
   dropTable?: DropEntry[];

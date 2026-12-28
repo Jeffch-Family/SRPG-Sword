@@ -68,7 +68,7 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
     for (const w of c.inventory) if (!weapons.has(w)) throw new Error(`character ${c.id}: unknown weapon ${w}`);
   }
   for (const shop of shops.values()) {
-    if (!chapters.has(shop.chapterId)) throw new Error(`shop: unknown chapter ${shop.chapterId}`);
+    if (!chapters.has(shop.chapterId) && !/^chapter\d{2}$/.test(shop.chapterId)) throw new Error(`shop: unknown chapter ${shop.chapterId}`);
     for (const id of [...shop.armory, ...shop.itemShop]) {
       if (!weapons.has(id)) throw new Error(`shop ${shop.chapterId}: unknown item ${id}`);
     }
@@ -87,7 +87,7 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
       if (row.length !== ch.map.width) throw new Error(`chapter ${ch.id}: row length != width`);
       for (const c of row) if (!(c in ch.map.legend)) throw new Error(`chapter ${ch.id}: unknown legend char '${c}'`);
     }
-    const deploys = [...ch.playerDeploy, ...ch.enemies, ...ch.events.flatMap((e) => e.units ?? [])];
+    const deploys = [...ch.playerDeploy, ...(ch.allyNpcs ?? []), ...ch.enemies, ...ch.events.flatMap((e) => e.units ?? [])];
     for (const d of deploys) {
       if (!characters.has(d.characterId)) throw new Error(`chapter ${ch.id} deploy: unknown character ${d.characterId}`);
       for (const w of d.inventory ?? []) {
