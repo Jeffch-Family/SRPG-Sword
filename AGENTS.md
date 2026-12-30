@@ -31,6 +31,20 @@
 - **規格與交接區**：
   - `docs/`（所有權威規則以 `docs/SPEC_AUTHORITY_INDEX.md` 為準；進度接力統一寫在 `docs/CURRENT_TASK.md`）
 
+## 3.5 現行生效資產真實位置表（防誤看／誤蓋舊圖）
+
+> 本作歷經「Base64 內嵌 → 外部 WebP」轉型，部分角色同時留存歷史廢棄檔。查外觀或改圖前必依下表定位**現行真正生效的圖檔**：
+
+| 資產類型 | 現行生效來源（唯一權威） | 防覆蓋／歷史舊檔備註 |
+| :--- | :--- | :--- |
+| **立繪（Portraits）** | Ch.01 核心六角（蒼真／澪／楓／巴頓／蕾娜／莉瑟）：`src/assets/heroPortraits.ts`（`HERO_PORTRAITS` 優先覆寫）；Ch.02 起新角：`public/assets/portraits/<id>.webp` | `src/assets/portraits/mio.webp` 等為過時舊圖，**嚴禁當現行外觀參考** |
+| **頭像（Face Crops）** | `public/assets/face/<id>.webp` | Ch.01–02 由 `src/assets/faceCropData.ts` 解出，Ch.03+ 直接入倉 |
+| **地圖小人（Map Sprites）** | `public/assets/map/<id>.webp` | `mio` 與 Ch.03+ 全外部化，由 `scripts/extract-assets.mjs` 之 `PUBLIC_MAP_OVERRIDES` 保護不被舊 base64 覆寫 |
+| **戰鬥精靈（Battle Sprites）** | `public/assets/sprites/<id>/t1/<frame>.webp` | `mio` 與 Ch.03+ 全外部化，由 `scripts/extract-assets.mjs` 之 `PUBLIC_SPRITE_OVERRIDES` 保護不被舊 `HERO_ANIM` base64 或 `.png` 覆寫；改圖後必跑 `npm test && npm run build` 核對 `public/` 與 `dist/` 檔案大小與內容 |
+| **場景背景／CG 與音訊** | `public/assets/bg/*.webp`、`public/assets/audio/*` | 音訊授權紀錄位於 `public/assets/audio/LICENSES_AUDIO.md` |
+
+- **派工與查圖鐵律**：查角色現行外觀一律先看上表生效圖檔（勿依檔名猜測）；派工給 Muse 網頁版時，於指令開頭固定要求先同步遠端 `main`，並讀取 `AGENTS.md`、`docs/STYLE_LOCK.md`、`docs/CHARACTERS_43.md`、`docs/CURRENT_TASK.md` 與現行生效基準圖。
+
 ## 4. 六大開發鐵律
 
 1. **協作同步鐵律（防覆蓋）**
@@ -45,7 +59,7 @@
 4. **畫風鎖定與並排對照鐵律（防畫風漂移）**
    - 正式角色／場景美術固定由單一畫師管道（Muse）產出。
    - 生圖必同時綁定 `docs/STYLE_LOCK.md`（低飽和重度戰記厚塗、地圖小人 3.5–4 頭身）＋**已驗收原六角／Ch.02 成品圖作為風格基準（Anchor）**。
-   - Ch.03 起嚴守 **4A 素材新舊分治**（嚴禁新增 >8 KB Base64 寫入 `src/assets/*.ts`，一律外部 `public/assets/**/*.webp`）；交件 PR 必附 **3 張送審聯絡表**（`review_01_characters.png` 含新角與既定原六角〔如蒼真／澪／巴頓〕並排立繪及**地圖小人同基線合照**、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`，詳見 `docs/QA_PLAYTEST_SPEC.md` §四），供總監（Gemini 網頁版）審核畫風、比例、線條與武器無誤後方可合併。
+   - Ch.03 起嚴守 **4A 素材新舊分治**（嚴禁新增 >8 KB Base64 寫入 `src/assets/*.ts`，一律外部 `public/assets/**/*.webp`）；交件 PR 必附 **3 張送審聯絡表**（`review_01_characters.png` 含新角與既定原六角〔如蒼真／澪／巴頓〕並排立繪及**地圖小人同基線合照**、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`，詳見 `docs/QA_PLAYTEST_SPEC.md` §五），供總監（Gemini 網頁版）審核畫風、比例、線條與武器無誤後方可合併。
 5. **測試、素材與授權 CI 鐵律**
    - 單元測試嚴禁讀取本地 `art-src` 等未入倉二進位檔（否則會擋 GitHub Pages 部署）。
    - 新增任何 `docs/*.md` 時，**必須同步登記於 `docs/README.md` 與 `docs/SPEC_AUTHORITY_INDEX.md`**，否則 `stage115` CI 紅燈。

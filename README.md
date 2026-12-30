@@ -6,20 +6,23 @@
 
 ## 目前階段
 
-**階段 2 完成** — 對話系統、章節間整備（編成/道具倉庫/商店）、存檔/中斷存檔、完整流程串接至第二章整備（佔位），音效/BGM 全面重做。試玩：https://jeffch-family.github.io/SRPG-Sword/ （橫式 16:9）
+**Act 1（Ch.01–Ch.05）全線實裝並串接主線、`Wave 3B` 核心系統推進中** — 已完成 Ch.01–Ch.05 關卡、四陣營回合流、歌姬再動、飛行與 6 級體型比例、以及 `W3B-01` 戰場核心 UX 補完。試玩：https://jeffch-family.github.io/SRPG-Sword/ （橫式 16:9）
 
 | 階段 | 內容 | 狀態 |
 |---|---|---|
-| 0 | GDD、系統架構、Data Schema、範例 JSON、素材清單 | ✅ 本次交付，待確認 |
+| 0 | GDD、系統架構、Data Schema、範例 JSON、素材清單 | ✅ 完成 |
 | 1 | 第一章 Vertical Slice：戰棋地圖＋戰前預測＋實機戰鬥＋隨機必殺 Cut-in | ✅ 完成並驗收 |
-| 2 | 劇情對話（LOG/AUTO/FAST/SKIP）、整備（編成換位/道具倉庫/商店金錢）、3 格存檔＋中斷存檔、流程串接第二章佔位、音效重做 | ✅ 完成 |
-| 3 | 多章節擴充、轉職、支援對話、競技場等系統 | 規劃中 |
-| 4 | Capacitor 打包 Android、正式美術與音樂替換 | 規劃中 |
+| 2 | 劇情對話（LOG/AUTO/FAST/SKIP）、整備（編成換位/倉庫/商店/鍛冶）、3 格存檔＋中斷存檔、雙模式與復活藥水 | ✅ 完成 |
+| 3 | Act 1（Ch.01–Ch.05）全線封板、四陣營混戰／護送／歌姬再動／飛行與 6 級體型比例、`W3B-01` 戰場核心 UX | ✅ 完成（`W3B-02`～`W3B-04` 進行中） |
+| 4 | Ch.06–Ch.14 主線擴充、跨平台音訊遷移、Capacitor 打包 Android | 規劃中 |
 
 ## 文件導覽
 
 完整企劃與 15 篇主線劇本總索引見 **[docs/README.md](docs/README.md)**；核心文件如下：
 
+- **[AGENTS.md](AGENTS.md)**：三 AI 分工權限邊界、開發鐵律與**現行生效資產真實位置表（§3.5）**
+- **[docs/SPEC_AUTHORITY_INDEX.md](docs/SPEC_AUTHORITY_INDEX.md)**／**[docs/CURRENT_TASK.md](docs/CURRENT_TASK.md)**：規格權威總索引與目前工單／交接進度
+- **[docs/QA_PLAYTEST_SPEC.md](docs/QA_PLAYTEST_SPEC.md)**：實機 QA 驗收、L1/L1.5 自動防線與美術 3 張聯絡表交付規範
 - **[docs/ROSTER_ID_MASTER.md](docs/ROSTER_ID_MASTER.md)**：43 人＋3 據點 NPC 唯一權威 `charId`、保護分級、T5 稱號與互稱對照表（SSOT）
 - **[docs/GDD.md](docs/GDD.md)**：全作核心玩法、五階轉職、雙模式與復活藥水、戰鬥與整備系統企劃
 - **[docs/STORY_BIBLE.md](docs/STORY_BIBLE.md)**：世界觀聖經、三幕 14 章主線節奏與 4 條宿敵線
