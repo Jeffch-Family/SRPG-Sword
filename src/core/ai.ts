@@ -7,6 +7,11 @@ export interface AiDecision {
   moveTo: Pos;
   path: Pos[];
   targetUid?: string;
+  /** W4-01：AI 行動類型（attack / heal / wait）。 */
+  action?: 'attack' | 'heal' | 'wait';
+  /** W4-01：healer AI 治療目標 uid 與武器欄法杖索引。 */
+  healTargetUid?: string;
+  staffIndex?: number;
   /** cavalry_hit_run 攻擊後之 Canto 再移動撤退點與路徑。 */
   retreatTo?: Pos;
   retreatPath?: Pos[];
@@ -243,36 +248,82 @@ export function decideAi(
     return stay;
   }
 
-  // healer AI（§6.3）：移動至杖射程治療傷兵，優先 Boss/具名＞HP比例最低；不治魔物；無傷員跟隨主力保持2格
-  if (weapon?.type === 'staff' && unit.ai === 'healer') {
-    const wounded = units.filter((u) => u.alive && !areFactionsHostile(unitTeam(unit), unitTeam(u)) && u.uid !== unit.uid
-      && u.hp < u.maxHp * 0.75 && !(u.traits ?? []).some((t) => t === 'beast' || t === 'undead' || t === 'demon'))
-      .sort((a, b) => Number(!!b.isBoss || !!b.isNamed) - Number(!!a.isBoss || !!a.isNamed)
-        || a.hp / a.maxHp - b.hp / b.maxHp || manhattan(unit, a) - manhattan(unit, b));
+  // healer AI（W4-01）：優先治療射程內 HP% 最低且 < 80% 友軍（不治魔物）；無傷患站主力後方 2 格安全位；法杖歸零安全待機
+  if (unit.ai === 'healer') {
+    const staffIdx = (unit.weapons ?? []).findIndex((item) => {
+      if (item.uses <= 0) return false;
+      const def = data.weapons.get(item.itemId);
+      return def?.type === 'staff' && (def.healAmount ?? 0) > 0;
+    });
+    const staffInst = staffIdx >= 0 ? unit.weapons[staffIdx] : undefined;
+    const staffDef = staffInst ? data.weapons.get(staffInst.itemId) : undefined;
+    if (!staffDef) return { ...stay, action: 'wait' };
+
     const range = movementRange(data, chapter, units, unit);
+    const wounded = units
+      .filter((u) => u.alive && !areFactionsHostile(unitTeam(unit), unitTeam(u)) && u.uid !== unit.uid
+        && u.hp < u.maxHp * 0.8
+        && !(u.traits ?? []).some((t) => t === 'beast' || t === 'undead' || t === 'demon'))
+      .sort((a, b) => Number(!!b.isBoss || !!b.isNamed) - Number(!!a.isBoss || !!a.isNamed)
+        || (a.hp / a.maxHp) - (b.hp / b.maxHp)
+        || manhattan(unit, a) - manhattan(unit, b));
+
+    let bestHeal: { vip: number; hpPct: number; foeDist: number; cost: number; decision: AiDecision } | null = null;
     for (const target of wounded) {
-      let bestTile: { score: number; tile: { x: number; y: number; cost: number; path: Pos[] } } | null = null;
+      const vip = target.isBoss || target.isNamed ? 1 : 0;
+      const hpPct = target.hp / target.maxHp;
       for (const tile of range.values()) {
         const d = manhattan(tile, target);
-        if (d < weapon.range[0] || d > weapon.range[1]) continue;
+        if (d < staffDef.range[0] || d > staffDef.range[1]) continue;
         const foeDist = foes.length ? Math.min(...foes.map((f) => manhattan(tile, f))) : 99;
-        const score = foeDist * 10 - tile.cost;
-        if (!bestTile || score > bestTile.score) bestTile = { score, tile };
+        const better = !bestHeal
+          || vip > bestHeal.vip
+          || (vip === bestHeal.vip && (
+            hpPct < bestHeal.hpPct - 1e-9
+            || (Math.abs(hpPct - bestHeal.hpPct) <= 1e-9 && (
+              foeDist > bestHeal.foeDist
+              || (foeDist === bestHeal.foeDist && tile.cost < bestHeal.cost)
+            ))
+          ));
+        if (better) {
+          bestHeal = {
+            vip,
+            hpPct,
+            foeDist,
+            cost: tile.cost,
+            decision: {
+              moveTo: { x: tile.x, y: tile.y },
+              path: tile.path,
+              action: 'heal',
+              healTargetUid: target.uid,
+              staffIndex: staffIdx,
+              targetUid: target.uid,
+            },
+          };
+        }
       }
-      if (bestTile) return { moveTo: { x: bestTile.tile.x, y: bestTile.tile.y }, path: bestTile.tile.path, targetUid: target.uid };
     }
-    const elite = units.filter((u) => u.alive && !areFactionsHostile(unitTeam(unit), unitTeam(u)) && u.uid !== unit.uid)
-      .sort((a, b) => Number(!!b.isBoss || !!b.isNamed) - Number(!!a.isBoss || !!a.isNamed) || manhattan(unit, a) - manhattan(unit, b))[0];
-    if (elite && manhattan(unit, elite) > 2) {
+    if (bestHeal) return bestHeal.decision;
+
+    const anchor = units
+      .filter((u) => u.alive && !areFactionsHostile(unitTeam(unit), unitTeam(u)) && u.uid !== unit.uid && u.ai !== 'healer')
+      .sort((a, b) => Number(!!b.isBoss || !!b.isNamed) - Number(!!a.isBoss || !!a.isNamed)
+        || b.level - a.level
+        || manhattan(unit, a) - manhattan(unit, b))[0];
+    if (anchor) {
       let bestTile: { score: number; tile: { x: number; y: number; cost: number; path: Pos[] } } | null = null;
       for (const tile of range.values()) {
         const foeDist = foes.length ? Math.min(...foes.map((f) => manhattan(tile, f))) : 99;
-        const score = -Math.abs(manhattan(tile, elite) - 2) * 100 + foeDist * 10 - tile.cost;
+        const distAnchor = manhattan(tile, anchor);
+        const exactTwoBonus = distAnchor === 2 ? 200 : 0;
+        const score = exactTwoBonus - Math.abs(distAnchor - 2) * 100 + Math.min(foeDist, 8) * 12 - tile.cost;
         if (!bestTile || score > bestTile.score) bestTile = { score, tile };
       }
-      if (bestTile) return { moveTo: { x: bestTile.tile.x, y: bestTile.tile.y }, path: bestTile.tile.path };
+      if (bestTile) {
+        return { moveTo: { x: bestTile.tile.x, y: bestTile.tile.y }, path: bestTile.tile.path, action: 'wait' };
+      }
     }
-    return stay;
+    return { ...stay, action: 'wait' };
   }
   if (!weapon || weapon.type === 'staff' || foes.length === 0) {
     if (weapon?.type === 'staff') {

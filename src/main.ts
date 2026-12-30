@@ -2132,6 +2132,24 @@ async function enemyPhase() {
         refreshHud();
         continue;
       }
+      if (decision.action === 'heal' && decision.healTargetUid) {
+        const healTarget = state.units.find((u) => u.uid === decision.healTargetUid && u.alive);
+        const staffInst = typeof decision.staffIndex === 'number' ? actor.weapons[decision.staffIndex] : undefined;
+        const staffDef = staffInst ? data.weapons.get(staffInst.itemId) : undefined;
+        if (healTarget && staffInst && staffDef && staffInst.uses > 0) {
+          const healPow = healAmountForWeapon(actor, staffDef);
+          const restored = Math.min(healPow, healTarget.maxHp - healTarget.hp);
+          healTarget.hp += restored;
+          staffInst.uses = Math.max(0, staffInst.uses - 1);
+          sfx.heal();
+          toast(`${actor.name} 以${staffDef.name}治療 ${healTarget.name} +${restored} HP`, 1600);
+          await mapScene.playMapHeal(actor, healTarget, restored);
+          mapScene.syncUnits(state.units);
+          actor.acted = true;
+          refreshHud();
+          continue;
+        }
+      }
       const target = decision.targetUid ? state.units.find((u) => u.uid === decision.targetUid && u.alive) : undefined;
       if (target) {
         recordFactionAttackHate(state, actor, target);
