@@ -16,6 +16,14 @@
 
 > **分工定案（2026-12-27 實測拍板）**：**Muse AI Agent 網頁版**專職「**美術資產工廠（外部 `.webp`＋3 張送審聯絡表）＋劇本對話 JSON PR**」，**不再使用 Muse 內建圖形瀏覽器跑 QA**（其圖形沙盒無法將截圖寫入 VM 硬碟且無 DevTools／DOM 讀取能力）；實機瀏覽器 QA 正式改由 **Antigravity PC 版** 接管執行，再交 **Gemini 總監** 獨立終審。
 
+### Antigravity Orchestrator 模型分工規範
+
+- 全程優先使用 Google 第一方 Gemini 模型，避開第三方模型額度上限。
+- **L1 / L1.5（自動化回歸與平衡快檢）**：單跑 `Gemini Hydrogen`，或使用 Orchestrator（Planner: `Gemini Neon 低` ＋ Executor: `Gemini Helium 低`）。
+- **L2 跑測與合成總覽圖（不改碼）**：優先執行帶 GPU 之本機 Playwright 腳本自動跑完 A–J 並合成 `chXX_qa_overview.png`；若需手動補測則用 `Gemini Hydrogen`。
+- **L2 一般 UI／單點修復**：使用 Orchestrator 全域日常預設（Planner: `Gemini Neon 中` ＋ Executor: `Gemini Helium 低`），修完僅局部重拍受影響的單格（如圖 E、圖 I）。
+- **L2 / P1.5 深層除錯（讀檔殘留、連點競態、跨檔狀態異常）**：單次對話臨時切換 Orchestrator（Planner: `Gemini Carbon 高` ＋ Executor: `Gemini Helium 中`），由 Carbon 抓根因寫藍圖、Helium 改檔補測試。
+
 ---
 
 ## 二、實機瀏覽器 QA 八大鐵律（違反視同無效重跑）
@@ -26,6 +34,9 @@
 
 ### 鐵律 2｜`?qa=1` 跳章＋不死模式的正確用法
 - 測試網址固定使用：`https://jeffch-family.github.io/SRPG-Sword/?qa=1`（一般玩家不帶參數完全不受影響）。
+- **測試網址分流**：
+  - **L2 本機開發／PR 驗收**：固定使用本機 `npm run preview`（`http://localhost:4173/?qa=1`），免等部署即可驗證最新改動。
+  - **線上正式抽查（P2／封板後）**：使用線上正式部署網址（`https://srpg-sword.pages.dev/?qa=1` 或 GitHub Pages）帶 `?qa=1` 驗證。
 - 預設開啟 QA 工具條「不死模式」防慢打卡死 Game Over，並用左下角黃框 `🛠 QA` 工具條（或 `window.__SRPG_QA__.jumpChapter('chapterXX')`／`winChapter()`）直達目標章節；截圖前可摺疊 QA 工具條避免遮擋 UI。
 - **真實跳章順序防呆**：點擊 `Ch.XX` 會依序經過「**開場過場對話 → 整備大廳 → 點出擊進戰場**」；**必須進入戰場我方階段**後，`立即過關`（`winChapter()`）才會生效（整備畫面點擊會被安全攔截）。
 - **禁止只拍跳章後第 1 回合靜態地圖就草草結案**，必須完整走完「過場 → 整備 → 戰場 → 動畫 ON 戰鬥 → 動態增援 → 通關過場 → 動畫 OFF 抽測／手機視口 → 中斷讀檔」閉環。
@@ -33,6 +44,7 @@
 ### 鐵律 3｜截圖必落盤合成 `chXX_qa_overview.png`＋檔名防誤判章節號
 - **嚴禁只把截圖留在瀏覽器暫存中！** 每拍一張截圖須落盤實體 PNG，主跑（Antigravity PC）完成後須將精選關鍵畫面合成 1 張高清晰 **`chXX_qa_overview.png`** 總覽聯絡表（附各格標籤與實測數據）交付 Gemini 總監終審；若改以無頭 Playwright 腳本批量執行，則存於 `/tmp/qa/` 並於關閉瀏覽器前打包成 `qa_screenshots.zip`。
 - **檔名防誤判規範（2026-12-27 實戰教訓）**：截圖檔名優先採**英文字母序號（`qa_a_`～`qa_j_`）或明確前綴（`shot_a_`）**，避免使用 `08–13` 等容易被子瀏覽器代理誤認成「Ch.08–Ch.13」的數字區間；派工單開頭須明寫「本次只測第 X 章」，轉派子代理時**嚴禁簡寫省略步驟**。
+- **切對話省額度紅線**：跑 QA 過程若僅發現 1 個明確小問題（如標籤錯字、單行 CSS 間距），可現場修復並局部重拍；若發現 2 個以上問題，或牽涉 P1 競態／P1.5 讀檔殘留，必須先輸出當前總覽圖與錯誤清單，**另開乾淨的新對話專心修復**，避免長對話累積大量截圖與 Diff 導致重複計費。
 
 ### 鐵律 4｜必測「所有新增／切換之過場 CG」與「章末過場結算」
 - 凡本章（或同批補齊之舊章）新增／切換之過場 CG，皆須實拍驗證無黑屏、無 404 且立繪不遮字：
@@ -50,6 +62,9 @@
 - 實機 QA 採**雙重核對**（避免僅依賴單一指標誤判 `prep`/`victory` 換曲）：
   1. 於「開場過場切景 → 戰場我方階段（`map_player`）→ 進入戰鬥（`battle_player`/`battle_boss`）→ 離戰恢復（`map_player`）→ 敵方階段（`map_enemy`）」讀取 `document.body.dataset.bgm` 與 `#dbg-bgm-state` 附上實測紀錄表。
   2. 同步檢查 `performance.getEntriesByType('resource')` 中實際載入之 `assets/audio/bgm_*.mp3` 清單（驗證 `bgm_title`/`bgm_prep`/`bgm_map`/`bgm_battle`/`bgm_map_enemy`/`bgm_victory` 均無 404），並確認未觸發任何 `srpg-audio-error`。
+- **音效（SFX）自動檢查**：
+  - **網路層**：同步檢查 `performance.getEntriesByType('resource')` 中所有 `assets/audio/sfx_*` 音檔均無 HTTP >= 400（0 筆 404），且無觸發 `srpg-audio-error`。
+  - **觸發層**：跑完圖 E（動畫 ON 戰鬥）與圖 I（動畫 OFF 快打）後，讀取 `window.__SRPG_QA_SFX__`（由主程於 `audio.ts` 掛載紀錄），確認至少成功觸發基本戰鬥與介面音效，避免靜默漏播。
 
 ### 鐵律 7｜自動收集 Console / Network / 破圖 / 開戰效能，禁止以「沒開 DevTools」略過
 - 測試工作階段內必須主動掛載／讀取：
@@ -119,6 +134,7 @@
 ### 4.2 P1.5｜系統大改版／新機制上線必跑（2 項）
 6. **實機「敗北三鈕」與陣亡流**：關閉 QA 不死模式，實測主角陣亡觸發敗北重試框（重試本章／讀取存檔／回標題三鈕皆可操作），以及一般隊員陣亡觸發 `deathQuotes` 與休閒／經典模式跨章狀態。
 7. **舊版 `localStorage` 實機讀檔相容**：於瀏覽器 `localStorage` 注入早期 `v1` 缺欄位存檔（保留 `version: 1`，刻意省略 `flags`／`pairSorties`／`forgeLevel`／`shopPurchased`／`deadUnits` 等後續擴充欄位；註：現行 `src/core/save.ts` `SAVE_VERSION = 1` 會拒讀非 `v1` 存檔），驗證 `normalizeCampaign()` 實機讀檔進整備大廳與戰場不報錯、不缺欄位。
+   - **腳本化註記**：建議獨立腳本化，透過 Playwright 的 `page.addInitScript` 注入 v1 缺欄位存檔，自動驗證進入整備大廳與戰場 `Console Errors === 0`。
 
 ### 4.3 P2｜Beta 前／跨章連打專項（2 項）
 8. **跨章持久化抽查（非 `?qa=1` 跳章）**：由前一章正常通關進入下一章，檢查 `localStorage` 內劇情 `flags`、`pairSorties`、金幣、倉庫物品與武器 `forgeLevel` 是否 100% 無損帶入。
