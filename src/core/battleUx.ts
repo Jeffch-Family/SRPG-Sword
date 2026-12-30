@@ -14,6 +14,29 @@ import { victorySummaryText, type GameState } from './state';
 /** Q4 定案：每章時光回溯次數上限（固定 3 次）。 */
 export const MAX_REWINDS_PER_CHAPTER = 3;
 
+export interface OverloadCountdownView {
+  visible: boolean;
+  remaining: number;
+  text: string;
+  warning: boolean;
+}
+
+/** W4-03：回合超載倒數 HUD 模型（如 Ch.06 熔爐核心 Turn 18 上限，Turn 15 起紅字閃爍）。 */
+export function overloadCountdownView(state: GameState): OverloadCountdownView {
+  const limit = state.data.chapter.turnLimit;
+  if (typeof limit !== 'number' || limit <= 0) {
+    return { visible: false, remaining: 0, text: '', warning: false };
+  }
+  const warnStart = state.data.chapter.turnWarningStart ?? Math.max(1, limit - 3);
+  const remaining = Math.max(0, limit - state.turn + 1);
+  return {
+    visible: true,
+    remaining,
+    text: `熔爐超載倒數：剩餘 ${remaining} 回合`,
+    warning: state.turn >= warnStart,
+  };
+}
+
 export interface ObjectiveStatusModel {
   compact: string;
   victory: string;

@@ -94,6 +94,10 @@ export function makeUnit(
     ...(deploy.alertAi ? { alertAi: deploy.alertAi } : {}),
     ...(deploy.captiveGroup ? { captiveGroup: deploy.captiveGroup } : {}),
     ...(deploy.stealthDormant ? { stealthDormant: true } : {}),
+    ...(deploy.isStructure ? { isStructure: true } : {}),
+    ...(deploy.cannotCounter ? { cannotCounter: true } : {}),
+    ...(deploy.immuneToCrit ? { immuneToCrit: true } : {}),
+    ...(deploy.immuneToStatus ? { immuneToStatus: true } : {}),
     retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
     ...(typeof deploy.selfBurnPercent === 'number' && deploy.selfBurnPercent > 0 ? { selfBurnPercent: deploy.selfBurnPercent } : {}),
     ...(deploy.nonLethalLock ? { nonLethalLock: true } : {}),
@@ -319,6 +323,18 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
     const npc = state.units.find((u) => u.charId === protectBeforeRecruitId);
     if (npc && npc.faction === 'ally_npc' && !npc.alive && !npc.escaped) return 'defeat';
   }
+  // W4-03：超過回合上限（如 Ch.06 Turn 18 敵方結束後熔爐核心仍未毀）即敗北
+  const turnLimit = state.data.chapter.turnLimit;
+  if (typeof turnLimit === 'number' && turnLimit > 0 && state.turn > turnLimit) return 'defeat';
+  // W4-03：破壞目標物件勝利（如 Ch.06 熔爐核心 furnace_core）
+  if (state.data.chapter.victory?.type === 'destroy_object') {
+    const targetId = state.data.chapter.victory.targetCharId as string | undefined;
+    if (targetId) {
+      const target = state.units.find((u) => u.charId === targetId);
+      if (target && !target.alive) return 'victory';
+    }
+    return null;
+  }
   // W3-03 Ch.05 複合勝利條件：>=1 台馬車脫出且其餘存活馬車皆脫出，或三指揮官全數撤退
   if (state.data.chapter.victory?.type === 'escort_or_commanders') {
     const v = state.data.chapter.victory as {
@@ -471,6 +487,24 @@ export function recruitAllyOnTalk(state: GameState, talker: Unit, target: Unit):
   target.acted = false;
   void state;
   return true;
+}
+
+/** W4-03 Q5 雙保險：檢查 mio 是否可與相鄰 aurelia 觸發 FLAG_RIVAL4_CH06_MIO_CLASH 對話。 */
+export function canTriggerMioAureliaTalk(state: GameState, campaign: Campaign, unit: Unit): Unit | null {
+  if (state.data.chapter.id !== 'chapter06') return null;
+  if (!unit.alive || unit.charId !== 'mio') return null;
+  if (campaign.flags?.FLAG_RIVAL4_CH06_MIO_CLASH) return null;
+  const aurelia = state.units.find((u) => u.charId === 'aurelia' && u.alive && manhattan(unit, u) === 1);
+  return aurelia ?? null;
+}
+
+/** W4-03 Q5 雙保險：互斥觸發 FLAG_RIVAL4_CH06_MIO_CLASH（路徑 A 相鄰對話／路徑 B 進戰前自動觸發）。 */
+export function triggerMioAureliaClash(campaign: Campaign): { triggered: boolean; dialogueId: string } {
+  if (campaign.flags?.FLAG_RIVAL4_CH06_MIO_CLASH) {
+    return { triggered: false, dialogueId: 'ch06_mio_aurelia' };
+  }
+  setStoryFlag(campaign, 'FLAG_RIVAL4_CH06_MIO_CLASH', true);
+  return { triggered: true, dialogueId: 'ch06_mio_aurelia' };
 }
 
 /** 整備畫面與提示用勝利條件摘要。 */

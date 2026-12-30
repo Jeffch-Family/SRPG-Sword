@@ -689,6 +689,11 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
     <div id="terrain-info" class="overlay"></div>
     <div id="turn-banner" class="overlay"></div>
     <button id="objective-bar" class="overlay clickable" title="點擊展開勝敗條件與進度" style="display:none"></button>
+    <div id="overload-countdown" class="overlay" style="display:none;position:absolute;top:52px;left:0;right:0;margin:0 auto;width:fit-content;padding:4px 14px;border-radius:999px;background:rgba(15,23,42,.88);border:1px solid rgba(251,191,36,.75);color:#fde68a;font-size:13px;font-weight:700;letter-spacing:.04em;z-index:26"></div>
+    <style>
+      #overload-countdown.warn { color:#fee2e2; border-color:#ef4444; background:rgba(127,29,29,.92); animation:overloadPulse 1s ease-in-out infinite; }
+      @keyframes overloadPulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+    </style>
     <div id="sys-bar" class="overlay">
       <button id="end-turn" class="clickable sys-primary">結束回合</button>
       <button id="danger-btn" class="clickable" title="顯示全敵威脅範圍">危險</button>

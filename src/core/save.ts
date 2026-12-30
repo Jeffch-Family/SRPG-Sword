@@ -15,7 +15,9 @@ export interface SuspendUnit {
   level: number; exp: number; stats: Unit['stats']; maxHp: number; hp: number;
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
-  isBoss: boolean; isNamed?: boolean; ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean; acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
+  isBoss: boolean; isNamed?: boolean; ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
+  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean;
+  acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
   selfBurnPercent?: number; nonLethalLock?: boolean;
   statuses?: UnitStatus[]; sealCooldown?: number;
   dropTable?: DropEntry[];
@@ -90,6 +92,10 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     ...(u.alertAi ? { alertAi: u.alertAi } : {}),
     ...(u.captiveGroup ? { captiveGroup: u.captiveGroup } : {}),
     ...(u.stealthDormant ? { stealthDormant: true } : {}),
+    ...(u.isStructure ? { isStructure: true } : {}),
+    ...(u.cannotCounter ? { cannotCounter: true } : {}),
+    ...(u.immuneToCrit ? { immuneToCrit: true } : {}),
+    ...(u.immuneToStatus ? { immuneToStatus: true } : {}),
     acted: u.acted, alive: u.alive,
     ...(u.escaped ? { escaped: true } : {}), goldDrop: u.goldDrop,
     ...(typeof u.selfBurnPercent === 'number' && u.selfBurnPercent > 0 ? { selfBurnPercent: u.selfBurnPercent } : {}),
