@@ -235,14 +235,14 @@ export function forecast(
     let atkMods: ForecastMods | null = null;
     if (atkW && atkW.type !== 'staff') {
       const c = calcSide(data, chapter, attacker, defender, atkW, defW);
-      atkDamage = c.damage; atkHit = c.hit; atkCrit = c.crit; atkMods = c.mods;
+      atkDamage = c.damage; atkHit = c.hit; atkCrit = defender.immuneToCrit ? 0 : c.crit; atkMods = c.mods;
       atkStrikes = attackerAS - defenderAS >= 4 ? 2 : 1;
     }
     let defSide: ForecastSide | null = null;
     let defTotalDamage = 0;
     // 攻擊方第一擊傷害已足以擊殺目標時，目標在反擊前即陣亡，預測面板不得計入敵方反擊傷害
     const firstHitKills = !!atkW && atkW.type !== 'staff' && atkDamage >= defender.hp;
-    if (!firstHitKills && defW && defW.type !== 'staff' && dist >= defW.range[0] && dist <= defW.range[1]) {
+    if (!firstHitKills && defW && defW.type !== 'staff' && !defender.cannotCounter && dist >= defW.range[0] && dist <= defW.range[1]) {
       const c = calcSide(data, chapter, defender, attacker, defW, atkW);
       const strikes = defenderAS - attackerAS >= 4 ? 2 : 1;
       defTotalDamage = c.damage * strikes;
@@ -368,7 +368,7 @@ export function resolveCombat(
       if (skill?.type === 'crit_boost') critRate = clamp100(critRate + skill.value);
 
       const hit = rollTrueHit(rng, calc.hit); // #24-A 2RN；DEBUG必殺100%只令技能必發，不改命中率
-      const crit = hit && rng.roll100() < critRate;
+      const crit = !target.immuneToCrit && hit && rng.roll100() < critRate;
       let damage = 0;
       let guardSkillId: string | undefined;
       let guardSkillName: string | undefined;
@@ -424,7 +424,7 @@ export function resolveCombat(
         if (target.hp <= 0) {
           target.alive = false;
           actor.winPoints = (actor.winPoints ?? 0) + 1; // #22 W.P.擊破+1
-        } else if (weapon.inflictStatus) {
+        } else if (weapon.inflictStatus && !target.immuneToStatus) {
           applyStatus(target, weapon.inflictStatus.id, {
             turns: weapon.inflictStatus.turns,
             sealScope: weapon.inflictStatus.sealScope,
@@ -453,7 +453,7 @@ export function resolveCombat(
 
     const defW = equippedWeapon(data, defender);
     const dist = manhattan(attacker, defender);
-    const canCounter = !!defW && defW.type !== 'staff' && !isWeaponBlockedByStatus(defender, defW)
+    const canCounter = !!defW && defW.type !== 'staff' && !defender.cannotCounter && !isWeaponBlockedByStatus(defender, defW)
       && dist >= defW.range[0] && dist <= defW.range[1];
     const atkAS = getEffectiveSpeed(attacker, atkW);
     const defAS = getEffectiveSpeed(defender, defW);

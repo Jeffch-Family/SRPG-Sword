@@ -76,6 +76,7 @@ export interface DeployDef {
   characterId: string; x: number; y: number;
   ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
+  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean;
   inventory?: string[];
   retreatHpPercent?: number;
   selfBurnPercent?: number;
@@ -145,6 +146,8 @@ export interface ChapterDef {
   ironGates?: IronGateDef[];
   stealthConfig?: StealthConfig;
   captiveConfig?: CaptiveConfig;
+  turnLimit?: number;
+  turnWarningStart?: number;
   objectiveTiles?: Pos[];
   escapeTiles?: Pos[];
   allRescuedFlag?: string;
@@ -216,6 +219,7 @@ export interface Unit {
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
+  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean;
   retreatHpPercent?: number;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;

@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -17,7 +17,7 @@ import type { DialogueLine, GameMode, TurnPhase } from './core/types';
 import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
 import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml, battleHudName, shouldHidePromotionTrack } from './core/detail';
-import { chapterObjectiveStatus, applyObjectiveUpdateEvent, computeDangerZone, adjacentTradePartners, executeMapTrade, endTurnConfirmMessage, createRewindHistory, pushRewindSnapshot, applyRewind, unitOverheadBadges, forecastExtraInfo, MAX_REWINDS_PER_CHAPTER, type ObjectiveUpdateBanner } from './core/battleUx';
+import { chapterObjectiveStatus, applyObjectiveUpdateEvent, computeDangerZone, adjacentTradePartners, executeMapTrade, endTurnConfirmMessage, createRewindHistory, pushRewindSnapshot, applyRewind, unitOverheadBadges, forecastExtraInfo, overloadCountdownView, MAX_REWINDS_PER_CHAPTER, type ObjectiveUpdateBanner } from './core/battleUx';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -509,6 +509,17 @@ function exitBattlePresentation() {
 
 function refreshHud() {
   if (battleOverlayHidden) return; // #26-A7 戰鬥中地圖覆蓋層全隱，逐擊重建隊伍列表DOM是頓卡來源；離場exitBattlePresentation統一刷新
+  const ovEl = document.getElementById('overload-countdown');
+  if (ovEl) {
+    const ov = overloadCountdownView(state);
+    if (ov.visible) {
+      ovEl.style.display = 'block';
+      ovEl.textContent = ov.text;
+      ovEl.classList.toggle('warn', ov.warning);
+    } else {
+      ovEl.style.display = 'none';
+    }
+  }
   // 左側我方列表
   // #20 陣亡隊友移至清單最底部＋暗紅「陣亡」徽章＋壓暗不可選（活人順序不變）
   const partySorted = state.units.filter((u) => u.faction === 'player')
@@ -930,6 +941,17 @@ function showCommands(u: Unit) {
         toast(`${recruitNpcTarget.name} 加入我方隊伍！`, 2600, 'gold');
         mapScene.syncUnits(state.units);
       }
+      finishUnit();
+    }, false, 'cmd-heal');
+  }
+  const mioAureliaTarget = canTriggerMioAureliaTalk(state, campaign, u);
+  if (mioAureliaTarget) {
+    mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
+      sfx.confirm();
+      hideCommands();
+      const t = triggerMioAureliaClash(campaign);
+      if (t.triggered && data.dialogues.has(t.dialogueId)) await playDialogueById(t.dialogueId, 'story');
+      toast('宿敵旗標達成：月見里 澪與奧蕾莉亞正面交鋒！', 2800, 'gold');
       finishUnit();
     }, false, 'cmd-heal');
   }
@@ -1594,6 +1616,13 @@ function collectGold(attacker: Unit, defender: Unit) {
 }
 
 async function doBattle(attacker: Unit, defender: Unit) {
+  // W4-03 Q5 雙保險路徑 B：mio 與 aurelia 任一方開戰且旗標尚未達成時，進戰前自動播放專屬鏡像對話
+  if (data.chapter.id === 'chapter06' && ((attacker.charId === 'mio' && defender.charId === 'aurelia') || (attacker.charId === 'aurelia' && defender.charId === 'mio'))) {
+    const clash = triggerMioAureliaClash(campaign);
+    if (clash.triggered && data.dialogues.has(clash.dialogueId)) {
+      await playDialogueById(clash.dialogueId, 'story');
+    }
+  }
   if (attacker.faction === 'player') pushRewindSnapshot(rewindHistory, state, campaign, `Turn ${state.turn} ${attacker.name} 戰鬥前`);
   cutInCounts.clear(); // #16 每場戰鬥重置Cut-in計數
   clearToast(); // 進戰鬥前清地圖提示，金幣等回地圖才顯示
@@ -1968,7 +1997,8 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     const protId = data.chapter.defeat?.protectBeforeRecruitId as string | undefined;
     const protNpc = protId ? state.units.find((u) => u.charId === protId) : undefined;
     const protectorFallen = protNpc && protNpc.faction === 'ally_npc' && !protNpc.alive && !protNpc.escaped ? protNpc.name : undefined;
-    const defeatReason = defeatReasonText(data.chapter, state.minerCages, flagCaptured, { escortsLost, protectorFallen });
+    const turnLimitExceeded = typeof data.chapter.turnLimit === 'number' && data.chapter.turnLimit > 0 && state.turn > data.chapter.turnLimit;
+    const defeatReason = defeatReasonText(data.chapter, state.minerCages, flagCaptured, { escortsLost, protectorFallen, turnLimitExceeded });
     const slots = listSlots(storage);
     const hasAnySave = slots.some(Boolean);
     const loadSlotBtns = slots.map((s, i) => `<button class="dia-btn result-slot" data-defeat-load="${i}" ${s ? '' : 'disabled'}>${slotLabel(i)}</button>`).join('');
