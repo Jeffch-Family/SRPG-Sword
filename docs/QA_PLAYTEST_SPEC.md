@@ -10,8 +10,8 @@
 | 層級 | 負責角色 | 測試工具 | 必覆蓋範圍 | 不可取代的盲區說明 |
 | :--- | :--- | :--- | :--- | :--- |
 | **L1 自動化回歸測試＋實圖像素量測 CI** | Antigravity PC 版（主程） | Vitest + GitHub Actions CI (`stage1XX`) + 實圖掃描腳本 | 核心數值公式、增援回合、Turn 相位、守旗／敗北／撤退、鍛冶／異常／掉落、舊存檔相容、外部資產存在性、**精靈實圖 opaque bbox／腳底／騎士頭高像素量測 CI**（取代人工手填 `viewport.ts`） | 不執行真實瀏覽器 WebGL 繪製與人眼視覺審美 |
-| **L1.5 章節數值平衡與經濟自動快檢（每章封板必跑，2026-12-28 Q8 定案）** | Antigravity PC 版（主程） | 純 `src/core/` Vitest 模擬 | 該章標準等級隊伍對全主力敵軍傷害矩陣（0 破防紅旗／0 非 Boss 一擊秒殺紅旗）、放手回合模擬（防護送目標第 2 回合自動過關或無解秒滅、驗證三方 AI 接戰節奏）、章節 EXP 預算與金幣通膨上限檢核 | 不取代真實玩家的戰術手感與節奏微調 |
-| **L2 本機帶 GPU 瀏覽器實機 QA** | **Antigravity PC 版（主程接管）** | 本機硬體加速內建瀏覽器 + `?qa=1` 隱藏模式 | 2W 戰鬥背景與動畫演出、動畫 OFF 快打抽測、操作邊界防連點、過場 CG、五大區域人物比例與構圖檢查、`window.__battlePerf` 效能紀錄、手機橫式視口 `844×390`＋全螢幕鈕、中斷存檔讀檔、Turn 增援／Canto 動態、BGM 換曲網路層與 DOM 監測、JS 報錯與 404 掃描；**發現 Bug 現場修復重拍並合成總覽圖 `chXX_qa_overview.png`** | **嚴禁自行喊終審 PASS**（須交總監獨立終審）；無聽覺混音主觀評測 |
+| **L1.5 章節數值平衡與經濟自動快檢（每章封板必跑，2026-12-28 Q8 定案）** | Antigravity PC 版（主程） | 純 `src/core/` Vitest 模擬 | 該章標準等級隊伍對全主力敵軍傷害矩陣（0 破防紅旗／0 非 Boss 一擊秒殺紅旗）、放手回合模擬（防護送目標第 2 回合自動過關或無解秒滅、驗證三方 AI 接戰節奏）、章節 EXP 預算與金幣通膨上限檢核、**全圖互動格可達性自動驗證（BFS Reachability CI，`stage150`：所有寶箱／牢籠／鐵柵／村莊／脫出格／Boss／熔爐核心均須自出擊區可達）** | 不取代真實玩家的戰術手感與節奏微調 |
+| **L2 本機帶 GPU 瀏覽器實機 QA** | **Antigravity PC 版（主程接管）** | 本機硬體加速內建瀏覽器 + `?qa=1` 隱藏模式（正式產物 `npm run build && npm run preview`） | 2W 戰鬥背景與動畫演出、動畫 OFF 快打抽測、操作邊界防連點、過場 CG、五大區域人物比例與構圖檢查、`window.__battlePerf` 效能紀錄、**進出戰逐幀亮度採樣（0 黑幀，`minAvg > 15`）**、**同章連續 ≥ 2 場戰鬥（近戰＋遠程各一，防渲染容器誤銷毀）**、手機橫式視口 `844×390`＋全螢幕鈕、中斷存檔讀檔、Turn 增援／Canto 動態、BGM 換曲網路層與 `dataset.bgmTrack` 監測、JS 報錯與 404 掃描；**發現 Bug 現場修復重拍並合成總覽圖 `chXX_qa_overview.png`** | **嚴禁自行喊終審 PASS**（須交總監獨立終審）；無聽覺混音主觀評測 |
 | **L3 獨立終審與真實手感** | Gemini Neon 網頁版（總監）＋製作人本人 | 審查 `chXX_qa_overview.png`／美術 3 張聯絡表 ＋ 免 `?qa=1` 實玩 | 總監依規格書終審畫風／比例／UI／QA 總覽圖喊 **PASS**；製作人抽空實玩體驗真實關卡難度、節奏手感與耳機聽覺平衡 | 僅看精選總覽圖與數據報告，不逐張翻閱數十張散圖 |
 
 > **分工定案（2026-12-27 實測拍板）**：**Muse AI Agent 網頁版**專職「**美術資產工廠（外部 `.webp`＋3 張送審聯絡表）＋劇本對話 JSON PR**」，**不再使用 Muse 內建圖形瀏覽器跑 QA**（其圖形沙盒無法將截圖寫入 VM 硬碟且無 DevTools／DOM 讀取能力）；實機瀏覽器 QA 正式改由 **Antigravity PC 版** 接管執行，再交 **Gemini 總監** 獨立終審。
@@ -33,11 +33,10 @@
 - **第二階段（收尾專測 J，對齊 §四 P1 #1）**：全部動畫 ON 項目拍完後，**專程切一次「動畫 OFF」抽測至少 1 場地圖快打**，驗證地圖扣血、異常狀態掛載、擊殺掉落物與經驗／升級條不因跳過演出而漏觸發或卡死，測畢即切回「動畫 ON」。
 
 ### 鐵律 2｜`?qa=1` 跳章＋不死模式的正確用法
-- 測試網址固定使用：`https://jeffch-family.github.io/SRPG-Sword/?qa=1`（一般玩家不帶參數完全不受影響）。
-- **測試網址分流**：
-  - **L2 本機開發／PR 驗收**：固定使用本機 `npm run preview`（`http://localhost:4173/?qa=1`），免等部署即可驗證最新改動。
-  - **線上正式抽查（P2／封板後）**：使用線上正式部署網址（`https://srpg-sword.pages.dev/?qa=1` 或 GitHub Pages）帶 `?qa=1` 驗證。
-- 預設開啟 QA 工具條「不死模式」防慢打卡死 Game Over，並用左下角黃框 `🛠 QA` 工具條（或 `window.__SRPG_QA__.jumpChapter('chapterXX')`／`winChapter()`）直達目標章節；截圖前可摺疊 QA 工具條避免遮擋 UI。
+- 測試網址分流：
+  - **L2 本機開發／PR 驗收**：固定使用正式建置產物 **`npm run build && npm run preview`**（`http://localhost:4173/?qa=1`），避開 Vite dev 分塊造成 PixiJS v8 `createPattern` 誤報，免等部署即可驗證最新改動。
+  - **線上正式抽查（P2／封板後）**：以 Cloudflare Pages 正式部署網址（`https://srpg-sword.pages.dev/?qa=1`）為主（GitHub Pages 備援）。
+- 預設開啟 QA 工具條「不死模式」防慢打卡死 Game Over，並用左下角黃框 `🛠 QA` 工具條（或 `window.__SRPG_QA__.jumpChapter('chapterXX')`／`winChapter()`／`moveUnit(charId, x, y)`）直達目標章節與擺位實測；截圖前可摺疊 QA 工具條避免遮擋 UI。
 - **真實跳章順序防呆**：點擊 `Ch.XX` 會依序經過「**開場過場對話 → 整備大廳 → 點出擊進戰場**」；**必須進入戰場我方階段**後，`立即過關`（`winChapter()`）才會生效（整備畫面點擊會被安全攔截）。
 - **禁止只拍跳章後第 1 回合靜態地圖就草草結案**，必須完整走完「過場 → 整備 → 戰場 → 動畫 ON 戰鬥 → 動態增援 → 通關過場 → 動畫 OFF 抽測／手機視口 → 中斷讀檔」閉環。
 
@@ -58,13 +57,13 @@
 3. **新單位詳情與整備防呆**：點選新登場敵軍／我方單位開啟「詳細」頁，檢查陣營背景（異世界／帝國／魔王軍）、`🎁 必掉` 標記、移動類型徽章與臉部特寫裁切；於整備大廳確認出擊名單完整捲動不裁切、商店新增品項／限購／**專武禁賣**、以及 Ch.04+ **鍛冶工坊**強化介面。
 
 ### 鐵律 6｜必測「BGM 換曲狀態」與音檔載入（雙重核對防誤報）
-- 遊戲內建 DOM 監測節點 **`#dbg-bgm-state`**（並同步寫入 `document.body.dataset.bgm`，於對話 `cueBgm` 換曲、我方／敵方階段橫幅與進出戰鬥時即時更新）與錯誤事件 **`srpg-audio-error`**。
+- 遊戲內建 DOM 監測節點 **`#dbg-bgm-state`**（並同步寫入 **`document.body.dataset.bgm`** 情境鍵與 **`document.body.dataset.bgmTrack`** 實際檔名，於對話 `cueBgm` 換曲、我方／敵方階段橫幅與進出戰鬥時即時更新）與錯誤事件 **`srpg-audio-error`**。
 - 實機 QA 採**雙重核對**（避免僅依賴單一指標誤判 `prep`/`victory` 換曲）：
-  1. 於「開場過場切景 → 戰場我方階段（`map_player`）→ 進入戰鬥（`battle_player`/`battle_boss`）→ 離戰恢復（`map_player`）→ 敵方階段（`map_enemy`）」讀取 `document.body.dataset.bgm` 與 `#dbg-bgm-state` 附上實測紀錄表。
-  2. 同步檢查 `performance.getEntriesByType('resource')` 中實際載入之 `assets/audio/bgm_*.mp3` 清單（驗證 `bgm_title`/`bgm_prep`/`bgm_map`/`bgm_battle`/`bgm_map_enemy`/`bgm_victory` 均無 404），並確認未觸發任何 `srpg-audio-error`。
+  1. 於「開場過場切景 → 戰場我方階段（`map_player`）→ 進入戰鬥（`battle_player`/`battle_boss`）→ 離戰恢復（`map_player`）→ 敵方階段（`map_enemy`）」同步讀取 `document.body.dataset.bgm`、**`document.body.dataset.bgmTrack`** 與 `#dbg-bgm-state` 附上實測紀錄表（確認各章節地圖／戰鬥 BGM 確實分曲）。
+  2. 同步檢查 `performance.getEntriesByType('resource')` 中實際載入之 `assets/audio/bgm_*.mp3` 清單（驗證 `bgm_title`/`bgm_prep`/`bgm_map*`/`bgm_battle*`/`bgm_ch06_prison`/`bgm_victory` 均無 404），並確認未觸發任何 `srpg-audio-error`。
 - **音效（SFX）自動檢查**：
-  - **網路層**：同步檢查 `performance.getEntriesByType('resource')` 中所有 `assets/audio/sfx_*` 音檔均無 HTTP >= 400（0 筆 404），且無觸發 `srpg-audio-error`。
-  - **觸發層**：跑完圖 E（動畫 ON 戰鬥）與圖 I（動畫 OFF 快打）後，讀取 `window.__SRPG_QA_SFX__`（由主程於 `audio.ts` 掛載紀錄），確認至少成功觸發基本戰鬥與介面音效，避免靜默漏播。
+  - **網路層**：同步檢查 `performance.getEntriesByType('resource')` 中所有 **`assets/audio/se_*.mp3`**（43 檔）均無 HTTP >= 400（0 筆 404），且無觸發 `srpg-audio-error`。
+  - **觸發層**：跑完圖 E（動畫 ON 戰鬥）與圖 I（動畫 OFF 快打）後，讀取 `window.__SRPG_QA_SFX__`（由主程於 `src/audio/sfx.ts` 掛載紀錄），確認至少成功觸發基本戰鬥與介面音效，並抽測**弓箭命中必觸發 `arrowHit` 且 `clash === 0`**（防止遠程誤播金屬揮砍音回歸）。
 
 ### 鐵律 7｜自動收集 Console / Network / 破圖 / 開戰效能，禁止以「沒開 DevTools」略過
 - 測試工作階段內必須主動掛載／讀取：
@@ -130,6 +129,8 @@
    - 驗證武器耐久歸 `0` 損壞時（實機低耐久實戰或搭配自動化驗證），自動切換下一把可用武器且不報錯、不空白武器欄。
 4. **開戰效能記錄（`window.__battlePerf`）**：實機 QA 腳本自動讀取並記錄 `window.__battlePerf`（`gateMs`／`firstFrameMs`／`gateCached`）寫入報告，防止資源膨脹導致進戰卡頓回歸（對齊 `docs/ARCHITECTURE.md` §10，目標 `gateMs ≤ 150ms`）。
 5. **手機橫式視口模擬（`844×390`）＋全螢幕鈕實測**：切換至 `844×390`（對齊 `docs/UI_STYLE_GUIDE.md` §5.2）抽查整備大廳與戰場各至少 1 幀，確認無 UI 遮擋裁切、佐倉栞與按鈕皆可點，且點擊「全螢幕」鈕可正常呼叫不報錯。
+6. **零黑畫面轉場與連續多場戰鬥檢查（PR #83–#84 實戰沉澱）**：進出戰鬥過程逐幀採樣平均亮度確認 **0 黑幀**（`minAvg > 15`）；同一章節至少連續執行 **≥ 2 場戰鬥**（含近戰與遠程各一），驗證 `BattleScene` 氛圍層與渲染容器無殘留或誤銷毀崩潰。
+7. **L1.5 全圖互動格可達性自動驗證（BFS Reachability CI）**：每章封板前必跑 `stage150` BFS 檢查，確保所有寶箱、礦工牢籠、鐵柵門、村莊、脫出格、Boss 與熔爐核心皆自出擊區可達（嚴禁牆體包死）。
 
 ### 4.2 P1.5｜系統大改版／新機制上線必跑（2 項）
 6. **實機「敗北三鈕」與陣亡流**：關閉 QA 不死模式，實測主角陣亡觸發敗北重試框（重試本章／讀取存檔／回標題三鈕皆可操作），以及一般隊員陣亡觸發 `deathQuotes` 與休閒／經典模式跨章狀態。

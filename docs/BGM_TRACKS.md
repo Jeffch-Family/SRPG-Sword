@@ -1,24 +1,30 @@
-# 音樂與音效總規格（BGM_TRACKS — 現行 10 首 BGM＋15 章擴充＋SE 跨平台與授權合規）
+# 音樂與音效總規格（BGM_TRACKS — 現行 16 首 BGM＋15 章擴充＋SE 跨平台與授權合規）
 
-狀態機：`title` / `prep` / `victory` / `map_player` / `map_enemy` / `battle_player` / `battle_enemy` / `battle_boss` / `battle_heal` / `ally_death`。判定與切曲規則在 `src/audio/bgmLogic.ts`，引擎在 `src/audio/sfx.ts`。
+狀態機：`title` / `prep` / `victory` / `map_player` / `map_enemy` / `battle_player` / `battle_enemy` / `battle_boss` / `battle_heal` / `ally_death`（＋6 首外部 4A 分章／宿敵曲）。判定與切曲規則在 `src/audio/bgmLogic.ts`，引擎在 `src/audio/sfx.ts`。
 #16 Web Audio 合成 BGM 已刪除，嚴禁退回合成。授權明細見 `public/assets/audio/LICENSES_AUDIO.md`。
 
-## 一、現行已實裝 10 首 BGM 完整總表（補齊原漏列之 5 首）
+## 一、現行已實裝 16 首 BGM 完整總表（10 首既有＋6 首外部 4A）
 
 音樂素材現行試玩來源：魔王魂 https://maou.audio/ （作曲：森田交一）
 
-| 情境鍵 | 用途 | 曲目／來源 | 內嵌模組 | 備註 |
+| 情境鍵 | 用途 | 曲目／來源 | 模組／外部檔 | 備註 |
 |---|---|---|---|---|
 | `title` | 標題畫面 | 魔王魂（見 `LICENSES_AUDIO.md`） | `src/assets/audio.ts` | 原漏列，補齊 |
 | `prep` | 據點整備／軍議 | 魔王魂（見 `LICENSES_AUDIO.md`） | `src/assets/audio.ts` | 原漏列，補齊 |
 | `victory` | 過關勝利結算 | 魔王魂（見 `LICENSES_AUDIO.md`） | `src/assets/audio.ts` | 原漏列，補齊 |
-| `map_player` | 我方階段地圖 | 魔王魂 ファンタジー13（見 `LICENSES_AUDIO.md`） | `src/assets/audio2.ts` | 原漏列，補齊；後續分幕替換見 §二 |
+| `map_player` | Ch.01 我方階段地圖 | 魔王魂 ファンタジー13（見 `LICENSES_AUDIO.md`） | `src/assets/audio2.ts` | 原漏列，補齊；Ch.02–06 已分曲 |
 | `battle_player` | 我方進攻戰鬥 | 魔王魂（見 `LICENSES_AUDIO.md`） | `src/assets/audio2.ts` | 原漏列，補齊 |
 | `map_enemy` | 敵方階段地圖 | オーケストラ10「エデンの園」 | `src/assets/audio3.ts` | 原曲 0:18–1:04，46s（裁慢前奏 18s） |
-| `battle_enemy` | 敵方危機戰 | オーケストラ21「新たな危険」 | `src/assets/audio3.ts` | 原曲 0:16–1:04，48s（裁前奏 16s） |
+| `battle_enemy` | 敵方危機戰／Ch.02・06 戰鬥 | オーケストラ21「新たな危険」 | `src/assets/audio3.ts` | 原曲 0:16–1:04，48s（裁前奏 16s） |
 | `battle_heal` | 治療演出 | オーケストラ15「他が為に」 | `src/assets/audio3.ts` | 原曲 0:00.6–0:45，44.4s |
 | `battle_boss` | Boss 戰 | オーケストラ11「魔王の魂」 | `src/assets/audio2.ts` | 保留既有真實曲 |
 | `ally_death` | 我方陣亡輓歌 | ピアノ22「悲しみのモノクロ」 | `src/assets/audio4.ts` | 48s 循環（尾 4s crossfade）、-16.5 LUFS |
+| `map_urgent` | Ch.02 焦土撤退地圖 | オーケストラ18「堕とされた楽園」 | `public/assets/audio/bgm_map_urgent.mp3` | 4A 外部 48.039s／-16.08 LUFS（未實聽） |
+| `map_underground` | Ch.03 血色礦坑地圖 | オーケストラ19「End of war」 | `public/assets/audio/bgm_map_underground.mp3` | 4A 外部 48.039s／-15.67 LUFS（未實聽） |
+| `map_night` | Ch.04 黎明堡夜戰地圖 | オーケストラ22「天使が招いた輪廻」 | `public/assets/audio/bgm_map_night.mp3` | 4A 外部 48.039s／-15.94 LUFS（未實聽） |
+| `map_act2` | Ch.05 第二幕行軍地圖 | オーケストラ20「裸足の勇者」 | `public/assets/audio/bgm_map_act2.mp3` | 4A 外部 48.039s／-16.21 LUFS（未實聽） |
+| `map_prison` | Ch.06 結晶監牢地圖 | ファンタジー09「闇に眠る場所」 | `public/assets/audio/bgm_ch06_prison.mp3` | 4A 外部（見 `LICENSES_AUDIO.md`） |
+| `battle_rival` | 宿敵交戰／Ch.03–04 戰鬥 | ファンタジー15「駆け抜ける戦場の嵐」 | `public/assets/audio/bgm_battle_rival.mp3` | 4A 外部 48.039s／-15.91 LUFS（未實聽） |
 
 流程（`ally_death`）：我方具名致命傷→戰 BGM 180ms 淡靜留白→冷灰壓暗 alpha.24→遺言＋哀傷曲→銀白粒消散 650ms；隊友回地圖 600ms 淡出恢復地圖曲；**蒼真（或章節強制敗北主角）**陣亡持續伴隨敗北畫面（已修正舊名「凱」）。敵方具名陣亡不播，只 duck 至 40%。
 
@@ -43,13 +49,13 @@
 
 ## 三、SE 跨平台格式遷移、響度標準與公倉授權合規（P0 定案）
 
-1. **SE 格式遷移定案（解決 iOS Safari 全面無聲地雷）**：
-   - 現行 43 個音效採 Ogg Vorbis（`.ogg`），**iOS Safari／Apple WebKit 原生不支援 Ogg Vorbis**。
-   - **正式定案**：後續批次與行動端打包前，SE 全面遷移為 **`.m4a`（AAC-LC 96–128kbps）或 `.mp3`（128kbps）** 跨平台通用格式（Web Audio `decodeAudioData` 全瀏覽器支援，同時修正無縫循環點，避免 `<audio loop>` MP3 編碼器靜音停頓）。
+1. **SE 格式遷移定案（✅ 已於 W3B-04 完工，解決 iOS Safari 全面無聲地雷）**：
+   - 現行 43 個音效原採 Ogg Vorbis（`.ogg`），**iOS Safari／Apple WebKit 原生不支援 Ogg Vorbis**。
+   - **已實裝方案**：透過 `scripts/convert-se-mp3.mjs` 全量轉檔為外部 **`public/assets/audio/se_*.mp3`**（43 檔），並全面改採 Web Audio **`GainNode`** 獨立控音（解決 iOS `HTMLAudioElement.volume` 唯讀問題）＋`visibilitychange` 切頁靜音＋設定選單音量滑桿與標題頁 Credits 彈窗。
    - 現行 `src/assets/audioSe.ts` 中未接線之死檔 `se_chant.ogg` 待下批清理。
 2. **響度分級與人耳試聽驗收**：
-   - BGM 統一 **`-16.0 LUFS` / `-1.5 dBTP`**（解決現有 -16 與 -16.5 混用）；SE 分級：UI 操作 `-18 LUFS`、一般攻擊／腳步 `-14 LUFS`、必殺／暴擊爆發 `-11 LUFS`。
-   - 所有新選與既有音檔（含原標記「僅看波形未實聽」之 6 筆）上架前必須經**人耳試聽驗收**。
+   - BGM 統一 **`-16.0 LUFS` / `-1.5 dBTP`**（解決現有 -16 與 -16.5 混用）；SE 分級：UI 操作 `-18 LUFS`、一般攻擊／腳步 `-14 LUFS`、必殺／暴擊爆發 `-11 LUFS`（母帶峰值紅線 `≤ -2.3 dB`，詳見 §八）。
+   - 所有新選與既有音檔（含標記「僅依曲名／波形挑選、未實聽」之項目）上架前必須經**人耳試聽驗收**。
 3. **Public Repo 授權再配布合規方案與 Credit 規範**：
    - 本專案 Repo 已公開（Public），而魔王魂與効果音ラボ條款明載**「禁止將素材本身再配布」**。
    - **合規處理原則**：① 遊戲內標題畫面「製作名單／Credit」按鈕與片尾明確標示 `音楽：魔王魂（森田交一）／効果音：魔王魂・効果音ラボ`；② 若專案持續維持 Public Repo，正式發布前應將受「禁止再配布」限制的第三方原始／base64 音檔移出公開版本庫（改採 **CC0／CC-BY 授權曲目**、自有原創外包音檔，或置於私有打包環境／編譯期注入），不在公開原始碼中提供第三方音源直接提取。
@@ -63,7 +69,7 @@
 4. **授權紀錄必填**：每首新 BGM／每個新 SE 入庫同批更新 `public/assets/audio/LICENSES_AUDIO.md` 與本檔總表，至少記錄：情境鍵／SE 鍵、曲名（原文）、來源站與曲目頁 URL、作者、授權條款重點（商用／改編／再配布限制）、下載日期、裁切／循環／響度處理（LUFS）。無授權紀錄的音檔不得推送。
 5. **試聽驗收**：新曲／新 SE 交付時附曲名、來源與試聽連結供總監親自試聽把關；未實聽者明標「僅看波形／規格未實聽」，不得宣稱已驗收。響度依 §三標準（BGM -16.0 LUFS／-1.5 dBTP，SE 分級）。
 6. **標題畫面不顯示音樂來源**：依總監既定指示，標題畫面不放音樂來源 credit；授權標示於製作名單／片尾與授權紀錄檔（見 §三.3 合規原則），公開 repo 再配布限制處理依 §三.3。
-7. **入庫路徑**：音檔以 base64 文字源存 `src/assets/audio*.ts`／`audioSe.ts`，build 由 `scripts/extract-assets.mjs` 解碼至 `assets/audio/*`；runtime 禁 import base64 源。缺檔靜默降級不中斷、不跳紅框。
+7. **入庫路徑（對齊 4A 新舊分治）**：既有 10 首 BGM 與 SE base64 源維持存於 `src/assets/audio*.ts`／`audioSe.ts`，build 由 `scripts/extract-assets.mjs` 解碼至 `assets/audio/*`；**所有新增 BGM 一律直接置於外部 `public/assets/audio/*.mp3`（嚴禁寫入 >8 KB base64 至 `.ts`）**；SE 改動後必跑 `node scripts/convert-se-mp3.mjs` 同步全 43 個 `.mp3`；runtime 禁 import base64 源，缺檔靜默降級不中斷。
 
 ## 五、Ch.00～Ch.14 全 15 章逐章 BGM 分配表（2026-12-27 定案，告別全篇同曲）
 
@@ -72,12 +78,12 @@
 | 章節 | 氣氛定調 | 過場／軍議 BGM | 我方地圖 BGM | 敵方地圖 BGM | 一般戰鬥 BGM | Boss／宿敵／高潮 BGM |
 |---|---|---|---|---|---|---|
 | **Ch.00 序章《最後的班會與白光》** | 校園夕陽 → 白光殘酷分流 | `story_school` → `story_dark` | —（純劇情） | — | — | — |
-| **Ch.01 邊境要塞突圍**（已封存） | 破曉起義・明朗冒險 | `prep` | `map_player` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（葛雷姆） |
-| **Ch.02 焦土與叛旗** | 火海焚村・緊急救人撤退 | `story_dark` → `map_urgent` | `map_urgent` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（黑羽司 Turn 5 追擊） |
-| **Ch.03 血色礦坑** | 地下礦道・礦工處決倒數 | `story_dark` | `map_underground` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（維克托） |
-| **Ch.04 黎明堡之夜** | 夜戰守城・宿敵 #2 初現 | `prep` → `story_dark` | `map_night` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（瑪爾斯）／`battle_rival`（霧島朔） |
-| **Ch.05 斷罪的十字路** | 第二幕開幕・三方混戰護送 | `prep` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss` |
-| **Ch.06 聖痕的真相** | 潛行救俘 → 靈魂熔爐超載 | `story_dark` | `map_night` → `map_urgent` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss` |
+| **Ch.01 邊境要塞突圍**（已封存） | 破曉起義・明朗冒險 | `prep` | `map_player`（`bgm_map.mp3`） | `map_enemy` | `battle_player`（`bgm_battle.mp3`）／`battle_enemy` | `battle_boss`（葛雷姆） |
+| **Ch.02 焦土與叛旗** | 火海焚村・緊急救人撤退 | `story_dark` → `map_urgent` | `map_urgent`（`bgm_map_urgent.mp3`） | `map_enemy` | `battle_enemy`（`bgm_battle_enemy.mp3`） | `battle_rival`（黑羽司 Turn 5 追擊） |
+| **Ch.03 血色礦坑** | 地下礦道・礦工處決倒數 | `story_dark` | `map_underground`（`bgm_map_underground.mp3`） | `map_enemy` | `battle_rival`（`bgm_battle_rival.mp3`） | `battle_boss`（維克托） |
+| **Ch.04 黎明堡之夜** | 夜戰守城・宿敵 #2 初現 | `prep` → `story_dark` | `map_night`（`bgm_map_night.mp3`） | `map_enemy` | `battle_rival`（`bgm_battle_rival.mp3`） | `battle_boss`（瑪爾斯）／`battle_rival`（霧島朔） |
+| **Ch.05 斷罪的十字路** | 第二幕開幕・三方混戰護送 | `prep` | `map_act2`（`bgm_map_act2.mp3`） | `map_enemy` | `battle_player`（`bgm_battle.mp3`）／`battle_enemy` | `battle_boss` |
+| **Ch.06 聖痕的真相** | 潛行救俘 → 靈魂熔爐超載 | `story_dark` | `map_prison`（`bgm_ch06_prison.mp3`） | `map_enemy` | `battle_enemy`（`bgm_battle_enemy.mp3`） | `battle_boss`／`battle_rival`（奧蕾莉亞） |
 | **Ch.07 舊土的鐵騎** | 騎兵大道防線・舊土覺醒 | `prep` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（葛雷姆伏筆回收） |
 | **Ch.08 雙星墜落・大平原會戰** | 血色黃昏大型會戰・雙宿敵 | `story_dark` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（黑羽司＆霧島朔） |
 | **Ch.09 黎明堡陷落與反擊** | 基地陷落救援 → 立國反擊 | `map_urgent` → `victory` | `map_urgent` → `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss` |
@@ -107,3 +113,20 @@
   - `bgm?: string`：切換過場背景音樂（支援全部 10 首既有鍵與 14 個擴充鍵，由 `resolveCueBgm()` 安全解析並自動降級，不卡頓、不報錯）。
   - `sfx?: string`：該台詞出現當下播放一次演出音效（由 `playCueSfx()` 解析 `SE_FILE` 鍵名或 `se_*` 別名，缺檔靜默略過）。
 - 實裝範例：`data/dialogues/ch02_opening.json`（景 1 `story_dark` → 景 2 焦土火海 `map_urgent`＋`phaseHorn`）與 `data/dialogues/ch02_tsukasa_arrive.json`（黑羽司登場 `battle_rival`＋`hoofbeat`）。
+
+## 八、無縫循環、防掉音與武器打擊音效母帶規範（2026-12-30 PR #84 實戰鐵律）
+
+1. **Gapless 無縫循環引擎（`src/audio/sfx.ts`＋`src/audio/bgmLogic.ts`）**：
+   - BGM 優先採 Web Audio `AudioBufferSourceNode` 雙槽無縫循環（保留 `HTMLAudioElement` 降級備援），播放前透過 `findSeamlessLoopBounds()` 偵測並去除 MP3 encoder 首尾靜音 padding（首 ≤ 0.16s、尾 ≤ 0.08s，門檻 0.004）且吸附最近零交越點（zero-crossing），根除 `<audio loop>` 接縫頓卡與爆音。
+2. **非同步切曲防掉音競態守衛**：
+   - 以 `bgmGen` 世代計數防止解碼競態導致舊曲覆蓋新曲；每次切曲強制清理殘留 `duckHeld`／`allyDeathTimer` 並執行 `setBgmVol(1, 30)` 復位音量，杜絕戰後或陣亡後回地圖靜音。
+   - 切曲同步寫入 `document.body.dataset.bgm`（情境鍵）與 `document.body.dataset.bgmTrack`（實際 MP3 檔名），並支援 `setBgmChapter()`／`preloadBgmTrack()`。
+3. **SE 母帶壓製與 Web Audio 柔化總線紅線**：
+   - 重壓縮／母帶處理任何 SE 時，**嚴禁開啟 `ffmpeg alimiter` 自動增益**（強制指定 `alimiter=limit=0.72:level=disabled`），所有戰鬥打擊 SE 峰值須鎖定 **`≤ -2.3 dB`**；改檔後必跑 `node scripts/convert-se-mp3.mjs` 重新產出全部 43 檔 `.mp3`。
+   - Web Audio SE 總線常駐去刺耳柔化鏈：`BiquadFilterNode` peaking `4.5kHz -4.5dB` → highshelf `6.5kHz -4.0dB` → `DynamicsCompressorNode` 軟限制器。
+4. **武器打擊音效分流紅線（`BattleScene.onHit()`）**：
+   - 依實際武器推導 `hitKind`（`bow` / `magic` / `hammer` / `axe` / `lance` / `sword`）：**弓箭與魔法嚴禁播放 `sfx.clash()` 或 `sfx.impact()`**；槌／斧／槍略過金屬 `clash`；劍擊使用已柔化之 `clash`＋`impact`。
+   - 將 `ev.effective` 特效提示與格擋盾擊音效（`if (guarded)`）完全解耦，避免特效武器誤播格擋金屬音。
+5. **魔王魂下載配額與試聽標記實務**：
+   - 魔王魂免費訪客每日每 IP 上限 **5 首下載（JST 00:00 重置，嚴禁繞過限制）**。
+   - 尚未經人耳實聽之新下載曲目一律明標「未實聽（僅依曲名／波形挑選）」並附官方 `maou.audio` 試聽頁 URL。

@@ -1,10 +1,14 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.05《斷罪的十字路》視覺 ALL PASS 封板 ＋ Q1–Q8 規格定案落盤 ＋ Wave 3B 啟動**
-- **上一階段成果（Ch.01–Ch.04 封板 PASS＋PR #53–#56 全綠合併）**：
-  - **PR #46–#52**：完成 Ch.04《黎明堡之夜》完整實裝、151 份外部 WebP 資產、5 張原生 `2560×720` 2W 戰鬥全景、實機 QA 4 項拋光修復與雙軌地圖小人比例守衛（`stage134`–`stage135`）。
-  - **PR #53–#56**：完成全規格書總同步（`QA_PLAYTEST_SPEC.md` 9 項盲區檢查＋5 大區域人物比例全檢）、重甲騎乘誤判小修、Ch.01–Ch.04 全 15 張 3.5 頭身地圖小人統一重繪入庫（總監 15/15 PASS）、以及全作 6 級體型比例規格與 Ch.05 邪眼＋魔獸巨人規格鎖定（`main` `6b6b554`，658/658 全綠）。
-- **本輪目標**：完成 Step 0（Ch.05 26×18 配置藍圖與基礎資料落盤），並依序交付 **Wave 3A 四張引擎工單（`W3-01`～`W3-04`，對應 `stage136`～`stage139`）**；同步啟動 Muse `feat/muse-ch05-art` 美術批次與 4 份對話 JSON 製作，待總監美術終審 PASS 後合流完成 Ch.05 正式組裝與實機 QA。
+- **目前階段**：Milestone — **Wave 3B（W3B-01–04）＋ Wave 4A（W4-01–04）＋ Ch.06 L1.5/L2 QA ＋ PR #83–#84 視聽與地圖修復全綠合併（`main` `c147493`）｜待總監終審 Ch.06 L3 PASS 後串接主線 `CHAPTER_ORDER`**
+- **上一階段成果（Ch.01–Ch.05 封板串接主線＋Wave 3B/4A＋PR #70–#84 全綠合併）**：
+  - **PR #70–#72**：Act 1（Ch.01–Ch.05）串接主線 `CHAPTER_ORDER`、W3B-01 完工、`mio` 戰鬥 8 幀修正受 `PUBLIC_SPRITE_OVERRIDES` 保護、`AGENTS.md` §3.5 資產真值表補齊。
+  - **PR #74–#77（Wave 3B）**：`W3B-02`（成長／BEXP／演習／`data/forge.json`／經濟與 Wlv 校準）、`W3B-03`（點名簿＋宿敵命運線／擊破星／28 組固定 3 格支援／室內騎兵懲罰）、`W3B-04`（iOS `GainNode`／43 個 SE `.mp3`／切頁靜音／設定滑桿與標題 Credits）。
+  - **PR #78–#83（Wave 4A＋Ch.06 L1.5/L2 QA）**：Ch.06 外部美術與對話入庫、`W4-01`–`W4-04`、`scripts/check-sprite-metrics.mjs` L1 像素 CI、L1.5 BFS 可達性修復（`stage150`）、`propLayer` 插畫互動物件與貼圖快取毒化修正，產出 `ch06_qa_overview.png` 與 `ch03_06_map_props_qa.png` 待總監 L3 終審。
+  - **PR #84（4 項實機視聽與地圖修正，`stage151`）**：Ch.01 要塞底圖保護與 `plainFortress` 路由、6/6 章節獨立 BGM（新增 5 首 魔王魂外部 MP3）＋雙槽無縫循環、零黑幀轉場與 `keepAtmo` 連戰防崩潰、武器打擊音效分流與 10 檔戰鬥 SE 柔化重壓製。
+- **目前待辦／低優先追蹤清單**：
+  - **待 Gemini 總監 L3 終審**：`ch06_qa_overview.png` 與 `ch03_06_map_props_qa.png` 喊 PASS 後，再將 `chapter06` 正式加入 `CHAPTER_ORDER`（現行由 `stage149` 鎖定）。
+  - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 行動端 `844×390` `#party-toggle` 與 `#turn-banner` 輕微重疊；③ 補靜態 `/favicon.ico` 消除 404；④ 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
 
 ---
 

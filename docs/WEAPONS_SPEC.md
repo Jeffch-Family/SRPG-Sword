@@ -23,13 +23,13 @@
 | D | 鋼階 | 4 | 鋼劍／鋼槍／飛投槍／手斧／雷之書／星鋼武士刀／鐵薙刀 | Ch.02 商店 |
 | C | 特殊變體階 | 5–6 | 長弓（5）／聖輝（5）／遠癒之杖（5）／落雷（6） | Ch.04–06 商店／寶箱／鍛冶 |
 | B | 銀階 | 8 | 銀劍／銀槍／銀弓 | Ch.07–08 商店／掉落 |
-| A | 秘銀階 | 11 | ○規劃（無現行錨點） | Ch.10–11 鍛冶為主 |
-| S | 傳說階 | 14 | ○規劃（無現行錨點） | Ch.12–13 寶箱／鍛冶，每類限 1 把 |
+| A | 秘銀階 | 14 | ○規劃（無現行錨點；`WLV_RANK_THRESHOLDS.A = 14`） | Ch.10–11 鍛冶為主 |
+| S | 傳說階 | 18 | ○規劃（無現行錨點；`WLV_RANK_THRESHOLDS.S = 18`、`WLV_CAP = 20`） | Ch.12–13 寶箱／鍛冶，每類限 1 把 |
 | ☆ | 專屬 | 依武器 | ☆初陽太刀（reqWlv 4） | 劇情／說得／重鑄（§4、§5） |
 
 - 表一通用矩陣採 **5 階主幹 E／D／B／A／S**（鐵／鋼／銀／秘銀／傳說）；C 階不進主幹，
   專放射程／必殺／特效型變體（§3.2），避免主幹數值被變體綁架。
-- Wlv 為角色獨立成長值（`wlv`／`wlvGrowth`，現行預設 wlv 3、成長 35%）；新角色入庫時
+- Wlv 為角色獨立成長值（`wlv`／`wlvGrowth`，現行預設 wlv 3、成長 35%、上限 `WLV_CAP = 20`）；`effectiveReqWlv()` 統一強制 A ≥ 14／S ≥ 18 避免中盤溢破。新角色入庫時
   wlv 須 ≥ 入隊自帶武器 reqWlv，敵方配發武器由引擎自動抬升 wlv（`src/core/state.ts`），不需手填。
 - 價格為商店售價（金）；專武／敵方具名 `price: 0` 且不上架。**賣出價現行已實裝**（`src/core/shop.ts` `sellPrice`＝定價×剩餘耐久比例÷2，待補上攔截 `exclusiveCharId` 禁止賣出專武防呆）。
 
@@ -74,7 +74,7 @@
 - `wind`／`dark` 引擎相剋與元素判定已支援（`weaponElement`），缺的只是武器資料與角色 `usableWeapons` 入庫，
   屬資料擴充而非程式擴充；`ice`／`song`／`whip`／`hammer`／`halberd` 需程式擴充（§7）。
 
-## 1. 現行 29 把武器（初期基準錨點 ID／數值不動，全表列明；截至 Ch.04 實裝已擴充至 44 武器＋7 道具）
+## 1. 現行 29 把武器（初期基準錨點 ID／數值不動，全表列明；截至 Ch.06 實裝已擴充至 57 武器＋17 道具）
 
 來源 `data/weapons.json`（2026-12-26 現行版）。「定位」欄為本檔歸類，不改資料。
 `rankReq` 僅列現行有填者；未填者入庫補齊時依 §0.1 對照（reqWlv 1→E、4→D、5–6→C、8→B）。
@@ -429,62 +429,69 @@ S 傳說階 Ch.12–13 寶箱／鍛冶限 1。暗魔法 Ch.10、歌 Ch.05 隨使
 - 村莊／護送／全救獎勵優先給專武、能力果實、護身符等不可購買品，強化支線目標價值
   （對齊 scripts 既有支線：Ch.03 礦工全救、Ch.06 俘虜全撤、Ch.08 難民全存活、Ch.09 工坊守護）。
 
-### 6.3 鍛冶（鍛冶徹）與素材
+### 6.3 鍛冶（鍛冶徹）與素材（`data/forge.json`／`src/core/forge.ts` 已實裝）
 
-素材為 item 類新品項【需擴充引擎：素材欄位／鍛冶介面／`forgeRecipe`】，來源為寶箱／掉落／分解掉落版武器：
+素材為 item 類品項，來源為寶箱／掉落／分解掉落版武器：
 
 | 素材 id | 名稱 | 主要來源 | 用途 |
 |---|---|---|---|
-| ○`iron_ore` | 鐵礦石 | Ch.03 礦坑起掉落 | 鐵→鋼升級、修復 |
-| ○`steel_ingot` | 鋼錠 | Ch.04 起掉落／分解鋼階 | 鋼階鍛冶、星鋼刀 |
-| ○`silver_ingot` | 銀錠 | Ch.06 起掉落／分解銀階 | 鋼→銀升級、銀薙刀 |
-| ○`mithril_ingot` | 秘銀錠 | Ch.09 工坊×2、Ch.10 遺民×2、Ch.11 寶箱×2、Ch.12 箭塔/精銳×2、Ch.13 迴廊×2（**全作 10 塊**，滿足破曉重鑄 1＋四件 S 階鍛冶 8＋專武修復餘裕） | 銀→秘銀升級、破曉之劍重鑄、S 階鍛冶、專武修復 |
-| ○`starsteel` | 星鋼 | Ch.05 峽谷寶箱、Ch.08 寶箱（全作 2 塊） | 星鋼武士刀、初陽太刀 |
+| ●`iron_ore` | 鐵礦石 | Ch.03 礦坑起掉落 | 鐵→鋼升級、`+2` 強化、修復 |
+| ●`steel_ingot` | 鋼錠 | Ch.04 起掉落／分解鋼階 | 鋼階鍛冶、`+3` 強化、前期專武修復 |
+| ●`silver_ingot` | 銀錠 | Ch.06 起掉落／分解銀階 | 鋼→銀升級、銀薙刀 |
+| ●`mithril_ingot` | 秘銀錠 | Ch.09 工坊×2、Ch.10 遺民×2、Ch.11 寶箱×2、Ch.12 箭塔/精銳×2、Ch.13 迴廊×2（**全作 10 塊**，滿足破曉重鑄 1＋四件 S 階鍛冶 8＋專武修復餘裕） | 銀→秘銀升級、破曉之劍重鑄、S 階鍛冶、專武修復 |
+| ●`starsteel` | 星鋼 | Ch.05 峽谷寶箱、Ch.08 寶箱（全作 2 塊） | 星鋼武士刀、初陽太刀 |
 | ●`flame_gem`（原企劃名 `flamecrest_ore`） | 炎紋原石 | Ch.03 礦坑寶箱（唯一，實裝 ID 以 `data/items.json` `flame_gem` 為準） | ☆炎紋法杖 |
 | ○`dragon_scale` | 龍鱗 | Ch.12 劇情（羅蘭飛龍） | 天穹弓 |
-| ○`magic_crystal` | 魔力結晶 | 魔法敵掉落（Ch.06 起） | 魔法書／杖 A–S 階鍛冶 |
+| ●`magic_crystal` | 魔力結晶 | 魔法敵掉落（Ch.06 起） | 魔法書／杖 A–S 階鍛冶 |
 
-配方格式 `forgeRecipe: { inputs: [{itemId, count}], gold, output, chapterReq }`【需擴充引擎】，主要配方：
+- **武器強化（`upgradeRequirements` 已實裝）**：`+1`（400G）、`+2`（800G＋`iron_ore`×1）、`+3`（1400G＋`steel_ingot`×1）；`craftedUniqueRecipes` 防重複合成唯一專武。
+- **經濟校準（Q3 已實裝）**：Ch.02–Ch.05 雜兵掉金總額已壓低校準回 **`18,000–24,000G`** 預算帶。
+- **現行 `data/forge.json` 已啟用 10 條配方**：`craft_flamecrest_staff`（☆炎紋法杖）、`craft_starsteel_katana`（星鋼武士刀）、鐵→鋼（劍／槍／斧／弓）、鋼→銀（劍／槍／弓）、`craft_first_sun_tachi`（☆初陽太刀，支援 `altInputs` 以銀劍替代星鋼武士刀）。
+
+配方格式 `recipes: [{ id, name, inputs: [{itemId, count}], altInputs?, gold, output, chapterReq, unique? }]`，完整規劃與已實裝總表：
 
 | 產出 | 素材 | 金 | 開放章 | 備註 |
 |---|---|---:|---|---|
-| ☆炎紋法杖 | 炎紋原石×1＋烈炎之書×1 | 1000 | Ch.04 | 專武合成，唯一 |
-| 星鋼武士刀 | 星鋼×1＋鋼劍×1 | 800 | Ch.05 | 變體鍛冶（商店不售） |
-| 銀薙刀 | 銀錠×2＋鐵薙刀×1 | 1200 | Ch.08 | 澪過渡武器 |
-| ☆破曉之劍 | ☆初陽太刀×1＋秘銀錠×1 | 0 | Ch.09 劇情 | 重鑄消耗初陽；若初陽未取得／已破損，改以星鋼武士刀＋秘銀錠重鑄，產出相同、台詞差分【需擴充引擎：配方替代素材】 |
-| 主幹升級（鐵→鋼／鋼→銀／銀→秘銀） | 原武器×1＋對應錠×2 | 階差價 50% | Ch.04／06／10 | 耐久重置為新武器滿值；專武／變體不可升級 |
-| S 階鍛冶（天穹劍／斧／雷典／黎明聖典） | A 階同類×1＋秘銀錠×2（魔法類＋魔力結晶×2） | 3000 | Ch.13 | 每類限 1 把 |
-| 修復（通用武器） | — | 每回復 1 耐久 = 售價／耐久 × 0.5 | Ch.04 | 耐久歸零的通用武器消失前可修【需擴充引擎：破損狀態】 |
-| 修復（專武／S 階） | 秘銀錠×1（專武）／魔力結晶×1（S 階魔法） | 1000 | Ch.09 | 專武耐久歸零不消失、不可裝備，修復後滿耐久 |
+| ☆炎紋法杖 | 炎紋原石×1＋烈炎之書×1 | 1000 | Ch.04 | ●已實裝；專武合成，唯一 |
+| 星鋼武士刀 | 星鋼×1＋鋼劍×1 | 800 | Ch.05 | ●已實裝；變體鍛冶（商店不售） |
+| 銀薙刀 | 銀錠×2＋鐵薙刀×1 | 1200 | Ch.08 | ○規劃；澪過渡武器 |
+| ☆初陽太刀 | 星鋼×1＋星鋼武士刀×1（或 `altInputs` 銀劍×1） | 1200 | Ch.08 | ●已實裝；蒼真專武鍛冶，唯一 |
+| ☆破曉之劍 | ☆初陽太刀×1＋秘銀錠×1 | 0 | Ch.09 劇情 | ○規劃；重鑄消耗初陽；若初陽未取得／已破損，改以星鋼武士刀＋秘銀錠重鑄，產出相同、台詞差分 |
+| 主幹升級（鐵→鋼／鋼→銀／銀→秘銀） | 原武器×1＋對應錠×2 | 階差價 50% | Ch.04／06／10 | ●鐵→鋼／鋼→銀已實裝（銀→秘銀待 Ch.10）；耐久重置滿值；專武／變體不可升級 |
+| S 階鍛冶（天穹劍／斧／雷典／黎明聖典） | A 階同類×1＋秘銀錠×2（魔法類＋魔力結晶×2） | 3000 | Ch.13 | ○規劃；每類限 1 把 |
+| 修復（通用武器） | — | 每回復 1 耐久 = 售價／耐久 × 0.5 | Ch.04 | ●已實裝；耐久歸零消失前可修 |
+| 修復（專武／S 階） | 前期：`steel_ingot`×1（600G，亦可用 `mithril_ingot`）；後期：`mithril_ingot`×1（專武）／`magic_crystal`×1（S 階魔法） | 600／1000 | Ch.04／09 | ●已實裝；專武／S 階耐久歸零不消失、不可裝備，修復後滿耐久 |
 
 ### 6.3-2 敵方掉落武器分解素材對照表（鍛冶徹工坊）
 
-我方無使用者的敵方掉落武器可選擇直接賣給九條誠（售價 50%），或交給鍛冶徹免費分解為鍛冶素材：
+我方無使用者的敵方掉落武器可選擇直接賣給九條誠（售價 50%），或交給鍛冶徹免費分解為鍛冶素材（**`data/forge.json` `dismantle` 已實裝**）：
 
 | 分解目標武器 | 分解產出素材 | 備註 |
 |---|---|---|
-| `iron_whip`（鐵鞭，維克托掉落） | `iron_ore` 鐵礦石 ×2 | 或賣出得 450 Gold |
-| `steel_halberd`（鋼戟，桐生掉落） | `steel_ingot` 鋼錠 ×2 | 或賣出得 1000 Gold |
-| `fang_war_hammer`（狼牙戰槌，鬼塚掉落） | `silver_ingot` 銀錠 ×2 | 或賣出得 1300 Gold |
-| `soul_chain_whip`（鎖魂鞭，沙耶掉落） | `silver_ingot` 銀錠 ×1 ＋ `magic_crystal` 魔力結晶 ×2 | 或賣出得 1400 Gold |
+| `iron_whip`（鐵鞭，維克托掉落） | `iron_ore` 鐵礦石 ×2 | ●已實裝；或賣出得 450 Gold |
+| `iron_hammer`（鐵槌） | `iron_ore` 鐵礦石 ×2 | ●已實裝 |
+| `bone_scimitar`（骸骨彎刀） | `iron_ore` 鐵礦石 ×1 | ●已實裝 |
+| `steel_halberd`（鋼戟，桐生掉落） | `steel_ingot` 鋼錠 ×2 | ○規劃（Ch.08+）；或賣出得 1000 Gold |
+| `fang_war_hammer`（狼牙戰槌，鬼塚掉落） | `silver_ingot` 銀錠 ×2 | ●已實裝；或賣出得 1300 Gold |
+| `soul_chain_whip`（鎖魂鞭，沙耶掉落） | `silver_ingot` 銀錠 ×1 ＋ `magic_crystal` 魔力結晶 ×2 | ○規劃（Ch.09+）；或賣出得 1400 Gold |
 
 ## 7. 【需擴充引擎】清單（武器系統）
 
 與 SKILLS_42【需擴充引擎】互補，不重複其技能側項目（weaponCondition／params／seal／freeze 等以該檔為準）。
 
-| # | 項目 | 內容 | 影響範圍 |
+| # | 項目 | 內容 | 狀態／影響範圍 |
 |---:|---|---|---|
-| 1 | 新 type 入庫與判定 | `ice` 加入 `weaponElement`／`isReason`（理魔法群）與 `ELEMENT_STYLE`；`whip`／`hammer`／`halberd`／`song` 加入 `WEAPON_TYPE_NAMES`／圖示／SVG；`halberd` 加入 `triangleBonus` 槍系（剋劍）；`song` 友軍目標選擇＋re_act（SKILLS_42 已列）；各角色 `usableWeapons` 補 wind／dark／song | types.ts、combat.ts、detail.ts、characters.json |
-| 2 | `tags` 欄位 | 武器 `tags: string[]`（薙刀 `["naginata"]`），供技能 `weaponCondition.weaponTags` 判定（SKILLS_42 已列，本檔武器側同步） | weapons.json、loader 驗證 |
-| 3 | `statBonuses` 欄位 | 專武屬性加成 `{str,mag,skl,spd,lck,def,res,cha}`，裝備中生效，預測／狀態面板顯示，AI 評估計入 | weapons.json、combat.ts、detail.ts |
-| 4 | 專武保護與修復 | 專武不可賣出／丟棄；耐久歸零進入破損（不可裝備、不消失）；鍛冶修復介面 | inventory.ts、鍛冶 UI |
-| 5 | `forgeRecipe` 與素材 | 配方宣告（inputs／gold／output／chapterReq／替代素材）、素材 item、分解掉落版武器、升級鍛冶、修復計價 | data/forge.json（新檔）、據點 UI |
-| 6 | `dropTable`／`chests` | 章節寶箱（座標＋內容物＋開啟條件）、敵掉落（具名必掉／精銳機率）、村莊獎勵；掉落入 convoy 或擊殺者背包規則 | chapters/*.json、state.ts |
-| 7 | `recruit.weaponSwap` | 說得時敵方版武器替換入隊版（§5.2 四宿敵），與 SKILLS_42 說得 tier 切換同批實裝 | characters.json、campaign.ts |
-| 8 | 復活藥水與商店限購 | 實裝 `revive_potion` 據點整備復活流程、`stockLimit` 每章限購（1 瓶／章，經典模式專用）與 `chest_key` 開鎖指令（多米尼克已定案改配暗書＋輔助杖，取消杖攻擊模式需求） | shop.ts、prepHall.ts、campaign.ts、save.ts |
-| 9 | 異常狀態武器 | 毒短刃（毒）、冰魔法（凍結）、封印杖（seal）、淨化杖／解毒藥／聖淨藥水（解除）——狀態系統本體見 SKILLS_42 | combat.ts、狀態 UI |
-| 10 | 能力果實與賣出規則 | 永久能力 +2 道具；賣出價 50% 與商店賣出介面（現行待確認） | items.json、商店 UI |
-| 11 | loader 驗證擴充 | 武器 id 唯一、`exclusiveCharId` 引用存在、type 合法值 17 種、商店／配方／掉落引用存在、專武不上架檢查 | loader |
+| 1 | 新 type 入庫與判定 | `whip`／`hammer`／`song` 已實裝（`wind`／`dark` 亦已入庫）；**待補：`ice` 加入 `weaponElement`／`isReason` 與 `ELEMENT_STYLE`、`halberd` 加入 `triangleBonus` 槍系及兩者 SVG** | 進行中（types.ts、combat.ts、detail.ts） |
+| 2 | `tags` 欄位 | 武器 `tags: string[]`（薙刀 `["naginata"]`），供技能 `weaponCondition.weaponTags` 判定 | ○待補（weapons.json、loader） |
+| 3 | `statBonuses` 欄位 | 專武屬性加成 `{str,mag,skl,spd,lck,def,res,cha}`，裝備中生效，預測／狀態面板顯示，AI 評估計入 | ○待補（weapons.json、combat.ts、detail.ts） |
+| 4 | 專武保護與修復 | 專武不可賣出／丟棄；耐久歸零進入破損（不可裝備、不消失）；鍛冶修復介面 | ✅ 已實裝（W1-02／W3B-02） |
+| 5 | `forgeRecipe` 與素材 | 配方宣告（`inputs`／`altInputs`／`gold`／`output`／`chapterReq`／`unique`）、素材 item、分解、升級強化、修復計價 | ✅ 已實裝（`data/forge.json`／W3B-02） |
+| 6 | `dropTable`／`chests` | 章節寶箱、敵掉落（具名必掉／精銳機率）、村莊獎勵；背包滿自動入 `convoy` | ✅ 已實裝（Wave 1／W2-04） |
+| 7 | `recruit.weaponSwap` | 說得時敵方版武器替換入隊版（§5.2 四宿敵），與 SKILLS_42 說得 tier 切換同批實裝 | ○待補（Wave 4B/5） |
+| 8 | 復活藥水與商店限購 | `revive_potion` 據點整備復活流程、`stockLimit` 每章限購（1 瓶／章，經典模式專用）與 `chest_key`／`door_key` 開鎖指令 | ✅ 已實裝（Wave 1／W4-02） |
+| 9 | 異常狀態武器 | 毒短刃（毒）、凍結（freeze）、封印（seal）、狀態解除與 Boss 抗性 | ✅ 核心已實裝（W2-03；`ice` 武器待補） |
+| 10 | 能力果實與賣出規則 | 永久能力道具（如 `angelic_robe`）與賣出價 50% 商店介面 | ✅ 已實裝（Wave 1／W3-03） |
+| 11 | loader 驗證擴充 | 武器 id 唯一、`exclusiveCharId` 引用存在、type 合法值 17 種、商店／配方／掉落引用存在、專武不上架檢查 | 部分已實裝（持續擴充 loader） |
 
 ## 8. 與現行 29 把衝突檢查結果
 

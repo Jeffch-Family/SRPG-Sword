@@ -5,18 +5,17 @@
 > - **現行製圖與交付唯一權威**：`docs/ROSTER_ID_MASTER.md`、`docs/STYLE_LOCK.md`、`docs/BATTLE_ANIM_SPEC.md`、`docs/WEAPON_STYLE.md`、`docs/MAP_BG_SPEC.md`、`docs/BGM_TRACKS.md`。
 > - **音訊授權紀錄實際路徑**：`public/assets/audio/LICENSES_AUDIO.md`（修正舊文 `LICENSES.md` 檔名筆誤）。
 
-## 0. 現行最急需補齊的量產素材缺口（Ch.02–Ch.14）
+## 0. 現行最急需補齊的量產素材缺口（Ch.07–Ch.14）
 
 | 類別 | 待補內容 | 參考規格書 |
 |---|---|---|
-| **Ch.01–Ch.04 角色與魔物（✅ 已完工封板）** | Ch.02（`ren`/`silas`/`tsukasa`）、Ch.03（`riku`/`suzu`/`elena`/`viktor`/`valhart`/`imperial_knight`）、Ch.04（`hayato`/`gareth`/`lilith`/`mars`/`saku`＋`demon_shaman`/`harpy` 等 8 種魔王軍魔物）之外部 WebP 已全數入庫封板 | `STYLE_LOCK.md`、`ENEMY_UNITS_AND_MONSTERS.md` |
-| **Ch.05 首批新角** | Ch.05 角色（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`＋視排程 `evil_eye`/`ogre_beast`）之立繪、3.5 頭身地圖小人與戰鬥 8 幀（Ch.01–Ch.04 15 張 3.5 頭身地圖小人重繪已於 2026-12-28 ✅ 完工封板） | `STYLE_LOCK.md` §2、`QA_PLAYTEST_SPEC.md` 鐵律 8 |
-| **Ch.01 進階補完（延後）** | 月見里 澪（`mio`）T1 薙刀部道服全套重繪（取代現行巫女束袖過渡版）＋ 既有角色補必殺幀（Wave 3） | `STYLE_LOCK.md` §5、`BATTLE_ANIM_SPEC.md` |
+| **Ch.01–Ch.06 角色與魔物（✅ 已入庫）** | Ch.02–Ch.04（`ren`/`silas`/`tsukasa`/`riku`/`suzu`/`elena`/`viktor`/`valhart`/`hayato`/`gareth`/`lilith`/`mars`/`saku`＋8 種魔王軍魔物）、Ch.05（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`/`evil_eye`/`ogre_beast`/`supply_cart`）與 Ch.06（`kenta`/`noah`/`dominic`/`aurelia`/`reina`/`imperial_cleric`/`jail_spider`）之外部 WebP 已全數入庫（Ch.06 待 L3 PASS） | `STYLE_LOCK.md`、`ENEMY_UNITS_AND_MONSTERS.md` |
+| **Ch.01 進階補完（延後）** | 月見里 澪（`mio`）現行戰鬥 8 幀已於 PR #71 修正對齊立繪並受 `PUBLIC_SPRITE_OVERRIDES` 保護；T1 薙刀部道服全套重繪與既有角色必殺幀留待後段排程 | `STYLE_LOCK.md` §5、`BATTLE_ANIM_SPEC.md` |
 | **立繪表情差分與 Ch.00 日常服** | `normal/smile/angry/sad` 正式差分（取代 CSS 濾鏡）＋ Ch.00 優先 7 人聖櫻高校完整制服 | `CHARACTERS_43.md` §四 |
-| **地圖與戰鬥全景** | Ch.01–Ch.04 地圖底圖與 5 張原生 `2560×720` `2W` 戰鬥背景皆已 ✅ 完工；待補 **Ch.05–Ch.14** 地圖底圖、`2W` 戰鬥全景與過場 CG | `MAP_BG_SPEC.md` §6–§8 |
-| **新 BGM／跨平台 SE** | 三幕分幕／宿敵／結局等 12 組擴充 BGM；現有 43 個 `.ogg` SE 遷移為 `.m4a`/`.mp3`（相容 iOS）＋補 12 個新玩法 SE | `BGM_TRACKS.md` §二–§五 |
-| **UI／圖示／CG** | 剩餘新武器／技能／勢力紋章 SVG、標題主視覺與三大結局 CG | `docs/UI_STYLE_GUIDE.md` |
-| **後續章節敵方女性普通兵與魔物（Ch.06+）** | `demon_shaman`／`harpy` 已於 Ch.04 ✅ 上線；待補 `imperial_cleric`（Ch.06）、`imperial_pegasus`（Ch.08/11）、`banshee`（Ch.10） | `ENEMY_UNITS_AND_MONSTERS.md`、`STYLE_LOCK.md` |
+| **地圖與戰鬥全景** | Ch.01–Ch.06 地圖底圖、原生 `2560×720` `2W` 戰鬥背景與過場 CG（含 `ch05CanyonCrossroads`/`ch06StigmaPrison`/`ch06SoulFurnace`）皆已 ✅ 入庫；待補 **Ch.07–Ch.14** 地圖底圖、`2W` 戰鬥全景與過場 CG | `MAP_BG_SPEC.md` §6–§8 |
+| **新 BGM／跨平台 SE** | 43 個 SE 已 ✅ 遷移 `.mp3`（W3B-04）且 10 檔戰鬥 SE 已柔化（PR #84）；分章／宿敵 BGM 已補齊 6 首外部 4A `.mp3`（6/6 地圖獨立分曲），尚待補 Ch.00/07–14 劇情曲、4 首一般戰鬥變奏曲與 12 個新玩法 SE | `BGM_TRACKS.md` §二–§八 |
+| **UI／圖示／CG** | 剩餘 `ice`/`halberd` 武器 SVG、技能／勢力紋章 SVG、標題主視覺與三大結局 CG | `docs/UI_STYLE_GUIDE.md` |
+| **後續章節敵方女性普通兵與魔物（Ch.08+）** | `demon_shaman`／`harpy`／`imperial_cleric`／`jail_spider` 已上線；待補 `imperial_pegasus`（Ch.08/11）、`banshee`（Ch.10） | `ENEMY_UNITS_AND_MONSTERS.md`、`STYLE_LOCK.md` |
 | **外包基準包** | 將原作者本機 `art-src-24e`～`29` 之代表基準縮圖放入共享參考目錄，供外包畫師對齊畫風與頭部安全框 | `STYLE_LOCK.md` §6 |
 
 ---
