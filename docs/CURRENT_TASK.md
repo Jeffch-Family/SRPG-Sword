@@ -1,12 +1,12 @@
 # Current Task（目前工單與交接單）
 
 - **目前階段**：Milestone — **Ch.06《聖痕的真相》L3 ALL PASS 正式封板並串接主線 `CHAPTER_ORDER`（副標 `Ch.01–06`｜`JS err=0`｜`844×390` 頂欄零重疊已修）｜準備進入 Ch.07《舊土的鐵騎》規劃**
-- **上一階段成果（Ch.01–Ch.06 封板串接主線＋Wave 3B/4A＋PR #70–#85 全綠合併）**：
+- **上一階段成果（Ch.01–Ch.06 封板串接主線＋Wave 3B/4A＋PR #70–#86 全綠合併）**：
   - **PR #70–#72**：Act 1（Ch.01–Ch.05）串接主線 `CHAPTER_ORDER`、W3B-01 完工、`mio` 戰鬥 8 幀修正受 `PUBLIC_SPRITE_OVERRIDES` 保護、`AGENTS.md` §3.5 資產真值表補齊。
   - **PR #74–#77（Wave 3B）**：`W3B-02`（成長／BEXP／演習／`data/forge.json`／經濟與 Wlv 校準）、`W3B-03`（點名簿＋宿敵命運線／擊破星／28 組固定 3 格支援／室內騎兵懲罰）、`W3B-04`（iOS `GainNode`／43 個 SE `.mp3`／切頁靜音／設定滑桿與標題 Credits）。
   - **PR #78–#83（Wave 4A＋Ch.06 L1.5/L2 QA）**：Ch.06 外部美術與對話入庫、`W4-01`–`W4-04`、`scripts/check-sprite-metrics.mjs` L1 像素 CI、L1.5 BFS 可達性修復（`stage150`）、`propLayer` 插畫互動物件與貼圖快取毒化修正，獲總監 L3 條件式 ALL PASS。
   - **PR #84–#85（4 項實機視聽與地圖修正＋全文件同步）**：Ch.01 要塞底圖保護與 `plainFortress` 路由、6/6 章節獨立 BGM＋雙槽無縫循環、零黑幀轉場與 `keepAtmo` 連戰防崩潰、武器打擊音效分流與 10 檔戰鬥 SE 柔化重壓製；17 份權威文件 P0–P2 全同步。
-  - **Ch.06 封板收尾（`stage152`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 **`Ch.01–06`**。
+  - **Ch.06 封板與完售收尾（PR #86 `44742c0` `stage152`＋`stage153`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 **`Ch.01–06`**；並補齊時光回溯還原鐵柵門／潛行警戒／地形／已觸發增援、奧蕾莉亞 `💬` 頭頂浮標與目標欄提示、Ch.06 邊境演習預設，以及根目錄 `README.md` 與 `public/manifest.json` 同步。
 - **目前待辦／低優先追蹤清單**：
   - **下一階段主線**：規劃 **Ch.07《舊土的鐵騎》** 關卡藍圖（`LEVEL_DESIGN_CH02_14.md`）、美術批次與引擎工單。
   - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 5 首新 魔王魂 BGM 待製作人／總監實聽確認。

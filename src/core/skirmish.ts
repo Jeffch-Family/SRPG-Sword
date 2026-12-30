@@ -8,6 +8,7 @@ export const CHAPTER_RECOMMENDED_LEVEL: Record<string, number> = {
   chapter03: 7,
   chapter04: 9,
   chapter05: 11,
+  chapter06: 13,
 };
 
 export interface SkirmishPreset {
@@ -19,7 +20,7 @@ export interface SkirmishPreset {
   enemies: DeployDef[];
 }
 
-/** 限量邊境演習／遭遇戰設定（Ch.01–05，重用既有地圖與敵軍／魔物模板，零新美術）。 */
+/** 限量邊境演習／遭遇戰設定（Ch.01–06，重用既有地圖與敵軍／魔物模板，零新美術）。 */
 export const SKIRMISH_PRESETS: Record<string, SkirmishPreset> = {
   chapter01: {
     baseChapterId: 'chapter01',
@@ -98,6 +99,23 @@ export const SKIRMISH_PRESETS: Record<string, SkirmishPreset> = {
       { characterId: 'evil_eye', x: 21, y: 6, ai: 'aggressive', level: 11, gold: 60, inventory: ['evil_eye_ray'] },
       { characterId: 'demon_warrior', x: 20, y: 7, ai: 'aggressive', level: 11, gold: 55, inventory: ['steel_axe'] },
       { characterId: 'ogre_beast', x: 21, y: 8, ai: 'aggressive', level: 12, gold: 100, inventory: ['ogre_smash'], dropTable: [{ itemId: 'steel_ingot', chance: 1 }] },
+    ],
+  },
+  chapter06: {
+    baseChapterId: 'chapter06',
+    title: '邊境演習・聖痕監牢外廊掃蕩',
+    maxRuns: 2,
+    recommendedLevel: 13,
+    clearGold: 900,
+    enemies: [
+      { characterId: 'jail_spider', x: 10, y: 12, ai: 'aggressive', level: 12, gold: 55, inventory: ['spider_fang'] },
+      { characterId: 'jail_spider', x: 13, y: 12, ai: 'aggressive', level: 12, gold: 55, inventory: ['spider_fang'] },
+      { characterId: 'soldier', x: 7, y: 10, ai: 'aggressive', level: 12, gold: 60, inventory: ['steel_lance'] },
+      { characterId: 'soldier', x: 16, y: 10, ai: 'aggressive', level: 12, gold: 60, inventory: ['steel_sword'] },
+      { characterId: 'imperial_knight', x: 9, y: 9, ai: 'aggressive', level: 13, gold: 70, inventory: ['steel_lance'] },
+      { characterId: 'imperial_knight', x: 14, y: 9, ai: 'aggressive', level: 13, gold: 70, inventory: ['javelin'] },
+      { characterId: 'enemy_archer', x: 11, y: 8, ai: 'aggressive', level: 13, gold: 65, inventory: ['steel_bow'] },
+      { characterId: 'imperial_knight', x: 12, y: 8, ai: 'aggressive', level: 14, gold: 100, inventory: ['steel_lance'], dropTable: [{ itemId: 'silver_ingot', chance: 1 }] },
     ],
   },
 };

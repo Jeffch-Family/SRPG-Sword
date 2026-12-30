@@ -6,15 +6,16 @@
 
 ## 目前階段
 
-**Act 1（Ch.01–Ch.05）全線實裝並串接主線、`Wave 3B` 核心系統推進中** — 已完成 Ch.01–Ch.05 關卡、四陣營回合流、歌姬再動、飛行與 6 級體型比例、以及 `W3B-01` 戰場核心 UX 補完。試玩：https://jeffch-family.github.io/SRPG-Sword/ （橫式 16:9）
+**Ch.01–Ch.06 全線封板並串接主線 `CHAPTER_ORDER`、`Wave 3B` 與 `Wave 4A` 全數完工** — 已完成 Ch.01–Ch.06 關卡、四陣營回合流、歌姬再動、飛行與 6 級體型比例、BEXP／邊境演習／完整鍛冶、點名簿與宿敵命運線、武器擊破星與固定支援、iOS Web Audio `GainNode`／Credits、以及 L1 實圖像素與 L1.5 BFS 可達性 CI 防線。正式試玩：https://srpg-sword.pages.dev/ （橫式 16:9）
 
 | 階段 | 內容 | 狀態 |
 |---|---|---|
 | 0 | GDD、系統架構、Data Schema、範例 JSON、素材清單 | ✅ 完成 |
 | 1 | 第一章 Vertical Slice：戰棋地圖＋戰前預測＋實機戰鬥＋隨機必殺 Cut-in | ✅ 完成並驗收 |
 | 2 | 劇情對話（LOG/AUTO/FAST/SKIP）、整備（編成換位/倉庫/商店/鍛冶）、3 格存檔＋中斷存檔、雙模式與復活藥水 | ✅ 完成 |
-| 3 | Act 1（Ch.01–Ch.05）全線封板、四陣營混戰／護送／歌姬再動／飛行與 6 級體型比例、`W3B-01` 戰場核心 UX | ✅ 完成（`W3B-02`～`W3B-04` 進行中） |
-| 4 | Ch.06–Ch.14 主線擴充、跨平台音訊遷移、Capacitor 打包 Android | 規劃中 |
+| 3 | Act 1（Ch.01–Ch.05）全線封板、四陣營混戰／護送／歌姬再動／飛行與 6 級體型比例、`Wave 3B`（`W3B-01`–`W3B-04`） | ✅ 完成 |
+| 4 | Act 2 開幕 Ch.06《聖痕的真相》封板（`Wave 4A`：`W4-01`–`W4-04`＋L1/L1.5 CI、無縫分章 BGM、柔化打擊音效） | ✅ 完成 |
+| 5 | Ch.07–Ch.14 主線擴充、Capacitor 打包 Android | 規劃中 |
 
 ## 文件導覽
 
@@ -40,7 +41,7 @@
 ## 重要備註
 
 - **美術規範**：已由早期 Aster Tatariqus 參考過渡並正式定案為低飽和重度戰記厚塗風格，唯一權威見 [docs/STYLE_LOCK.md](docs/STYLE_LOCK.md)（所有角色與美術皆原創）。
-- **部署與公開試玩**：本專案已公開並透過 GitHub Actions（`.github/workflows/pages.yml`）發布至 GitHub Pages（`https://jeffch-family.github.io/SRPG-Sword/`）；`vite.config.ts` 使用 `base: './'`，亦支援本機 `npm run dev` 與日後 Capacitor 打包。
+- **部署與公開試玩**：Push 至 `main` 由 Cloudflare Pages 執行正式部署（`https://srpg-sword.pages.dev/`），並由 GitHub Actions `verify` 執行測試／實圖像素 CI／build 雙防線（舊 `.github/workflows/pages.yml` 僅保留歷史相容）；`vite.config.ts` 使用 `base: './'`，亦支援本機 `npm run dev` 與日後 Capacitor 打包。
 - **音樂與音效授權**：現有試玩音檔與授權紀錄見 `public/assets/audio/LICENSES_AUDIO.md`；公倉再配布合規與跨平台格式遷移規劃見 [docs/BGM_TRACKS.md](docs/BGM_TRACKS.md)。
 
 ## 本機試玩

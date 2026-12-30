@@ -113,6 +113,11 @@ export function chapterObjectiveStatus(state: GameState, campaign?: Campaign | n
       talks.push('我方任一人 → 水瀨 琴音（相鄰對話入隊）');
     }
   }
+  if (ch.id === 'chapter06' && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL4_CH06_MIO_CLASH'))) {
+    if (state.units.some((u) => u.charId === 'aurelia' && u.alive)) {
+      talks.push('月見里 澪 → 奧蕾莉亞（相鄰對話／交鋒，宿敵 #4 雙保險）');
+    }
+  }
 
   const lead = progress[0] ? `｜${progress[0]}` : '';
   const compact = `目標：${victory.length > 22 ? `${victory.slice(0, 22)}…` : victory}${lead}`;
@@ -124,6 +129,7 @@ function defaultDefeatSummary(ch: ChapterDef): string {
   if (ch.id === 'chapter03') return '蒼真或澪重傷撤退，或 4 組礦工全滅';
   if (ch.id === 'chapter04') return '蒼真或澪重傷撤退，或黎明堡旗幟失守';
   if (ch.id === 'chapter05') return '蒼真或澪重傷撤退、3 台馬車全滅，或琴音入隊前陣亡';
+  if (ch.id === 'chapter06') return '蒼真或澪重傷撤退，或 Turn 18 敵方結束時核心仍未毀';
   return '蒼真或澪重傷撤退';
 }
 
@@ -278,6 +284,13 @@ export interface RewindSnapshot {
   minerCages: Record<string, 'trapped' | 'rescued' | 'executed'>;
   openedChests: string[];
   factionHate: GameState['factionHate'];
+  gates?: GameState['gates'];
+  stealthAlerted?: boolean;
+  alertTurn?: number;
+  mapTerrain?: string[];
+  refreshedThisTurn?: string[];
+  rivalTalkUnlocked?: string[];
+  reinforcementsDone?: number[];
   campaignGold: number;
   campaignFlags: Record<string, boolean>;
 }
@@ -308,7 +321,14 @@ export function pushRewindSnapshot(
     units: cloneDeep(state.units),
     minerCages: cloneDeep(state.minerCages),
     openedChests: [...state.openedChests],
-    factionHate: cloneDeep(state.factionHate),
+    factionHate: state.factionHate ? cloneDeep(state.factionHate) : undefined,
+    gates: state.gates ? cloneDeep(state.gates) : undefined,
+    stealthAlerted: state.stealthAlerted,
+    alertTurn: state.alertTurn,
+    mapTerrain: (state.data.chapter.ironGates?.length ?? 0) > 0 ? [...state.data.chapter.map.terrain] : undefined,
+    refreshedThisTurn: state.refreshedThisTurn ? [...state.refreshedThisTurn] : undefined,
+    rivalTalkUnlocked: state.rivalTalkUnlocked ? [...state.rivalTalkUnlocked] : undefined,
+    reinforcementsDone: state.reinforcementsDone ? [...state.reinforcementsDone] : undefined,
     campaignGold: campaign.gold,
     campaignFlags: cloneDeep(campaign.flags ?? {}),
   });
@@ -330,7 +350,14 @@ export function applyRewind(
   state.units = cloneDeep(snap.units);
   state.minerCages = cloneDeep(snap.minerCages);
   state.openedChests = new Set(snap.openedChests);
-  state.factionHate = cloneDeep(snap.factionHate);
+  state.factionHate = snap.factionHate ? cloneDeep(snap.factionHate) : undefined;
+  state.gates = snap.gates ? cloneDeep(snap.gates) : undefined;
+  if ('stealthAlerted' in snap) state.stealthAlerted = snap.stealthAlerted;
+  if ('alertTurn' in snap) state.alertTurn = snap.alertTurn;
+  if (snap.mapTerrain) state.data.chapter.map.terrain = [...snap.mapTerrain];
+  if (snap.refreshedThisTurn) state.refreshedThisTurn = new Set(snap.refreshedThisTurn);
+  if (snap.rivalTalkUnlocked) state.rivalTalkUnlocked = new Set(snap.rivalTalkUnlocked);
+  if (snap.reinforcementsDone) state.reinforcementsDone = new Set(snap.reinforcementsDone);
   campaign.gold = snap.campaignGold;
   campaign.flags = cloneDeep(snap.campaignFlags);
   history.remaining -= 1;
@@ -357,6 +384,8 @@ export function unitOverheadBadges(
   } else if (chId === 'chapter04' && unit.charId === 'saku' && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL2_CH04_REN_TALK'))) {
     talk = true;
   } else if (chId === 'chapter05' && unit.charId === 'kotone' && unit.faction === 'ally_npc') {
+    talk = true;
+  } else if (chId === 'chapter06' && unit.charId === 'aurelia' && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL4_CH06_MIO_CLASH'))) {
     talk = true;
   }
 
