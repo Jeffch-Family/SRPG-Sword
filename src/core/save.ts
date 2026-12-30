@@ -16,6 +16,7 @@ export interface SuspendUnit {
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
   isBoss: boolean; isNamed?: boolean; ai?: string; acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
+  selfBurnPercent?: number; nonLethalLock?: boolean;
   statuses?: UnitStatus[]; sealCooldown?: number;
   dropTable?: DropEntry[];
 }
@@ -33,6 +34,7 @@ export interface SuspendData {
   minerCages?: Record<string, MinerCageStatus>;
   factionHate?: FactionHateMap;
   refreshedThisTurn?: string[];
+  rivalTalkUnlocked?: string[];
   bossDialogueDone: boolean;
   goldEarned: number;
 }
@@ -83,6 +85,8 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     wlv: u.wlv, winPoints: u.winPoints, traits: [...(u.traits ?? [])],
     isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai, acted: u.acted, alive: u.alive,
     ...(u.escaped ? { escaped: true } : {}), goldDrop: u.goldDrop,
+    ...(typeof u.selfBurnPercent === 'number' && u.selfBurnPercent > 0 ? { selfBurnPercent: u.selfBurnPercent } : {}),
+    ...(u.nonLethalLock ? { nonLethalLock: true } : {}),
     ...(u.statuses?.length ? { statuses: u.statuses.map((s) => ({ ...s })) } : {}),
     ...(typeof u.sealCooldown === 'number' && u.sealCooldown > 0 ? { sealCooldown: u.sealCooldown } : {}),
     ...(u.dropTable?.length ? { dropTable: u.dropTable.map((d) => ({ ...d })) } : {}),

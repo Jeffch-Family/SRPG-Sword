@@ -8,6 +8,7 @@ import { activationRate } from './skills';
 import { statusBadgesHtml } from './status';
 import { guaranteedDropBadgesHtml } from './drops';
 import { quickCardLevelLine } from './viewport';
+import { supportCardHtml, weaponKillStarBonus } from './starsSupport';
 
 export const GAME_TITLE = '異界流放戰記';
 export const CHAPTER01_TITLE = '第一章　邊境要塞突圍';
@@ -330,7 +331,7 @@ export function detailBaseStats(unit: Unit): DetailBaseStat[] {
     ['mag', 'Mag', unit.stats.mag, 25], ['skl', 'Skl', unit.stats.skl, 25],
     ['agi', 'Agi', unit.stats.spd, 25], ['luk', 'Luk', unit.stats.lck, 25],
     ['def', 'Def', unit.stats.def, 25], ['res', 'Res', unit.stats.res, 25],
-    ['wlv', 'Wlv', unit.wlv ?? 1, WLV_CAP], ['wp', 'W.P.', unit.winPoints ?? 0, 25],
+    ['wlv', 'Wlv', unit.wlv ?? 1, WLV_CAP], ['wp', 'W.P.', unit.winPoints ?? 0, 30],
   ];
   return rows.map(([key, label, value, max]) => ({ key, label, value, max, colorClass: `ud-stat-${key}` }));
 }
@@ -417,12 +418,13 @@ export function quickCardTerrainName(name: string): string {
 /** #22-v11 速查卡實際渲染 HTML（main 直接使用；測試驗 DOM 字串而非只驗 helper）。
  * 根因：舊版稱號與陣營膠囊同列 nowrap，稱號被 overflow 擠掉只剩陣營；底行又被右下
  * [詳細] 鈕壓住右端。現稱號獨占一行、陣營獨立膠囊、底行精簡且 CSS 預留按鈕寬。 */
-export function quickCardHtml(data: GameData, u: Unit, portrait: string, portraitStyleAttr = ''): string {
+export function quickCardHtml(data: GameData, u: Unit, portrait: string, portraitStyleAttr = '', units?: Unit[]): string {
   const w = equippedWeapon(data, u);
   const cls = data.classes.get(u.classId);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
   const d = derivedStats(data, u);
   const epithet = epithetForUnit(data, u);
+  const star = weaponKillStarBonus(u.winPoints);
   const sgn = (n: number) => `${n >= 0 ? '+' : ''}${n}`;
   return `
     <button class="uc-detail-btn" id="uc-detail-btn" title="角色詳情">[詳細]</button>
@@ -441,7 +443,7 @@ export function quickCardHtml(data: GameData, u: Unit, portrait: string, portrai
       <div><span>攻速</span><b>${d.atkSpeed}${w && Math.max(0, w.weight - u.stats.con) > 0 ? '<i class="ud-down">▼</i>' : ''}</b></div>
       <div><span>射程</span><b>${d.range}</b></div>
     </div>
-    <div class="uc-sub uc-terrain-line">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}` : '無裝備'}　${quickCardTerrainName(terr.name)}｜防${sgn(terr.defBonus)}｜迴${sgn(terr.avoidBonus)}</div>`;
+    <div class="uc-sub uc-terrain-line">${w ? `${WEAPON_TYPE_ICONS[w.type] ?? '⚔'} ${w.name}${star.stars > 0 ? ` <span class="uc-star">${star.label}</span>` : ''}` : '無裝備'}　${quickCardTerrainName(terr.name)}｜防${sgn(terr.defBonus)}｜迴${sgn(terr.avoidBonus)}</div>${units ? supportCardHtml(data, u, units) : ''}`;
 }
 
 /** #22-v11 預測卡數值列實際渲染（main 直接使用）：三段 flex + tabular-nums，

@@ -2,17 +2,22 @@
 // 純函式產生 HTML，供 main.ts 渲染與測試驗實際 DOM 字串。
 import type { GameData } from './types';
 import { countRevivePotions, type Campaign } from './campaign';
+import { chapterRivalBriefingHints } from './roster';
 
 export interface PrepBriefing { speaker: string; lines: string[] }
 
 export function shioriBriefing(chapterTitle: string, deployCount: number, maxDeploy: number, rosterNames: string[] = [], chapterId = ''): PrepBriefing {
   const roster = rosterNames.filter(Boolean);
+  const rivalHints = chapterId && chapterId !== 'chapter01' && chapterId !== 'chapter02'
+    ? chapterRivalBriefingHints(chapterId)
+    : [];
   return {
     speaker: '佐倉 栞',
     lines: roster.length ? [
       `${chapterTitle}：依本章目標出擊，奪回主動權。`,
       `編成 ${deployCount}/${maxDeploy}：${roster.join('・')}。前排壓制，遠程與治療勿過度前壓。`,
       ...(chapterId === 'chapter02' ? ['黑羽司第 5 回合自北方登場，實力懸殊勿近身硬拚；蒼真可在 3 格內隔空對話埋下說得伏筆後向西脫出，或撐滿 10 回合。焦土火焰格每回合 -3 HP。'] : []),
+      ...rivalHints,
       '裝備確認好就出發，老師等你們回來。',
     ] : [
       `${chapterTitle}：擊敗葛雷姆，奪回要塞。`,
@@ -52,6 +57,7 @@ export function prepHallAsideHtml(shioriUrl: string, briefing: PrepBriefing, por
     <div class="prep-hall-briefing">
       <div class="prep-hall-name">${briefing.speaker}<span>導師・軍議據點</span></div>
       ${briefing.lines.map((l) => `<p>${l}</p>`).join('')}
+      <button class="prep-btn prep-roster-btn" id="prep-roster-btn" data-open-roster="1">📖 點名簿・宿敵線</button>
     </div>
   </aside>`;
 }

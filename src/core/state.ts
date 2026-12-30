@@ -6,7 +6,7 @@ import { Rng } from './rng';
 import { manhattan, moveCostOf, terrainAt, legalWeaponOptions } from './grid';
 import { clampUnitStatsToCaps, gainExp, LEVEL_CAP, syncUnitPromotionUnlocks, type LevelUpResult } from './growth';
 import { applySkirmishExpDecay } from './skirmish';
-import { tickPoisonTurnStart, tickStatusesTurnEnd } from './status';
+import { tickPoisonTurnStart, tickSelfBurnTurnStart, tickStatusesTurnEnd } from './status';
 
 /** 四陣營標準回合順序：我方 → 友軍補給隊 → 聖輝帝國軍 → 魔王軍。 */
 export const PHASE_ORDER: readonly TurnPhase[] = ['player', 'ally_npc', 'enemy', 'enemy2'];
@@ -22,6 +22,7 @@ export interface GameState {
   minerCages: Record<string, MinerCageStatus>; // 礦工牢籠狀態（trapped / rescued / executed）
   factionHate?: FactionHateMap;    // 三方混戰動態仇恨（受第三方攻擊後對該陣營 +80 持續 3 回合）
   refreshedThisTurn: Set<string>;  // W3-02：本回合已接受歌唱再行動之單位 uid（每回合每人限 1 次）
+  rivalTalkUnlocked: Set<string>;  // Q5：Ch.11–13 已對話解鎖「破印一擊／封刃一擊」之鍵（"chapterId:targetCharId"）
 }
 
 export function makeUnit(
@@ -88,6 +89,8 @@ export function makeUnit(
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
     retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
+    ...(typeof deploy.selfBurnPercent === 'number' && deploy.selfBurnPercent > 0 ? { selfBurnPercent: deploy.selfBurnPercent } : {}),
+    ...(deploy.nonLethalLock ? { nonLethalLock: true } : {}),
     acted: false, alive: true,
     growthRates, portrait: def.portrait,
   };
@@ -134,7 +137,7 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   return {
     data, units, turn: 1, phase: 'player',
     rng: new Rng(seed), reinforcementsDone: new Set<number>(), openedChests: new Set<string>(),
-    minerCages, factionHate: {}, refreshedThisTurn: new Set<string>(),
+    minerCages, factionHate: {}, refreshedThisTurn: new Set<string>(), rivalTalkUnlocked: new Set<string>(),
   };
 }
 
@@ -674,6 +677,7 @@ export function startFactionTurn(state: GameState, faction: TurnPhase, opts?: { 
     if (u.faction !== faction || !u.alive) continue;
     u.acted = false;
     tickPoisonTurnStart(u);
+    tickSelfBurnTurnStart(u);
   }
 }
 
@@ -696,6 +700,7 @@ export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: 
     // 焦土火焰地形：回合開始固定傷害（保底 1 HP，不因地形直接敗北）
     if ((terrain.damagePerTurn ?? 0) > 0) u.hp = Math.max(1, u.hp - (terrain.damagePerTurn ?? 0));
     tickPoisonTurnStart(u);
+    tickSelfBurnTurnStart(u);
   }
   if (!opts?.skipMinerExecution) tickMinerCages(state);
   // Ch.04 Turn 8 總攻相位切換：瑪爾斯由 guard 轉為 aggressive
@@ -705,11 +710,12 @@ export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: 
   }
 }
 
-/** 敵方階段開始時結算敵軍中毒傷害（保底 1 HP）。 */
+/** 敵方階段開始時結算敵軍中毒傷害與自燃扣血（皆保底 1 HP）。 */
 export function startEnemyTurnStatuses(state: GameState): void {
   for (const u of state.units) {
     if (u.faction !== 'enemy' || !u.alive) continue;
     tickPoisonTurnStart(u);
+    tickSelfBurnTurnStart(u);
   }
 }
 
@@ -761,6 +767,8 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
       retreatHpPercent: [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && typeof e.retreatHpPercent === 'number')?.retreatHpPercent,
+      ...(typeof su.selfBurnPercent === 'number' && su.selfBurnPercent > 0 ? { selfBurnPercent: su.selfBurnPercent } : {}),
+      ...(su.nonLethalLock ? { nonLethalLock: true } : {}),
       acted: su.acted, alive: su.alive,
       ...(su.escaped ? { escaped: true } : {}),
       ...(su.statuses?.length ? { statuses: su.statuses.map((s) => ({ ...s })) } : {}),
@@ -788,5 +796,6 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
     minerCages,
     factionHate: suspend.factionHate ? structuredClone(suspend.factionHate) : {},
     refreshedThisTurn: new Set(suspend.refreshedThisTurn ?? []),
+    rivalTalkUnlocked: new Set(suspend.rivalTalkUnlocked ?? []),
   };
 }

@@ -6,6 +6,7 @@ import skillsJson from '../../data/skills.json';
 import terrainJson from '../../data/terrain.json';
 import shopsJson from '../../data/shops.json';
 import forgeJson from '../../data/forge.json';
+import supportsJson from '../../data/supports.json';
 import chapter01Json from '../../data/chapters/chapter01.json';
 import chapter02Json from '../../data/chapters/chapter02.json';
 import chapter03Json from '../../data/chapters/chapter03.json';
@@ -33,7 +34,7 @@ import dlg5MarcusKotone from '../../data/dialogues/ch05_marcus_kotone.json';
 import dlg5BossRetreat from '../../data/dialogues/ch05_boss_retreat.json';
 import dlg5Ending from '../../data/dialogues/ch05_ending.json';
 import type {
-  ChapterDef, CharacterDef, ClassDef, DialogueDef, ForgeConfig, GameData, ShopDef, SkillDef, TerrainDef, WeaponDef,
+  ChapterDef, CharacterDef, ClassDef, DialogueDef, ForgeConfig, GameData, ShopDef, SkillDef, SupportPairDef, TerrainDef, WeaponDef,
 } from '../core/types';
 
 function toMap<T extends { id: string }>(list: T[], label: string): Map<string, T> {
@@ -166,7 +167,21 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
       if (matId && !weapons.has(matId)) throw new Error(`forge repair: unknown material ${matId}`);
     }
   }
-  return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues, items, forge };
+  const supports = supportsJson as unknown as SupportPairDef[];
+  const supportIds = new Set<string>();
+  for (const sp of supports) {
+    if (!sp.id || supportIds.has(sp.id)) throw new Error(`supports: invalid or duplicate id ${sp.id}`);
+    supportIds.add(sp.id);
+    if (!Array.isArray(sp.pair) || sp.pair.length !== 2 || !sp.pair[0] || !sp.pair[1] || sp.pair[0] === sp.pair[1]) {
+      throw new Error(`supports ${sp.id}: pair must contain two distinct character ids`);
+    }
+    for (const [k, v] of Object.entries(sp.bonuses ?? {})) {
+      if (typeof v !== 'number' || !Number.isFinite(v) || v < 0) {
+        throw new Error(`supports ${sp.id}: invalid bonus ${k}=${String(v)}`);
+      }
+    }
+  }
+  return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues, items, forge, supports };
 }
 
 /** 切換目前章節（同一份 data，MapScene 需重繪）。 */

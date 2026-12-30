@@ -1,0 +1,170 @@
+[
+  {
+    "id": "souma_mio",
+    "pair": ["souma", "mio"],
+    "title": "雙刃誓約",
+    "bonuses": { "atk": 1, "hit": 10, "avoid": 10, "crit": 5 }
+  },
+  {
+    "id": "souma_kaede",
+    "pair": ["souma", "kaede"],
+    "title": "二年B班青梅戰友",
+    "bonuses": { "hit": 10, "avoid": 5, "crit": 5 }
+  },
+  {
+    "id": "souma_barton",
+    "pair": ["souma", "barton"],
+    "title": "劍與老槍的託付",
+    "bonuses": { "atk": 1, "def": 1, "hit": 5 }
+  },
+  {
+    "id": "souma_ren",
+    "pair": ["souma", "ren"],
+    "title": "同班信賴",
+    "bonuses": { "def": 1, "hit": 5, "avoid": 10 }
+  },
+  {
+    "id": "souma_tsukasa",
+    "pair": ["souma", "tsukasa"],
+    "title": "昔日班長與劍道勁敵",
+    "bonuses": { "atk": 2, "hit": 10, "crit": 10 }
+  },
+  {
+    "id": "souma_valhart",
+    "pair": ["souma", "valhart"],
+    "title": "異鄉之劍與舊土之誓",
+    "bonuses": { "atk": 2, "def": 1, "hit": 5 }
+  },
+  {
+    "id": "mio_kaede",
+    "pair": ["mio", "kaede"],
+    "title": "社團姊妹",
+    "bonuses": { "hit": 10, "avoid": 10 }
+  },
+  {
+    "id": "mio_rena",
+    "pair": ["mio", "rena"],
+    "title": "祈願與聖光",
+    "bonuses": { "def": 1, "hit": 5, "avoid": 10 }
+  },
+  {
+    "id": "mio_lise",
+    "pair": ["mio", "lise"],
+    "title": "靜水與炎紋",
+    "bonuses": { "atk": 1, "hit": 5, "crit": 5 }
+  },
+  {
+    "id": "mio_aurelia",
+    "pair": ["mio", "aurelia"],
+    "title": "雙巫女的黎明",
+    "bonuses": { "atk": 1, "def": 2, "avoid": 10, "crit": 5 }
+  },
+  {
+    "id": "kaede_lise",
+    "pair": ["kaede", "lise"],
+    "title": "紅圍巾與炎紋書籤",
+    "bonuses": { "hit": 10, "crit": 5 }
+  },
+  {
+    "id": "kaede_kenta",
+    "pair": ["kaede", "kenta"],
+    "title": "弓道部雙箭",
+    "bonuses": { "hit": 10, "crit": 10 }
+  },
+  {
+    "id": "barton_rena",
+    "pair": ["barton", "rena"],
+    "title": "邊境舊友",
+    "bonuses": { "def": 1, "avoid": 10 }
+  },
+  {
+    "id": "barton_elena",
+    "pair": ["barton", "elena"],
+    "title": "舊法爾長槍傳承",
+    "bonuses": { "atk": 1, "def": 1, "hit": 10 }
+  },
+  {
+    "id": "barton_gareth",
+    "pair": ["barton", "gareth"],
+    "title": "舊王國重騎雙璧",
+    "bonuses": { "atk": 1, "def": 2, "hit": 5 }
+  },
+  {
+    "id": "barton_valhart",
+    "pair": ["barton", "valhart"],
+    "title": "白鬚老將重逢",
+    "bonuses": { "atk": 2, "def": 2, "crit": 5 }
+  },
+  {
+    "id": "ren_silas",
+    "pair": ["ren", "silas"],
+    "title": "焦土並肩",
+    "bonuses": { "hit": 10, "avoid": 10 }
+  },
+  {
+    "id": "ren_saku",
+    "pair": ["ren", "saku"],
+    "title": "不棄的救贖",
+    "bonuses": { "atk": 1, "def": 1, "hit": 10, "avoid": 15 }
+  },
+  {
+    "id": "riku_suzu",
+    "pair": ["riku", "suzu"],
+    "title": "礦坑同窗互護",
+    "bonuses": { "def": 2, "hit": 5, "avoid": 5 }
+  },
+  {
+    "id": "riku_elena",
+    "pair": ["riku", "elena"],
+    "title": "鐵壁與藍銀槍",
+    "bonuses": { "atk": 1, "def": 2 }
+  },
+  {
+    "id": "suzu_lise",
+    "pair": ["suzu", "lise"],
+    "title": "魔力倫理雙賢",
+    "bonuses": { "atk": 1, "hit": 10, "crit": 5 }
+  },
+  {
+    "id": "hayato_gareth",
+    "pair": ["hayato", "gareth"],
+    "title": "曉之騎兵陣線",
+    "bonuses": { "atk": 1, "hit": 10, "avoid": 5 }
+  },
+  {
+    "id": "hayato_marcus",
+    "pair": ["hayato", "marcus"],
+    "title": "疾風與銀翼",
+    "bonuses": { "hit": 10, "avoid": 10 }
+  },
+  {
+    "id": "lilith_rena",
+    "pair": ["lilith", "rena"],
+    "title": "提燈與聖堂醫者",
+    "bonuses": { "def": 1, "avoid": 10 }
+  },
+  {
+    "id": "kotone_marcus",
+    "pair": ["kotone", "marcus"],
+    "title": "峽谷護駕之緣",
+    "bonuses": { "def": 1, "avoid": 15 }
+  },
+  {
+    "id": "kotone_mio",
+    "pair": ["kotone", "mio"],
+    "title": "安魂曲與櫻花神殿",
+    "bonuses": { "hit": 10, "avoid": 10 }
+  },
+  {
+    "id": "noah_rin",
+    "pair": ["noah", "rin"],
+    "title": "暗影密道搭檔",
+    "bonuses": { "hit": 10, "avoid": 10, "crit": 10 }
+  },
+  {
+    "id": "seiji_kain",
+    "pair": ["seiji", "kain"],
+    "title": "黎明堡馳援雙豪",
+    "bonuses": { "atk": 2, "crit": 10 }
+  }
+]

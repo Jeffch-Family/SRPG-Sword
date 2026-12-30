@@ -207,6 +207,8 @@
         "defBonus": 1,
         "resBonus": 1,
         "healPercent": 0,
+        "indoor": true,
+        "moveHint": "室內格：騎兵移動耗 2",
         "tile": "assets/tiles/fort.png"
     },
     {
@@ -225,5 +227,41 @@
         "healPercent": 0,
         "moveHint": "僅飛行單位可飛越",
         "tile": "assets/tiles/wall.png"
+    },
+    {
+        "id": "indoor",
+        "name": "室內地板",
+        "moveCost": {
+                         "foot": 1,
+                         "mounted": 2,
+                         "flying": 1,
+                         "armored": 1,
+                         "stealth": 1
+                     },
+        "avoidBonus": 0,
+        "defBonus": 0,
+        "resBonus": 0,
+        "healPercent": 0,
+        "indoor": true,
+        "moveHint": "室內格：騎兵移動耗 2",
+        "tile": "assets/tiles/plain.png"
+    },
+    {
+        "id": "stairs",
+        "name": "階梯",
+        "moveCost": {
+                         "foot": 1,
+                         "mounted": 2,
+                         "flying": 1,
+                         "armored": 1,
+                         "stealth": 1
+                     },
+        "avoidBonus": 10,
+        "defBonus": 1,
+        "resBonus": 0,
+        "healPercent": 0,
+        "indoor": true,
+        "moveHint": "室內格：騎兵移動耗 2",
+        "tile": "assets/tiles/fort.png"
     }
 ]

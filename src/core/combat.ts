@@ -4,7 +4,15 @@ import { consumeWeaponUse, ensureBag, syncInventory } from './inventory';
 import { rollSkill, unitSkills, activationRate } from './skills';
 import { applyStatus, onUnitDamagedStatuses, isWeaponBlockedByStatus } from './status';
 import { applySkirmishExpDecay } from './skirmish';
+import { supportBonusFor, weaponKillStarBonus } from './starsSupport';
 import type { Rng } from './rng';
+
+let activeCombatUnits: Unit[] | undefined;
+function withCombatUnits<T>(units: Unit[] | undefined, fn: () => T): T {
+  const prev = activeCombatUnits;
+  activeCombatUnits = units;
+  try { return fn(); } finally { activeCombatUnits = prev; }
+}
 
 const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
 /** 具名角色（我方／具名 Boss）一般必殺倍率唯一常數。 */
@@ -61,15 +69,17 @@ export function strikeDamageMultiplier(
   return critMult;
 }
 
-/** 基礎命中（Single Source of Truth）：武器命中 + Skl×2 + floor(Lck/2) + floor(Cha/2)（四項衍生公式對稱採 Cha/2）。 */
+/** 基礎命中（Single Source of Truth）：武器命中 + Skl×2 + floor(Lck/2) + floor(Cha/2) + 擊破星命中。 */
 export function baseHitRate(weapon: WeaponDef | null, unit: Unit): number {
   if (!weapon || weapon.type === 'staff' || weapon.type === 'song' || weapon.type === 'item') return 0;
-  return weapon.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + Math.floor((unit.stats.cha ?? 0) / 2);
+  return weapon.hit + unit.stats.skl * 2 + Math.floor(unit.stats.lck / 2) + Math.floor((unit.stats.cha ?? 0) / 2)
+    + weaponKillStarBonus(unit.winPoints).hit;
 }
-/** 基礎必殺（同上 SSOT；對方必避在 calcSide 另扣）。 */
+/** 基礎必殺（同上 SSOT；對方必避在 calcSide 另扣；含擊破星必殺）。 */
 export function baseCritRate(weapon: WeaponDef | null, unit: Unit): number {
   if (!weapon || weapon.type === 'staff' || weapon.type === 'song' || weapon.type === 'item') return 0;
-  return weapon.crit + Math.floor(unit.stats.skl / 2) + Math.floor((unit.stats.cha ?? 0) / 2);
+  return weapon.crit + Math.floor(unit.stats.skl / 2) + Math.floor((unit.stats.cha ?? 0) / 2)
+    + weaponKillStarBonus(unit.winPoints).crit;
 }
 
 /** #22-v10 攻速唯一純函式：速查卡/預測頂卡/切武器比較條/combat 全呼叫此函式，禁各算一份。 */
@@ -153,6 +163,9 @@ export interface ForecastMods {
   targetTerrainName: string; targetTerrainAvoid: number; targetTerrainDef: number;
   ownTerrainName: string; ownTerrainAvoid: number; ownTerrainDef: number;
   effective: boolean;
+  killStars: number; killStarHit: number; killStarCrit: number;
+  supportAtk: number; supportDef: number; supportHit: number; supportAvoid: number; supportCrit: number;
+  supportPartners: string[];
 }
 interface SideCalc { damage: number; hit: number; crit: number; as: number; mods: ForecastMods }
 
@@ -167,20 +180,26 @@ function calcSide(
   const might = effective ? atkWeapon.might * EFFECTIVE_MIGHT_MULT : atkWeapon.might;
   const terrain = terrainAt(data, chapter, def.x, def.y); // 計算正確：受擊方地形
   const ownTerrain = terrainAt(data, chapter, atk.x, atk.y);
+  const star = weaponKillStarBonus(atk.winPoints);
+  const atkSup = supportBonusFor(data, atk, activeCombatUnits);
+  const defSup = supportBonusFor(data, def, activeCombatUnits);
   const isMagicDmg = atkWeapon.damageType ? atkWeapon.damageType === 'magic' : !!atkWeapon.magic;
   const atkStat = isMagicDmg ? atk.stats.mag : atk.stats.str;
   const defStat = isMagicDmg ? def.stats.res : def.stats.def;
   const terrainDef = isMagicDmg ? (terrain.resBonus ?? 0) : terrain.defBonus;
-  const damage = Math.max(0, atkStat + might + tri.dmg - defStat - terrainDef);
+  const damage = Math.max(0, atkStat + might + tri.dmg + atkSup.atk - defStat - terrainDef - defSup.def);
   const atkStats = combatStatsForWeapon(atk, atkWeapon, ownTerrain);
   const defStats = combatStatsForWeapon(def, defWeapon, terrain);
-  const hit = clamp100(atkStats.hit + tri.hit - defStats.avoid);
-  const crit = clamp100(atkStats.crit - defStats.critAvoid);
+  const hit = clamp100(atkStats.hit + tri.hit - defStats.avoid + atkSup.hit - defSup.avoid);
+  const crit = clamp100(atkStats.crit + atkSup.crit - defStats.critAvoid);
   return { damage, hit, crit, as: getEffectiveSpeed(atk, atkWeapon), mods: {
     triangleHit: tri.hit, triangleDmg: tri.dmg,
     targetTerrainName: terrain.name, targetTerrainAvoid: terrain.avoidBonus,
     targetTerrainDef: terrainDef, // 魔法看 resBonus、物理看 defBonus，與傷害結算同源
     ownTerrainName: ownTerrain.name, ownTerrainAvoid: ownTerrain.avoidBonus, ownTerrainDef: ownTerrain.defBonus, effective,
+    killStars: star.stars, killStarHit: star.hit, killStarCrit: star.crit,
+    supportAtk: atkSup.atk, supportDef: atkSup.def, supportHit: atkSup.hit, supportAvoid: atkSup.avoid, supportCrit: atkSup.crit,
+    supportPartners: atkSup.partners.map((p) => p.partnerName),
   } };
 }
 
@@ -200,42 +219,44 @@ export interface Forecast {
  * 攻擊方無武器或持 staff 時 damage/hit/crit 為 0（治療不走預測）。
  */
 export function forecast(
-  data: GameData, chapter: ChapterDef, attacker: Unit, defender: Unit,
+  data: GameData, chapter: ChapterDef, attacker: Unit, defender: Unit, units?: Unit[],
 ): Forecast {
-  const atkW = equippedWeapon(data, attacker);
-  const defW = equippedWeapon(data, defender);
-  const attackerAS = getEffectiveSpeed(attacker, atkW);
-  const defenderAS = getEffectiveSpeed(defender, defW);
-  const dist = manhattan(attacker, defender);
+  return withCombatUnits(units, () => {
+    const atkW = equippedWeapon(data, attacker);
+    const defW = equippedWeapon(data, defender);
+    const attackerAS = getEffectiveSpeed(attacker, atkW);
+    const defenderAS = getEffectiveSpeed(defender, defW);
+    const dist = manhattan(attacker, defender);
 
-  // ForecastSide.hpAfter 語意：該方「自身」在全命中估算下的剩餘 HP
-  // （attacker.hpAfter = 攻擊方被反擊後的 HP；defender.hpAfter = 防守方被攻擊後的 HP），
-  // 對應預測面板左右各顯示「目前 HP → 扣血後」。
-  let atkDamage = 0, atkStrikes = 1, atkHit = 0, atkCrit = 0;
-  let atkMods: ForecastMods | null = null;
-  if (atkW && atkW.type !== 'staff') {
-    const c = calcSide(data, chapter, attacker, defender, atkW, defW);
-    atkDamage = c.damage; atkHit = c.hit; atkCrit = c.crit; atkMods = c.mods;
-    atkStrikes = attackerAS - defenderAS >= 4 ? 2 : 1;
-  }
-  let defSide: ForecastSide | null = null;
-  let defTotalDamage = 0;
-  // 攻擊方第一擊傷害已足以擊殺目標時，目標在反擊前即陣亡，預測面板不得計入敵方反擊傷害
-  const firstHitKills = !!atkW && atkW.type !== 'staff' && atkDamage >= defender.hp;
-  if (!firstHitKills && defW && defW.type !== 'staff' && dist >= defW.range[0] && dist <= defW.range[1]) {
-    const c = calcSide(data, chapter, defender, attacker, defW, atkW);
-    const strikes = defenderAS - attackerAS >= 4 ? 2 : 1;
-    defTotalDamage = c.damage * strikes;
-    defSide = {
-      damage: c.damage, strikes, hit: c.hit, crit: c.crit, mods: c.mods,
-      hpAfter: Math.max(0, defender.hp - atkDamage * atkStrikes),
+    // ForecastSide.hpAfter 語意：該方「自身」在全命中估算下的剩餘 HP
+    // （attacker.hpAfter = 攻擊方被反擊後的 HP；defender.hpAfter = 防守方被攻擊後的 HP），
+    // 對應預測面板左右各顯示「目前 HP → 扣血後」。
+    let atkDamage = 0, atkStrikes = 1, atkHit = 0, atkCrit = 0;
+    let atkMods: ForecastMods | null = null;
+    if (atkW && atkW.type !== 'staff') {
+      const c = calcSide(data, chapter, attacker, defender, atkW, defW);
+      atkDamage = c.damage; atkHit = c.hit; atkCrit = c.crit; atkMods = c.mods;
+      atkStrikes = attackerAS - defenderAS >= 4 ? 2 : 1;
+    }
+    let defSide: ForecastSide | null = null;
+    let defTotalDamage = 0;
+    // 攻擊方第一擊傷害已足以擊殺目標時，目標在反擊前即陣亡，預測面板不得計入敵方反擊傷害
+    const firstHitKills = !!atkW && atkW.type !== 'staff' && atkDamage >= defender.hp;
+    if (!firstHitKills && defW && defW.type !== 'staff' && dist >= defW.range[0] && dist <= defW.range[1]) {
+      const c = calcSide(data, chapter, defender, attacker, defW, atkW);
+      const strikes = defenderAS - attackerAS >= 4 ? 2 : 1;
+      defTotalDamage = c.damage * strikes;
+      defSide = {
+        damage: c.damage, strikes, hit: c.hit, crit: c.crit, mods: c.mods,
+        hpAfter: Math.max(0, defender.hp - atkDamage * atkStrikes),
+      };
+    }
+    const atkSide: ForecastSide = {
+      damage: atkDamage, strikes: atkStrikes, hit: atkHit, crit: atkCrit, mods: atkMods,
+      hpAfter: Math.max(0, attacker.hp - defTotalDamage),
     };
-  }
-  const atkSide: ForecastSide = {
-    damage: atkDamage, strikes: atkStrikes, hit: atkHit, crit: atkCrit, mods: atkMods,
-    hpAfter: Math.max(0, attacker.hp - defTotalDamage),
-  };
-  return { attacker: atkSide, defender: defSide, defenderHpAfter: Math.max(0, defender.hp - atkDamage * atkStrikes), attackerAS, defenderAS };
+    return { attacker: atkSide, defender: defSide, defenderHpAfter: Math.max(0, defender.hp - atkDamage * atkStrikes), attackerAS, defenderAS };
+  });
 }
 
 export interface StrikeEvent {
@@ -302,156 +323,161 @@ export function healDispatchFor(healer: Unit, target: Unit, staff: WeaponDef | n
  */
 export function resolveCombat(
   data: GameData, chapter: ChapterDef, attacker: Unit, defender: Unit,
-  rng: Rng, opts?: { forceSkill?: boolean; playerInvincible?: boolean },
+  rng: Rng, opts?: { forceSkill?: boolean; playerInvincible?: boolean; units?: Unit[] },
 ): CombatResult {
-  const events: StrikeEvent[] = [];
-  const atkW = equippedWeapon(data, attacker);
+  return withCombatUnits(opts?.units, () => {
+    const events: StrikeEvent[] = [];
+    const atkW = equippedWeapon(data, attacker);
 
-  // staff 治療路徑（治療必殺 on_heal 判定，Debug force 必觸發；溢出回滿）
-  if (atkW?.type === 'staff') {
-    const skill = rollSkill(data, attacker, 'on_heal', rng, !!opts?.forceSkill);
-    const mult = skill?.type === 'heal_multiplier' ? skill.value : 1;
-    const amount = Math.min(Math.ceil(healAmount(data, attacker) * mult), defender.maxHp - defender.hp);
-    const targetHpBefore = defender.hp;
-    defender.hp += amount;
-    const staffItem = equippedItem(data, attacker);
-    if (staffItem) consumeWeaponUse(data, attacker, staffItem);
-    const healExp = chapter.isSkirmish && typeof chapter.skirmishRecommendedLevel === 'number'
-      ? applySkirmishExpDecay(HEAL_EXP, attacker.level, chapter.skirmishRecommendedLevel)
-      : HEAL_EXP;
-    events.push({
-      actorUid: attacker.uid, targetUid: defender.uid, hit: true, crit: !!skill,
-      damage: 0, healed: amount, targetHpBefore, targetHpAfter: defender.hp, actorHpAfter: attacker.hp,
-      attackerWeaponId: atkW.id, attackerWeaponType: atkW.type,
-      skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
-    });
-    return { events, expGained: healExp, defenderDied: false, attackerDied: false };
-  }
+    // staff 治療路徑（治療必殺 on_heal 判定，Debug force 必觸發；溢出回滿）
+    if (atkW?.type === 'staff') {
+      const skill = rollSkill(data, attacker, 'on_heal', rng, !!opts?.forceSkill);
+      const mult = skill?.type === 'heal_multiplier' ? skill.value : 1;
+      const amount = Math.min(Math.ceil(healAmount(data, attacker) * mult), defender.maxHp - defender.hp);
+      const targetHpBefore = defender.hp;
+      defender.hp += amount;
+      const staffItem = equippedItem(data, attacker);
+      if (staffItem) consumeWeaponUse(data, attacker, staffItem);
+      const healExp = chapter.isSkirmish && typeof chapter.skirmishRecommendedLevel === 'number'
+        ? applySkirmishExpDecay(HEAL_EXP, attacker.level, chapter.skirmishRecommendedLevel)
+        : HEAL_EXP;
+      events.push({
+        actorUid: attacker.uid, targetUid: defender.uid, hit: true, crit: !!skill,
+        damage: 0, healed: amount, targetHpBefore, targetHpAfter: defender.hp, actorHpAfter: attacker.hp,
+        attackerWeaponId: atkW.id, attackerWeaponType: atkW.type,
+        skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
+      });
+      return { events, expGained: healExp, defenderDied: false, attackerDied: false };
+    }
 
-  const miracleUsed = new Set<string>();
-  let attackerHitAny = false;
+    const miracleUsed = new Set<string>();
+    let attackerHitAny = false;
 
-  const doStrike = (actor: Unit, target: Unit, isExtra: boolean): void => {
-    if (!actor.alive || !target.alive) return;
-    const weapon = equippedWeapon(data, actor);
-    if (!weapon || weapon.type === 'staff') return;
-    const targetHpBefore = target.hp; // 該擊前真實 HP（extra_strike 遞迴各自記錄）
-    const targetWeapon = equippedWeapon(data, target);
-    const calc = calcSide(data, chapter, actor, target, weapon, targetWeapon);
+    const doStrike = (actor: Unit, target: Unit, isExtra: boolean): void => {
+      if (!actor.alive || !target.alive) return;
+      const weapon = equippedWeapon(data, actor);
+      if (!weapon || weapon.type === 'staff') return;
+      const targetHpBefore = target.hp; // 該擊前真實 HP（extra_strike 遞迴各自記錄）
+      const targetWeapon = equippedWeapon(data, target);
+      const calc = calcSide(data, chapter, actor, target, weapon, targetWeapon);
 
-    // 攻擊技能（每擊最多一個，依 skillIds 順序）
-    let skill = rollSkill(data, actor, 'on_attack', rng, !!opts?.forceSkill); // 反擊同走主動必殺判定
-    if (skill?.type === 'extra_strike' && isExtra) skill = null;
-    let critRate = calc.crit;
-    if (skill?.type === 'crit_boost') critRate = clamp100(critRate + skill.value);
+      // 攻擊技能（每擊最多一個，依 skillIds 順序）
+      let skill = rollSkill(data, actor, 'on_attack', rng, !!opts?.forceSkill); // 反擊同走主動必殺判定
+      if (skill?.type === 'extra_strike' && isExtra) skill = null;
+      let critRate = calc.crit;
+      if (skill?.type === 'crit_boost') critRate = clamp100(critRate + skill.value);
 
-    const hit = rollTrueHit(rng, calc.hit); // #24-A 2RN；DEBUG必殺100%只令技能必發，不改命中率
-    const crit = hit && rng.roll100() < critRate;
-    let damage = 0;
-    let guardSkillId: string | undefined;
-    let guardSkillName: string | undefined;
-    let charmTriggered = false;
-    let healed: number | undefined;
+      const hit = rollTrueHit(rng, calc.hit); // #24-A 2RN；DEBUG必殺100%只令技能必發，不改命中率
+      const crit = hit && rng.roll100() < critRate;
+      let damage = 0;
+      let guardSkillId: string | undefined;
+      let guardSkillName: string | undefined;
+      let charmTriggered = false;
+      let healed: number | undefined;
 
-    if (hit) {
-      const isGenericEnemy = (actor.faction === 'enemy' || actor.faction === 'enemy2') && !actor.isBoss && !actor.isNamed;
-      const critMult = isGenericEnemy ? GENERIC_CRITICAL_DAMAGE_MULT : CRITICAL_DAMAGE_MULT;
-      const skillMult = skill?.type === 'damage_multiplier'
-        ? skill.value
-        : (skill?.type === 'crit_boost' && !crit ? CRIT_BOOST_FLOOR_MULT : undefined);
-      damage = Math.floor(calc.damage * strikeDamageMultiplier(skillMult, crit, critMult));
-      // 防守技能：guard 減傷 / miracle 致命留 1
-      for (const ds of unitSkills(data, target, 'on_defend')) {
-        if (ds.id === 'miracle' || ds.type === 'miracle') {
-          if (damage >= target.hp && target.hp > 1 && !miracleUsed.has(target.uid)
-              && rng.roll100() < activationRate(ds, target)) {
-            damage = target.hp - 1;
-            miracleUsed.add(target.uid);
-            guardSkillId = ds.id; guardSkillName = ds.name;
+      if (hit) {
+        const isGenericEnemy = (actor.faction === 'enemy' || actor.faction === 'enemy2') && !actor.isBoss && !actor.isNamed;
+        const critMult = isGenericEnemy ? GENERIC_CRITICAL_DAMAGE_MULT : CRITICAL_DAMAGE_MULT;
+        const skillMult = skill?.type === 'damage_multiplier'
+          ? skill.value
+          : (skill?.type === 'crit_boost' && !crit ? CRIT_BOOST_FLOOR_MULT : undefined);
+        damage = Math.floor(calc.damage * strikeDamageMultiplier(skillMult, crit, critMult));
+        // 防守技能：guard 減傷 / miracle 致命留 1
+        for (const ds of unitSkills(data, target, 'on_defend')) {
+          if (ds.id === 'miracle' || ds.type === 'miracle') {
+            if (damage >= target.hp && target.hp > 1 && !miracleUsed.has(target.uid)
+                && rng.roll100() < activationRate(ds, target)) {
+              damage = target.hp - 1;
+              miracleUsed.add(target.uid);
+              guardSkillId = ds.id; guardSkillName = ds.name;
+            }
+          } else if (ds.type === 'guard') {
+            if (rng.roll100() < activationRate(ds, target)) {
+              damage = Math.floor(damage * ds.value);
+              guardSkillId = ds.id; guardSkillName = ds.name;
+            }
           }
-        } else if (ds.type === 'guard') {
-          if (rng.roll100() < activationRate(ds, target)) {
-            damage = Math.floor(damage * ds.value);
-            guardSkillId = ds.id; guardSkillName = ds.name;
-          }
+          // negate_counter (vantage)：順序本已是反擊先於追擊，不需處理
         }
-        // negate_counter (vantage)：順序本已是反擊先於追擊，不需處理
-      }
-      // QA 測試鎖血不死模式（?qa=1）：我方最低鎖在 1 HP，不消耗護身符、不觸發 Game Over，戰鬥演出照常播放
-      if (opts?.playerInvincible && target.faction === 'player' && damage >= target.hp && target.hp > 0) {
-        damage = Math.max(0, target.hp - 1);
-      } else if (typeof target.retreatHpPercent === 'number' && target.retreatHpPercent > 0 && damage >= target.hp && target.hp > 0) {
-        // W3-03 三將／具名撤退 Boss 防卡關：單擊或追擊致 HP 歸 0 時強制鎖 HP=1，交戰後 checkBossRetreat 播撤退台詞並離場結算掉落
-        damage = Math.max(0, target.hp - 1);
-      } else if (damage >= target.hp && target.hp > 0) {
-        // #22護身符（道具欄被動）：致命傷自動留1HP、碎裂消耗1個，跳過陣亡流程
-        const { items } = ensureBag(data, target);
-        const ci = items.findIndex((i) => i.itemId === 'guardian_charm' && i.uses > 0);
-        if (ci >= 0) {
-          items.splice(ci, 1); syncInventory(target);
+        // QA 測試鎖血不死模式（?qa=1）：我方最低鎖在 1 HP，不消耗護身符、不觸發 Game Over，戰鬥演出照常播放
+        if (opts?.playerInvincible && target.faction === 'player' && damage >= target.hp && target.hp > 0) {
           damage = Math.max(0, target.hp - 1);
-          charmTriggered = true;
-          guardSkillName = '護身符發動！';
+        } else if (typeof target.retreatHpPercent === 'number' && target.retreatHpPercent > 0 && damage >= target.hp && target.hp > 0) {
+          // W3-03 三將／具名撤退 Boss 防卡關：單擊或追擊致 HP 歸 0 時強制鎖 HP=1，交戰後 checkBossRetreat 播撤退台詞並離場結算掉落
+          damage = Math.max(0, target.hp - 1);
+        } else if (target.nonLethalLock && damage >= target.hp && target.hp > 0) {
+          // Q5 宿敵防誤殺保護：鎖定 HP=1 不死亡（待指定角色對話後以破印一擊／封刃一擊完成說得）
+          damage = Math.max(0, target.hp - 1);
+        } else if (damage >= target.hp && target.hp > 0) {
+          // #22護身符（道具欄被動）：致命傷自動留1HP、碎裂消耗1個，跳過陣亡流程
+          const { items } = ensureBag(data, target);
+          const ci = items.findIndex((i) => i.itemId === 'guardian_charm' && i.uses > 0);
+          if (ci >= 0) {
+            items.splice(ci, 1); syncInventory(target);
+            damage = Math.max(0, target.hp - 1);
+            charmTriggered = true;
+            guardSkillName = '護身符發動！';
+          }
+        }
+        target.hp = Math.max(0, target.hp - damage);
+        if (damage > 0) onUnitDamagedStatuses(target, damage);
+        if (target.hp <= 0) {
+          target.alive = false;
+          actor.winPoints = (actor.winPoints ?? 0) + 1; // #22 W.P.擊破+1
+        } else if (weapon.inflictStatus) {
+          applyStatus(target, weapon.inflictStatus.id, {
+            turns: weapon.inflictStatus.turns,
+            sealScope: weapon.inflictStatus.sealScope,
+          });
+        }
+        if (actor === attacker) attackerHitAny = true;
+        if (skill?.type === 'heal_on_hit' && damage > 0) {
+          healed = Math.min(Math.floor(damage * skill.value), actor.maxHp - actor.hp);
+          actor.hp += healed;
         }
       }
-      target.hp = Math.max(0, target.hp - damage);
-      if (damage > 0) onUnitDamagedStatuses(target, damage);
-      if (target.hp <= 0) {
-        target.alive = false;
-        actor.winPoints = (actor.winPoints ?? 0) + 1; // #22 W.P.擊破+1
-      } else if (weapon.inflictStatus) {
-        applyStatus(target, weapon.inflictStatus.id, {
-          turns: weapon.inflictStatus.turns,
-          sealScope: weapon.inflictStatus.sealScope,
-        });
+      const usedItem = equippedItem(data, actor);
+      if (usedItem) consumeWeaponUse(data, actor, usedItem);
+      events.push({
+        actorUid: actor.uid, targetUid: target.uid, hit, crit, damage,
+        skillId: skill?.id, skillName: skill?.name ?? (opts?.forceSkill ? '必殺' : undefined), cutIn: skill?.cutIn ?? !!opts?.forceSkill,
+        targetHpBefore, targetHpAfter: target.hp, actorHpAfter: actor.hp,
+        attackerWeaponId: weapon.id, attackerWeaponType: weapon.type,
+        healed, guardSkillId, guardSkillName, charmTriggered, effective: calc.mods.effective,
+      });
+      if (skill?.type === 'extra_strike' && !isExtra && target.alive && actor.alive) {
+        const extra = Math.max(1, Math.floor(skill.value) || 1);
+        for (let i = 0; i < extra; i++) doStrike(actor, target, true);
       }
-      if (actor === attacker) attackerHitAny = true;
-      if (skill?.type === 'heal_on_hit' && damage > 0) {
-        healed = Math.min(Math.floor(damage * skill.value), actor.maxHp - actor.hp);
-        actor.hp += healed;
-      }
-    }
-    const usedItem = equippedItem(data, actor);
-    if (usedItem) consumeWeaponUse(data, actor, usedItem);
-    events.push({
-      actorUid: actor.uid, targetUid: target.uid, hit, crit, damage,
-      skillId: skill?.id, skillName: skill?.name ?? (opts?.forceSkill ? '必殺' : undefined), cutIn: skill?.cutIn ?? !!opts?.forceSkill,
-      targetHpBefore, targetHpAfter: target.hp, actorHpAfter: actor.hp,
-      attackerWeaponId: weapon.id, attackerWeaponType: weapon.type,
-      healed, guardSkillId, guardSkillName, charmTriggered, effective: calc.mods.effective,
+    };
+
+    const defW = equippedWeapon(data, defender);
+    const dist = manhattan(attacker, defender);
+    const canCounter = !!defW && defW.type !== 'staff' && !isWeaponBlockedByStatus(defender, defW)
+      && dist >= defW.range[0] && dist <= defW.range[1];
+    const atkAS = getEffectiveSpeed(attacker, atkW);
+    const defAS = getEffectiveSpeed(defender, defW);
+
+    doStrike(attacker, defender, false);                       // 攻擊
+    if (canCounter) doStrike(defender, attacker, false);       // 反擊
+    if (atkAS - defAS >= 4) doStrike(attacker, defender, false); // 攻擊方追擊
+    else if (canCounter && defAS - atkAS >= 4) doStrike(defender, attacker, false); // 防守方追擊
+
+    const bossRetreatTriggered = defender.isBoss
+      && typeof defender.retreatHpPercent === 'number'
+      && defender.retreatHpPercent > 0
+      && defender.hp <= Math.floor((Math.max(1, defender.maxHp) * defender.retreatHpPercent) / 100);
+    const expGained = calcCombatExp({
+      actorLevel: attacker.level,
+      targetLevel: defender.level,
+      targetIsBoss: defender.isBoss,
+      killedOrRetreated: !defender.alive || bossRetreatTriggered,
+      hitAny: attackerHitAny,
+      skirmishRecommendedLevel: chapter.isSkirmish ? chapter.skirmishRecommendedLevel : undefined,
     });
-    if (skill?.type === 'extra_strike' && !isExtra && target.alive && actor.alive) {
-      const extra = Math.max(1, Math.floor(skill.value) || 1);
-      for (let i = 0; i < extra; i++) doStrike(actor, target, true);
-    }
-  };
-
-  const defW = equippedWeapon(data, defender);
-  const dist = manhattan(attacker, defender);
-  const canCounter = !!defW && defW.type !== 'staff' && !isWeaponBlockedByStatus(defender, defW)
-    && dist >= defW.range[0] && dist <= defW.range[1];
-  const atkAS = getEffectiveSpeed(attacker, atkW);
-  const defAS = getEffectiveSpeed(defender, defW);
-
-  doStrike(attacker, defender, false);                       // 攻擊
-  if (canCounter) doStrike(defender, attacker, false);       // 反擊
-  if (atkAS - defAS >= 4) doStrike(attacker, defender, false); // 攻擊方追擊
-  else if (canCounter && defAS - atkAS >= 4) doStrike(defender, attacker, false); // 防守方追擊
-
-  const bossRetreatTriggered = defender.isBoss
-    && typeof defender.retreatHpPercent === 'number'
-    && defender.retreatHpPercent > 0
-    && defender.hp <= Math.floor((Math.max(1, defender.maxHp) * defender.retreatHpPercent) / 100);
-  const expGained = calcCombatExp({
-    actorLevel: attacker.level,
-    targetLevel: defender.level,
-    targetIsBoss: defender.isBoss,
-    killedOrRetreated: !defender.alive || bossRetreatTriggered,
-    hitAny: attackerHitAny,
-    skirmishRecommendedLevel: chapter.isSkirmish ? chapter.skirmishRecommendedLevel : undefined,
+    return {
+      events, expGained,
+      defenderDied: !defender.alive, attackerDied: !attacker.alive,
+    };
   });
-  return {
-    events, expGained,
-    defenderDied: !defender.alive, attackerDied: !attacker.alive,
-  };
 }

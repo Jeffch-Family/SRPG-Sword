@@ -69,12 +69,15 @@ export interface TerrainDef {
   id: string; name: string;
   moveCost: Record<string, number>;
   avoidBonus: number; defBonus: number; resBonus?: number; healPercent: number; damagePerTurn?: number; moveHint?: string; tile?: string;
+  indoor?: boolean;
   [key: string]: unknown;
 }
 export interface DeployDef {
   characterId: string; x: number; y: number;
   ai?: string; inventory?: string[]; isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
   retreatHpPercent?: number;
+  selfBurnPercent?: number;
+  nonLethalLock?: boolean;
   dropTable?: DropEntry[];
   [key: string]: unknown;
 }
@@ -112,6 +115,7 @@ export interface ChapterDef {
   escapeTiles?: Pos[];
   allRescuedFlag?: string;
   deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
+  indoor?: boolean;
   isSkirmish?: boolean;
   skirmishBaseChapterId?: string;
   skirmishRecommendedLevel?: number;
@@ -147,6 +151,19 @@ export interface ForgeConfig {
   dismantle: ForgeDismantleDef[];
   repair: ForgeRepairConfig;
 }
+export interface SupportBonus {
+  atk?: number;
+  def?: number;
+  hit?: number;
+  avoid?: number;
+  crit?: number;
+}
+export interface SupportPairDef {
+  id: string;
+  pair: [string, string];
+  title: string;
+  bonuses: SupportBonus;
+}
 export interface Unit {
   uid: string; charId: string; name: string; title?: string; classId: string;
   faction: Faction; team?: AiTeam; level: number; exp: number;
@@ -165,6 +182,8 @@ export interface Unit {
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   retreatHpPercent?: number;
+  selfBurnPercent?: number;
+  nonLethalLock?: boolean;
   acted: boolean; alive: boolean; escaped?: boolean; retreated?: boolean; goldDrop: number;
   statuses?: UnitStatus[];
   sealCooldown?: number;
@@ -198,4 +217,5 @@ export interface GameData {
   dialogues: Map<string, DialogueDef>;
   items: Map<string, WeaponDef>;
   forge?: ForgeConfig;
+  supports?: SupportPairDef[];
 }
