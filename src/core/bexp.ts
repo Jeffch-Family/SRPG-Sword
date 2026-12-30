@@ -1,6 +1,6 @@
 import type { GameData, StatKey } from './types';
 import type { Campaign, PartyMember } from './campaign';
-import { makeUnit, type GameState } from './state';
+import { evaluateCaptiveSurvivors, makeUnit, type GameState } from './state';
 import { gainExp, LEVEL_CAP, type LevelUpResult } from './growth';
 import type { Rng } from './rng';
 
@@ -80,6 +80,17 @@ export function calculateChapterBexp(state: GameState): BexpBreakdown {
     if (kotone && (kotone.alive || kotone.escaped)) {
       items.push({ label: '水瀨琴音生還', amount: 40 });
     }
+  }
+
+  // W4-02：俘虜生還分級 BEXP 結算（6/6 滿額、4–5 標準、≤3 無額外獎勵）
+  const captives = evaluateCaptiveSurvivors(state);
+  if (captives.total > 0 && captives.bonusBexp > 0) {
+    items.push({
+      label: captives.tier === 'full'
+        ? `俘虜全數生還 ${captives.survived}/${captives.total}`
+        : `俘虜生還 ${captives.survived}/${captives.total}`,
+      amount: captives.bonusBexp,
+    });
   }
 
   const total = items.reduce((s, it) => s + it.amount, 0);

@@ -1,5 +1,5 @@
 import type { Campaign } from './campaign';
-import type { DropEntry, Faction, FactionHateMap, MinerCageStatus, TurnPhase, Unit, UnitStatus } from './types';
+import type { DropEntry, Faction, FactionHateMap, GateState, MinerCageStatus, TurnPhase, Unit, UnitStatus } from './types';
 
 export const SAVE_VERSION = 1;
 export const SAVE_SLOTS = 3;
@@ -15,7 +15,7 @@ export interface SuspendUnit {
   level: number; exp: number; stats: Unit['stats']; maxHp: number; hp: number;
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
-  isBoss: boolean; isNamed?: boolean; ai?: string; acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
+  isBoss: boolean; isNamed?: boolean; ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean; acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
   selfBurnPercent?: number; nonLethalLock?: boolean;
   statuses?: UnitStatus[]; sealCooldown?: number;
   dropTable?: DropEntry[];
@@ -32,6 +32,9 @@ export interface SuspendData {
   eventsDone: number[];
   openedChests?: string[];
   minerCages?: Record<string, MinerCageStatus>;
+  gates?: Record<string, GateState>;
+  stealthAlerted?: boolean;
+  alertTurn?: number;
   factionHate?: FactionHateMap;
   refreshedThisTurn?: string[];
   rivalTalkUnlocked?: string[];
@@ -83,7 +86,11 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     weapons: (u.weapons ?? []).map((i) => ({ ...i })), items: (u.items ?? []).map((i) => ({ ...i })),
     equippedWeaponIndex: u.equippedWeaponIndex,
     wlv: u.wlv, winPoints: u.winPoints, traits: [...(u.traits ?? [])],
-    isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai, acted: u.acted, alive: u.alive,
+    isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai,
+    ...(u.alertAi ? { alertAi: u.alertAi } : {}),
+    ...(u.captiveGroup ? { captiveGroup: u.captiveGroup } : {}),
+    ...(u.stealthDormant ? { stealthDormant: true } : {}),
+    acted: u.acted, alive: u.alive,
     ...(u.escaped ? { escaped: true } : {}), goldDrop: u.goldDrop,
     ...(typeof u.selfBurnPercent === 'number' && u.selfBurnPercent > 0 ? { selfBurnPercent: u.selfBurnPercent } : {}),
     ...(u.nonLethalLock ? { nonLethalLock: true } : {}),

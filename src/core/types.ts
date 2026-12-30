@@ -74,7 +74,9 @@ export interface TerrainDef {
 }
 export interface DeployDef {
   characterId: string; x: number; y: number;
-  ai?: string; inventory?: string[]; isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
+  ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
+  isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
+  inventory?: string[];
   retreatHpPercent?: number;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;
@@ -84,7 +86,36 @@ export interface DeployDef {
 export interface ChapterEvent {
   trigger: string; turn?: number; phase?: TurnPhase; action: string;
   units?: DeployDef[]; dialogueId?: string;
+  alertDelay?: number;
   [key: string]: unknown;
+}
+export interface IronGateDef {
+  id: string;
+  x: number;
+  y: number;
+  hp: number;
+  def: number;
+  openedTerrain?: string;
+  releasesCaptives?: string[];
+}
+export interface GateState {
+  hp: number;
+  maxHp: number;
+  def: number;
+  open: boolean;
+}
+export interface StealthConfig {
+  stealthTurns: number;
+  alertLineY: number;
+  patrolMinY?: number;
+  patrolMaxY?: number;
+}
+export interface CaptiveConfig {
+  charIds: string[];
+  escapeCharIds?: string[];
+  fullRewardBexp?: number;
+  standardRewardBexp?: number;
+  fullRewardItemId?: string;
 }
 export interface ChestDef {
   id?: string;
@@ -111,6 +142,9 @@ export interface ChapterDef {
   events: ChapterEvent[];
   chests?: ChestDef[];
   minerCages?: MinerCageDef[];
+  ironGates?: IronGateDef[];
+  stealthConfig?: StealthConfig;
+  captiveConfig?: CaptiveConfig;
   objectiveTiles?: Pos[];
   escapeTiles?: Pos[];
   allRescuedFlag?: string;
@@ -181,6 +215,7 @@ export interface Unit {
   debugTags?: string[];
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
+  alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   retreatHpPercent?: number;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;
