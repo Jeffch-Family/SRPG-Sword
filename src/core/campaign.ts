@@ -131,6 +131,12 @@ export interface Campaign {
   pairSorties?: Record<string, number>;
   /** 已結算並肩出擊累計之章節 ID（防止重玩／重複結算重複累計）。 */
   pairSortiesRecordedChapters?: string[];
+  /** Q2 獎勵經驗池（BEXP）：過關副目標累積，於據點整備大廳分配。 */
+  bonusExp?: number;
+  /** Q2 每章已通關邊境演習次數：{ chapterId: count }。 */
+  skirmishClears?: Record<string, number>;
+  /** Q3 已合成之唯一鍛冶配方 ID 清單（防重複製作專武）。 */
+  craftedUniqueRecipes?: string[];
 }
 
 export const STARTING_GOLD = 3000;
@@ -171,6 +177,9 @@ export function newCampaign(data: GameData, mode: GameMode = 'casual'): Campaign
     flags: {},
     pairSorties: {},
     pairSortiesRecordedChapters: [],
+    bonusExp: 0,
+    skirmishClears: {},
+    craftedUniqueRecipes: [],
   };
 }
 
@@ -349,6 +358,19 @@ export function normalizeCampaign(data: GameData, raw: Partial<Campaign> | null 
     pairSorties: sanitizePairSorties(raw?.pairSorties),
     pairSortiesRecordedChapters: Array.isArray(raw?.pairSortiesRecordedChapters)
       ? [...new Set(raw.pairSortiesRecordedChapters.filter((id): id is string => typeof id === 'string' && id.length > 0))]
+      : [],
+    bonusExp: typeof raw?.bonusExp === 'number' && Number.isFinite(raw.bonusExp) ? Math.max(0, Math.floor(raw.bonusExp)) : 0,
+    skirmishClears: (() => {
+      const out: Record<string, number> = {};
+      if (raw?.skirmishClears && typeof raw.skirmishClears === 'object') {
+        for (const [k, v] of Object.entries(raw.skirmishClears as Record<string, unknown>)) {
+          if (typeof v === 'number' && Number.isFinite(v) && v > 0) out[k] = Math.floor(v);
+        }
+      }
+      return out;
+    })(),
+    craftedUniqueRecipes: Array.isArray(raw?.craftedUniqueRecipes)
+      ? [...new Set(raw.craftedUniqueRecipes.filter((id): id is string => typeof id === 'string' && id.length > 0))]
       : [],
   };
   for (const m of c.party) {

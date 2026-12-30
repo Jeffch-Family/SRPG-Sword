@@ -1,7 +1,8 @@
-import type { ClassDef, GameData, ItemInstance, SkillDef, Unit, WeaponDef } from './types';
+import type { ChapterDef, ClassDef, GameData, ItemInstance, SkillDef, Unit, WeaponDef } from './types';
 import { equippedItem, equippedWeapon, terrainAt } from './grid';
 import { effectiveWeaponDef } from './forge';
-import { combatStatsForWeapon, healAmountForWeapon, type CombatResult } from './combat';
+import { calcCombatExp, combatStatsForWeapon, healAmountForWeapon, type CombatResult } from './combat';
+import { WLV_CAP } from './growth';
 import { canEquip, ensureBag } from './inventory';
 import { activationRate } from './skills';
 import { statusBadgesHtml } from './status';
@@ -241,23 +242,25 @@ export function skillFormulaText(skill: SkillDef, unit: Unit): string {
  * 結算 EXP 對象：我方攻擊方優先；敵方回合我方反擊殺敵/命中亦必須給 EXP 並跑 EXP 條。
  * 攻擊方我方但已陣亡時不給（死者不領經驗）。
  */
-export function expRecipientFor(attacker: Unit, defender: Unit, result: CombatResult):
+export function expRecipientFor(attacker: Unit, defender: Unit, result: CombatResult, chapter?: ChapterDef):
   { unit: Unit; amount: number } | null {
   if (attacker.faction === 'player') {
     return attacker.alive ? { unit: attacker, amount: result.expGained } : null;
   }
   if (defender.faction === 'player' && defender.alive) {
-    const killExp = Math.max(5, 30 + (attacker.level - defender.level) * 3) + (attacker.isBoss ? 60 : 0);
     const attackerRetreatTriggered = attacker.isBoss
       && typeof attacker.retreatHpPercent === 'number'
       && attacker.retreatHpPercent > 0
       && attacker.hp <= Math.floor((Math.max(1, attacker.maxHp) * attacker.retreatHpPercent) / 100);
-    return {
-      unit: defender,
-      amount: result.attackerDied || attackerRetreatTriggered ? killExp
-        : result.events.some((e) => e.actorUid === defender.uid && e.hit)
-          ? Math.max(2, Math.min(15, 10 + (attacker.level - defender.level) * 2)) : 1,
-    };
+    const amount = calcCombatExp({
+      actorLevel: defender.level,
+      targetLevel: attacker.level,
+      targetIsBoss: attacker.isBoss,
+      killedOrRetreated: result.attackerDied || attackerRetreatTriggered,
+      hitAny: result.events.some((e) => e.actorUid === defender.uid && e.hit),
+      skirmishRecommendedLevel: chapter?.isSkirmish ? chapter.skirmishRecommendedLevel : undefined,
+    });
+    return { unit: defender, amount };
   }
   return null;
 }
@@ -304,6 +307,8 @@ export function unitClassAndTitle(
 /** #22-v3 道具/飾品專屬說明：禁套武器欄位（威力0/命中0/射程0-0）。 */
 export function describeInventoryItem(def: WeaponDef, uses: number): string {
   if (def.type !== 'item') return '';
+  if (def.effect === 'forge_material')
+    return `${def.name}（鍛冶素材）：於鍛冶工坊用於強化、合成或修復`;
   if (def.id === 'guardian_charm' || def.passive === 'guardian_charm')
     return `${def.name}（飾品）：持有時受致命傷自動留 1 HP 並碎裂｜耐久 ${uses}/${def.uses}`;
   if (def.id === 'revive_potion' || def.effect === 'revive_ally')
@@ -325,7 +330,7 @@ export function detailBaseStats(unit: Unit): DetailBaseStat[] {
     ['mag', 'Mag', unit.stats.mag, 25], ['skl', 'Skl', unit.stats.skl, 25],
     ['agi', 'Agi', unit.stats.spd, 25], ['luk', 'Luk', unit.stats.lck, 25],
     ['def', 'Def', unit.stats.def, 25], ['res', 'Res', unit.stats.res, 25],
-    ['wlv', 'Wlv', unit.wlv ?? 1, 25], ['wp', 'W.P.', unit.winPoints ?? 0, 25],
+    ['wlv', 'Wlv', unit.wlv ?? 1, WLV_CAP], ['wp', 'W.P.', unit.winPoints ?? 0, 25],
   ];
   return rows.map(([key, label, value, max]) => ({ key, label, value, max, colorClass: `ud-stat-${key}` }));
 }
@@ -344,12 +349,15 @@ export function detailEquipmentSlots(data: GameData, unit: Unit): { weapons: Det
       const item = list[slotIndex] ?? null;
       const rawDef = item ? data.weapons.get(item.itemId) ?? null : null;
       const def = item ? effectiveWeaponDef(rawDef, item) : null;
-      const chk = item && kind === 'weapon' ? canEquip(data, unit, item.itemId) : { ok: true as const };
+      const broken = kind === 'weapon' && !!item && item.uses <= 0;
+      const chk = item && kind === 'weapon'
+        ? (broken ? { ok: false as const, reason: '破損（可於鍛冶修復）' } : canEquip(data, unit, item.itemId))
+        : { ok: true as const };
       return {
         kind, slotIndex, inventoryIndex: item ? unit.inventory.indexOf(item) : -1,
         item, def, name: def?.name ?? '—',
-        meta: item && def ? `${kind === 'weapon' ? `${def.range[0]}~${def.range[1]}　` : ''}${item.uses}/${def.uses}` : '',
-        equipped: kind === 'weapon' && !!item && (item === eq || slotIndex === (unit.equippedWeaponIndex ?? -1)), // #22-v9 敵我一致 E 標記（索引同源，不靠物件參照）
+        meta: item && def ? `${kind === 'weapon' ? `${def.range[0]}~${def.range[1]}　` : ''}${item.uses}/${def.uses}${broken ? ' [破損]' : ''}` : '',
+        equipped: kind === 'weapon' && !!item && !broken && (item === eq || slotIndex === (unit.equippedWeaponIndex ?? -1)), // #22-v9 敵我一致 E 標記（破損不可裝備）
         exclusive: !!def?.exclusiveCharId, locked: !chk.ok, lockReason: chk.ok ? undefined : chk.reason,
       };
     });

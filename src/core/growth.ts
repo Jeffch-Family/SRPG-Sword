@@ -1,4 +1,4 @@
-import type { StatKey, Unit } from './types';
+import type { StatKey, Unit, WeaponDef } from './types';
 import type { Rng } from './rng';
 
 export interface TierUnlockSpec {
@@ -22,7 +22,16 @@ export interface LevelUpResult {
   promoted?: PromotionGain;
 }
 export const LEVEL_CAP = 40;
+export const WLV_CAP = 20;
+export const WLV_RANK_THRESHOLDS = { E: 1, D: 4, C: 6, B: 8, A: 14, S: 18 } as const;
 export const AUTO_PROMOTION_LEVELS = [5, 12, 22, 32] as const;
+
+/** 計算武器實際裝備所需 Wlv（重校 A=14 / S=18 門檻避免中盤溢破）。 */
+export function effectiveReqWlv(def: Pick<WeaponDef, 'reqWlv' | 'rankReq'>): number {
+  if (def.rankReq === 'S') return Math.max(def.reqWlv ?? 1, WLV_RANK_THRESHOLDS.S);
+  if (def.rankReq === 'A') return Math.max(def.reqWlv ?? 1, WLV_RANK_THRESHOLDS.A);
+  return def.reqWlv ?? 1;
+}
 const STAT_KEYS: StatKey[] = ['hp', 'str', 'mag', 'skl', 'spd', 'lck', 'def', 'res', 'cha', 'con'];
 
 const MAGIC_CLASSES = new Set(['mage', 'cleric', 'dark_mage', 'singer', 'saint']);
@@ -173,9 +182,15 @@ function rollLevelUp(
     const actual = applyStatDelta(unit, k, rolled, caps);
     if (actual > 0) gains[k] = actual;
   }
-  // #22 Wlv獨立成長檢定（wlvGrowth%，多段判定同rollGrowthGain）
-  let wlvGain = rollGrowthGain(unit.wlvGrowth ?? 0, rng);
-  if (wlvGain > 0) unit.wlv = (unit.wlv ?? 1) + wlvGain;
+  // #22 Wlv獨立成長檢定（wlvGrowth%，多段判定同rollGrowthGain，受 WLV_CAP 夾限）
+  const wlvBefore = unit.wlv ?? 1;
+  const rolledWlv = rollGrowthGain(unit.wlvGrowth ?? 0, rng);
+  let wlvGain = 0;
+  if (rolledWlv > 0) {
+    const nextWlv = Math.min(WLV_CAP, wlvBefore + rolledWlv);
+    wlvGain = nextWlv - wlvBefore;
+    unit.wlv = nextWlv;
+  }
 
   // 五階自動轉職保底加成與武器／技能解鎖（Lv.5/12/22/32）
   const promo = promotionBonusesForLevel(unit.level, unit);
@@ -189,8 +204,11 @@ function rollLevelUp(
         gains[k] = (gains[k] ?? 0) + actual;
       }
     }
-    unit.wlv = (unit.wlv ?? 1) + promo.wlvBonus;
-    wlvGain += promo.wlvBonus;
+    const curWlv = unit.wlv ?? 1;
+    const nextWlv = Math.min(WLV_CAP, curWlv + promo.wlvBonus);
+    const actualWlvBonus = nextWlv - curWlv;
+    unit.wlv = nextWlv;
+    wlvGain += actualWlvBonus;
     unit.promotionStage = Math.max(unit.promotionStage ?? 0, promo.tier - 1);
     const unlocks = applyTierUnlocks(unit, promotionUnlocksForUnit(unit, unit.level, customUnlocks ?? unit.promotionUnlocks));
     promoted = {

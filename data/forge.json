@@ -1,0 +1,150 @@
+{
+  "upgradeRequirements": {
+    "1": { "might": 1, "hit": 5, "crit": 0, "gold": 400, "materials": [] },
+    "2": { "might": 2, "hit": 10, "crit": 5, "gold": 800, "materials": [{ "itemId": "iron_ore", "count": 1 }] },
+    "3": { "might": 3, "hit": 15, "crit": 10, "gold": 1400, "materials": [{ "itemId": "steel_ingot", "count": 1 }] }
+  },
+  "recipes": [
+    {
+      "id": "craft_flamecrest_staff",
+      "name": "☆炎紋法杖合成",
+      "output": "flamecrest_staff",
+      "inputs": [
+        { "itemId": "flame_gem", "count": 1 },
+        { "itemId": "blaze_tome", "count": 1 }
+      ],
+      "gold": 1000,
+      "chapterReq": 4,
+      "unique": true,
+      "note": "莉瑟專武合成（唯一）"
+    },
+    {
+      "id": "craft_starsteel_katana",
+      "name": "星鋼武士刀鍛冶",
+      "output": "starsteel_katana",
+      "inputs": [
+        { "itemId": "starsteel", "count": 1 },
+        { "itemId": "steel_sword", "count": 1 }
+      ],
+      "gold": 800,
+      "chapterReq": 5,
+      "note": "變體鍛冶（商店不售）"
+    },
+    {
+      "id": "upgrade_iron_to_steel_sword",
+      "name": "鐵劍 → 鋼劍",
+      "output": "steel_sword",
+      "inputs": [
+        { "itemId": "iron_sword", "count": 1 },
+        { "itemId": "iron_ore", "count": 2 }
+      ],
+      "gold": 220,
+      "chapterReq": 4,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
+      "id": "upgrade_iron_to_steel_lance",
+      "name": "鐵槍 → 鋼槍",
+      "output": "steel_lance",
+      "inputs": [
+        { "itemId": "iron_lance", "count": 1 },
+        { "itemId": "iron_ore", "count": 2 }
+      ],
+      "gold": 310,
+      "chapterReq": 4,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
+      "id": "upgrade_iron_to_steel_axe",
+      "name": "鐵斧 → 鋼斧",
+      "output": "steel_axe",
+      "inputs": [
+        { "itemId": "iron_axe", "count": 1 },
+        { "itemId": "iron_ore", "count": 2 }
+      ],
+      "gold": 240,
+      "chapterReq": 4,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
+      "id": "upgrade_iron_to_steel_bow",
+      "name": "鐵弓 → 鋼弓",
+      "output": "steel_bow",
+      "inputs": [
+        { "itemId": "iron_bow", "count": 1 },
+        { "itemId": "iron_ore", "count": 2 }
+      ],
+      "gold": 280,
+      "chapterReq": 4,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
+      "id": "upgrade_steel_to_silver_sword",
+      "name": "鋼劍 → 銀劍",
+      "output": "silver_sword",
+      "inputs": [
+        { "itemId": "steel_sword", "count": 1 },
+        { "itemId": "silver_ingot", "count": 2 }
+      ],
+      "gold": 750,
+      "chapterReq": 6,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
+      "id": "upgrade_steel_to_silver_lance",
+      "name": "鋼槍 → 銀槍",
+      "output": "silver_lance",
+      "inputs": [
+        { "itemId": "steel_lance", "count": 1 },
+        { "itemId": "silver_ingot", "count": 2 }
+      ],
+      "gold": 710,
+      "chapterReq": 6,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
+      "id": "upgrade_steel_to_silver_bow",
+      "name": "鋼弓 → 銀弓",
+      "output": "silver_bow",
+      "inputs": [
+        { "itemId": "steel_bow", "count": 1 },
+        { "itemId": "silver_ingot", "count": 2 }
+      ],
+      "gold": 650,
+      "chapterReq": 6,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
+      "id": "craft_first_sun_tachi",
+      "name": "☆初陽太刀鍛成",
+      "output": "first_sun_tachi",
+      "inputs": [
+        { "itemId": "starsteel", "count": 1 },
+        { "itemId": "starsteel_katana", "count": 1 }
+      ],
+      "altInputs": [
+        { "itemId": "starsteel", "count": 1 },
+        { "itemId": "silver_sword", "count": 1 }
+      ],
+      "gold": 1200,
+      "chapterReq": 8,
+      "unique": true,
+      "note": "蒼真專武鍛冶（可用銀劍替代星鋼武士刀）"
+    }
+  ],
+  "dismantle": [
+    { "itemId": "iron_whip", "outputs": [{ "itemId": "iron_ore", "count": 2 }], "note": "維克托掉落鐵鞭分解" },
+    { "itemId": "iron_hammer", "outputs": [{ "itemId": "iron_ore", "count": 2 }], "note": "鐵槌分解" },
+    { "itemId": "bone_scimitar", "outputs": [{ "itemId": "iron_ore", "count": 1 }], "note": "骸骨彎刀分解" },
+    { "itemId": "fang_war_hammer", "outputs": [{ "itemId": "silver_ingot", "count": 2 }], "note": "鬼塚掉落狼牙戰槌分解" }
+  ],
+  "repair": {
+    "genericCostFactor": 0.5,
+    "earlySpecialGoldCost": 600,
+    "earlySpecialMaterial": "steel_ingot",
+    "earlySpecialAltMaterial": "mithril_ingot",
+    "specialGoldCost": 1000,
+    "specialMaterial": "mithril_ingot",
+    "specialMagicMaterial": "magic_crystal"
+  }
+}

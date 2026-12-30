@@ -8,8 +8,10 @@ import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapo
 import { newCampaign, syncPartyFromBattle, recordPairSorties, nextChapterId, applyClearGold, normalizeCampaign, livingParty, reviveDeadUnit, snapshotCampaign, restoreCampaignSnapshot, defeatReasonText, hasStoryFlag, setStoryFlag, CHAPTER_ORDER, type Campaign, type PartyMember } from './core/campaign';
 import { isQaMode, buildQaChapterCampaign, qaChapterIds } from './core/qaMode';
 import { buyItem, sellItem, canSellItem } from './core/shop';
-import { isForgeUnlocked, canForgeWeapon, forgeWeapon, formatForgedWeaponName, effectiveWeaponDef, nextForgeUpgrade, clampForgeLevel, MAX_FORGE_LEVEL } from './core/forge';
-import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY } from './core/inventory';
+import { isForgeUnlocked, canForgeWeapon, forgeWeapon, formatForgedWeaponName, effectiveWeaponDef, nextForgeUpgrade, clampForgeLevel, MAX_FORGE_LEVEL, countOwnedItem, formatForgeInputs, repairCostFor, canRepairWeapon, repairWeapon, listForgeRecipes, canCraftRecipe, craftRecipe, dismantleRuleFor, canDismantleWeapon, dismantleWeapon } from './core/forge';
+import { awardChapterBexp, canAllocateBexp, allocateBexp } from './core/bexp';
+import { skirmishStatusFor, recordSkirmishClear, buildSkirmishChapter } from './core/skirmish';
+import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, depositToConvoy, tradeItem, withdrawFromConvoy, MAX_INVENTORY, isBrokenWeapon } from './core/inventory';
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine, GameMode, TurnPhase } from './core/types';
 import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
@@ -1423,7 +1425,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
       refreshHud(); // HP 條逐擊扣（override），死亡單位此時移除
     }
     hpOverride = null;
-    const rec = expRecipient(attacker, defender, result);
+    const rec = expRecipient(attacker, defender, result, data.chapter);
     let ups: LevelUpResult[] = [];
     if (rec && rec.amount > 0) {
       const expBefore = rec.unit.exp;
@@ -1501,7 +1503,7 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const anyDeath = result.defenderDied || result.attackerDied;
   if (!anyDeath) { $('battle-hud').style.display = 'block'; await wait(300); }
   // 結算 EXP 條（一般攻擊/反擊擊殺/反擊命中皆給我方參戰者）
-  const rec = expRecipient(attacker, defender, result);
+  const rec = expRecipient(attacker, defender, result, data.chapter);
   const expUnit = rec?.unit ?? null;
   let levelUps: LevelUpResult[] = [];
   if (rec && rec.amount > 0) {
@@ -1725,6 +1727,29 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     if (!isAllyDeathBgm()) playBgm('off'); // #20 蒼真陣亡哀傷曲持續伴隨敗北畫面至重開/標題
     sfx.death();
     const el = $('result');
+    if (activeSkirmishParentChapterId !== null) {
+      const parentId = activeSkirmishParentChapterId;
+      activeSkirmishParentChapterId = null;
+      campaign = restoreCampaignSnapshot(chapterEntryCampaign, campaign);
+      setChapter(data, parentId);
+      mapScene.setChapter();
+      el.innerHTML = `<div class="result-panel result-defeat"><div class="result-ornament"></div><h2>演習敗北</h2>
+        <div class="gain">邊境演習撤退，已保留戰前整備狀態與演習次數。</div>
+        <div style="margin-top:18px;display:flex;gap:12px;justify-content:center">
+          <button class="dia-btn" id="result-skirmish-return">返回軍議據點</button>
+        </div></div>`;
+      refreshHud();
+      el.style.display = 'flex';
+      $('result-skirmish-return').onclick = () => {
+        unlockAudio();
+        sfx.confirm();
+        el.style.display = 'none';
+        $('stage').classList.remove('in-result');
+        checkEndBusy = false;
+        showPrep();
+      };
+      return true;
+    }
     const defendTile = data.chapter.defeat?.defendTile as { x: number; y: number } | undefined;
     const flagCaptured = !!defendTile && state.units.some((u) => (u.faction === 'enemy' || u.faction === 'enemy2') && u.alive && u.x === defendTile.x && u.y === defendTile.y);
     const escortId = data.chapter.defeat?.escortCharId as string | undefined;
@@ -1779,6 +1804,36 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     $('result-title').onclick = () => location.reload();
     return true;
   }
+  if (activeSkirmishParentChapterId !== null) {
+    const parentId = activeSkirmishParentChapterId;
+    const clearGold = data.chapter.clearGold ?? 0;
+    recordSkirmishClear(campaign, parentId);
+    applyClearGold(campaign, clearGold);
+    goldEarned += clearGold;
+    refreshHud();
+    syncPartyFromBattle(campaign, state.units);
+    playBgm('victory');
+    syncDebugBgm();
+    const el = $('result');
+    el.innerHTML = `<div class="result-panel result-victory"><div class="result-ornament"></div><h2>邊境演習通關！</h2>
+      <div class="gain">${data.chapter.title}<br>第 ${state.turn} 回合通關<br>獲得金錢 <b>${goldEarned} G</b>（含演習賞金 ${clearGold} G）<br>目前持有 <b>${campaign.gold} G</b></div>
+      <div style="margin-top:14px;display:flex;gap:14px;justify-content:center">
+        <button class="dia-btn" id="result-skirmish-return">返回軍議據點</button>
+      </div></div>`;
+    el.style.display = 'flex';
+    $('result-skirmish-return').onclick = () => {
+      unlockAudio();
+      sfx.confirm();
+      el.style.display = 'none';
+      $('stage').classList.remove('in-result');
+      activeSkirmishParentChapterId = null;
+      setChapter(data, parentId);
+      mapScene.setChapter();
+      checkEndBusy = false;
+      showPrep();
+    };
+    return true;
+  }
   // 勝利：過關金錢 → 護送全存獎勵（若有）→ 存活友軍琴音自動入隊 → 章末對話 → 結算
   const clearGold = data.chapter.clearGold ?? 0;
   applyClearGold(campaign, clearGold);
@@ -1803,6 +1858,10 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   syncPartyFromBattle(campaign, state.units);
   recordPairSorties(campaign, campaign.chapterId, state.units);
   settleMinerCageFlags(state, campaign);
+  const bexpAward = awardChapterBexp(campaign, state);
+  const bexpSummary = bexpAward.total > 0
+    ? `<br>獲得獎勵經驗池 <b>+${bexpAward.total} BEXP</b><div class="bexp-breakdown">${bexpAward.items.map((it) => `${it.label} +${it.amount}`).join('・')}</div>`
+    : '';
   const myFlowSeq = flowSeq;
   playBgm('victory');
   syncDebugBgm();
@@ -1816,7 +1875,7 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   mode = 'over'; // 章末對話改過 mode，結算前切回並同步金錢 HUD
   refreshHud();
   el.innerHTML = `<div class="result-panel result-victory"><div class="result-ornament"></div><h2>勝利！</h2>
-    <div class="gain">${clearedTitle}<br>第 ${state.turn} 回合通關<br>獲得金錢 <b>${goldEarned} G</b>（含過關獎勵 ${clearGold} G）<br>目前持有 <b>${campaign.gold} G</b></div>
+    <div class="gain">${clearedTitle}<br>第 ${state.turn} 回合通關<br>獲得金錢 <b>${goldEarned} G</b>（含過關獎勵 ${clearGold} G）<br>目前持有 <b>${campaign.gold} G</b>${bexpSummary}</div>
     <div class="result-slots">${slotBtns}</div>
     <div id="result-saved" style="min-height:1.4em;color:#8df3ff"></div>
     <div style="margin-top:10px;display:flex;gap:14px;justify-content:center">
@@ -2306,6 +2365,7 @@ async function runChapterFlow(skipOpening: boolean) {
 let chapterEntryCampaign: Campaign | null = null;
 
 function startBattle() {
+  activeSkirmishParentChapterId = null;
   checkEndBusy = false;
   chapterEntryCampaign = snapshotCampaign(campaign); // GDD §8.2 敗北重試保留本章整備狀態
   placeDebug('sys');
@@ -2343,9 +2403,44 @@ function startBattle() {
   })();
 }
 
+function startSkirmishBattle(parentChapterId: string) {
+  const st = skirmishStatusFor(campaign, parentChapterId);
+  if (!st.available) { sfx.cancel(); toast('本章邊境演習次數已用完'); return; }
+  const skirmishCh = buildSkirmishChapter(data, parentChapterId);
+  if (!skirmishCh) { sfx.cancel(); toast('本章尚未開放邊境演習'); return; }
+  activeSkirmishParentChapterId = parentChapterId;
+  checkEndBusy = false;
+  chapterEntryCampaign = snapshotCampaign(campaign);
+  placeDebug('sys');
+  clearMapResidualLayers();
+  $('stage').classList.remove('in-prep');
+  data.chapter = skirmishCh;
+  mapScene.setChapter();
+  state = createGame(data, undefined, { deployment, party: campaign.party });
+  dangerZoneOn = false;
+  rewindHistory = createRewindHistory(MAX_REWINDS_PER_CHAPTER);
+  triggeredObjectiveEvents.clear();
+  bossDialogueDone = false;
+  goldEarned = 0;
+  syncChapterTitleAndTerrain();
+  mapScene.root.visible = true;
+  mode = 'idle';
+  playBgm('map_player');
+  syncDebugBgm();
+  refreshHud();
+  mapScene.setCursor(cursor.x, cursor.y);
+  mapScene.focusTile(cursor.x, cursor.y);
+  pushRewindSnapshot(rewindHistory, state, campaign, '演習第 1 回合開始');
+  void showPhaseBanner('player');
+  toast(`邊境演習開始：全滅敵軍！（建議 Lv.${st.recommendedLevel}）`, 2800, 'gold');
+}
+
 // ===== 整備畫面 =====
-type PrepTab = 'deploy' | 'items' | 'shop' | 'forge' | 'save';
+type PrepTab = 'deploy' | 'items' | 'shop' | 'forge' | 'training' | 'save';
+type ForgeSubTab = 'enhance' | 'repair' | 'craft' | 'dismantle';
+let activeSkirmishParentChapterId: string | null = null;
 let prepTab: PrepTab = 'deploy';
+let forgeSubTab: ForgeSubTab = 'enhance';
 let prepSelMember: string | null = null;
 let prepSelItem: { from: 'member' | 'convoy'; index: number } | null = null;
 let prepAsideMode: PrepAsideMode = 'briefing'; // #26-A5.2 左欄預設關卡簡報，選角切大立繪
@@ -2366,7 +2461,8 @@ function prepMemberUnitLike(m: PartyMember) {
 }
 const itemLabel = (item: { itemId: string; uses: number; forgeLevel?: number }) => {
   const def = data.weapons.get(item.itemId)!;
-  return `${formatForgedWeaponName(def.name, item.forgeLevel)}（${item.uses}/${def.uses}）`;
+  const broken = isBrokenWeapon(data, item) ? ' [破損]' : '';
+  return `${formatForgedWeaponName(def.name, item.forgeLevel)}（${item.uses}/${def.uses}）${broken}`;
 };
 
 function placeDebug(where: 'sys' | 'stage') {
@@ -2414,6 +2510,7 @@ function renderPrep() {
     ['items', '道具・倉庫'],
     ['shop', '軍需商店'],
     ...(forgeOpen ? ([['forge', '鍛冶工坊']] as [PrepTab, string][]) : []),
+    ['training', '經驗・演習'],
     ['save', '戰況存檔'],
   ];
   const isClassic = (campaign.mode ?? 'casual') === 'classic';
@@ -2425,7 +2522,7 @@ function renderPrep() {
   el.innerHTML = `
     <div id="prep-hall-bg" style="${prepBgStyle}"></div>
     <div id="prep-head"><h2>軍議據點大廳　｜　${data.chapter.title}</h2>
-      <div class="prep-head-right">${modeBadge}<div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div></div>
+      <div class="prep-head-right">${modeBadge}<div id="prep-bexp">✨ BEXP ${campaign.bonusExp ?? 0}</div><div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
     <div id="prep-hall">${prepAsideHtml()}<div id="prep-body">${prepTabHtml()}</div></div>
     <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
@@ -2441,6 +2538,7 @@ function prepTabHtml(): string {
   if (prepTab === 'items') return prepItemsHtml();
   if (prepTab === 'shop') return prepShopHtml();
   if (prepTab === 'forge') return prepForgeHtml();
+  if (prepTab === 'training') return prepTrainingHtml();
   return prepSaveHtml();
 }
 
@@ -2448,28 +2546,137 @@ function prepForgeHtml(): string {
   if (!isForgeUnlocked(campaign.chapterId)) {
     return '<div class="prep-col"><h4>鍛冶工坊</h4><div class="sub">鍛冶工坊將於 Ch.04《黎明堡之夜》起正式開放。</div></div>';
   }
-  const forgeRow = (item: typeof campaign.convoy[number], ownerLabel: string, refKey: string) => {
-    const raw = data.weapons.get(item.itemId);
-    if (!raw || raw.type === 'item' || raw.type === 'monster' || raw.type === 'staff') return '';
-    const eff = effectiveWeaponDef(raw, item)!;
-    const lv = clampForgeLevel(item.forgeLevel);
-    const next = nextForgeUpgrade(lv);
-    const chk = canForgeWeapon(data, campaign, item);
-    const nextDesc = next
-      ? `→ +${next.level}（威+${next.might} 命+${next.hit} 必+${next.crit}｜${next.cost} G）`
-      : `已達最大強化 (+${MAX_FORGE_LEVEL})`;
-    return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(raw.type)}</span>
-      <div class="prep-item-main"><b>${raw.exclusiveCharId ? '☆' : ''}${itemLabel(item)}</b>
-      <div class="sub">${ownerLabel}｜威${eff.might} 命${eff.hit} 必${eff.crit}｜${nextDesc}</div></div>
-      <div class="right"><button class="prep-btn" data-forge="${refKey}" ${chk.ok ? '' : 'disabled'} title="${chk.ok ? '' : chk.reason}">${next ? `強化 +${next.level}` : '已滿級'}</button></div></div>`;
-  };
-  const partyRows = livingParty(campaign).flatMap((m) =>
-    (m.weapons ?? []).map((item, i) => forgeRow(item, `${memberName(m.charId)} 持有`, `member:${m.charId}:${i}`)),
-  ).filter(Boolean).join('');
-  const convoyRows = campaign.convoy.map((item, i) => forgeRow(item, '倉庫', `convoy:${i}`)).filter(Boolean).join('');
-  return `<div class="prep-col prep-scroll-hint"><h4>成員裝備鍛冶（+1～+3）</h4>${partyRows || '<div class="sub">（沒有可強化的武器）</div>'}</div>
-    <div class="prep-col prep-scroll-hint"><h4>倉庫武器鍛冶</h4>${convoyRows || '<div class="sub">（倉庫中沒有可強化的武器）</div>'}
-    <div class="sub prep-shop-note">強化加成：+1（威+1 命+5｜400G）、+2（威+2 命+10 必+5｜800G）、+3（威+3 命+15 必+10｜1400G）。</div></div>`;
+  const matIds = ['iron_ore', 'steel_ingot', 'silver_ingot', 'mithril_ingot', 'starsteel', 'flame_gem'];
+  const matBar = `<div class="forge-mat-bar">${matIds.map((id) => `<span class="forge-mat-chip">${data.weapons.get(id)?.name ?? id} <b>${countOwnedItem(campaign, id)}</b></span>`).join('')}</div>`;
+  const subTabs: [ForgeSubTab, string][] = [
+    ['enhance', '強化'],
+    ['repair', '修復'],
+    ['craft', '合成'],
+    ['dismantle', '分解'],
+  ];
+  const subTabBar = `<div class="forge-subtabs">${subTabs.map(([id, label]) => `<button class="prep-btn ${forgeSubTab === id ? 'on' : ''}" data-forge-sub="${id}">${label}</button>`).join('')}</div>`;
+
+  let bodyLeft = '';
+  let bodyRight = '';
+  if (forgeSubTab === 'enhance') {
+    const forgeRow = (item: typeof campaign.convoy[number], ownerLabel: string, refKey: string) => {
+      const raw = data.weapons.get(item.itemId);
+      if (!raw || raw.type === 'item' || raw.type === 'monster' || raw.type === 'staff' || raw.type === 'song') return '';
+      const eff = effectiveWeaponDef(raw, item)!;
+      const lv = clampForgeLevel(item.forgeLevel);
+      const next = nextForgeUpgrade(lv, data);
+      const chk = canForgeWeapon(data, campaign, item);
+      const matText = next && next.materials.length > 0 ? `＋${formatForgeInputs(data, next.materials)}` : '';
+      const nextDesc = next
+        ? `→ +${next.level}（威+${next.might} 命+${next.hit} 必+${next.crit}｜${next.cost} G${matText}）`
+        : `已達最大強化 (+${MAX_FORGE_LEVEL})`;
+      return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(raw.type)}</span>
+        <div class="prep-item-main"><b>${raw.exclusiveCharId ? '☆' : ''}${itemLabel(item)}</b>
+        <div class="sub">${ownerLabel}｜威${eff.might} 命${eff.hit} 必${eff.crit}｜${nextDesc}</div></div>
+        <div class="right"><button class="prep-btn" data-forge="${refKey}" ${chk.ok ? '' : 'disabled'} title="${chk.ok ? '' : chk.reason}">${next ? `強化 +${next.level}` : '已滿級'}</button></div></div>`;
+    };
+    const partyRows = livingParty(campaign).flatMap((m) =>
+      (m.weapons ?? []).map((item, i) => forgeRow(item, `${memberName(m.charId)} 持有`, `member:${m.charId}:${i}`)),
+    ).filter(Boolean).join('');
+    const convoyRows = campaign.convoy.map((item, i) => forgeRow(item, '倉庫', `convoy:${i}`)).filter(Boolean).join('');
+    bodyLeft = `<h4>成員裝備強化（+1～+3）</h4>${partyRows || '<div class="sub">（沒有可強化的武器）</div>'}`;
+    bodyRight = `<h4>倉庫武器強化</h4>${convoyRows || '<div class="sub">（倉庫中沒有可強化的武器）</div>'}
+      <div class="sub prep-shop-note">+1（400G）、+2（800G＋鐵礦石×1）、+3（1400G＋鋼錠×1）。</div>`;
+  } else if (forgeSubTab === 'repair') {
+    const repairRow = (item: typeof campaign.convoy[number], ownerLabel: string, refKey: string) => {
+      const raw = data.weapons.get(item.itemId);
+      if (!raw || raw.type === 'item' || raw.type === 'monster' || item.uses >= raw.uses) return '';
+      const cost = repairCostFor(data, item);
+      const chk = canRepairWeapon(data, campaign, item);
+      const brokenBadge = item.uses <= 0 ? ' <span class="broken-tag">破損</span>' : '';
+      const matText = cost && cost.materials.length > 0 ? `＋${formatForgeInputs(data, cost.materials)}` : '';
+      const costText = cost ? `${cost.gold} G${matText}` : '不可修復';
+      return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(raw.type)}</span>
+        <div class="prep-item-main"><b>${raw.exclusiveCharId ? '☆' : ''}${itemLabel(item)}${brokenBadge}</b>
+        <div class="sub">${ownerLabel}｜回復 ${raw.uses - item.uses} 耐久｜費用：${costText}</div></div>
+        <div class="right"><button class="prep-btn" data-repair="${refKey}" ${chk.ok ? '' : 'disabled'} title="${chk.ok ? '' : chk.reason}">修復</button></div></div>`;
+    };
+    const partyRows = livingParty(campaign).flatMap((m) =>
+      (m.weapons ?? []).map((item, i) => repairRow(item, `${memberName(m.charId)} 持有`, `member:${m.charId}:${i}`)),
+    ).filter(Boolean).join('');
+    const convoyRows = campaign.convoy.map((item, i) => repairRow(item, '倉庫', `convoy:${i}`)).filter(Boolean).join('');
+    bodyLeft = `<h4>成員裝備修復</h4>${partyRows || '<div class="sub">（目前沒有受損裝備）</div>'}`;
+    bodyRight = `<h4>倉庫裝備修復</h4>${convoyRows || '<div class="sub">（倉庫中沒有受損裝備）</div>'}
+      <div class="sub prep-shop-note">專武與 S 階武器歸零後保留為「破損」狀態，可於此處修復至滿耐久。</div>`;
+  } else if (forgeSubTab === 'craft') {
+    const recipes = listForgeRecipes(data, campaign);
+    const rows = recipes.map((rec) => {
+      const out = data.weapons.get(rec.output);
+      const chk = canCraftRecipe(data, campaign, rec.id);
+      const inpText = formatForgeInputs(data, rec.inputs);
+      const altText = rec.altInputs?.length ? `（替代：${formatForgeInputs(data, rec.altInputs)}）` : '';
+      const statText = out ? `威${out.might} 命${out.hit} 必${out.crit} 耐${out.uses}` : '';
+      return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${out ? weaponTypeSvg(out.type) : '⚒'}</span>
+        <div class="prep-item-main"><b>${out?.exclusiveCharId ? '☆' : ''}${rec.name}</b>
+        <div class="sub">材料：${inpText}${altText}｜${rec.gold} G｜${statText}</div></div>
+        <div class="right"><button class="prep-btn" data-craft="${rec.id}" ${chk.ok ? '' : 'disabled'} title="${chk.ok ? '' : chk.reason}">合成</button></div></div>`;
+    }).join('');
+    bodyLeft = `<h4>素材合成與升階鍛冶</h4>${rows || '<div class="sub">（目前章節尚無可用配方）</div>'}`;
+    bodyRight = `<h4>鍛冶說明</h4><div class="sub prep-shop-note">消耗素材與金幣後，產出裝備直接送入隊伍倉庫。標註☆之唯一專武僅可合成 1 次。</div>`;
+  } else {
+    const disRow = (item: typeof campaign.convoy[number], ownerLabel: string, refKey: string) => {
+      const rule = dismantleRuleFor(data, item.itemId);
+      const raw = data.weapons.get(item.itemId);
+      if (!rule || !raw) return '';
+      const chk = canDismantleWeapon(data, campaign, item);
+      const outText = formatForgeInputs(data, rule.outputs);
+      return `<div class="prep-row prep-shop-row"><span class="prep-item-icon">${weaponTypeSvg(raw.type)}</span>
+        <div class="prep-item-main"><b>${itemLabel(item)}</b>
+        <div class="sub">${ownerLabel}｜免費分解產出：${outText}</div></div>
+        <div class="right"><button class="prep-btn" data-dismantle="${refKey}" ${chk.ok ? '' : 'disabled'} title="${chk.ok ? '' : chk.reason}">分解</button></div></div>`;
+    };
+    const convoyRows = campaign.convoy.map((item, i) => disRow(item, '倉庫', `convoy:${i}`)).filter(Boolean).join('');
+    const partyRows = livingParty(campaign).flatMap((m) =>
+      (m.weapons ?? []).map((item, i) => disRow(item, `${memberName(m.charId)} 持有`, `member:${m.charId}:${i}`)),
+    ).filter(Boolean).join('');
+    bodyLeft = `<h4>可分解武器（倉庫）</h4>${convoyRows || '<div class="sub">（倉庫中沒有可分解的敵方武器）</div>'}`;
+    bodyRight = `<h4>可分解武器（成員）</h4>${partyRows || '<div class="sub">（成員身上沒有可分解的武器）</div>'}
+      <div class="sub prep-shop-note">鐵鞭／鐵槌／骸骨彎刀／狼牙戰槌等武器可免費分解為鍛冶礦石素材送入倉庫；專武不可分解。</div>`;
+  }
+
+  return `<div class="forge-wrap">${matBar}${subTabBar}<div class="forge-cols"><div class="prep-col prep-scroll-hint">${bodyLeft}</div><div class="prep-col prep-scroll-hint">${bodyRight}</div></div></div>`;
+}
+
+function prepTrainingHtml(): string {
+  const pool = Math.max(0, Math.floor(campaign.bonusExp ?? 0));
+  const roster = livingParty(campaign);
+  const bexpRows = roster.map((m) => {
+    const def = data.characters.get(m.charId)!;
+    const toNext = Math.max(1, 100 - m.exp);
+    const chk20 = canAllocateBexp(data, campaign, m.charId, 20);
+    const chkLv = canAllocateBexp(data, campaign, m.charId, toNext);
+    return `<div class="prep-row bexp-row">
+      <img class="face-crop" src="${faceCropFor(m.charId) ?? portraitUrlById(m.charId) ?? ''}" alt="">
+      <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　EXP ${m.exp}/100</div>
+      <div class="prep-hpbar"><i style="width:${Math.min(100, m.exp)}%"></i></div></div>
+      <div class="right bexp-actions">
+        <button class="prep-btn" data-bexp="${m.charId}:20" ${chk20.ok ? '' : 'disabled'} title="${chk20.ok ? '' : chk20.reason}">+20 EXP</button>
+        <button class="prep-btn" data-bexp="${m.charId}:${toNext}" ${chkLv.ok ? '' : 'disabled'} title="${chkLv.ok ? '' : chkLv.reason}">升 1 級</button>
+      </div></div>`;
+  }).join('');
+
+  const sk = skirmishStatusFor(campaign, campaign.chapterId);
+  const skCard = sk.preset
+    ? `<div class="skirmish-card">
+        <div class="skirmish-title">${sk.preset.title}</div>
+        <div class="skirmish-meta">
+          <span>剩餘次數：<b>${sk.remaining}/${sk.maxRuns}</b></span>
+          <span>建議等級：<b>Lv.${sk.recommendedLevel}</b></span>
+          <span>敵軍數：<b>${sk.preset.enemies.length}</b></span>
+          <span>通關賞金：<b>${sk.preset.clearGold} G</b></span>
+        </div>
+        <div class="sub skirmish-note">重用本章地圖與魔物模板，不消耗主線進度。隊員高於建議等級 +2（Lv.${sk.recommendedLevel + 2} 以上）時經驗將自然衰減防練爆。</div>
+        <button class="prep-btn skirmish-start-btn" data-skirmish-start="${campaign.chapterId}" ${sk.available ? '' : 'disabled'}>${sk.available ? '⚔️ 出擊邊境演習' : '本章次數已用完'}</button>
+      </div>`
+    : `<div class="sub">本章目前尚未開放邊境演習。</div>`;
+
+  return `<div class="prep-col prep-scroll-hint"><h4>獎勵經驗池分配（可用：${pool} BEXP）</h4>${bexpRows || '<div class="sub">（目前沒有可分配經驗的隊員）</div>'}</div>
+    <div class="prep-col prep-scroll-hint"><h4>限量邊境演習／遭遇戰</h4>${skCard}</div>`;
 }
 
 function prepDeployHtml(): string {
@@ -2778,6 +2985,14 @@ function bindPrepBody() {
       renderPrep();
     };
   });
+  el.querySelectorAll('[data-forge-sub]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      sfx.cursor();
+      forgeSubTab = (b as HTMLElement).dataset.forgeSub as ForgeSubTab;
+      renderPrep();
+    };
+  });
   el.querySelectorAll('[data-forge]').forEach((b) => {
     (b as HTMLElement).onclick = () => {
       unlockAudio();
@@ -2792,6 +3007,69 @@ function bindPrepBody() {
       if (res.ok) { sfx.confirm(); toast(`鍛冶成功：${res.effectiveDef.name}（-${res.cost} G）`); }
       else { sfx.cancel(); toast(res.reason); }
       renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-repair]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const [where, a, bIdx] = (b as HTMLElement).dataset.repair!.split(':');
+      const target = where === 'convoy'
+        ? campaign.convoy[Number(a)]
+        : campaign.party.find((x) => x.charId === a)?.weapons?.[Number(bIdx)];
+      const res = repairWeapon(data, campaign, target);
+      if (res.ok) { sfx.confirm(); toast(`修復完成：${res.def.name}（回復 ${res.restoredUses} 耐久｜-${res.goldSpent} G）`); }
+      else { sfx.cancel(); toast(res.reason); }
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-craft]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const recipeId = (b as HTMLElement).dataset.craft!;
+      const res = craftRecipe(data, campaign, recipeId);
+      if (res.ok) { sfx.confirm(); toast(`合成成功：${res.outputDef.name}（已送入倉庫）`, 2600, 'gold'); }
+      else { sfx.cancel(); toast(res.reason); }
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-dismantle]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const [where, a, bIdx] = (b as HTMLElement).dataset.dismantle!.split(':');
+      const res = where === 'convoy'
+        ? dismantleWeapon(data, campaign, { kind: 'convoy', index: Number(a) })
+        : dismantleWeapon(data, campaign, { kind: 'member', member: campaign.party.find((x) => x.charId === a)!, index: Number(bIdx) });
+      if (res.ok) { sfx.confirm(); toast(`分解完成，獲得：${res.outputNames.join('、')}`, 2400, 'gold'); }
+      else { sfx.cancel(); toast(res.reason); }
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-bexp]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      const [charId, amtStr] = (b as HTMLElement).dataset.bexp!.split(':');
+      const res = allocateBexp(data, campaign, charId, Number(amtStr), state.rng);
+      if (res.ok) {
+        if (res.levelUps.length > 0) {
+          sfx.levelup();
+          const promo = res.levelUps.find((u) => u.promoted)?.promoted;
+          toast(`${memberName(charId)} 獲得 ${res.spent} BEXP，升至 Lv.${res.levelAfter}${promo ? `（自動晉階 T${promo.tier}！）` : '！'}`, 2600, 'gold');
+        } else {
+          sfx.confirm();
+          toast(`${memberName(charId)} 獲得 ${res.spent} BEXP（EXP ${res.expAfter}/100）`);
+        }
+      } else {
+        sfx.cancel();
+        toast(res.reason);
+      }
+      renderPrep();
+    };
+  });
+  el.querySelectorAll('[data-skirmish-start]').forEach((b) => {
+    (b as HTMLElement).onclick = () => {
+      unlockAudio();
+      sfx.confirm();
+      startSkirmishBattle((b as HTMLElement).dataset.skirmishStart!);
     };
   });
   el.querySelectorAll('[data-sell]').forEach((b) => {
@@ -3276,6 +3554,11 @@ async function init() {
   };
   $('suspend-btn').onclick = () => {
     if (mode !== 'idle' && mode !== 'move') return;
+    if (activeSkirmishParentChapterId !== null) {
+      sfx.cancel();
+      toast('邊境演習不支援中斷存檔');
+      return;
+    }
     unlockAudio();
     deselectSilent();
     syncPartyFromBattle(campaign, state.units);

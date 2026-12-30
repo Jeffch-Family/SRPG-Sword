@@ -1,8 +1,9 @@
 import type { ChapterDef, GameData, TerrainDef, Unit, WeaponDef } from './types';
 import { equippedItem, equippedWeapon, manhattan, terrainAt, unitTraits } from './grid';
-import { ensureBag, syncInventory } from './inventory';
+import { consumeWeaponUse, ensureBag, syncInventory } from './inventory';
 import { rollSkill, unitSkills, activationRate } from './skills';
 import { applyStatus, onUnitDamagedStatuses, isWeaponBlockedByStatus } from './status';
+import { applySkirmishExpDecay } from './skirmish';
 import type { Rng } from './rng';
 
 const clamp100 = (n: number): number => Math.max(0, Math.min(100, n));
@@ -14,6 +15,39 @@ export const GENERIC_CRITICAL_DAMAGE_MULT = 2;
 export const SKILL_CRIT_SYNERGY_CAP = 3.5;
 /** crit_boost 類技能（如鷹眼狙擊）發動卻未暴擊時之保底增傷倍率，避免空播 Cut-in。 */
 export const CRIT_BOOST_FLOOR_MULT = 1.25;
+
+/** Q2 戰鬥經驗公式常數（Single Source of Truth：攻擊／反擊／治療共用）。 */
+export const BASE_HIT_EXP = 14;
+export const HIT_EXP_MIN = 2;
+export const HIT_EXP_MAX = 22;
+export const BASE_KILL_EXP = 45;
+export const KILL_EXP_MIN = 5;
+export const KILL_EXP_LEVEL_SCALE = 4;
+export const BOSS_KILL_EXP_BONUS = 60;
+export const MISS_EXP = 1;
+export const HEAL_EXP = 15;
+
+export function calcCombatExp(params: {
+  actorLevel: number;
+  targetLevel: number;
+  targetIsBoss: boolean;
+  killedOrRetreated: boolean;
+  hitAny: boolean;
+  skirmishRecommendedLevel?: number;
+}): number {
+  let raw: number;
+  if (params.killedOrRetreated) {
+    raw = Math.max(KILL_EXP_MIN, BASE_KILL_EXP + (params.targetLevel - params.actorLevel) * KILL_EXP_LEVEL_SCALE)
+      + (params.targetIsBoss ? BOSS_KILL_EXP_BONUS : 0);
+  } else if (params.hitAny) {
+    raw = Math.max(HIT_EXP_MIN, Math.min(HIT_EXP_MAX, BASE_HIT_EXP + (params.targetLevel - params.actorLevel) * 2));
+  } else {
+    raw = MISS_EXP;
+  }
+  return typeof params.skirmishRecommendedLevel === 'number'
+    ? applySkirmishExpDecay(raw, params.actorLevel, params.skirmishRecommendedLevel)
+    : raw;
+}
 
 /** 傷害倍率結算：單獨取倍率；傷害技能(>1)與必殺同發時給軟上限加成（max+0.5，封頂×3.5），絕不相乘成×6。 */
 export function strikeDamageMultiplier(
@@ -280,14 +314,18 @@ export function resolveCombat(
     const amount = Math.min(Math.ceil(healAmount(data, attacker) * mult), defender.maxHp - defender.hp);
     const targetHpBefore = defender.hp;
     defender.hp += amount;
-    const staffItem = equippedItem(data, attacker); if (staffItem) staffItem.uses = Math.max(0, staffItem.uses - 1);
+    const staffItem = equippedItem(data, attacker);
+    if (staffItem) consumeWeaponUse(data, attacker, staffItem);
+    const healExp = chapter.isSkirmish && typeof chapter.skirmishRecommendedLevel === 'number'
+      ? applySkirmishExpDecay(HEAL_EXP, attacker.level, chapter.skirmishRecommendedLevel)
+      : HEAL_EXP;
     events.push({
       actorUid: attacker.uid, targetUid: defender.uid, hit: true, crit: !!skill,
       damage: 0, healed: amount, targetHpBefore, targetHpAfter: defender.hp, actorHpAfter: attacker.hp,
       attackerWeaponId: atkW.id, attackerWeaponType: atkW.type,
       skillId: skill?.id, skillName: skill?.name, cutIn: skill?.cutIn,
     });
-    return { events, expGained: 15, defenderDied: false, attackerDied: false };
+    return { events, expGained: healExp, defenderDied: false, attackerDied: false };
   }
 
   const miracleUsed = new Set<string>();
@@ -373,7 +411,8 @@ export function resolveCombat(
         actor.hp += healed;
       }
     }
-    const usedItem = equippedItem(data, actor); if (usedItem) usedItem.uses = Math.max(0, usedItem.uses - 1);
+    const usedItem = equippedItem(data, actor);
+    if (usedItem) consumeWeaponUse(data, actor, usedItem);
     events.push({
       actorUid: actor.uid, targetUid: target.uid, hit, crit, damage,
       skillId: skill?.id, skillName: skill?.name ?? (opts?.forceSkill ? '必殺' : undefined), cutIn: skill?.cutIn ?? !!opts?.forceSkill,
@@ -399,16 +438,18 @@ export function resolveCombat(
   if (atkAS - defAS >= 4) doStrike(attacker, defender, false); // 攻擊方追擊
   else if (canCounter && defAS - atkAS >= 4) doStrike(defender, attacker, false); // 防守方追擊
 
-  let expGained: number;
   const bossRetreatTriggered = defender.isBoss
     && typeof defender.retreatHpPercent === 'number'
     && defender.retreatHpPercent > 0
     && defender.hp <= Math.floor((Math.max(1, defender.maxHp) * defender.retreatHpPercent) / 100);
-  if (!defender.alive || bossRetreatTriggered) {
-    expGained = Math.max(5, 30 + (defender.level - attacker.level) * 3) + (defender.isBoss ? 60 : 0);
-  } else {
-    expGained = attackerHitAny ? Math.max(2, Math.min(15, 10 + (defender.level - attacker.level) * 2)) : 1; // 命中EXP等級遞減（治療15不遞減，紅線）
-  }
+  const expGained = calcCombatExp({
+    actorLevel: attacker.level,
+    targetLevel: defender.level,
+    targetIsBoss: defender.isBoss,
+    killedOrRetreated: !defender.alive || bossRetreatTriggered,
+    hitAny: attackerHitAny,
+    skirmishRecommendedLevel: chapter.isSkirmish ? chapter.skirmishRecommendedLevel : undefined,
+  });
   return {
     events, expGained,
     defenderDied: !defender.alive, attackerDied: !attacker.alive,

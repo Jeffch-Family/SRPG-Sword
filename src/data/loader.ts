@@ -5,6 +5,7 @@ import itemsJson from '../../data/items.json';
 import skillsJson from '../../data/skills.json';
 import terrainJson from '../../data/terrain.json';
 import shopsJson from '../../data/shops.json';
+import forgeJson from '../../data/forge.json';
 import chapter01Json from '../../data/chapters/chapter01.json';
 import chapter02Json from '../../data/chapters/chapter02.json';
 import chapter03Json from '../../data/chapters/chapter03.json';
@@ -32,7 +33,7 @@ import dlg5MarcusKotone from '../../data/dialogues/ch05_marcus_kotone.json';
 import dlg5BossRetreat from '../../data/dialogues/ch05_boss_retreat.json';
 import dlg5Ending from '../../data/dialogues/ch05_ending.json';
 import type {
-  ChapterDef, CharacterDef, ClassDef, DialogueDef, GameData, ShopDef, SkillDef, TerrainDef, WeaponDef,
+  ChapterDef, CharacterDef, ClassDef, DialogueDef, ForgeConfig, GameData, ShopDef, SkillDef, TerrainDef, WeaponDef,
 } from '../core/types';
 
 function toMap<T extends { id: string }>(list: T[], label: string): Map<string, T> {
@@ -134,7 +135,38 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
       }
     }
   }
-  return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues, items };
+  const forge = forgeJson as unknown as ForgeConfig;
+  for (const [lv, req] of Object.entries(forge.upgradeRequirements ?? {})) {
+    for (const inp of req.materials ?? []) {
+      if (!weapons.has(inp.itemId)) throw new Error(`forge upgrade +${lv}: unknown material ${inp.itemId}`);
+    }
+  }
+  const recipeIds = new Set<string>();
+  for (const rec of forge.recipes ?? []) {
+    if (!rec.id || recipeIds.has(rec.id)) throw new Error(`forge recipe: invalid or duplicate id ${rec.id}`);
+    recipeIds.add(rec.id);
+    if (!weapons.has(rec.output)) throw new Error(`forge recipe ${rec.id}: unknown output ${rec.output}`);
+    for (const inp of [...(rec.inputs ?? []), ...(rec.altInputs ?? [])]) {
+      if (!weapons.has(inp.itemId)) throw new Error(`forge recipe ${rec.id}: unknown input ${inp.itemId}`);
+    }
+  }
+  for (const dis of forge.dismantle ?? []) {
+    if (!weapons.has(dis.itemId)) throw new Error(`forge dismantle: unknown target ${dis.itemId}`);
+    for (const out of dis.outputs ?? []) {
+      if (!weapons.has(out.itemId)) throw new Error(`forge dismantle ${dis.itemId}: unknown output ${out.itemId}`);
+    }
+  }
+  if (forge.repair) {
+    for (const matId of [
+      forge.repair.earlySpecialMaterial,
+      forge.repair.earlySpecialAltMaterial,
+      forge.repair.specialMaterial,
+      forge.repair.specialMagicMaterial,
+    ]) {
+      if (matId && !weapons.has(matId)) throw new Error(`forge repair: unknown material ${matId}`);
+    }
+  }
+  return { characters, classes, weapons, skills, terrains, chapter, chapters, shops, dialogues, items, forge };
 }
 
 /** 切換目前章節（同一份 data，MapScene 需重繪）。 */

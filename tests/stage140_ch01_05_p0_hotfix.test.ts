@@ -37,14 +37,14 @@ describe('stage140 Ch.01–Ch.05 全文件稽核 P0 硬傷一次修復回歸', (
     makoto.x = 6; makoto.y = 8;
     makoto.hp = 10;
     const res = resolveCombat(data, data.chapter, kai, makoto, { roll100: () => 50 } as never);
-    // 觸發撤退鎖 HP=1，應領到 30 + 60 = 90 EXP 而非 10 EXP 命中經驗
+    // 觸發撤退鎖 HP=1，應領到 45 + 60 = 105 EXP 而非命中經驗
     expect(makoto.hp).toBe(1);
     expect(makoto.alive).toBe(true);
-    expect(res.expGained).toBe(90);
+    expect(res.expGained).toBe(105);
 
-    // 反擊把撤退 Boss 打進撤退門檻時亦發放 90 EXP
+    // 反擊把撤退 Boss 打進撤退門檻時亦發放 105 EXP
     const counterRec = expRecipientFor(makoto, kai, res);
-    expect(counterRec?.amount).toBe(90);
+    expect(counterRec?.amount).toBe(105);
   });
 
   it('鍛冶禁強化清單涵蓋 song（歌譜禁止鍛冶強化），且 prepHall 移除過時「即將開放」文案', () => {

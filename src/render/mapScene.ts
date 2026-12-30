@@ -82,7 +82,7 @@ export class MapScene {
   private drawBackdrop() {
     const g = this.backdrop;
     g.clear();
-    const chId = this.data.chapter.id;
+    const chId = this.data.chapter.skirmishBaseChapterId ?? this.data.chapter.id;
     if (chId === 'chapter02') {
       g.rect(0, 0, W, H).fill(0x1a1410);
       g.rect(0, 0, W, 30).fill({ color: 0x0c0806, alpha: .3 });
@@ -701,11 +701,12 @@ export class MapScene {
 
   private drawTerrain() {
     const ch = this.data.chapter;
-    if (ch.id === 'chapter01' && ch.map.width === 16 && ch.map.height === 12) { this.drawChapter01Bg(); return; }
-    if (ch.id === 'chapter02' && ch.map.width === 22 && ch.map.height === 16) { this.drawChapter02Bg(); return; }
-    if (ch.id === 'chapter03' && ch.map.width === 24 && ch.map.height === 16) { this.drawChapter03Bg(); return; }
-    if (ch.id === 'chapter04' && ch.map.width === 22 && ch.map.height === 18) { this.drawChapter04Bg(); return; }
-    if (ch.id === 'chapter05' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter05Bg(); return; }
+    const chId = ch.skirmishBaseChapterId ?? ch.id;
+    if (chId === 'chapter01' && ch.map.width === 16 && ch.map.height === 12) { this.drawChapter01Bg(); return; }
+    if (chId === 'chapter02' && ch.map.width === 22 && ch.map.height === 16) { this.drawChapter02Bg(); return; }
+    if (chId === 'chapter03' && ch.map.width === 24 && ch.map.height === 16) { this.drawChapter03Bg(); return; }
+    if (chId === 'chapter04' && ch.map.width === 22 && ch.map.height === 18) { this.drawChapter04Bg(); return; }
+    if (chId === 'chapter05' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter05Bg(); return; }
     this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）

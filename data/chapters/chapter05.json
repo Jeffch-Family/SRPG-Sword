@@ -34,69 +34,450 @@
   "maxDeploy": 10,
   "clearGold": 4500,
   "deploySlots": [
-    { "x": 12, "y": 1 },
-    { "x": 13, "y": 1 },
-    { "x": 10, "y": 2 },
-    { "x": 11, "y": 2 },
-    { "x": 12, "y": 2 },
-    { "x": 13, "y": 2 },
-    { "x": 14, "y": 2 },
-    { "x": 15, "y": 2 },
-    { "x": 11, "y": 3 },
-    { "x": 14, "y": 3 }
+    {
+      "x": 12,
+      "y": 1
+    },
+    {
+      "x": 13,
+      "y": 1
+    },
+    {
+      "x": 10,
+      "y": 2
+    },
+    {
+      "x": 11,
+      "y": 2
+    },
+    {
+      "x": 12,
+      "y": 2
+    },
+    {
+      "x": 13,
+      "y": 2
+    },
+    {
+      "x": 14,
+      "y": 2
+    },
+    {
+      "x": 15,
+      "y": 2
+    },
+    {
+      "x": 11,
+      "y": 3
+    },
+    {
+      "x": 14,
+      "y": 3
+    }
   ],
   "playerDeploy": [
-    { "characterId": "kai", "x": 12, "y": 1 },
-    { "characterId": "mio", "x": 13, "y": 1 },
-    { "characterId": "barton", "x": 10, "y": 2 },
-    { "characterId": "nia", "x": 11, "y": 2 },
-    { "characterId": "ren", "x": 12, "y": 2 },
-    { "characterId": "lise", "x": 13, "y": 2 },
-    { "characterId": "riku", "x": 14, "y": 2 },
-    { "characterId": "suzu", "x": 15, "y": 2 },
-    { "characterId": "elena", "x": 11, "y": 3 },
-    { "characterId": "hayato", "x": 14, "y": 3 }
+    {
+      "characterId": "kai",
+      "x": 12,
+      "y": 1
+    },
+    {
+      "characterId": "mio",
+      "x": 13,
+      "y": 1
+    },
+    {
+      "characterId": "barton",
+      "x": 10,
+      "y": 2
+    },
+    {
+      "characterId": "nia",
+      "x": 11,
+      "y": 2
+    },
+    {
+      "characterId": "ren",
+      "x": 12,
+      "y": 2
+    },
+    {
+      "characterId": "lise",
+      "x": 13,
+      "y": 2
+    },
+    {
+      "characterId": "riku",
+      "x": 14,
+      "y": 2
+    },
+    {
+      "characterId": "suzu",
+      "x": 15,
+      "y": 2
+    },
+    {
+      "characterId": "elena",
+      "x": 11,
+      "y": 3
+    },
+    {
+      "characterId": "hayato",
+      "x": 14,
+      "y": 3
+    }
   ],
   "escapeTiles": [
-    { "x": 11, "y": 16 },
-    { "x": 12, "y": 16 },
-    { "x": 13, "y": 16 },
-    { "x": 14, "y": 16 },
-    { "x": 11, "y": 17 },
-    { "x": 12, "y": 17 },
-    { "x": 13, "y": 17 },
-    { "x": 14, "y": 17 }
+    {
+      "x": 11,
+      "y": 16
+    },
+    {
+      "x": 12,
+      "y": 16
+    },
+    {
+      "x": 13,
+      "y": 16
+    },
+    {
+      "x": 14,
+      "y": 16
+    },
+    {
+      "x": 11,
+      "y": 17
+    },
+    {
+      "x": 12,
+      "y": 17
+    },
+    {
+      "x": 13,
+      "y": 17
+    },
+    {
+      "x": 14,
+      "y": 17
+    }
   ],
   "chests": [
-    { "id": "ch05_chest_starsteel", "x": 23, "y": 2, "itemId": "starsteel" },
-    { "id": "ch05_chest_elixir", "x": 2, "y": 2, "itemId": "elixir" }
+    {
+      "id": "ch05_chest_starsteel",
+      "x": 23,
+      "y": 2,
+      "itemId": "starsteel"
+    },
+    {
+      "id": "ch05_chest_elixir",
+      "x": 2,
+      "y": 2,
+      "itemId": "elixir"
+    }
   ],
   "allyNpcs": [
-    { "characterId": "kotone", "x": 12, "y": 8, "faction": "ally_npc", "ai": "ally_npc_escort", "level": 12, "inventory": ["dawn_tuning_staff", "clear_song", "mend_staff"] },
-    { "characterId": "supply_cart", "x": 13, "y": 8, "faction": "ally_npc", "ai": "ally_npc_escort", "level": 1, "inventory": [] },
-    { "characterId": "supply_cart", "x": 12, "y": 9, "faction": "ally_npc", "ai": "ally_npc_escort", "level": 1, "inventory": [] },
-    { "characterId": "supply_cart", "x": 13, "y": 9, "faction": "ally_npc", "ai": "ally_npc_escort", "level": 1, "inventory": [] }
+    {
+      "characterId": "kotone",
+      "x": 12,
+      "y": 8,
+      "faction": "ally_npc",
+      "ai": "ally_npc_escort",
+      "level": 12,
+      "inventory": [
+        "dawn_tuning_staff",
+        "clear_song",
+        "mend_staff"
+      ]
+    },
+    {
+      "characterId": "supply_cart",
+      "x": 13,
+      "y": 8,
+      "faction": "ally_npc",
+      "ai": "ally_npc_escort",
+      "level": 1,
+      "inventory": []
+    },
+    {
+      "characterId": "supply_cart",
+      "x": 12,
+      "y": 9,
+      "faction": "ally_npc",
+      "ai": "ally_npc_escort",
+      "level": 1,
+      "inventory": []
+    },
+    {
+      "characterId": "supply_cart",
+      "x": 13,
+      "y": 9,
+      "faction": "ally_npc",
+      "ai": "ally_npc_escort",
+      "level": 1,
+      "inventory": []
+    }
   ],
   "enemies": [
-    { "characterId": "makoto", "x": 2, "y": 8, "faction": "enemy", "ai": "third_party_hate", "level": 14, "isBoss": true, "isNamed": true, "retreatHpPercent": 25, "inventory": ["silver_flash_rapier"], "gold": 500, "dropTable": [{ "itemId": "elixir", "chance": 1 }] },
-    { "characterId": "onizuka", "x": 2, "y": 9, "faction": "enemy", "ai": "third_party_hate", "level": 14, "isBoss": true, "isNamed": true, "retreatHpPercent": 25, "inventory": ["fang_war_hammer"], "gold": 500 },
-    { "characterId": "imperial_knight", "x": 4, "y": 8, "faction": "enemy", "ai": "third_party_hate", "level": 12, "inventory": ["iron_hammer", "steel_lance"], "gold": 150 },
-    { "characterId": "imperial_knight", "x": 4, "y": 9, "faction": "enemy", "ai": "third_party_hate", "level": 12, "inventory": ["steel_lance"], "gold": 120 },
-    { "characterId": "soldier", "x": 4, "y": 7, "faction": "enemy", "ai": "third_party_hate", "level": 11, "inventory": ["steel_lance"], "gold": 100 },
-    { "characterId": "soldier", "x": 4, "y": 10, "faction": "enemy", "ai": "third_party_hate", "level": 11, "inventory": ["iron_lance"], "gold": 100 },
-    { "characterId": "enemy_archer", "x": 3, "y": 6, "faction": "enemy", "ai": "third_party_hate", "level": 11, "inventory": ["steel_bow"], "gold": 100 },
-    { "characterId": "enemy_mage", "x": 3, "y": 11, "faction": "enemy", "ai": "third_party_hate", "level": 11, "inventory": ["thunder_tome"], "gold": 120 },
-    { "characterId": "imperial_cavalier", "x": 3, "y": 9, "faction": "enemy", "ai": "third_party_hate", "level": 12, "inventory": ["steel_lance"], "gold": 140 },
-
-    { "characterId": "barto", "x": 23, "y": 8, "faction": "enemy2", "ai": "third_party_hate", "level": 14, "isBoss": true, "isNamed": true, "retreatHpPercent": 25, "inventory": ["beast_king_axe"], "gold": 500 },
-    { "characterId": "ogre_beast", "x": 21, "y": 8, "faction": "enemy2", "ai": "third_party_hate", "level": 13, "inventory": ["ogre_smash"], "gold": 300, "dropTable": [{ "itemId": "vulnerary", "chance": 1 }] },
-    { "characterId": "evil_eye", "x": 21, "y": 6, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["evil_eye_ray"], "gold": 180, "dropTable": [{ "itemId": "antidote", "chance": 1 }] },
-    { "characterId": "evil_eye", "x": 21, "y": 11, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["evil_eye_ray"], "gold": 180 },
-    { "characterId": "harpy", "x": 23, "y": 9, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["harpy_talon"], "gold": 130 },
-    { "characterId": "harpy", "x": 22, "y": 10, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["harpy_talon"], "gold": 130 },
-    { "characterId": "demon_warrior", "x": 20, "y": 7, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["steel_axe"], "gold": 120 },
-    { "characterId": "demon_warrior", "x": 20, "y": 10, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["iron_axe"], "gold": 120 },
-    { "characterId": "demon_shaman", "x": 20, "y": 9, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["thunder_tome"], "gold": 140 }
+    {
+      "characterId": "makoto",
+      "x": 2,
+      "y": 8,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 14,
+      "isBoss": true,
+      "isNamed": true,
+      "retreatHpPercent": 25,
+      "inventory": [
+        "silver_flash_rapier"
+      ],
+      "gold": 300,
+      "dropTable": [
+        {
+          "itemId": "elixir",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "onizuka",
+      "x": 2,
+      "y": 9,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 14,
+      "isBoss": true,
+      "isNamed": true,
+      "retreatHpPercent": 25,
+      "inventory": [
+        "fang_war_hammer"
+      ],
+      "gold": 300
+    },
+    {
+      "characterId": "imperial_knight",
+      "x": 4,
+      "y": 8,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "iron_hammer",
+        "steel_lance"
+      ],
+      "gold": 60,
+      "dropTable": [
+        {
+          "itemId": "steel_ingot",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "imperial_knight",
+      "x": 4,
+      "y": 9,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "steel_lance"
+      ],
+      "gold": 60
+    },
+    {
+      "characterId": "soldier",
+      "x": 4,
+      "y": 7,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 11,
+      "inventory": [
+        "steel_lance"
+      ],
+      "gold": 40
+    },
+    {
+      "characterId": "soldier",
+      "x": 4,
+      "y": 10,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 11,
+      "inventory": [
+        "iron_lance"
+      ],
+      "gold": 40
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 3,
+      "y": 6,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 11,
+      "inventory": [
+        "steel_bow"
+      ],
+      "gold": 45
+    },
+    {
+      "characterId": "enemy_mage",
+      "x": 3,
+      "y": 11,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 11,
+      "inventory": [
+        "thunder_tome"
+      ],
+      "gold": 55
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 3,
+      "y": 9,
+      "faction": "enemy",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "steel_lance"
+      ],
+      "gold": 65,
+      "dropTable": [
+        {
+          "itemId": "iron_ore",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "barto",
+      "x": 23,
+      "y": 8,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 14,
+      "isBoss": true,
+      "isNamed": true,
+      "retreatHpPercent": 25,
+      "inventory": [
+        "beast_king_axe"
+      ],
+      "gold": 300
+    },
+    {
+      "characterId": "ogre_beast",
+      "x": 21,
+      "y": 8,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 13,
+      "inventory": [
+        "ogre_smash"
+      ],
+      "gold": 100,
+      "dropTable": [
+        {
+          "itemId": "vulnerary",
+          "chance": 1
+        },
+        {
+          "itemId": "steel_ingot",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "evil_eye",
+      "x": 21,
+      "y": 6,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "evil_eye_ray"
+      ],
+      "gold": 60,
+      "dropTable": [
+        {
+          "itemId": "antidote",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "evil_eye",
+      "x": 21,
+      "y": 11,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "evil_eye_ray"
+      ],
+      "gold": 60
+    },
+    {
+      "characterId": "harpy",
+      "x": 23,
+      "y": 9,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "harpy_talon"
+      ],
+      "gold": 50
+    },
+    {
+      "characterId": "harpy",
+      "x": 22,
+      "y": 10,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "harpy_talon"
+      ],
+      "gold": 50
+    },
+    {
+      "characterId": "demon_warrior",
+      "x": 20,
+      "y": 7,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "steel_axe"
+      ],
+      "gold": 50
+    },
+    {
+      "characterId": "demon_warrior",
+      "x": 20,
+      "y": 10,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "iron_axe"
+      ],
+      "gold": 50
+    },
+    {
+      "characterId": "demon_shaman",
+      "x": 20,
+      "y": 9,
+      "faction": "enemy2",
+      "ai": "third_party_hate",
+      "level": 12,
+      "inventory": [
+        "thunder_tome"
+      ],
+      "gold": 55
+    }
   ],
   "events": [
     {
@@ -106,7 +487,18 @@
       "action": "reinforcement",
       "dialogueId": "ch05_marcus_kotone",
       "units": [
-        { "characterId": "marcus", "x": 12, "y": 15, "faction": "player", "level": 12, "inventory": ["silver_lance", "javelin", "vulnerary"] }
+        {
+          "characterId": "marcus",
+          "x": 12,
+          "y": 15,
+          "faction": "player",
+          "level": 12,
+          "inventory": [
+            "silver_lance",
+            "javelin",
+            "vulnerary"
+          ]
+        }
       ]
     },
     {
@@ -115,8 +507,30 @@
       "phase": "enemy",
       "action": "reinforcement",
       "units": [
-        { "characterId": "soldier", "x": 0, "y": 8, "faction": "enemy", "ai": "third_party_hate", "level": 11, "inventory": ["steel_lance"], "gold": 100 },
-        { "characterId": "enemy_archer", "x": 0, "y": 9, "faction": "enemy", "ai": "third_party_hate", "level": 11, "inventory": ["steel_bow"], "gold": 100 }
+        {
+          "characterId": "soldier",
+          "x": 0,
+          "y": 8,
+          "faction": "enemy",
+          "ai": "third_party_hate",
+          "level": 11,
+          "inventory": [
+            "steel_lance"
+          ],
+          "gold": 40
+        },
+        {
+          "characterId": "enemy_archer",
+          "x": 0,
+          "y": 9,
+          "faction": "enemy",
+          "ai": "third_party_hate",
+          "level": 11,
+          "inventory": [
+            "steel_bow"
+          ],
+          "gold": 45
+        }
       ]
     },
     {
@@ -125,15 +539,41 @@
       "phase": "enemy2",
       "action": "reinforcement",
       "units": [
-        { "characterId": "demon_warrior", "x": 25, "y": 8, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["steel_axe"], "gold": 120 },
-        { "characterId": "evil_eye", "x": 25, "y": 9, "faction": "enemy2", "ai": "third_party_hate", "level": 12, "inventory": ["evil_eye_ray"], "gold": 180 }
+        {
+          "characterId": "demon_warrior",
+          "x": 25,
+          "y": 8,
+          "faction": "enemy2",
+          "ai": "third_party_hate",
+          "level": 12,
+          "inventory": [
+            "steel_axe"
+          ],
+          "gold": 50
+        },
+        {
+          "characterId": "evil_eye",
+          "x": 25,
+          "y": 9,
+          "faction": "enemy2",
+          "ai": "third_party_hate",
+          "level": 12,
+          "inventory": [
+            "evil_eye_ray"
+          ],
+          "gold": 60
+        }
       ]
     }
   ],
   "victory": {
     "type": "escort_or_commanders",
     "escortCharId": "supply_cart",
-    "commanderIds": ["makoto", "onizuka", "barto"],
+    "commanderIds": [
+      "makoto",
+      "onizuka",
+      "barto"
+    ],
     "allEscortsBonus": {
       "escortCharId": "supply_cart",
       "itemId": "angelic_robe",
@@ -142,7 +582,10 @@
   },
   "defeat": {
     "type": "lord_falls",
-    "charIds": ["kai", "mio"],
+    "charIds": [
+      "kai",
+      "mio"
+    ],
     "escortCharId": "supply_cart",
     "protectBeforeRecruitId": "kotone"
   },
