@@ -35,6 +35,7 @@ export class MapScene {
   private fitY = 0;
   private pan = { x: 0, y: 0 }; // #22-v7 全幅放大後拖曳/對焦平移（邏輯px）
   private lastFit: ReturnType<typeof mapViewportFit> | null = null;
+  private dangerLayer = new Container();
   private highlightLayer = new Container();
   private pathG = new Graphics();
   private terrainToken = 0;
@@ -44,6 +45,9 @@ export class MapScene {
   private cursorG = new Graphics();
   private unitSprites = new Map<string, Container>();
   private floatingUids = new Set<string>();
+  private overheadBadges = new Map<string, { talk: boolean; drop: boolean; statuses: string[] }>();
+  private lastDangerEnemy = new Set<string>();
+  private lastDangerEnemy2 = new Set<string>();
   private time = 0;
 
   private terrainLayer = new Container();
@@ -59,7 +63,7 @@ export class MapScene {
   private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
     this.unitLayer.sortableChildren = true; // Y-sorting：下方列自然遮上方列腳部
-    this.world.addChild(this.terrainLayer, this.waterG, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
+    this.world.addChild(this.terrainLayer, this.waterG, this.dangerLayer, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
     this.root.addChild(this.backdrop, this.world);
     this.drawTerrain();
   }
@@ -861,6 +865,41 @@ export class MapScene {
     this.drawHazardMarkers();
   }
 
+  /** W3B-01：全敵危險範圍疊層（紅＝帝國 enemy、紫＝魔王軍 enemy2），獨立於選取移動／攻擊高亮。 */
+  setDangerZone(enemy: Set<string>, enemy2: Set<string> = new Set()) {
+    this.lastDangerEnemy = new Set(enemy);
+    this.lastDangerEnemy2 = new Set(enemy2);
+    for (const c of this.dangerLayer.removeChildren()) c.destroy();
+    if (enemy.size === 0 && enemy2.size === 0) return;
+    const g = new Graphics();
+    const paintSet = (tiles: Set<string>, fillCol: number, edgeCol: number) => {
+      for (const k of tiles) {
+        const [x, y] = k.split(',').map(Number);
+        const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+        g.rect(px + 1, py + 1, TILE - 2, TILE - 2).fill({ color: fillCol, alpha: .24 });
+        g.moveTo(px + 6, py + TILE - 6).lineTo(px + TILE - 6, py + 6)
+          .stroke({ width: 1.5, color: edgeCol, alpha: .28 });
+        if (!tiles.has(`${x},${y - 1}`)) g.moveTo(px, py).lineTo(px + TILE, py).stroke({ width: 2.2, color: edgeCol, alpha: .75 });
+        if (!tiles.has(`${x},${y + 1}`)) g.moveTo(px, py + TILE).lineTo(px + TILE, py + TILE).stroke({ width: 2.2, color: edgeCol, alpha: .75 });
+        if (!tiles.has(`${x - 1},${y}`)) g.moveTo(px, py).lineTo(px, py + TILE).stroke({ width: 2.2, color: edgeCol, alpha: .75 });
+        if (!tiles.has(`${x + 1},${y}`)) g.moveTo(px + TILE, py).lineTo(px + TILE, py + TILE).stroke({ width: 2.2, color: edgeCol, alpha: .75 });
+      }
+    };
+    paintSet(enemy, 0xff3b5c, 0xff708a);
+    paintSet(enemy2, 0x9b5cff, 0xc99eff);
+    this.dangerLayer.addChild(g);
+  }
+  clearDangerZone() {
+    this.lastDangerEnemy.clear();
+    this.lastDangerEnemy2.clear();
+    for (const c of this.dangerLayer.removeChildren()) c.destroy();
+  }
+  /** W3B-01：更新地圖單位頭頂標記（💬 對話、🎁 必掉、☠/❄/⛓ 異常狀態）。 */
+  setOverheadBadges(map: Map<string, { talk: boolean; drop: boolean; statuses: string[] }>) {
+    this.overheadBadges = map;
+    if (this.lastUnits.length) this.syncUnits(this.lastUnits, this.lastSelected, this.lastHp);
+  }
+
   /** 聖火式範圍：移動=連片青藍光面＋發光外框＋淡十字紋；攻擊=淡粉紅面（重疊處呈紫粉）。 */
   setHighlights(move: Set<string>, attack: Set<string>, heal: Set<string> = new Set(), healMarkers: Set<string> = new Set()) {
     this.lastMove = new Set(move); this.lastAttack = new Set(attack); this.lastHeal = new Set(heal); this.lastHealMarkers = new Set(healMarkers);
@@ -1075,6 +1114,8 @@ export class MapScene {
       }
       const wg = c.getChildByLabel('weapon') as Graphics | null;
       if (wg) this.drawWeaponIcon(wg, u);
+      const oh = c.getChildByLabel('overhead') as Graphics | null;
+      if (oh) this.drawOverheadBadges(oh, this.overheadBadges.get(u.uid));
       const ring = c.getChildByLabel('ring') as Graphics;
       ring.clear();
       if (u.uid === selectedUid) {
@@ -1143,8 +1184,44 @@ export class MapScene {
     const ring = new Graphics(); ring.label = 'ring'; c.addChild(ring);
     const hp = new Graphics(); hp.label = 'hp'; hp.position.set(0, 14); hp.scale.y = .42; c.addChild(hp);
     const weapon = new Graphics(); weapon.label = 'weapon'; weapon.position.set(-21, -2); c.addChild(weapon);
+    const overhead = new Graphics(); overhead.label = 'overhead'; overhead.position.set(18, -56); c.addChild(overhead);
     c.addChild(this.makeBadge(u));
     return c;
+  }
+
+  /** W3B-01：單位頭頂 18×18 徽章（💬 對話、🎁 必掉、異常狀態：毒暗綠 0x16a34a 避開 enemy2 紫）。 */
+  private drawOverheadBadges(g: Graphics, info?: { talk: boolean; drop: boolean; statuses: string[] }) {
+    g.clear();
+    if (!info) return;
+    let ox = 0;
+    const step = 20;
+    if (info.talk) {
+      g.roundRect(ox - 9, -9, 18, 16, 5).fill({ color: 0x0e2a47, alpha: .95 }).stroke({ width: 1.8, color: 0x56d8ff, alpha: .98 });
+      g.poly([ox - 3, 7, ox + 2, 7, ox - 4, 12]).fill(0x56d8ff);
+      g.circle(ox - 4, -1, 1.5).fill(0xfff4c2).circle(ox, -1, 1.5).fill(0xfff4c2).circle(ox + 4, -1, 1.5).fill(0xfff4c2);
+      ox -= step;
+    }
+    if (info.drop) {
+      g.roundRect(ox - 9, -9, 18, 18, 4).fill({ color: 0x2b1d08, alpha: .95 }).stroke({ width: 1.8, color: 0xffd76a, alpha: .98 });
+      g.rect(ox - 5, -2, 10, 8).fill(0xf59e0b);
+      g.rect(ox - 6, -5, 12, 3.5).fill(0xffdf78);
+      g.rect(ox - 1.2, -5, 2.4, 11).fill(0xfff7d6);
+      ox -= step;
+    }
+    for (const sid of info.statuses.slice(0, 2)) {
+      const col = sid === 'poison' ? 0x16a34a : sid === 'freeze' ? 0x38bdf8 : 0xf59e0b;
+      g.roundRect(ox - 9, -9, 18, 18, 9).fill({ color: 0x0b1220, alpha: .94 }).stroke({ width: 2, color: col, alpha: .98 });
+      if (sid === 'poison') {
+        g.circle(ox - 2.5, -1.5, 2.4).fill(col).circle(ox + 3, 2, 2.2).fill(col).circle(ox + 1.5, -4, 1.5).fill(0x86efac);
+      } else if (sid === 'freeze') {
+        g.moveTo(ox, -5).lineTo(ox, 5).moveTo(ox - 5, 0).lineTo(ox + 5, 0)
+          .moveTo(ox - 3.5, -3.5).lineTo(ox + 3.5, 3.5).moveTo(ox + 3.5, -3.5).lineTo(ox - 3.5, 3.5)
+          .stroke({ width: 1.6, color: 0xbae6fd });
+      } else {
+        g.circle(ox, 0, 4.5).stroke({ width: 1.8, color: col }).moveTo(ox - 3.5, 3.5).lineTo(ox + 3.5, -3.5).stroke({ width: 1.8, color: 0xfef3c7 });
+      }
+      ox -= step;
+    }
   }
 
   /** 小型菱形標記（Boss/選中）：舊菱形立繪徽章 48x60 遮住小人頭部且畫風不搭，已移除；

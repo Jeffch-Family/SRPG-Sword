@@ -268,6 +268,11 @@ export const unitMov = (unit: Pick<Unit, 'mov'>): number => unit.mov;
 export function quickCardSide(unitX: number, mapWidth: number): 'left' | 'right' {
   return unitX < mapWidth / 2 ? 'right' : 'left';
 }
+/** Q4/W3B-01：魔物（monster_*）與補給馬車（supply_cart）不屬人類五階轉職路線，詳情頁應隱藏底部 5 階進度條。 */
+export function shouldHidePromotionTrack(unit: Pick<Partial<DetailUnitLike>, 'classId'>): boolean {
+  return !!unit.classId && (unit.classId.startsWith('monster_') || unit.classId === 'supply_cart');
+}
+
 /** #22-v3 職業階級唯一來源：轉職軌亮哪格，各畫面職業欄就顯示哪格；title 是稱號、另行標示。 */
 export function currentClassLabel(
   unit: Pick<Unit, 'level'> & Partial<DetailUnitLike>,

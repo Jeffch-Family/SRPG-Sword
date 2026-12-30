@@ -688,8 +688,11 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
     <div id="pixi"></div>
     <div id="terrain-info" class="overlay"></div>
     <div id="turn-banner" class="overlay"></div>
+    <button id="objective-bar" class="overlay clickable" title="點擊展開勝敗條件與進度" style="display:none"></button>
     <div id="sys-bar" class="overlay">
       <button id="end-turn" class="clickable sys-primary">結束回合</button>
+      <button id="danger-btn" class="clickable" title="顯示全敵威脅範圍">危險</button>
+      <button id="rewind-btn" class="clickable" title="時光回溯（每章限 3 次）">回溯 3</button>
       <button id="suspend-btn" class="clickable">存檔</button>
       <button id="anim-toggle" class="clickable">動畫 ON</button>
       <button id="fullscreen-btn" class="clickable">全屏</button>
@@ -720,10 +723,14 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
       <svg class="pb-emblem pb-shield" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 4 L40 9 V24 C40 34 33 41 24 45 C15 41 8 34 8 24 V9 Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M24 12 V36 M15 20 H33" stroke="currentColor" stroke-width="2.6"/></svg>
       <div class="pb-text"><div class="pb-main">異鄉義軍進軍</div><div class="pb-sub">PLAYER PHASE · TURN 1</div></div>
     </div></div>
+    <div id="objective-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="作戰目標詳情"></div>
+    <div id="objective-update-banner" class="overlay" style="display:none"></div>
+    <div id="trade-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="戰場交換"></div>
+    <div id="confirm-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="確認操作"></div>
     <div id="toast" class="overlay"></div>
     <div id="title-screen" class="overlay">
       <div class="title-ornament" aria-hidden="true"></div><h1>異界流放戰記</h1><div class="title-divider" aria-hidden="true"><i></i></div>
-      <div class="sub">法爾塞利亞戰記　・　Ch.01–04</div>
+      <div class="sub">法爾塞利亞戰記　・　Ch.01–05</div>
       <div id="title-mode-toggle" role="radiogroup" aria-label="遊戲模式選擇">
         <button type="button" class="mode-pill on" data-game-mode="casual" aria-checked="true">休閒模式<small>陣亡重傷撤退</small></button>
         <button type="button" class="mode-pill" data-game-mode="classic" aria-checked="false">經典模式<small>可戰死・可購復活藥水</small></button>
@@ -2073,9 +2080,52 @@ html.debug-off #debug,html.debug-off #stage #debug,html.debug-off #stage.in-prep
 /* ===== Ch.05 實機 QA 視覺拋光：四陣營小地圖點位＋844×390 手機橫式頂欄零重疊 ===== */
 #minimap .mm-dot.ally_npc{background:#4ae08c!important;box-shadow:0 0 8px #4ae08c!important}
 #minimap .mm-dot.enemy2{background:#b078ff!important;box-shadow:0 0 8px #b078ff!important}
+/* ===== W3B-01 Q4 戰場核心 UX（目標條／變更橫幅／危險範圍／交換／確認窗／預測紅警／44px 觸控熱區） ===== */
+#stage.in-title #objective-bar,#stage.in-prep #objective-bar,#stage.in-dialogue #objective-bar,
+#stage.in-battle #objective-bar,#stage.in-forecast #objective-bar,#stage.in-detail #objective-bar,
+#stage.in-result #objective-bar{display:none!important}
+#objective-bar{position:absolute;left:0;right:0;margin:0 auto;top:54px;z-index:8;width:fit-content;
+  max-width:min(540px,56cqw);min-height:32px;padding:4px 14px;border-radius:999px;
+  border:1px solid rgba(212,175,55,.55);background:linear-gradient(180deg,rgba(20,28,48,.92),rgba(10,14,26,.94));
+  color:#f6e8c2;font-size:12.5px;font-weight:700;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer}
+#objective-bar:hover{border-color:#ffe27a;background:rgba(36,42,68,.96)}
+#sys-bar #danger-btn.on{border-color:#ff6b8a!important;background:linear-gradient(180deg,#7a162b,#380915)!important;color:#ffe5eb!important;box-shadow:0 0 12px rgba(255,80,110,.5)}
+#sys-bar #rewind-btn:disabled{opacity:.42!important;cursor:not-allowed!important}
+#objective-modal,#trade-modal,#confirm-modal{position:absolute;inset:0;z-index:35;display:flex;align-items:center;justify-content:center;background:rgba(4,8,18,.76);backdrop-filter:blur(3px);padding:12px;box-sizing:border-box}
+.ux-panel{width:min(680px,92cqw);max-height:88cqh;overflow-y:auto;padding:18px 22px;border-radius:12px;border:1px solid rgba(212,175,55,.78);background:linear-gradient(180deg,rgba(20,26,48,.97),rgba(9,13,26,.98));color:#f2ead5;box-shadow:0 16px 40px rgba(0,0,0,.78)}
+.ux-panel h3{margin:0 0 10px;color:#ffe28a;font-size:18px;letter-spacing:.1em;border-bottom:1px solid rgba(212,175,55,.32);padding-bottom:8px}
+.ux-kv{margin:8px 0;line-height:1.55;font-size:14px}
+.ux-kv b{color:#9be7ff}
+.ux-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ux-tag{padding:3px 10px;border-radius:999px;background:rgba(42,60,96,.85);border:1px solid rgba(125,195,255,.45);font-size:12.5px;color:#dff3ff}
+.ux-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}
+.ux-btn{min-width:88px;min-height:44px;padding:8px 18px;border-radius:8px;border:1px solid rgba(212,175,55,.68);background:linear-gradient(180deg,rgba(46,50,64,.96),rgba(20,24,36,.96));color:#fff5d6;font-size:14px;font-weight:800;cursor:pointer}
+.ux-btn.primary{border-color:#ffe27a;background:linear-gradient(180deg,#8a6410,#3a2803)}
+.ux-trade-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.ux-trade-col{background:rgba(12,18,34,.85);border:1px solid rgba(120,160,210,.32);border-radius:8px;padding:10px}
+.ux-trade-col h4{margin:0 0 8px;color:#ffe28a;font-size:14px}
+.ux-trade-item{width:100%;min-height:44px;margin:4px 0;padding:6px 10px;border-radius:6px;border:1px solid rgba(130,175,230,.38);background:rgba(24,34,60,.9);color:#eaf4ff;display:flex;justify-content:space-between;align-items:center;font-size:13px;cursor:pointer;text-align:left}
+.ux-trade-item:hover{border-color:#ffe27a;background:rgba(52,58,82,.95)}
+#objective-update-banner{position:absolute;left:0;right:0;margin:0 auto;top:28%;z-index:38;width:min(740px,90cqw);padding:18px 26px;border-radius:12px;border:2px solid #ffd76a;background:linear-gradient(180deg,rgba(32,26,12,.96),rgba(14,16,28,.98));box-shadow:0 0 32px rgba(212,175,55,.45),0 16px 36px rgba(0,0,0,.78);text-align:center;color:#fff6da;cursor:pointer}
+#objective-update-banner .oub-title{font-size:21px;font-weight:900;letter-spacing:.2em;color:#ffe27a;margin-bottom:6px}
+#objective-update-banner .oub-body{font-size:15px;line-height:1.55}
+.fc-extra-row{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.fc-skill-chip{padding:2px 7px;border-radius:4px;font-size:11.5px;font-weight:700;background:rgba(48,74,132,.85);border:1px solid #6ec8ff;color:#e6f6ff}
+.fc-warn-chip{padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:800}
+.fc-warn-chip.lethal{background:rgba(165,20,38,.92);border:1px solid #ff7a8a;color:#fff}
+.fc-warn-chip.break{background:rgba(140,86,12,.92);border:1px solid #ffd26a;color:#fff8dc}
+.fc-warn-chip.lock{background:rgba(66,34,116,.92);border:1px solid #c99eff;color:#f3e8ff}
+.fc-init-bar{text-align:center;font-size:12px;font-weight:800;color:#ffe9a8;margin-bottom:4px;letter-spacing:.06em}
+/* 行動端熱區 >= 44x44px（Q4 定案：按鈕與觸控控制皆維持 >=44px 可點擊面積，並保 844×390 零重疊） */
+#commands button{min-height:44px!important;min-width:44px!important}
+#unit-card .uc-detail-btn{min-width:44px!important;min-height:44px!important}
+#prep button{min-height:44px}
 @media (max-width:960px){
-  #turn-banner{left:41.5%!important;padding:5px 12px!important;font-size:14px!important;letter-spacing:.12em!important}
-  #sys-bar{gap:4px!important}
-  #sys-bar button{height:34px!important;min-height:34px!important;padding:0 9px!important;font-size:12px!important}
+  #turn-banner{left:34%!important;padding:5px 10px!important;font-size:13px!important;letter-spacing:.08em!important}
+  #objective-bar{top:46px!important;max-width:60cqw!important;font-size:11px!important;padding:3px 10px!important;min-height:28px!important}
+  #sys-bar{gap:3px!important}
+  #sys-bar button{height:38px!important;min-height:38px!important;min-width:44px!important;padding:0 8px!important;font-size:11.5px!important}
+  #prep .prep-tab,#prep button{min-height:44px!important}
 }
 </style>

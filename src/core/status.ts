@@ -163,11 +163,21 @@ export function cleanseStatuses(unit: StatusCarrier, targets: 'all' | StatusId[]
   return removed;
 }
 
-export const STATUS_META: Record<StatusId, { icon: string; label: string; color: string }> = {
-  poison: { icon: '☠', label: '中毒', color: '#a855f7' },
-  freeze: { icon: '❄', label: '凍結', color: '#38bdf8' },
-  seal: { icon: '⛓', label: '封印', color: '#f59e0b' },
+export const STATUS_META: Record<StatusId, { icon: string; label: string; color: string; desc: string }> = {
+  poison: { icon: '☠', label: '中毒', color: '#16a34a', desc: '回合開始扣最大 HP 10%（3–10 點，Boss 上限 5，不致命）' },
+  freeze: { icon: '❄', label: '凍結', color: '#38bdf8', desc: '無法移動與行動，受傷害時自動解除' },
+  seal: { icon: '⛓', label: '封印', color: '#f59e0b', desc: '暫時封印主動技能或魔法攻擊' },
 };
+
+/** 產出異常狀態說明文字（供滑鼠懸停／點擊 Tooltip 顯示）。 */
+export function statusTooltipText(unit: Pick<StatusCarrier, 'statuses'>): string {
+  const list = (unit.statuses ?? []).filter((s) => s.turns > 0);
+  if (list.length === 0) return '';
+  return list.map((s) => {
+    const m = STATUS_META[s.id];
+    return `${m.icon} ${m.label}（剩餘 ${s.turns} 回合）：${m.desc}`;
+  }).join('｜');
+}
 
 /** 判斷單位目前是否因 magic 封印而被禁止使用魔法武器。 */
 export function isWeaponBlockedByStatus(
@@ -209,6 +219,6 @@ export function statusBadgesHtml(unit: Pick<StatusCarrier, 'statuses'>): string 
   if (list.length === 0) return '';
   return `<div class="uc-status-row" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:2px">${list.map((s) => {
     const m = STATUS_META[s.id];
-    return `<span class="status-badge status-${s.id}" style="display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:4px;font-size:11px;font-weight:700;background:${m.color}33;border:1px solid ${m.color};color:#fff">${m.icon} ${m.label} ${s.turns}T</span>`;
+    return `<span class="status-badge status-${s.id}" title="${m.label}（剩餘 ${s.turns} 回合）：${m.desc}" style="display:inline-flex;align-items:center;gap:2px;padding:1px 5px;border-radius:4px;font-size:11px;font-weight:700;background:${m.color}33;border:1px solid ${m.color};color:#fff">${m.icon} ${m.label} ${s.turns}T</span>`;
   }).join('')}</div>`;
 }
