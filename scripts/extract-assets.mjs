@@ -60,15 +60,18 @@ export function extractAssets(outDir) {
     if (!existsSync(p) || !readFileSync(p).equals(buf)) { writeFileSync(p, buf); written++; }
   };
   for (const [file, url] of Object.entries(audio)) put(`assets/audio/${file}`, url);
+  const PUBLIC_SPRITE_OVERRIDES = new Set(['mio']); // 4A 外部獨立重繪戰鬥幀優先，禁被舊 heroAnim base64 覆蓋
   const manifest = {};
   for (const [charId, frames] of Object.entries(anim)) {
     manifest[charId] = Object.keys(frames).sort();
-    for (const [frame, url] of Object.entries(frames))
+    for (const [frame, url] of Object.entries(frames)) {
+      if (PUBLIC_SPRITE_OVERRIDES.has(charId) && existsSync(join(root, 'public/assets/sprites', charId, 't1', `${frame}.webp`))) continue;
       put(`assets/sprites/${charId}/t1/${frame}.webp`, url);
+    }
   }
   const PUBLIC_MAP_OVERRIDES = new Set(['mio']); // 4A 外部 3.5 頭身重繪優先，禁被舊 base64 / mio_map_sprite.png 覆蓋
   for (const [charId, url] of Object.entries(map)) {
-    if (PUBLIC_MAP_OVERRIDES.has(charId) && existsSync(join(root, 'public/assets/map', `.webp`))) continue;
+    if (PUBLIC_MAP_OVERRIDES.has(charId) && existsSync(join(root, 'public/assets/map', `${charId}.webp`))) continue;
     put(`assets/map/${charId}.webp`, url);
   }
   // 澪（mio）戰鬥 8 幀與地圖小人位於 src/assets/sprites/mio/*.png，補齊同步輸出至外部目錄（同時輸出 .png 與 .webp 供相容路徑載入）
@@ -89,7 +92,14 @@ export function extractAssets(outDir) {
   };
   const mioManifest = [];
   for (const [frame, file] of mioFrames) {
+    const pubWebp = join(root, 'public/assets/sprites/mio/t1', `${frame}.webp`);
     const srcPath = join(root, 'src/assets/sprites/mio', file);
+    if (existsSync(pubWebp)) {
+      if (outDir !== 'public') putRaw(`assets/sprites/mio/t1/${frame}.webp`, readFileSync(pubWebp));
+      if (existsSync(srcPath)) putRaw(`assets/sprites/mio/t1/${frame}.png`, readFileSync(srcPath));
+      mioManifest.push(frame);
+      continue;
+    }
     if (!existsSync(srcPath)) continue;
     const buf = readFileSync(srcPath);
     putRaw(`assets/sprites/mio/t1/${frame}.png`, buf);
