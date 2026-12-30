@@ -15,7 +15,7 @@ import { canUse, canEquip, ensureBag, addToBag, makeItem, syncInventory, deposit
 import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshotUnits } from './core/save';
 import type { DialogueLine, GameMode, TurnPhase } from './core/types';
 import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
-import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
+import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
 import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml, battleHudName, shouldHidePromotionTrack } from './core/detail';
 import { chapterObjectiveStatus, applyObjectiveUpdateEvent, computeDangerZone, adjacentTradePartners, executeMapTrade, endTurnConfirmMessage, createRewindHistory, pushRewindSnapshot, applyRewind, unitOverheadBadges, forecastExtraInfo, MAX_REWINDS_PER_CHAPTER, type ObjectiveUpdateBanner } from './core/battleUx';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
@@ -28,7 +28,7 @@ import { preloadChapterAssets } from './assets/chapterPreloader'; // #26-A/B 章
 import { BASE_FRAMES, CHAPTER_SPRITES } from './assets/spriteManifest';
 import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn, cutInQuoteFor } from './render/skillFx';
 import { bossTalkLines } from './core/bossTalk';
-import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm, resolveCueBgm, playCueSfx } from './audio/sfx';
+import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm, resolveCueBgm, playCueSfx, getBgmVolume, setBgmVolume, getSeVolume, setSeVolume, installVisibilityAudioGuard, getAudioEngineState } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed, phaseBannerResidualClasses } from './render/warAtmosphere';
@@ -40,6 +40,7 @@ import { BACKGROUNDS, factionBgFor, factionBgKeyFor, storyBgFor, prepBgFor } fro
 import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, revivePanelHtml, type PrepAsideMode } from './core/prepHall';
 import { rosterModalHtml, ch10KannazukiKillGuard, availableSealBreakCommand, executeSealBreakStrike, type RosterModalTab } from './core/roster';
 import { weaponKillStarBonus, supportCardHtml } from './core/starsSupport';
+import { loadUserSettings, saveUserSettings, settingsModalHtml, creditsModalHtml } from './core/settings';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -73,7 +74,13 @@ let goldEarned = 0;
 const storage = window.localStorage;
 // 正式名：手機通知列/MediaSession 標題（存檔 key 前綴不動）
 try { if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: GAME_TITLE, artist: CHAPTER01_TITLE, album: '異鄉義軍' }); } catch { /* 不支援略過 */ }
-let battleAnimOn = parseBattleAnim(storage.getItem(BATTLE_ANIM_KEY));
+const userSettings = loadUserSettings(storage);
+let battleAnimOn = userSettings.battleAnim;
+setBgmVolume(userSettings.bgmVolume / 100);
+setSeVolume(userSettings.seVolume / 100);
+setMuted(userSettings.muted);
+setWarFxEnabled(userSettings.warAmbience);
+warAmbience.setEnabled(userSettings.warAmbience);
 let hpOverride: Map<string, number> | null = null;
 let partyDrawerOpen = false; // #22-v7 隊伍抽屜預設收合（0%常駐佔位）
 let minimapCollapsed = false; // #22-v7 小地圖可收合成 [地圖] 膠囊
@@ -300,6 +307,122 @@ function openRosterModal(initialTab: RosterModalTab = 'students') {
   };
   el.onclick = (e) => { if (e.target === el) close(); };
   render();
+  el.style.display = 'flex';
+}
+
+const syncMuteBtnUi = () => {
+  const b = document.getElementById('mute-btn') as HTMLButtonElement | null;
+  if (b) { b.textContent = isMuted() ? '靜音' : '音效'; b.classList.toggle('off', isMuted()); }
+};
+const syncAnimBtnUi = () => {
+  const b = document.getElementById('anim-toggle');
+  if (b) { b.textContent = `動畫 ${battleAnimOn ? 'ON' : 'OFF'}`; b.classList.toggle('off', !battleAnimOn); }
+};
+const syncWarFxBtnUi = () => {
+  const b = document.getElementById('dbg-war-fx');
+  if (b) b.textContent = `戰場氛圍強化：${warFxEnabled() ? '開' : '關'}`;
+};
+
+function openSettingsModal() {
+  const el = $('settings-modal');
+  const close = () => { el.style.display = 'none'; sfx.cancel(); };
+  const render = () => {
+    const engine = getAudioEngineState();
+    const fmtLabel = engine.preferredSeFormat === 'mp3'
+      ? 'MP3 (iOS 相容)'
+      : engine.preferredSeFormat === 'm4a' ? 'M4A (AAC)' : 'OGG Vorbis';
+    el.innerHTML = settingsModalHtml(
+      {
+        ...userSettings,
+        bgmVolume: Math.round(getBgmVolume() * 100),
+        seVolume: Math.round(getSeVolume() * 100),
+        muted: isMuted(),
+        battleAnim: battleAnimOn,
+        warAmbience: warFxEnabled(),
+      },
+      { formatLabel: fmtLabel, gainNodeActive: engine.hasMasterGainNode },
+    );
+    const closeBtn = document.getElementById('settings-close');
+    if (closeBtn) closeBtn.onclick = close;
+    const bgmSlider = document.getElementById('set-bgm-vol') as HTMLInputElement | null;
+    const bgmVal = document.getElementById('set-bgm-val');
+    if (bgmSlider) {
+      const onBgm = () => {
+        unlockAudio();
+        const v = Number(bgmSlider.value);
+        userSettings.bgmVolume = v;
+        setBgmVolume(v / 100);
+        if (bgmVal) bgmVal.textContent = `${v}%`;
+        saveUserSettings(storage, userSettings);
+      };
+      bgmSlider.oninput = onBgm;
+      bgmSlider.onchange = onBgm;
+    }
+    const seSlider = document.getElementById('set-se-vol') as HTMLInputElement | null;
+    const seVal = document.getElementById('set-se-val');
+    if (seSlider) {
+      const onSe = () => {
+        unlockAudio();
+        const v = Number(seSlider.value);
+        userSettings.seVolume = v;
+        setSeVolume(v / 100);
+        warAmbience.syncVolume();
+        if (seVal) seVal.textContent = `${v}%`;
+        saveUserSettings(storage, userSettings);
+      };
+      seSlider.oninput = onSe;
+      seSlider.onchange = onSe;
+    }
+    const muteBtn = document.getElementById('set-mute-toggle');
+    if (muteBtn) muteBtn.onclick = () => {
+      unlockAudio();
+      const next = !isMuted();
+      userSettings.muted = next;
+      setMuted(next);
+      if (next) warAmbience.stop();
+      syncMuteBtnUi();
+      saveUserSettings(storage, userSettings);
+      if (!next) {
+        playBgm(mode === 'title' ? 'title' : mode === 'prep' ? 'prep' : resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player'));
+        sfx.confirm();
+      }
+      render();
+    };
+    const animBtn = document.getElementById('set-anim-toggle');
+    if (animBtn) animBtn.onclick = () => {
+      unlockAudio();
+      battleAnimOn = !battleAnimOn;
+      userSettings.battleAnim = battleAnimOn;
+      syncAnimBtnUi();
+      saveUserSettings(storage, userSettings);
+      sfx.confirm();
+      render();
+    };
+    const ambBtn = document.getElementById('set-ambience-toggle');
+    if (ambBtn) ambBtn.onclick = () => {
+      unlockAudio();
+      const next = !warFxEnabled();
+      userSettings.warAmbience = next;
+      setWarFxEnabled(next);
+      warAmbience.setEnabled(next);
+      syncWarFxBtnUi();
+      saveUserSettings(storage, userSettings);
+      sfx.confirm();
+      render();
+    };
+  };
+  el.onclick = (e) => { if (e.target === el) close(); };
+  render();
+  el.style.display = 'flex';
+}
+
+function openCreditsModal() {
+  const el = $('credits-modal');
+  const close = () => { el.style.display = 'none'; sfx.cancel(); };
+  el.innerHTML = creditsModalHtml();
+  const closeBtn = document.getElementById('credits-close');
+  if (closeBtn) closeBtn.onclick = close;
+  el.onclick = (e) => { if (e.target === el) close(); };
   el.style.display = 'flex';
 }
 
@@ -2581,7 +2704,7 @@ function renderPrep() {
       <div class="prep-head-right">${modeBadge}<div id="prep-bexp">✨ BEXP ${campaign.bonusExp ?? 0}</div><div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
     <div id="prep-hall">${prepAsideHtml()}<div id="prep-body">${prepTabHtml()}</div></div>
-    <div id="prep-foot">${promotionEntryHtml()}<button class="prep-btn" id="prep-roster-foot" data-open-roster="1">📖 點名簿</button><button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
+    <div id="prep-foot">${promotionEntryHtml()}<button class="prep-btn" id="prep-roster-foot" data-open-roster="1">📖 點名簿</button><button class="prep-btn" id="prep-settings-btn" data-open-settings="1">⚙ 設定</button><button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
   });
@@ -2946,6 +3069,9 @@ function bindPrepBody() {
   $('prep').querySelectorAll('[data-open-roster]').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.confirm(); openRosterModal('students'); };
   });
+  $('prep').querySelectorAll('[data-open-settings]').forEach((b) => {
+    (b as HTMLElement).onclick = () => { unlockAudio(); sfx.confirm(); openSettingsModal(); };
+  });
   const el = $('prep');
   el.querySelectorAll('[data-member]').forEach((row) => {
     (row as HTMLElement).onclick = () => {
@@ -3278,6 +3404,11 @@ async function init() {
   syncFullscreenLabel();
   $('fullscreen-btn').onclick = () => void toggleFullscreen();
   $('fullscreen-btn-title').onclick = (e) => { e.stopPropagation(); void toggleFullscreen(); };
+  $('settings-btn').onclick = () => { unlockAudio(); sfx.confirm(); openSettingsModal(); };
+  $('settings-btn-title').onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.confirm(); openSettingsModal(); };
+  $('credits-btn-title').onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.confirm(); openCreditsModal(); };
+  installVisibilityAudioGuard();
+  document.addEventListener('visibilitychange', () => { if (document.hidden) warAmbience.stop(); });
 
   await Promise.race([Promise.all(Object.values(SPRITES).map((u) => loadTexture(u).catch(() => null))), wait(4000)]); // 預載逾時保底，禁首頁卡死
   titleBg = new Sprite(await Promise.race([loadTexture(BACKGROUNDS.plainFortress), wait(4000).then(() => Texture.EMPTY)]));
@@ -3382,17 +3513,13 @@ async function init() {
     }
   });
 
-  const syncAnimToggle = () => {
-    const b = $('anim-toggle');
-    b.textContent = `動畫 ${battleAnimOn ? 'ON' : 'OFF'}`;
-    b.classList.toggle('off', !battleAnimOn);
-  };
-  syncAnimToggle();
+  syncAnimBtnUi();
   $('anim-toggle').onclick = () => {
     unlockAudio();
     battleAnimOn = !battleAnimOn;
-    storage.setItem(BATTLE_ANIM_KEY, battleAnimOn ? 'on' : 'off'); // 持久化
-    syncAnimToggle();
+    userSettings.battleAnim = battleAnimOn;
+    saveUserSettings(storage, userSettings);
+    syncAnimBtnUi();
     sfx.confirm();
     toast(battleAnimOn ? '戰鬥動畫 ON：切換實機戰鬥畫面' : '戰鬥動畫 OFF：地圖上快速結算', 1800);
   };
@@ -3428,10 +3555,17 @@ async function init() {
 
   // Debug
   const muteBtn = $('mute-btn') as HTMLButtonElement;
-  const syncMute = () => { muteBtn.textContent = isMuted() ? '靜音' : '音效'; muteBtn.classList.toggle('off', isMuted()); };
-  if (storage.getItem('srpg-muted') === 'on') setMuted(true);
-  syncMute();
-  muteBtn.onclick = () => { unlockAudio(); setMuted(!isMuted()); if (isMuted()) warAmbience.stop(); storage.setItem('srpg-muted', isMuted() ? 'on' : 'off'); syncMute(); if (!isMuted()) { playBgm(mode === 'title' ? 'title' : resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player')); sfx.confirm(); } };
+  syncMuteBtnUi();
+  muteBtn.onclick = () => {
+    unlockAudio();
+    const next = !isMuted();
+    userSettings.muted = next;
+    setMuted(next);
+    if (next) warAmbience.stop();
+    saveUserSettings(storage, userSettings);
+    syncMuteBtnUi();
+    if (!next) { playBgm(mode === 'title' ? 'title' : mode === 'prep' ? 'prep' : resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player')); sfx.confirm(); }
+  };
   let audioToastAt = 0;
   window.addEventListener('srpg-audio-error', (e) => {
     const d = (e as CustomEvent).detail;
@@ -3464,13 +3598,15 @@ async function init() {
     await showLevelUps(u, [r]);
   };
   const warFxBtn = $('dbg-war-fx');
-  const syncWarFx = () => { warFxBtn.textContent = `戰場氛圍強化：${warFxEnabled() ? '開' : '關'}`; };
-  syncWarFx();
+  syncWarFxBtnUi();
   warFxBtn.onclick = () => {
     unlockAudio();
     const on = !warFxEnabled();
-    setWarFxEnabled(on); syncWarFx();
+    userSettings.warAmbience = on;
+    setWarFxEnabled(on);
+    syncWarFxBtnUi();
     warAmbience.setEnabled(on);
+    saveUserSettings(storage, userSettings);
     toast(on ? '戰場氛圍強化：開（下一場戰鬥生效）' : '戰場氛圍強化：關（純單挑演出）', 1600);
   };
   // #16 DEBUG BGM試聽列

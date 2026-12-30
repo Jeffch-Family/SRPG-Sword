@@ -1,6 +1,6 @@
 // #11 戰場環境音景：Web Audio 合成，低音量（約 BGM 18~25%），
 // 遵循既有靜音/解鎖規則；進戰鬥開啟、離場淡出停止，絕不洩漏回地圖。
-import { isAudioUnlocked, isMuted } from './sfx';
+import { getSeVolume, isAudioUnlocked, isMuted, isPageHidden } from './sfx';
 import { warFxEnabled } from '../render/warAtmosphere';
 
 export const WAR_AMBIENCE_CONFIG = {
@@ -27,7 +27,14 @@ export class WarAmbience {
     this.enabled = on;
     if (!on) this.stop();
   }
-  private canPlay() { return this.enabled && warFxEnabled() && isAudioUnlocked() && !isMuted(); }
+  syncVolume() {
+    if (!this.ctx || !this.master) return;
+    const t = this.ctx.currentTime;
+    const target = (this.playing && this.canPlay()) ? MASTER_VOL * getSeVolume() : 0;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setValueAtTime(target, t);
+  }
+  private canPlay() { return this.enabled && warFxEnabled() && isAudioUnlocked() && !isMuted() && !isPageHidden() && getSeVolume() > 0; }
 
   private ensureCtx(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -55,7 +62,7 @@ export class WarAmbience {
     const t = ctx.currentTime;
     this.master.gain.cancelScheduledValues(t);
     this.master.gain.setValueAtTime(this.master.gain.value, t);
-    this.master.gain.linearRampToValueAtTime(MASTER_VOL, t + 0.9);
+    this.master.gain.linearRampToValueAtTime(MASTER_VOL * getSeVolume(), t + 0.9);
     this.scheduleDrum();
   }
   stop() {

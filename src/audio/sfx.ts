@@ -1,9 +1,10 @@
-// 真實音檔音訊系統（#26-B 外部化）：runtime 一律讀外部 assets/audio/*，
-// build 時 scripts/extract-assets.mjs 由 base64 文字源（src/assets/audio*.ts）解碼產生，
-// 禁止 import base64 源（會回流 bundle）。缺檔降級：靜默不中斷、不跳 toast。
+// 真實音檔音訊系統（#26-B 外部化＋Q7 iOS 跨平台 Web Audio GainNode）：
+// runtime 一律讀外部 assets/audio/*，build 時 scripts/extract-assets.mjs 由文字源解碼產生，
+// 禁止引入 src/assets 內嵌 base64 源（會回流 bundle）。缺檔降級：靜默不中斷、不跳 toast。
 import { BGM_TRACKS, bgmTransition, isMapScene, resolveCueBgm, EXPANDED_BGM_FALLBACK, type BgmMode, type BgmScene } from './bgmLogic';
 export type { BgmMode, BgmScene } from './bgmLogic';
 export { BGM_TRACKS, EXPANDED_BGM_FALLBACK, resolveBattleBgm, resolveMapBgm, resolveCueBgm } from './bgmLogic';
+
 const failedFiles = new Set<string>(); // #26-B 缺檔降級：記下失敗檔，後續靜默跳過
 export const isAudioFileFailed = (file: string) => failedFiles.has(file);
 
@@ -13,6 +14,7 @@ const BGM_FILE: Record<string, string> = {
   battle_enemy: 'bgm_battle_enemy.mp3', battle_boss: 'bgm_boss.mp3', battle_heal: 'bgm_battle_heal.mp3',
   ally_death: 'bgm_ally_death.mp3', // #20 魔王魂ピアノ22「悲しみのモノクロ」
 };
+
 const SE_FILE: Record<string, string> = {
   cursor: 'se_cursor.ogg', confirm: 'se_confirm.ogg', cancel: 'se_cancel.ogg', move: 'se_move.ogg',
   slash: 'se_sword_slash.ogg', whoosh: 'se_whoosh.ogg', clash: 'se_clash.ogg', hit: 'se_hit.ogg',
@@ -28,25 +30,194 @@ const SE_FILE: Record<string, string> = {
   phaseHorn: 'se_phase_horn.ogg', phaseDrum: 'se_phase_drum.ogg', guard: 'se_guard.ogg',
 };
 
+/** 全部實際外部音效檔名（與 audioSe.ts 43 檔對應，含未接線備查之 se_chant.ogg）。 */
+export const ALL_SE_FILES: readonly string[] = [...new Set([...Object.values(SE_FILE), 'se_chant.ogg'])];
+export const SE_FILE_COUNT = ALL_SE_FILES.length;
+
+export type SeAudioFormat = 'mp3' | 'm4a' | 'ogg';
+
+/** 偵測瀏覽器最佳 SE 格式（iOS Safari 不支援 ogg，優先選 mp3 / m4a）。 */
+export function detectPreferredSeFormat(canPlayType?: (mime: string) => string): SeAudioFormat {
+  let probe = canPlayType;
+  if (!probe && typeof Audio !== 'undefined') {
+    try {
+      const a = new Audio();
+      probe = (m: string) => a.canPlayType(m);
+    } catch {
+      return 'mp3';
+    }
+  }
+  if (!probe) return 'mp3';
+  try {
+    if (probe('audio/mpeg')) return 'mp3';
+    if (probe('audio/mp4; codecs="mp4a.40.2"') || probe('audio/mp4')) return 'm4a';
+    if (probe('audio/ogg; codecs="vorbis"') || probe('audio/ogg')) return 'ogg';
+  } catch { /* ignore */ }
+  return 'mp3';
+}
+
+let preferredSeFormat: SeAudioFormat = 'mp3';
+export const getPreferredSeFormat = (): SeAudioFormat => preferredSeFormat;
+
+/** 產生依相容性排序之 SE 候選檔名清單（自動排除已知缺檔）。 */
+export function seFileCandidates(oggFile: string, preferred: SeAudioFormat = preferredSeFormat): string[] {
+  const stem = oggFile.replace(/\.(ogg|mp3|m4a)$/i, '');
+  const ordered = [
+    `${stem}.${preferred}`,
+    `${stem}.mp3`,
+    `${stem}.ogg`,
+  ];
+  const uniq = [...new Set(ordered)];
+  const alive = uniq.filter((f) => !failedFiles.has(f));
+  return alive.length > 0 ? alive : uniq;
+}
+
+const clampUnit = (v: number): number => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
+
 let unlocked = false;
 let muted = false;
+let pageHidden = false;
+let bgmPausedByVisibility = false;
+let bgmVolume = 1;
+let seVolume = 1;
+let visibilityGuardInstalled = false;
+
 export const isMuted = () => muted;
+export const isPageHidden = () => pageHidden;
 export const isAudioUnlocked = () => unlocked;
+export const getBgmVolume = () => bgmVolume;
+export const getSeVolume = () => seVolume;
+
+/** Web Audio GainNode 混音架構（解決 iOS Safari HTMLAudioElement.volume 唯讀問題）。 */
+let audioCtx: AudioContext | null = null;
+let masterGain: GainNode | null = null;
+let bgmMasterGain: GainNode | null = null;
+let bgmDuckGain: GainNode | null = null;
+let seMasterGain: GainNode | null = null;
+const bgmSlotGains: [GainNode | null, GainNode | null] = [null, null];
+const bgmMediaSources = new WeakMap<HTMLAudioElement, MediaElementAudioSourceNode>();
+const seBufferCache = new Map<string, AudioBuffer>();
+const seLoading = new Map<string, Promise<AudioBuffer | null>>();
+
+function getAudioContextCtor(): (typeof AudioContext) | undefined {
+  if (typeof window === 'undefined') return undefined;
+  return window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+}
+
+function ensureAudioGraph(): AudioContext | null {
+  if (audioCtx) return audioCtx;
+  const AC = getAudioContextCtor();
+  if (!AC) return null;
+  try {
+    const ctx = new AC();
+    const m = ctx.createGain();
+    const bm = ctx.createGain();
+    const bd = ctx.createGain();
+    const sm = ctx.createGain();
+    const slot0 = ctx.createGain();
+    const slot1 = ctx.createGain();
+    slot0.gain.value = 0;
+    slot1.gain.value = 0;
+    bd.gain.value = 1;
+    bm.gain.value = bgmVolume;
+    sm.gain.value = seVolume;
+    m.gain.value = (muted || pageHidden) ? 0 : 1;
+
+    slot0.connect(bd);
+    slot1.connect(bd);
+    bd.connect(bm);
+    bm.connect(m);
+    sm.connect(m);
+    m.connect(ctx.destination);
+
+    audioCtx = ctx;
+    masterGain = m;
+    bgmMasterGain = bm;
+    bgmDuckGain = bd;
+    seMasterGain = sm;
+    bgmSlotGains[0] = slot0;
+    bgmSlotGains[1] = slot1;
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+function connectBgmElementToSlot(el: HTMLAudioElement, slotIndex: 0 | 1): boolean {
+  const ctx = ensureAudioGraph();
+  const slotGain = bgmSlotGains[slotIndex];
+  if (!ctx || !slotGain) return false;
+  if (bgmMediaSources.has(el)) return true;
+  try {
+    const src = ctx.createMediaElementSource(el);
+    src.connect(slotGain);
+    bgmMediaSources.set(el, src);
+    try { el.volume = 1; } catch { /* iOS Safari volume 唯讀 */ }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function safeSetElVolume(el: HTMLAudioElement, v: number) {
+  try { el.volume = clampUnit(v); } catch { /* iOS Safari volume 唯讀 */ }
+}
+
+function applyGainState() {
+  const active = !(muted || pageHidden);
+  if (audioCtx && masterGain && bgmMasterGain && seMasterGain) {
+    const t = audioCtx.currentTime;
+    try {
+      masterGain.gain.cancelScheduledValues(t);
+      masterGain.gain.setValueAtTime(active ? 1 : 0, t);
+      bgmMasterGain.gain.cancelScheduledValues(t);
+      bgmMasterGain.gain.setValueAtTime(bgmVolume, t);
+      seMasterGain.gain.cancelScheduledValues(t);
+      seMasterGain.gain.setValueAtTime(seVolume, t);
+    } catch {
+      masterGain.gain.value = active ? 1 : 0;
+      bgmMasterGain.gain.value = bgmVolume;
+      seMasterGain.gain.value = seVolume;
+    }
+  }
+  for (let i = 0; i < bgmEls.length; i++) {
+    const el = bgmEls[i];
+    el.muted = muted || pageHidden;
+    if (!bgmMediaSources.has(el) && i === bgmActive) {
+      safeSetElVolume(el, active ? bgmBase() * bgmVolume * currentDuckRatio : 0);
+    }
+  }
+}
+
+export function setBgmVolume(v: number) {
+  bgmVolume = clampUnit(v);
+  applyGainState();
+}
+
+export function setSeVolume(v: number) {
+  seVolume = clampUnit(v);
+  applyGainState();
+}
+
 export function setMuted(m: boolean) {
   muted = m;
-  for (const el of bgmEls) el.muted = m;
-  if (m) window.dispatchEvent(new CustomEvent('srpg-audio-ok')); // 靜音不是失敗，清掉誤報 toast
-  if (!m && unlocked && bgmMode !== 'off') retryBgm();
+  applyGainState();
+  if (m && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('srpg-audio-ok')); // 靜音不是失敗，清掉誤報 toast
+  }
+  if (!m && !pageHidden && unlocked && bgmMode !== 'off') retryBgm();
 }
+
 /** 良性錯誤不回報：AbortError=切換 src/暫停打斷、NotAllowedError=autoplay 尚未解鎖。 */
 export function isBenignAudioError(err: unknown): boolean {
   const name = (err as { name?: string } | null)?.name ?? '';
   return name === 'AbortError' || name === 'NotAllowedError';
 }
+
 let lastErrorReportAt = 0;
 function audioError(where: string, err: unknown) {
   console.error(`[audio] ${where}`, err);
-  if (muted || isBenignAudioError(err)) return; // 靜音/良性錯誤不跳 toast
+  if (muted || pageHidden || isBenignAudioError(err)) return; // 靜音/良性錯誤不跳 toast
   const now = Date.now();
   if (now - lastErrorReportAt < 30000) return; // 真失敗只報一次，不常駐重跳
   lastErrorReportAt = now;
@@ -56,11 +227,14 @@ function audioOk() {
   lastErrorReportAt = 0;
   window.dispatchEvent(new CustomEvent('srpg-audio-ok'));
 }
+
 let bgmMode: BgmMode = 'off';
 let bgmEls: HTMLAudioElement[] = [];
 const preloadEls: HTMLAudioElement[] = []; // #26-A7 預載元素保留引用防GC
 let bgmActive = 0;
 let fadeTimer: number | null = null;
+let currentDuckRatio = 1;
+
 // PS1 管弦戰棋混音層次：BGM 退後讓 SE 打擊穿透；戰鬥/Boss 再壓低，標題/地圖稍抬。
 const BGM_VOL: Record<string, number> = {
   title: 0.50, prep: 0.42, victory: 0.46,
@@ -77,24 +251,64 @@ function attachFallback(el: HTMLAudioElement, file: string) {
   el.onerror = () => { failedFiles.add(file); try { el.pause(); } catch { /* 缺檔靜默降級 */ } };
 }
 
+/** 預載並解碼指定 SE 至 AudioBuffer（iOS Safari GainNode 零延遲多軌複音）。 */
+async function loadSeBuffer(oggFile: string): Promise<AudioBuffer | null> {
+  if (seBufferCache.has(oggFile)) return seBufferCache.get(oggFile)!;
+  if (seLoading.has(oggFile)) return seLoading.get(oggFile)!;
+  const ctx = ensureAudioGraph();
+  if (!ctx || typeof fetch === 'undefined') return null;
+
+  const task = (async () => {
+    for (const candidate of seFileCandidates(oggFile)) {
+      if (failedFiles.has(candidate)) continue;
+      try {
+        const res = await fetch(srcFor(candidate));
+        if (!res.ok) { failedFiles.add(candidate); continue; }
+        const ab = await res.arrayBuffer();
+        const decoded = await ctx.decodeAudioData(ab);
+        seBufferCache.set(oggFile, decoded);
+        return decoded;
+      } catch {
+        failedFiles.add(candidate);
+      }
+    }
+    return null;
+  })().finally(() => {
+    seLoading.delete(oggFile);
+  });
+
+  seLoading.set(oggFile, task);
+  return task;
+}
+
 export function unlockAudio() {
+  preferredSeFormat = detectPreferredSeFormat();
+  const ctx = ensureAudioGraph();
+  if (ctx && ctx.state === 'suspended' && !pageHidden) {
+    void ctx.resume().catch(() => null);
+  }
   if (unlocked) { retryBgm(); return; } // pointerdown 重試：autoplay 被擋時每次點擊再試
   unlocked = true;
-  // #26-A7 預載SE+戰鬥BGM並保留元素引用（舊版元素未保留被GC、preload等於沒做，
-  // 首戰切曲才下載/解碼mp3與進場動畫搶主線程）；缺檔靜默降級。
-  for (const file of [...Object.values(SE_FILE), BGM_FILE.battle_player, BGM_FILE.battle_enemy, BGM_FILE.battle_boss, BGM_FILE.battle_heal]) {
+  // #26-A7 預載SE+戰鬥BGM並保留元素引用；Q7 優先預載 iOS 相容 .mp3 並同步解碼常用 SE Buffer。
+  const sePreloadFiles = Object.values(SE_FILE).map((f) => seFileCandidates(f)[0] ?? f);
+  for (const file of [...new Set([...sePreloadFiles, BGM_FILE.battle_player, BGM_FILE.battle_enemy, BGM_FILE.battle_boss, BGM_FILE.battle_heal])]) {
     if (failedFiles.has(file) || preloadEls.some((e) => e.dataset.file === file)) continue;
     const el = new Audio(srcFor(file));
     el.preload = 'auto'; el.dataset.file = file; attachFallback(el, file);
     preloadEls.push(el);
   }
-  if (bgmMode !== 'off') startBgm(bgmMode);
+  for (const ogg of ['se_cursor.ogg', 'se_confirm.ogg', 'se_cancel.ogg', 'se_move.ogg', 'se_hit.ogg', 'se_sword.ogg', 'se_crit.ogg']) {
+    void loadSeBuffer(ogg);
+  }
+  applyGainState();
+  if (bgmMode !== 'off' && !pageHidden) startBgm(bgmMode);
 }
 
 function makeBgmEl(file: string): HTMLAudioElement {
   const el = new Audio(srcFor(file));
+  el.crossOrigin = 'anonymous';
   el.loop = true; // 無縫循環
-  el.volume = 0;
+  safeSetElVolume(el, 0);
   el.preload = 'auto';
   attachFallback(el, file);
   return el;
@@ -106,38 +320,85 @@ function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
   const track = (BGM_TRACKS as Record<string, { file: string }>)[mode];
   const file = BGM_FILE[mode] ?? track?.file.split('/').pop() ?? 'bgm_map.mp3';
   if (bgmEls.length === 0) bgmEls = [makeBgmEl(file), makeBgmEl(file)];
-  const next = bgmEls[1 - bgmActive];
-  const prev = bgmEls[bgmActive];
+  const nextIdx = (1 - bgmActive) as 0 | 1;
+  const prevIdx = bgmActive as 0 | 1;
+  const next = bgmEls[nextIdx];
+  const prev = bgmEls[prevIdx];
   next.src = srcFor(file); // #26-B 外部真實音檔
   attachFallback(next, file);
   next.loop = true;
-  next.volume = 0;
   next.dataset.wantPlay = '1'; prev.dataset.wantPlay = '';
-  next.muted = muted;
+  next.muted = muted || pageHidden;
+
+  const nextRouted = connectBgmElementToSlot(next, nextIdx);
+  const prevRouted = connectBgmElementToSlot(prev, prevIdx);
+  const nextGain = bgmSlotGains[nextIdx];
+  const prevGain = bgmSlotGains[prevIdx];
+  const targetBase = bgmBase();
+
+  const ctx = audioCtx;
+  if (ctx && ctx.state === 'suspended' && !pageHidden) {
+    void ctx.resume().catch(() => null);
+  }
+  applyGainState();
+
+  if (nextRouted && nextGain) {
+    safeSetElVolume(next, 1);
+    if (ctx) {
+      nextGain.gain.cancelScheduledValues(ctx.currentTime);
+      nextGain.gain.setValueAtTime(0, ctx.currentTime);
+    } else {
+      nextGain.gain.value = 0;
+    }
+  } else {
+    safeSetElVolume(next, 0);
+  }
+
   const seekTo = resume ? (mapSavedTime[mode] ?? 0) : 0;
   if (seekTo > 0) next.addEventListener('loadedmetadata', () => { try { next.currentTime = seekTo; } catch { /* 續播失敗從頭 */ } }, { once: true });
-  void next.play().then(audioOk).catch((e) => { if (!isBenignAudioError(e) && !failedFiles.has(file)) audioError(`bgm play ${file}`, e); });
+  if (!pageHidden) {
+    void next.play().then(audioOk).catch((e) => { if (!isBenignAudioError(e) && !failedFiles.has(file)) audioError(`bgm play ${file}`, e); });
+  }
   if (fadeTimer !== null) clearInterval(fadeTimer);
-  const t0 = performance.now();
-  const prevStart = prev.volume;
-  fadeTimer = window.setInterval(() => {
-    const k = Math.min(1, (performance.now() - t0) / Math.max(16, fadeMs));
-    next.volume = bgmBase() * k;
-    if (prev !== next) prev.volume = prevStart * (1 - k);
-    if (k >= 1) {
-      if (fadeTimer !== null) clearInterval(fadeTimer);
-      fadeTimer = null;
-      if (prev !== next) prev.pause(); // 進度已另存，不歸零
+  const durSec = Math.max(0.016, fadeMs / 1000);
+  if (ctx && nextRouted && nextGain) {
+    const t = ctx.currentTime;
+    nextGain.gain.linearRampToValueAtTime(targetBase, t + durSec);
+    if (prev !== next && prevRouted && prevGain) {
+      prevGain.gain.cancelScheduledValues(t);
+      prevGain.gain.setValueAtTime(prevGain.gain.value, t);
+      prevGain.gain.linearRampToValueAtTime(0, t + durSec);
     }
-  }, 16);
-  bgmActive = 1 - bgmActive;
+    fadeTimer = window.setTimeout(() => {
+      fadeTimer = null;
+      if (prev !== next) prev.pause();
+    }, Math.max(16, fadeMs + 20));
+  } else {
+    const t0 = performance.now();
+    const prevStart = prev.volume;
+    fadeTimer = window.setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / Math.max(16, fadeMs));
+      safeSetElVolume(next, targetBase * bgmVolume * currentDuckRatio * k);
+      if (prev !== next) safeSetElVolume(prev, prevStart * (1 - k));
+      if (k >= 1) {
+        if (fadeTimer !== null) clearInterval(fadeTimer);
+        fadeTimer = null;
+        if (prev !== next) prev.pause(); // 進度已另存，不歸零
+      }
+    }, 16);
+  }
+  bgmActive = nextIdx;
 }
 
 export function retryBgm() {
-  if (!unlocked || muted || bgmMode === 'off') return;
+  if (!unlocked || muted || pageHidden || bgmMode === 'off') return;
+  if (audioCtx && audioCtx.state === 'suspended') {
+    void audioCtx.resume().catch(() => null);
+  }
   const el = bgmEls[bgmActive];
   if (!el || el.paused) startBgm(bgmMode);
 }
+
 /** #16 6情境切曲：地圖→戰鬥記進度+硬切<=40ms；戰鬥→地圖續播；橫幅切<=120ms。
  *  #20 fadeMsOverride：我方陣亡回地圖600ms淡出、哀傷曲淡入。 */
 export function playBgm(mode: BgmMode, fadeMsOverride?: number) {
@@ -156,18 +417,33 @@ export function playBgm(mode: BgmMode, fadeMsOverride?: number) {
   startBgm(mode, fadeMsOverride ?? tr.fadeMs, tr.resumeMapProgress);
 }
 
-/** 命中瞬間壓低 BGM 讓打擊穿透（真實音檔版 ducking） */
+/** 命中瞬間壓低 BGM 讓打擊穿透（GainNode 平滑 ducking） */
 let duckTimer: number | null = null;
 let duckHeld = false;
 let volRamp: number | null = null;
 function setBgmVol(ratio: number, rampMs = 70) {
+  currentDuckRatio = clampUnit(ratio);
+  const ctx = audioCtx;
+  if (ctx && bgmDuckGain) {
+    const t = ctx.currentTime;
+    try {
+      bgmDuckGain.gain.cancelScheduledValues(t);
+      bgmDuckGain.gain.setValueAtTime(bgmDuckGain.gain.value, t);
+      bgmDuckGain.gain.linearRampToValueAtTime(currentDuckRatio, t + Math.max(0.016, rampMs / 1000));
+    } catch {
+      bgmDuckGain.gain.value = currentDuckRatio;
+    }
+    return;
+  }
   const el = bgmEls[bgmActive];
   if (!el) return;
-  const from = el.volume; const to = bgmBase() * ratio; const t0 = performance.now();
+  const from = el.volume;
+  const to = bgmBase() * bgmVolume * currentDuckRatio;
+  const t0 = performance.now();
   if (volRamp !== null) clearInterval(volRamp);
   volRamp = window.setInterval(() => {
     const k = Math.min(1, (performance.now() - t0) / rampMs);
-    el.volume = from + (to - from) * k;
+    safeSetElVolume(el, from + (to - from) * k);
     if (k >= 1 && volRamp !== null) { clearInterval(volRamp); volRamp = null; }
   }, 16);
 }
@@ -202,36 +478,72 @@ export function playAllyDeathBgm() {
 export const isAllyDeathBgm = () => bgmMode === 'ally_death';
 
 const lastPlay = new Map<string, number>();
-function playSe(name: string, vol = 0.9, rate = 1): HTMLAudioElement | null {
-  if (!unlocked || muted) return null;
+let castEls: HTMLAudioElement[] = [];
+let castSources: AudioBufferSourceNode[] = [];
+
+function playSeViaElement(oggFile: string, vol: number, rate: number, isCast = false): HTMLAudioElement | null {
+  const candidates = seFileCandidates(oggFile);
+  const tryPlay = (idx: number): HTMLAudioElement | null => {
+    const file = candidates[idx];
+    if (!file) return null;
+    const el = new Audio(srcFor(file));
+    safeSetElVolume(el, Math.min(1, vol * seVolume));
+    el.playbackRate = rate;
+    el.muted = muted || pageHidden;
+    el.onerror = () => {
+      failedFiles.add(file);
+      if (idx + 1 < candidates.length) tryPlay(idx + 1);
+    };
+    if (isCast) castEls.push(el);
+    void el.play().then(audioOk).catch((e) => {
+      if (isBenignAudioError(e) || failedFiles.has(file)) return;
+      audioError(`se ${oggFile}`, e);
+    });
+    return el;
+  };
+  return tryPlay(0);
+}
+
+function playSe(name: string, vol = 0.9, rate = 1, isCast = false): HTMLAudioElement | null {
+  if (!unlocked || muted || pageHidden || seVolume <= 0) return null;
   const file = SE_FILE[name];
   if (!file) return null;
   const now = performance.now();
   const minGap = name.includes('Tick') ? 24 : 45; // 逐格音允許較密；其餘防疊加破音
   if (now - (lastPlay.get(name) ?? 0) < minGap) return null;
   lastPlay.set(name, now);
-  const el = new Audio(srcFor(file));
-  el.volume = Math.min(1, vol);
-  el.playbackRate = rate;
-  attachFallback(el, file);
-  el.muted = muted;
-  void el.play().then(audioOk).catch((e) => {
-    if (isBenignAudioError(e) || failedFiles.has(file)) return; // 缺檔靜默降級，不誤報
-    audioError(`se ${name}`, e);
-  });
-  return el;
+
+  const ctx = ensureAudioGraph();
+  const cached = seBufferCache.get(file);
+  if (ctx && seMasterGain && cached) {
+    if (ctx.state === 'suspended') void ctx.resume().catch(() => null);
+    try {
+      const src = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      src.buffer = cached;
+      src.playbackRate.value = rate;
+      gain.gain.value = clampUnit(vol);
+      src.connect(gain);
+      gain.connect(seMasterGain);
+      if (isCast) castSources.push(src);
+      src.start(0);
+      return null;
+    } catch { /* fallback below */ }
+  }
+  if (ctx) void loadSeBuffer(file);
+  return playSeViaElement(file, vol, rate, isCast);
 }
-/** #20 詠唱SE（魔王魂炎02 se_magic_fire02 裁0.85s低沉火焰凝聚呼嘯，取代滑稽マジカル01卡通彈跳音）
- *  可即停：命中/MISS瞬間stopMagicCast不殘響。 */
-let castEls: HTMLAudioElement[] = [];
+
+/** #20 詠唱SE（魔王魂炎02 se_magic_fire02 裁0.85s低沉火焰凝聚呼嘯）可即停：命中/MISS瞬間stopMagicCast不殘響。 */
 export function stopMagicCast() {
   for (const el of castEls) { try { el.pause(); el.currentTime = 0; } catch { /* 已結束 */ } }
   castEls = [];
+  for (const src of castSources) { try { src.stop(); } catch { /* 已結束 */ } }
+  castSources = [];
 }
 function playMagicCast(vol = 0.8) {
   stopMagicCast();
-  const el = playSe('magicCast', vol);
-  if (el) castEls.push(el);
+  playSe('magicCast', vol, 1, true);
 }
 
 function playSeDelayed(name: string, delayMs: number, vol = 0.9, rate = 1) {
@@ -251,6 +563,65 @@ export function startHoofbeat(intervalMs = 900, vol = 0.72) {
   hoofTimer = window.setInterval(() => playSe('hoofbeat', vol, 1 + ((n++ % 3) - 1) * 0.03), intervalMs);
 }
 
+/** Q7 切頁／鎖屏自動靜音與恢復（visibilitychange / pagehide / pageshow）。 */
+export function handleVisibilityChange(hidden: boolean) {
+  pageHidden = hidden;
+  if (hidden) {
+    stopHoofbeat();
+    stopMagicCast();
+    let hadPlaying = false;
+    for (const el of bgmEls) {
+      if (!el.paused) {
+        hadPlaying = true;
+        try { el.pause(); } catch { /* ignore */ }
+      }
+    }
+    bgmPausedByVisibility = hadPlaying;
+    applyGainState();
+    if (audioCtx && audioCtx.state === 'running') {
+      void audioCtx.suspend().catch(() => null);
+    }
+    return;
+  }
+  applyGainState();
+  if (audioCtx && audioCtx.state === 'suspended' && !muted) {
+    void audioCtx.resume().catch(() => null);
+  }
+  if (bgmPausedByVisibility && !muted && unlocked && bgmMode !== 'off') {
+    bgmPausedByVisibility = false;
+    retryBgm();
+  } else {
+    bgmPausedByVisibility = false;
+  }
+}
+
+export function installVisibilityAudioGuard(): void {
+  if (visibilityGuardInstalled || typeof document === 'undefined') return;
+  visibilityGuardInstalled = true;
+  document.addEventListener('visibilitychange', () => {
+    handleVisibilityChange(document.hidden);
+  });
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', () => handleVisibilityChange(true));
+    window.addEventListener('pageshow', () => handleVisibilityChange(false));
+  }
+}
+
+export function getAudioEngineState() {
+  return {
+    unlocked,
+    muted,
+    pageHidden,
+    bgmVolume,
+    seVolume,
+    preferredSeFormat,
+    hasAudioContext: !!audioCtx,
+    hasMasterGainNode: !!masterGain,
+    hasBgmGainNode: !!bgmMasterGain,
+    hasSeGainNode: !!seMasterGain,
+  };
+}
+
 export const sfx = {
   cursor: () => playSe('cursor', 0.38),
   confirm: () => playSe('confirm', 0.62),
@@ -259,7 +630,6 @@ export const sfx = {
   slash: () => playSe('slash', 0.95),
   whoosh: () => playSe('whoosh', 0.7),
   clash: () => playSe('clash', 0.9),
-  // 命中 ducking：BGM 壓至約 32%（30-35%），0.4 秒後恢復。
   impact: (big = false, scale = 1) => { duck(big ? 0.70 : 0.68, 400); playSe('hit', (big ? 1 : 0.92) * scale, big ? 0.82 : 1); },
   charge: () => playSe('charge', 0.95),
   guard: () => { playSe('guard', 0.98); playSe('clash', 0.4, 1.25); },
@@ -277,7 +647,6 @@ export const sfx = {
   coin: () => playSe('coin', 0.6),
   fanfare: () => playSe('fanfare', 0.9),
   horse: () => playSe('horse', 0.72),
-  // 馬蹄奔跑節奏（單次約 1 秒兩組蹄聲）：逐格移動時呼叫；連續奔跑用 startHoofbeat()/stopHoofbeat()。
   hoofbeat: (rate = 1) => playSe('hoofbeat', 0.72, rate),
   hooves: (rate = 1) => playSe('hoofbeat', 0.72, rate),
   hoofbeatBurst: (count = 3, intervalMs = 900) => {
@@ -290,21 +659,15 @@ export const sfx = {
   axe: () => playSe('axe', 0.98),
   bowDraw: () => playSe('bowDraw', 0.8),
   bow: () => playSe('bow', 0.92),
-  // 破空放箭：放弦 + 延遲 60ms 高速風切層。
   arrowShoot: () => { playSe('bow', 0.92); playSeDelayed('whoosh', 60, 0.32, 1.5); },
   arrowHit: () => playSe('arrowHit', 0.9),
   fire: () => playSe('fire', 0.95),
-  // 詠唱（魔法陣展開，約 1.8 秒）：魔法蓄力/施法前搖。
   chant: () => playMagicCast(0.8), // #20 魔王魂炎02火焰呼嘯<=0.85s
-  // 魔法爆裂：爆發 + 火炎層，命中 ducking 至約 35%、0.4 秒恢復。
   magicBurst: () => { duck(0.65, 400); playSe('magicBurst', 1); },
-  // HP 逐格：上（回血）高音、下（扣血）低音；hpTick(true/false) 或 hpTickUp/hpTickDown。
   hpTick: (up: boolean) => playSe(up ? 'hpTickUp' : 'hpTickDown', 0.4),
   hpTickUp: () => playSe('hpTickUp', 0.4),
   hpTickDown: () => playSe('hpTickDown', 0.4),
-  // EXP 逐格：i 為格序，音高逐格微升（上限 +48%）。
   expTick: (i = 0) => playSe('expTick', 0.42, 1 + Math.min(Math.max(i, 0), 12) * 0.04),
-  // 階段切換（尤特納式短促低沉轉場）：自軍低沉鼓滾 0.65s / 敵軍低沉鐘 0.8s，低通去刺耳、快速 fade，不用法螺/喇叭、不拖長。
   phaseHorn: () => playSe('phaseHorn', 0.7),
   turnHorn: () => playSe('phaseHorn', 0.7),
   phaseDrum: () => playSe('phaseDrum', 0.65),
@@ -313,33 +676,28 @@ export const sfx = {
     else { playSe('phaseHorn', 0.7); }
   },
   critBoom: () => { duckHold(0.32); playSe('critBoom', 1); },
-  // #18 補師：豎琴上行琶音（ding階梯音高）＋神聖風鈴共鳴，無戰場鼓底噪
   harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.5, 1 + i * 0.14); },
   windChime: () => { playSe('heal', 0.62); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.36, 1.5 + (i % 2) * 0.22); },
-  // W3-02 歌姬再動音效：未有專屬 se_song 實檔前以真實魔王魂／効果音ラボ音檔（ding/heal）安全分層降級，禁 Web Audio 合成
   song: () => {
     playSe('heal', 0.58, 1.15);
     for (let i = 0; i < 4; i++) playSeDelayed('ding', i * 75, 0.48, 1.15 + i * 0.16);
   },
-  // #20 法師：魔王魂真實SE（起手炎02火焰呼嘯/命中炎01/雷01/闇01/風01），刪卡通彈跳與合成掃頻
   magicCast: () => playMagicCast(0.8),
   stopMagicCast: () => stopMagicCast(),
   elementHit: (element: string) => {
-    stopMagicCast(); // 命中瞬間停詠唱不殘響
+    stopMagicCast();
     duck(0.62, 400);
     if (element === 'fire') playSe('magicFire', 0.95);
     else if (element === 'thunder') playSe('magicThunder', 0.95);
     else if (element === 'dark') playSe('magicDark', 0.92);
-    else if (element === 'light') { playSe('ding', 0.85, 1.9); playSeDelayed('ding', 70, 0.6, 1.45); playSeDelayed('heal', 40, 0.5, 1.25); } // #22聖鐘震爆（真實SE分層，非合成）
+    else if (element === 'light') { playSe('ding', 0.85, 1.9); playSeDelayed('ding', 70, 0.6, 1.45); playSeDelayed('heal', 40, 0.5, 1.25); }
     else playSe('magicWind', 0.9);
   },
-  // #18 劍士/弓手層次音
   swordGlint: () => playSe('ding', 0.42, 1.85),
   heavySlash: () => { duck(0.66, 400); playSe('sword', 1, 0.78); playSeDelayed('whoosh', 30, 0.6, 0.9); },
   bowString: () => playSe('bowDraw', 0.5, 1.12),
   arrowRelease: (pierce = false) => { playSe('bow', pierce ? 1 : 0.92); playSeDelayed('whoosh', 55, pierce ? 0.5 : 0.32, 1.55); },
   arrowPierce: (pierce = false) => { duck(pierce ? 0.68 : 0.6, 400); playSe('arrowHit', pierce ? 1 : 0.9, pierce ? 0.85 : 1); if (pierce) playSeDelayed('whoosh', 40, 0.45, 1.2); },
-
   weapon: (type?: string, magic = false) => {
     if (magic || type === 'fire') playSe('fire', 0.95);
     else if (type === 'lance') playSe('lance', 0.95);

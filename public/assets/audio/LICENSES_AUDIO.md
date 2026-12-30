@@ -234,3 +234,9 @@ qsin crossfade 入頭成 40 s loop、loudnorm I=-16/TP=-1.5、128 kbps
 |---|---|---|---|
 | bgm_ally_death.mp3 | ピアノ22「悲しみのモノクロ」bgm_piano22 | https://maou.audio/bgm_piano22/ | 裁開頭0.5s靜音（首音0.11s入）、48s循環尾4s qsin crossfade、loudnorm I=-16（實測-16.5 LUFS）、public 128kbps 751KB、內嵌96kbps `src/assets/audio4.ts`。僅我方陣亡播放，敵方不播 |
 | se_magic_cast.ogg | 炎02（魔法）se_magic_fire02 | https://maou.audio/se_magic_fire02/ | 取代滑稽マジカル01卡通彈跳音；裁0–0.85s低沉火焰凝聚呼嘯（頻譜重心最低、低頻占比最高）、highpass60/lowpass6.5k、limiter、尾fade、Ogg q5 14KB，命中/MISS即停 |
+
+## Q7 iOS 跨平台 MP3 轉碼（2026-12-30）
+
+- 解決 iOS Safari / Apple WebKit 原生不支援 Ogg Vorbis 導致 SE 無聲問題：以 `scripts/convert-se-mp3.mjs`（ffmpeg `libmp3lame` **128 kbps / 44.1 kHz**）將上列全部 **43 個**既有魔王魂／効果音ラボ `se_*.ogg` 轉碼輸出至外部目錄 `public/assets/audio/se_*.mp3`。
+- 音源與授權條款完全同上（魔王魂／効果音ラボ，僅供本遊戲內嵌／同梱播放，嚴禁單獨再配布或供 AI 訓練）；執行期由 `src/audio/sfx.ts` 自動偵測格式並透過 Web Audio `GainNode` 控音。
+
