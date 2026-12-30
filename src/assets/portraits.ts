@@ -42,6 +42,10 @@ export const NEW_PORTRAITS: Record<string, string> = {
   makoto: 'assets/portraits/makoto.webp', onizuka: 'assets/portraits/onizuka.webp',
   barto: 'assets/portraits/barto.webp', evil_eye: 'assets/portraits/evil_eye.webp',
   ogre_beast: 'assets/portraits/ogre_beast.webp', supply_cart: 'assets/map/supply_cart.webp',
+  kenta: 'assets/portraits/kenta.webp', noah: 'assets/portraits/noah.webp',
+  aurelia: 'assets/portraits/aurelia.webp', reina: 'assets/portraits/reina.webp',
+  dominic: 'assets/portraits/dominic.webp', imperial_cleric: 'assets/portraits/imperial_cleric.webp',
+  jail_spider: 'assets/portraits/jail_spider.webp',
   ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
@@ -110,6 +114,14 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   barto:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
   evil_eye:          { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
   ogre_beast:        { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  // Ch.06 新角與監牢魔物全身立繪（864×1152）
+  kenta:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  noah:              { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  aurelia:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  reina:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  dominic:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  imperial_cleric:   { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  jail_spider:       { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined =>

@@ -57,6 +57,8 @@ export const EXPANDED_BGM_FALLBACK: Record<string, BgmMode> = {
   map_act2: 'map_player',
   map_act3: 'map_enemy',
   map_finale: 'map_enemy',
+  map_prison: 'map_enemy',
+  bgm_ch06_prison: 'map_enemy',
   battle_rival: 'battle_boss',
   battle_zero: 'battle_boss',
   battle_seraphim: 'battle_boss',

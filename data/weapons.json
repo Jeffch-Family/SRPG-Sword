@@ -1,1019 +1,1150 @@
 [
-    {
-        "id": "iron_sword",
-        "name": "鐵劍",
-        "type": "sword",
-        "might": 7,
-        "hit": 90,
-        "crit": 0,
-        "weight": 3,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "rankReq": "E",
-        "magic": false,
-        "price": 460,
-        "reqWlv": 1
+  {
+    "id": "iron_sword",
+    "name": "鐵劍",
+    "type": "sword",
+    "might": 7,
+    "hit": 90,
+    "crit": 0,
+    "weight": 3,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false,
+    "price": 460,
+    "reqWlv": 1
+  },
+  {
+    "id": "steel_sword",
+    "name": "鋼劍",
+    "type": "sword",
+    "might": 10,
+    "hit": 80,
+    "crit": 0,
+    "weight": 6,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "magic": false,
+    "price": 900,
+    "reqWlv": 4
+  },
+  {
+    "id": "iron_lance",
+    "name": "鐵槍",
+    "type": "lance",
+    "might": 7,
+    "hit": 80,
+    "crit": 0,
+    "weight": 7,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false,
+    "price": 360,
+    "reqWlv": 1
+  },
+  {
+    "id": "steel_lance",
+    "name": "鋼槍",
+    "type": "lance",
+    "might": 10,
+    "hit": 70,
+    "crit": 0,
+    "weight": 11,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "magic": false,
+    "price": 980,
+    "reqWlv": 4
+  },
+  {
+    "id": "javelin",
+    "name": "飛投槍",
+    "type": "lance",
+    "might": 6,
+    "hit": 65,
+    "crit": 0,
+    "weight": 9,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 20,
+    "rankReq": "D",
+    "magic": false,
+    "price": 800,
+    "reqWlv": 4
+  },
+  {
+    "id": "iron_axe",
+    "name": "鐵斧",
+    "type": "axe",
+    "might": 9,
+    "hit": 75,
+    "crit": 0,
+    "weight": 9,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false,
+    "price": 270,
+    "reqWlv": 1
+  },
+  {
+    "id": "hand_axe",
+    "name": "手斧",
+    "type": "axe",
+    "might": 7,
+    "hit": 60,
+    "crit": 0,
+    "weight": 11,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 20,
+    "rankReq": "D",
+    "magic": false,
+    "price": 650,
+    "reqWlv": 4
+  },
+  {
+    "id": "iron_bow",
+    "name": "鐵弓",
+    "type": "bow",
+    "might": 8,
+    "hit": 85,
+    "crit": 0,
+    "weight": 4,
+    "range": [
+      2,
+      2
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": false,
+    "effectiveAgainst": [
+      "flying"
+    ],
+    "price": 540,
+    "reqWlv": 1
+  },
+  {
+    "id": "fire_tome",
+    "name": "炎之書",
+    "type": "fire",
+    "might": 5,
+    "hit": 90,
+    "crit": 0,
+    "weight": 4,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "magic": true,
+    "price": 560,
+    "reqWlv": 1,
+    "element": "fire",
+    "damageType": "magic"
+  },
+  {
+    "id": "thunder_tome",
+    "name": "雷之書",
+    "type": "thunder",
+    "might": 6,
+    "hit": 80,
+    "crit": 5,
+    "weight": 5,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "rankReq": "D",
+    "magic": true,
+    "price": 700,
+    "reqWlv": 4,
+    "element": "thunder",
+    "damageType": "magic"
+  },
+  {
+    "id": "heal_staff",
+    "name": "回復杖",
+    "type": "staff",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 2,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "E",
+    "magic": true,
+    "healAmount": 10,
+    "price": 600,
+    "reqWlv": 1
+  },
+  {
+    "id": "rusty_sword",
+    "name": "生鏽鐵劍",
+    "type": "sword",
+    "might": 4,
+    "hit": 80,
+    "crit": 0,
+    "weight": 4,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "reqWlv": 1,
+    "magic": false,
+    "price": 150
+  },
+  {
+    "id": "starsteel_katana",
+    "name": "星鋼武士刀",
+    "type": "sword",
+    "might": 9,
+    "hit": 90,
+    "crit": 20,
+    "weight": 4,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "reqWlv": 4,
+    "magic": false,
+    "price": 1800
+  },
+  {
+    "id": "first_sun_tachi",
+    "name": "☆初陽太刀",
+    "type": "sword",
+    "might": 12,
+    "hit": 95,
+    "crit": 25,
+    "weight": 5,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "reqWlv": 4,
+    "magic": false,
+    "price": 0,
+    "exclusiveCharId": "kai"
+  },
+  {
+    "id": "silver_sword",
+    "name": "銀劍",
+    "type": "sword",
+    "might": 13,
+    "hit": 85,
+    "crit": 5,
+    "weight": 9,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "reqWlv": 8,
+    "magic": false,
+    "price": 2400
+  },
+  {
+    "id": "silver_lance",
+    "name": "銀槍",
+    "type": "lance",
+    "might": 14,
+    "hit": 80,
+    "crit": 5,
+    "weight": 11,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "reqWlv": 8,
+    "magic": false,
+    "price": 2400
+  },
+  {
+    "id": "silver_bow",
+    "name": "銀弓",
+    "type": "bow",
+    "might": 13,
+    "hit": 85,
+    "crit": 5,
+    "weight": 8,
+    "range": [
+      2,
+      2
+    ],
+    "uses": 25,
+    "reqWlv": 8,
+    "magic": false,
+    "price": 2400,
+    "effectiveAgainst": [
+      "flying"
+    ]
+  },
+  {
+    "id": "long_bow",
+    "name": "長弓",
+    "type": "bow",
+    "might": 9,
+    "hit": 80,
+    "crit": 5,
+    "weight": 7,
+    "range": [
+      2,
+      3
+    ],
+    "uses": 30,
+    "reqWlv": 5,
+    "magic": false,
+    "price": 1600,
+    "effectiveAgainst": [
+      "flying"
+    ]
+  },
+  {
+    "id": "thunder_bolt",
+    "name": "落雷",
+    "type": "thunder",
+    "might": 10,
+    "hit": 75,
+    "crit": 20,
+    "weight": 7,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 25,
+    "reqWlv": 6,
+    "magic": true,
+    "price": 2200,
+    "element": "thunder",
+    "damageType": "magic"
+  },
+  {
+    "id": "flash_light",
+    "name": "閃光",
+    "type": "light",
+    "might": 6,
+    "hit": 100,
+    "crit": 5,
+    "weight": 3,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "reqWlv": 1,
+    "magic": true,
+    "price": 700,
+    "element": "light",
+    "effectiveAgainst": [
+      "undead",
+      "demon"
+    ],
+    "damageType": "magic"
+  },
+  {
+    "id": "holy_radiance",
+    "name": "聖輝",
+    "type": "light",
+    "might": 11,
+    "hit": 85,
+    "crit": 20,
+    "weight": 7,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 25,
+    "reqWlv": 5,
+    "magic": true,
+    "price": 2400,
+    "element": "light",
+    "effectiveAgainst": [
+      "undead",
+      "demon"
+    ],
+    "damageType": "magic"
+  },
+  {
+    "id": "physic_staff",
+    "name": "遠癒之杖",
+    "type": "staff",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 4,
+    "range": [
+      1,
+      5
+    ],
+    "uses": 20,
+    "reqWlv": 5,
+    "magic": true,
+    "price": 1800,
+    "healAmount": 12
+  },
+  {
+    "id": "wolf_claw",
+    "name": "魔狼利爪",
+    "type": "monster",
+    "might": 9,
+    "hit": 85,
+    "crit": 10,
+    "weight": 2,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 99,
+    "reqWlv": 1,
+    "magic": false,
+    "price": 0,
+    "damageType": "physical"
+  },
+  {
+    "id": "evil_eye_ray",
+    "name": "邪眼射線",
+    "type": "monster",
+    "might": 10,
+    "hit": 85,
+    "crit": 5,
+    "weight": 3,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 99,
+    "reqWlv": 1,
+    "magic": true,
+    "price": 0,
+    "damageType": "magic",
+    "element": "dark"
+  },
+  {
+    "id": "bone_scimitar",
+    "name": "骸骨彎刀",
+    "type": "sword",
+    "might": 8,
+    "hit": 80,
+    "crit": 10,
+    "weight": 5,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 35,
+    "reqWlv": 1,
+    "magic": false,
+    "price": 0
+  },
+  {
+    "id": "dark_flame_breath",
+    "name": "暗炎吐息",
+    "type": "monster",
+    "might": 12,
+    "hit": 80,
+    "crit": 5,
+    "weight": 4,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 99,
+    "reqWlv": 1,
+    "magic": true,
+    "price": 0,
+    "damageType": "magic",
+    "element": "dark"
+  },
+  {
+    "id": "naginata",
+    "name": "鐵薙刀",
+    "type": "lance",
+    "might": 8,
+    "hit": 85,
+    "crit": 10,
+    "weight": 5,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 35,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 1200,
+    "effectiveAgainst": [
+      "mounted"
+    ],
+    "note": "槍類近戰專用、射程1格；槍剋劍、被斧剋；特效：對騎兵（mounted）威力×2"
+  },
+  {
+    "id": "steel_bow",
+    "name": "鋼弓",
+    "type": "bow",
+    "might": 10,
+    "hit": 80,
+    "crit": 0,
+    "weight": 6,
+    "range": [
+      2,
+      2
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 1100,
+    "effectiveAgainst": [
+      "flying"
+    ],
+    "damageType": "physical"
+  },
+  {
+    "id": "imperial_holy_sword",
+    "name": "☆帝國聖劍",
+    "type": "sword",
+    "might": 16,
+    "hit": 90,
+    "crit": 15,
+    "weight": 7,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "A",
+    "reqWlv": 14,
+    "magic": false,
+    "price": 0,
+    "exclusiveCharId": "tsukasa",
+    "damageType": "physical",
+    "note": "黑羽 司敵方形態專武（說得後替換為☆黎明聖槍）"
+  },
+  {
+    "id": "wind_tome",
+    "name": "風之書",
+    "type": "wind",
+    "might": 4,
+    "hit": 95,
+    "crit": 0,
+    "weight": 5,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 40,
+    "rankReq": "E",
+    "reqWlv": 1,
+    "magic": true,
+    "price": 520,
+    "element": "wind",
+    "effectiveAgainst": [
+      "flying"
+    ],
+    "damageType": "magic"
+  },
+  {
+    "id": "iron_whip",
+    "name": "鐵鞭",
+    "type": "whip",
+    "might": 8,
+    "hit": 75,
+    "crit": 0,
+    "weight": 6,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 900,
+    "effectiveAgainst": [],
+    "damageType": "physical"
+  },
+  {
+    "id": "spiked_iron_whip",
+    "name": "☆帶刺鐵鞭",
+    "type": "whip",
+    "might": 11,
+    "hit": 75,
+    "crit": 10,
+    "weight": 7,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 0,
+    "exclusiveCharId": "viktor",
+    "effectiveAgainst": [],
+    "damageType": "physical",
+    "note": "Ch.03 Boss 維克托敵方專武（無對騎兵特效；戰死掉落鐵鞭 iron_whip）"
+  },
+  {
+    "id": "steel_axe",
+    "name": "鋼斧",
+    "type": "axe",
+    "might": 11,
+    "hit": 65,
+    "crit": 0,
+    "weight": 12,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 750,
+    "damageType": "physical"
+  },
+  {
+    "id": "armor_slayer",
+    "name": "破甲劍",
+    "type": "sword",
+    "might": 9,
+    "hit": 80,
+    "crit": 0,
+    "weight": 7,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 1200,
+    "effectiveAgainst": [
+      "armored"
+    ],
+    "damageType": "physical"
+  },
+  {
+    "id": "iron_hammer",
+    "name": "鐵槌",
+    "type": "hammer",
+    "might": 11,
+    "hit": 65,
+    "crit": 0,
+    "weight": 13,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "magic": false,
+    "price": 900,
+    "effectiveAgainst": [
+      "armored"
+    ],
+    "damageType": "physical"
+  },
+  {
+    "id": "blaze_tome",
+    "element": "fire",
+    "damageType": "magic",
+    "hit": 85,
+    "might": 8,
+    "magic": true,
+    "name": "烈炎之書",
+    "type": "fire",
+    "price": 1100,
+    "reqWlv": 4,
+    "crit": 0,
+    "rankReq": "D",
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "weight": 8
+  },
+  {
+    "id": "gale_tome",
+    "element": "wind",
+    "damageType": "magic",
+    "hit": 90,
+    "might": 7,
+    "magic": true,
+    "name": "疾風之書",
+    "type": "wind",
+    "price": 1050,
+    "effectiveAgainst": [
+      "flying"
+    ],
+    "reqWlv": 4,
+    "crit": 5,
+    "rankReq": "D",
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "weight": 5
+  },
+  {
+    "id": "holy_tome",
+    "element": "light",
+    "damageType": "magic",
+    "hit": 95,
+    "might": 8,
+    "magic": true,
+    "name": "聖光之書",
+    "type": "light",
+    "price": 1150,
+    "effectiveAgainst": [
+      "undead",
+      "demon"
+    ],
+    "reqWlv": 4,
+    "crit": 5,
+    "rankReq": "D",
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "weight": 5
+  },
+  {
+    "id": "mend_staff",
+    "hit": 100,
+    "might": 0,
+    "magic": true,
+    "healAmount": 16,
+    "name": "中癒之杖",
+    "type": "staff",
+    "price": 1200,
+    "reqWlv": 4,
+    "crit": 0,
+    "rankReq": "D",
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "weight": 3
+  },
+  {
+    "id": "hawkeye_bow",
+    "damageType": "physical",
+    "hit": 100,
+    "exclusiveCharId": "nia",
+    "might": 12,
+    "magic": false,
+    "name": "☆鷹眼短弓",
+    "type": "bow",
+    "price": 0,
+    "effectiveAgainst": [
+      "flying"
+    ],
+    "reqWlv": 6,
+    "crit": 25,
+    "range": [
+      2,
+      2
+    ],
+    "uses": 40,
+    "weight": 4
+  },
+  {
+    "id": "frontier_lance",
+    "damageType": "physical",
+    "hit": 90,
+    "exclusiveCharId": "barton",
+    "might": 15,
+    "magic": false,
+    "name": "☆邊境騎槍",
+    "type": "lance",
+    "price": 0,
+    "effectiveAgainst": [
+      "mounted"
+    ],
+    "reqWlv": 8,
+    "crit": 10,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "weight": 9
+  },
+  {
+    "id": "flamecrest_staff",
+    "element": "fire",
+    "damageType": "magic",
+    "hit": 90,
+    "exclusiveCharId": "lise",
+    "might": 14,
+    "magic": true,
+    "name": "☆炎紋法杖",
+    "type": "fire",
+    "price": 0,
+    "reqWlv": 8,
+    "crit": 20,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "weight": 6
+  },
+  {
+    "id": "harpy_talon",
+    "damageType": "physical",
+    "hit": 90,
+    "might": 9,
+    "magic": false,
+    "name": "妖鳥裂爪",
+    "type": "monster",
+    "price": 0,
+    "reqWlv": 1,
+    "crit": 10,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 99,
+    "weight": 2
+  },
+  {
+    "id": "wolf_claw_poison",
+    "damageType": "physical",
+    "hit": 85,
+    "might": 9,
+    "magic": false,
+    "name": "毒牙利爪",
+    "type": "monster",
+    "price": 0,
+    "reqWlv": 1,
+    "crit": 10,
+    "inflictStatus": {
+      "id": "poison",
+      "turns": 3
     },
-    {
-        "id": "steel_sword",
-        "name": "鋼劍",
-        "type": "sword",
-        "might": 10,
-        "hit": 80,
-        "crit": 0,
-        "weight": 6,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "rankReq": "D",
-        "magic": false,
-        "price": 900,
-        "reqWlv": 4
-    },
-    {
-        "id": "iron_lance",
-        "name": "鐵槍",
-        "type": "lance",
-        "might": 7,
-        "hit": 80,
-        "crit": 0,
-        "weight": 7,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "rankReq": "E",
-        "magic": false,
-        "price": 360,
-        "reqWlv": 1
-    },
-    {
-        "id": "steel_lance",
-        "name": "鋼槍",
-        "type": "lance",
-        "might": 10,
-        "hit": 70,
-        "crit": 0,
-        "weight": 11,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "rankReq": "D",
-        "magic": false,
-        "price": 980,
-        "reqWlv": 4
-    },
-    {
-        "id": "javelin",
-        "name": "飛投槍",
-        "type": "lance",
-        "might": 6,
-        "hit": 65,
-        "crit": 0,
-        "weight": 9,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 20,
-        "rankReq": "D",
-        "magic": false,
-        "price": 800,
-        "reqWlv": 4
-    },
-    {
-        "id": "iron_axe",
-        "name": "鐵斧",
-        "type": "axe",
-        "might": 9,
-        "hit": 75,
-        "crit": 0,
-        "weight": 9,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "rankReq": "E",
-        "magic": false,
-        "price": 270,
-        "reqWlv": 1
-    },
-    {
-        "id": "hand_axe",
-        "name": "手斧",
-        "type": "axe",
-        "might": 7,
-        "hit": 60,
-        "crit": 0,
-        "weight": 11,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 20,
-        "rankReq": "D",
-        "magic": false,
-        "price": 650,
-        "reqWlv": 4
-    },
-    {
-        "id": "iron_bow",
-        "name": "鐵弓",
-        "type": "bow",
-        "might": 8,
-        "hit": 85,
-        "crit": 0,
-        "weight": 4,
-        "range": [
-                      2,
-                      2
-                  ],
-        "uses": 40,
-        "rankReq": "E",
-        "magic": false,
-        "effectiveAgainst": [
-                                 "flying"
-                             ],
-        "price": 540,
-        "reqWlv": 1
-    },
-    {
-        "id": "fire_tome",
-        "name": "炎之書",
-        "type": "fire",
-        "might": 5,
-        "hit": 90,
-        "crit": 0,
-        "weight": 4,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 40,
-        "rankReq": "E",
-        "magic": true,
-        "price": 560,
-        "reqWlv": 1,
-        "element": "fire",
-        "damageType": "magic"
-    },
-    {
-        "id": "thunder_tome",
-        "name": "雷之書",
-        "type": "thunder",
-        "might": 6,
-        "hit": 80,
-        "crit": 5,
-        "weight": 5,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 35,
-        "rankReq": "D",
-        "magic": true,
-        "price": 700,
-        "reqWlv": 4,
-        "element": "thunder",
-        "damageType": "magic"
-    },
-    {
-        "id": "heal_staff",
-        "name": "回復杖",
-        "type": "staff",
-        "might": 0,
-        "hit": 100,
-        "crit": 0,
-        "weight": 2,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "rankReq": "E",
-        "magic": true,
-        "healAmount": 10,
-        "price": 600,
-        "reqWlv": 1
-    },
-    {
-        "id": "rusty_sword",
-        "name": "生鏽鐵劍",
-        "type": "sword",
-        "might": 4,
-        "hit": 80,
-        "crit": 0,
-        "weight": 4,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "reqWlv": 1,
-        "magic": false,
-        "price": 150
-    },
-    {
-        "id": "starsteel_katana",
-        "name": "星鋼武士刀",
-        "type": "sword",
-        "might": 9,
-        "hit": 90,
-        "crit": 20,
-        "weight": 4,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "reqWlv": 4,
-        "magic": false,
-        "price": 1800
-    },
-    {
-        "id": "first_sun_tachi",
-        "name": "☆初陽太刀",
-        "type": "sword",
-        "might": 12,
-        "hit": 95,
-        "crit": 25,
-        "weight": 5,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "reqWlv": 4,
-        "magic": false,
-        "price": 0,
-        "exclusiveCharId": "kai"
-    },
-    {
-        "id": "silver_sword",
-        "name": "銀劍",
-        "type": "sword",
-        "might": 13,
-        "hit": 85,
-        "crit": 5,
-        "weight": 9,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 25,
-        "reqWlv": 8,
-        "magic": false,
-        "price": 2400
-    },
-    {
-        "id": "silver_lance",
-        "name": "銀槍",
-        "type": "lance",
-        "might": 14,
-        "hit": 80,
-        "crit": 5,
-        "weight": 11,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 25,
-        "reqWlv": 8,
-        "magic": false,
-        "price": 2400
-    },
-    {
-        "id": "silver_bow",
-        "name": "銀弓",
-        "type": "bow",
-        "might": 13,
-        "hit": 85,
-        "crit": 5,
-        "weight": 8,
-        "range": [
-                      2,
-                      2
-                  ],
-        "uses": 25,
-        "reqWlv": 8,
-        "magic": false,
-        "price": 2400,
-        "effectiveAgainst": [
-                                 "flying"
-                             ]
-    },
-    {
-        "id": "long_bow",
-        "name": "長弓",
-        "type": "bow",
-        "might": 9,
-        "hit": 80,
-        "crit": 5,
-        "weight": 7,
-        "range": [
-                      2,
-                      3
-                  ],
-        "uses": 30,
-        "reqWlv": 5,
-        "magic": false,
-        "price": 1600,
-        "effectiveAgainst": [
-                                 "flying"
-                             ]
-    },
-    {
-        "id": "thunder_bolt",
-        "name": "落雷",
-        "type": "thunder",
-        "might": 10,
-        "hit": 75,
-        "crit": 20,
-        "weight": 7,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 25,
-        "reqWlv": 6,
-        "magic": true,
-        "price": 2200,
-        "element": "thunder",
-        "damageType": "magic"
-    },
-    {
-        "id": "flash_light",
-        "name": "閃光",
-        "type": "light",
-        "might": 6,
-        "hit": 100,
-        "crit": 5,
-        "weight": 3,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 35,
-        "reqWlv": 1,
-        "magic": true,
-        "price": 700,
-        "element": "light",
-        "effectiveAgainst": [
-                                 "undead",
-                                 "demon"
-                             ],
-        "damageType": "magic"
-    },
-    {
-        "id": "holy_radiance",
-        "name": "聖輝",
-        "type": "light",
-        "might": 11,
-        "hit": 85,
-        "crit": 20,
-        "weight": 7,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 25,
-        "reqWlv": 5,
-        "magic": true,
-        "price": 2400,
-        "element": "light",
-        "effectiveAgainst": [
-                                 "undead",
-                                 "demon"
-                             ],
-        "damageType": "magic"
-    },
-    {
-        "id": "physic_staff",
-        "name": "遠癒之杖",
-        "type": "staff",
-        "might": 0,
-        "hit": 100,
-        "crit": 0,
-        "weight": 4,
-        "range": [
-                      1,
-                      5
-                  ],
-        "uses": 20,
-        "reqWlv": 5,
-        "magic": true,
-        "price": 1800,
-        "healAmount": 12
-    },
-    {
-        "id": "wolf_claw",
-        "name": "魔狼利爪",
-        "type": "monster",
-        "might": 9,
-        "hit": 85,
-        "crit": 10,
-        "weight": 2,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 99,
-        "reqWlv": 1,
-        "magic": false,
-        "price": 0,
-        "damageType": "physical"
-    },
-    {
-        "id": "evil_eye_ray",
-        "name": "邪眼射線",
-        "type": "monster",
-        "might": 10,
-        "hit": 85,
-        "crit": 5,
-        "weight": 3,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 99,
-        "reqWlv": 1,
-        "magic": true,
-        "price": 0,
-        "damageType": "magic",
-        "element": "dark"
-    },
-    {
-        "id": "bone_scimitar",
-        "name": "骸骨彎刀",
-        "type": "sword",
-        "might": 8,
-        "hit": 80,
-        "crit": 10,
-        "weight": 5,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 35,
-        "reqWlv": 1,
-        "magic": false,
-        "price": 0
-    },
-    {
-        "id": "dark_flame_breath",
-        "name": "暗炎吐息",
-        "type": "monster",
-        "might": 12,
-        "hit": 80,
-        "crit": 5,
-        "weight": 4,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 99,
-        "reqWlv": 1,
-        "magic": true,
-        "price": 0,
-        "damageType": "magic",
-        "element": "dark"
-    },
-    {
-        "id": "naginata",
-        "name": "鐵薙刀",
-        "type": "lance",
-        "might": 8,
-        "hit": 85,
-        "crit": 10,
-        "weight": 5,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 35,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "magic": false,
-        "price": 1200,
-        "effectiveAgainst": [
-                                 "mounted"
-                             ],
-        "note": "槍類近戰專用、射程1格；槍剋劍、被斧剋；特效：對騎兵（mounted）威力×2"
-    },
-    {
-        "id": "steel_bow",
-        "name": "鋼弓",
-        "type": "bow",
-        "might": 10,
-        "hit": 80,
-        "crit": 0,
-        "weight": 6,
-        "range": [
-                      2,
-                      2
-                  ],
-        "uses": 30,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "magic": false,
-        "price": 1100,
-        "effectiveAgainst": [
-                                 "flying"
-                             ],
-        "damageType": "physical"
-    },
-    {
-        "id": "imperial_holy_sword",
-        "name": "☆帝國聖劍",
-        "type": "sword",
-        "might": 16,
-        "hit": 90,
-        "crit": 15,
-        "weight": 7,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "rankReq": "A",
-        "reqWlv": 14,
-        "magic": false,
-        "price": 0,
-        "exclusiveCharId": "tsukasa",
-        "damageType": "physical",
-        "note": "黑羽 司敵方形態專武（說得後替換為☆黎明聖槍）"
-    },
-    {
-        "id": "wind_tome",
-        "name": "風之書",
-        "type": "wind",
-        "might": 4,
-        "hit": 95,
-        "crit": 0,
-        "weight": 5,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 40,
-        "rankReq": "E",
-        "reqWlv": 1,
-        "magic": true,
-        "price": 520,
-        "element": "wind",
-        "effectiveAgainst": [
-                                 "flying"
-                             ],
-        "damageType": "magic"
-    },
-    {
-        "id": "iron_whip",
-        "name": "鐵鞭",
-        "type": "whip",
-        "might": 8,
-        "hit": 75,
-        "crit": 0,
-        "weight": 6,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 30,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "magic": false,
-        "price": 900,
-        "effectiveAgainst": [
-
-                             ],
-        "damageType": "physical"
-    },
-    {
-        "id": "spiked_iron_whip",
-        "name": "☆帶刺鐵鞭",
-        "type": "whip",
-        "might": 11,
-        "hit": 75,
-        "crit": 10,
-        "weight": 7,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 35,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "magic": false,
-        "price": 0,
-        "exclusiveCharId": "viktor",
-        "effectiveAgainst": [
-
-                             ],
-        "damageType": "physical",
-        "note": "Ch.03 Boss 維克托敵方專武（無對騎兵特效；戰死掉落鐵鞭 iron_whip）"
-    },
-    {
-        "id": "steel_axe",
-        "name": "鋼斧",
-        "type": "axe",
-        "might": 11,
-        "hit": 65,
-        "crit": 0,
-        "weight": 12,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "magic": false,
-        "price": 750,
-        "damageType": "physical"
-    },
-    {
-        "id": "armor_slayer",
-        "name": "破甲劍",
-        "type": "sword",
-        "might": 9,
-        "hit": 80,
-        "crit": 0,
-        "weight": 7,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 25,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "magic": false,
-        "price": 1200,
-        "effectiveAgainst": [
-                                 "armored"
-                             ],
-        "damageType": "physical"
-    },
-    {
-        "id": "iron_hammer",
-        "name": "鐵槌",
-        "type": "hammer",
-        "might": 11,
-        "hit": 65,
-        "crit": 0,
-        "weight": 13,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "magic": false,
-        "price": 900,
-        "effectiveAgainst": [
-                                 "armored"
-                             ],
-        "damageType": "physical"
-    },
-    {
-        "id": "blaze_tome",
-        "element": "fire",
-        "damageType": "magic",
-        "hit": 85,
-        "might": 8,
-        "magic": true,
-        "name": "烈炎之書",
-        "type": "fire",
-        "price": 1100,
-        "reqWlv": 4,
-        "crit": 0,
-        "rankReq": "D",
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 35,
-        "weight": 8
-    },
-    {
-        "id": "gale_tome",
-        "element": "wind",
-        "damageType": "magic",
-        "hit": 90,
-        "might": 7,
-        "magic": true,
-        "name": "疾風之書",
-        "type": "wind",
-        "price": 1050,
-        "effectiveAgainst": [
-                                 "flying"
-                             ],
-        "reqWlv": 4,
-        "crit": 5,
-        "rankReq": "D",
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 35,
-        "weight": 5
-    },
-    {
-        "id": "holy_tome",
-        "element": "light",
-        "damageType": "magic",
-        "hit": 95,
-        "might": 8,
-        "magic": true,
-        "name": "聖光之書",
-        "type": "light",
-        "price": 1150,
-        "effectiveAgainst": [
-                                 "undead",
-                                 "demon"
-                             ],
-        "reqWlv": 4,
-        "crit": 5,
-        "rankReq": "D",
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 35,
-        "weight": 5
-    },
-    {
-        "id": "mend_staff",
-        "hit": 100,
-        "might": 0,
-        "magic": true,
-        "healAmount": 16,
-        "name": "中癒之杖",
-        "type": "staff",
-        "price": 1200,
-        "reqWlv": 4,
-        "crit": 0,
-        "rankReq": "D",
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 25,
-        "weight": 3
-    },
-    {
-        "id": "hawkeye_bow",
-        "damageType": "physical",
-        "hit": 100,
-        "exclusiveCharId": "nia",
-        "might": 12,
-        "magic": false,
-        "name": "☆鷹眼短弓",
-        "type": "bow",
-        "price": 0,
-        "effectiveAgainst": [
-                                 "flying"
-                             ],
-        "reqWlv": 6,
-        "crit": 25,
-        "range": [
-                      2,
-                      2
-                  ],
-        "uses": 40,
-        "weight": 4
-    },
-    {
-        "id": "frontier_lance",
-        "damageType": "physical",
-        "hit": 90,
-        "exclusiveCharId": "barton",
-        "might": 15,
-        "magic": false,
-        "name": "☆邊境騎槍",
-        "type": "lance",
-        "price": 0,
-        "effectiveAgainst": [
-                                 "mounted"
-                             ],
-        "reqWlv": 8,
-        "crit": 10,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "weight": 9
-    },
-    {
-        "id": "flamecrest_staff",
-        "element": "fire",
-        "damageType": "magic",
-        "hit": 90,
-        "exclusiveCharId": "lise",
-        "might": 14,
-        "magic": true,
-        "name": "☆炎紋法杖",
-        "type": "fire",
-        "price": 0,
-        "reqWlv": 8,
-        "crit": 20,
-        "range": [
-                      1,
-                      2
-                  ],
-        "uses": 35,
-        "weight": 6
-    },
-    {
-        "id": "harpy_talon",
-        "damageType": "physical",
-        "hit": 90,
-        "might": 9,
-        "magic": false,
-        "name": "妖鳥裂爪",
-        "type": "monster",
-        "price": 0,
-        "reqWlv": 1,
-        "crit": 10,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 99,
-        "weight": 2
-    },
-    {
-        "id": "wolf_claw_poison",
-        "damageType": "physical",
-        "hit": 85,
-        "might": 9,
-        "magic": false,
-        "name": "毒牙利爪",
-        "type": "monster",
-        "price": 0,
-        "reqWlv": 1,
-        "crit": 10,
-        "inflictStatus": {
-                              "id": "poison",
-                              "turns": 3
-                          },
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 99,
-        "weight": 2
-    },
-    {
-        "id": "clear_song",
-        "damageType": "magic",
-        "hit": 100,
-        "might": 0,
-        "magic": true,
-        "name": "清澄之歌",
-        "type": "song",
-        "price": 1200,
-        "rankReq": "E",
-        "reqWlv": 1,
-        "crit": 0,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "weight": 1
-    },
-    {
-        "id": "dawn_tuning_staff",
-        "damageType": "magic",
-        "hit": 100,
-        "exclusiveCharId": "kotone",
-        "might": 0,
-        "magic": true,
-        "name": "☆黎明音叉杖",
-        "type": "song",
-        "price": 0,
-        "rankReq": "D",
-        "reqWlv": 4,
-        "crit": 0,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 30,
-        "weight": 2
-    },
-    {
-        "id": "zanbato",
-        "damageType": "physical",
-        "hit": 80,
-        "might": 9,
-        "magic": false,
-        "name": "斬馬刀",
-        "type": "sword",
-        "price": 1400,
-        "rankReq": "C",
-        "effectiveAgainst": [
-                                 "mounted"
-                             ],
-        "reqWlv": 5,
-        "crit": 0,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 20,
-        "weight": 8
-    },
-    {
-        "id": "ogre_smash",
-        "damageType": "physical",
-        "hit": 70,
-        "might": 14,
-        "magic": false,
-        "name": "魔獸巨拳",
-        "type": "monster",
-        "price": 0,
-        "reqWlv": 1,
-        "crit": 5,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 99,
-        "weight": 10
-    },
-    {
-        "id": "silver_flash_rapier",
-        "damageType": "physical",
-        "hit": 95,
-        "exclusiveCharId": "makoto",
-        "might": 12,
-        "magic": false,
-        "name": "☆銀閃細劍",
-        "type": "sword",
-        "price": 0,
-        "rankReq": "C",
-        "reqWlv": 6,
-        "crit": 20,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "weight": 4
-    },
-    {
-        "id": "fang_war_hammer",
-        "damageType": "physical",
-        "hit": 70,
-        "exclusiveCharId": "onizuka",
-        "might": 15,
-        "magic": false,
-        "name": "☆狼牙戰槌",
-        "type": "hammer",
-        "price": 0,
-        "rankReq": "C",
-        "effectiveAgainst": [
-                                 "armored"
-                             ],
-        "reqWlv": 6,
-        "crit": 5,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "weight": 14
-    },
-    {
-        "id": "beast_king_axe",
-        "damageType": "physical",
-        "hit": 70,
-        "exclusiveCharId": "barto",
-        "might": 16,
-        "magic": false,
-        "name": "☆獸骨巨斧",
-        "type": "axe",
-        "price": 0,
-        "rankReq": "C",
-        "reqWlv": 6,
-        "crit": 10,
-        "range": [
-                      1,
-                      1
-                  ],
-        "uses": 40,
-        "weight": 14
+    "range": [
+      1,
+      1
+    ],
+    "uses": 99,
+    "weight": 2
+  },
+  {
+    "id": "clear_song",
+    "damageType": "magic",
+    "hit": 100,
+    "might": 0,
+    "magic": true,
+    "name": "清澄之歌",
+    "type": "song",
+    "price": 1200,
+    "rankReq": "E",
+    "reqWlv": 1,
+    "crit": 0,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "weight": 1
+  },
+  {
+    "id": "dawn_tuning_staff",
+    "damageType": "magic",
+    "hit": 100,
+    "exclusiveCharId": "kotone",
+    "might": 0,
+    "magic": true,
+    "name": "☆黎明音叉杖",
+    "type": "song",
+    "price": 0,
+    "rankReq": "D",
+    "reqWlv": 4,
+    "crit": 0,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "weight": 2
+  },
+  {
+    "id": "zanbato",
+    "damageType": "physical",
+    "hit": 80,
+    "might": 9,
+    "magic": false,
+    "name": "斬馬刀",
+    "type": "sword",
+    "price": 1400,
+    "rankReq": "C",
+    "effectiveAgainst": [
+      "mounted"
+    ],
+    "reqWlv": 5,
+    "crit": 0,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 20,
+    "weight": 8
+  },
+  {
+    "id": "ogre_smash",
+    "damageType": "physical",
+    "hit": 70,
+    "might": 14,
+    "magic": false,
+    "name": "魔獸巨拳",
+    "type": "monster",
+    "price": 0,
+    "reqWlv": 1,
+    "crit": 5,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 99,
+    "weight": 10
+  },
+  {
+    "id": "silver_flash_rapier",
+    "damageType": "physical",
+    "hit": 95,
+    "exclusiveCharId": "makoto",
+    "might": 12,
+    "magic": false,
+    "name": "☆銀閃細劍",
+    "type": "sword",
+    "price": 0,
+    "rankReq": "C",
+    "reqWlv": 6,
+    "crit": 20,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "weight": 4
+  },
+  {
+    "id": "fang_war_hammer",
+    "damageType": "physical",
+    "hit": 70,
+    "exclusiveCharId": "onizuka",
+    "might": 15,
+    "magic": false,
+    "name": "☆狼牙戰槌",
+    "type": "hammer",
+    "price": 0,
+    "rankReq": "C",
+    "effectiveAgainst": [
+      "armored"
+    ],
+    "reqWlv": 6,
+    "crit": 5,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "weight": 14
+  },
+  {
+    "id": "beast_king_axe",
+    "damageType": "physical",
+    "hit": 70,
+    "exclusiveCharId": "barto",
+    "might": 16,
+    "magic": false,
+    "name": "☆獸骨巨斧",
+    "type": "axe",
+    "price": 0,
+    "rankReq": "C",
+    "reqWlv": 6,
+    "crit": 10,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "weight": 14
+  },
+  {
+    "id": "spider_fang",
+    "name": "魔蛛毒牙",
+    "type": "monster",
+    "might": 8,
+    "hit": 90,
+    "crit": 5,
+    "weight": 2,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 99,
+    "reqWlv": 1,
+    "magic": false,
+    "damageType": "physical",
+    "price": 0,
+    "inflictStatus": {
+      "id": "poison",
+      "turns": 3
     }
+  },
+  {
+    "id": "moonshadow_naginata",
+    "name": "☆月影薙刀",
+    "type": "lance",
+    "might": 14,
+    "hit": 95,
+    "crit": 20,
+    "weight": 5,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "reqWlv": 8,
+    "magic": false,
+    "damageType": "physical",
+    "price": 0,
+    "exclusiveCharId": "mio",
+    "effectiveAgainst": [
+      "mounted"
+    ],
+    "statBoost": {
+      "spd": 2,
+      "skl": 2
+    }
+  },
+  {
+    "id": "frost_scepter",
+    "name": "☆寒冰權杖",
+    "type": "ice",
+    "might": 13,
+    "hit": 85,
+    "crit": 10,
+    "weight": 6,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "reqWlv": 8,
+    "magic": true,
+    "element": "ice",
+    "damageType": "magic",
+    "price": 0,
+    "exclusiveCharId": "reina",
+    "inflictStatus": {
+      "id": "freeze",
+      "turns": 1
+    }
+  },
+  {
+    "id": "soul_cross_grimoire",
+    "name": "☆鎖魂魔典",
+    "type": "dark",
+    "might": 13,
+    "hit": 85,
+    "crit": 10,
+    "weight": 6,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "reqWlv": 8,
+    "magic": true,
+    "element": "dark",
+    "damageType": "magic",
+    "price": 0,
+    "exclusiveCharId": "dominic",
+    "inflictStatus": {
+      "id": "seal",
+      "turns": 2,
+      "sealScope": "skill_and_magic"
+    }
+  },
+  {
+    "id": "soul_crystal_staff",
+    "name": "☆聖光聖杖",
+    "type": "light",
+    "might": 13,
+    "hit": 90,
+    "crit": 10,
+    "weight": 5,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "reqWlv": 8,
+    "magic": true,
+    "element": "light",
+    "damageType": "magic",
+    "price": 0,
+    "exclusiveCharId": "aurelia"
+  },
+  {
+    "id": "great_mend_staff",
+    "name": "大癒之杖",
+    "type": "staff",
+    "might": 0,
+    "hit": 100,
+    "crit": 0,
+    "weight": 3,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 20,
+    "reqWlv": 6,
+    "magic": true,
+    "healAmount": 30,
+    "price": 1400
+  }
 ]

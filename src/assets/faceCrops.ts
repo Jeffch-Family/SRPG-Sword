@@ -40,4 +40,11 @@ export const FACE_CROPS: Record<string, string> = {
   evil_eye: 'assets/face/evil_eye.webp',
   ogre_beast: 'assets/face/ogre_beast.webp',
   supply_cart: 'assets/map/supply_cart.webp',
+  kenta: 'assets/face/kenta.webp',
+  noah: 'assets/face/noah.webp',
+  aurelia: 'assets/face/aurelia.webp',
+  reina: 'assets/face/reina.webp',
+  dominic: 'assets/face/dominic.webp',
+  imperial_cleric: 'assets/face/imperial_cleric.webp',
+  jail_spider: 'assets/face/jail_spider.webp',
 };
