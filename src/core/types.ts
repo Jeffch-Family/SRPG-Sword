@@ -112,9 +112,40 @@ export interface ChapterDef {
   escapeTiles?: Pos[];
   allRescuedFlag?: string;
   deploySlots?: Pos[]; maxDeploy?: number; clearGold?: number;
+  isSkirmish?: boolean;
+  skirmishBaseChapterId?: string;
+  skirmishRecommendedLevel?: number;
   dialogues?: { opening?: string; boss?: string; ending?: string };
   bgm?: { opening?: string; map?: string; mapEnemy?: string; battle?: string; boss?: string };
   [key: string]: unknown;
+}
+export interface ForgeInput { itemId: string; count: number }
+export interface ForgeUpgradeReq {
+  might: number; hit: number; crit: number; gold: number;
+  materials: ForgeInput[];
+}
+export interface ForgeRecipeDef {
+  id: string; name: string; output: string;
+  inputs: ForgeInput[]; altInputs?: ForgeInput[];
+  gold: number; chapterReq: number; unique?: boolean; note?: string;
+}
+export interface ForgeDismantleDef {
+  itemId: string; outputs: ForgeInput[]; note?: string;
+}
+export interface ForgeRepairConfig {
+  genericCostFactor: number;
+  earlySpecialGoldCost: number;
+  earlySpecialMaterial: string;
+  earlySpecialAltMaterial?: string;
+  specialGoldCost: number;
+  specialMaterial: string;
+  specialMagicMaterial: string;
+}
+export interface ForgeConfig {
+  upgradeRequirements: Record<string, ForgeUpgradeReq>;
+  recipes: ForgeRecipeDef[];
+  dismantle: ForgeDismantleDef[];
+  repair: ForgeRepairConfig;
 }
 export interface Unit {
   uid: string; charId: string; name: string; title?: string; classId: string;
@@ -166,4 +197,5 @@ export interface GameData {
   shops: Map<string, ShopDef>;
   dialogues: Map<string, DialogueDef>;
   items: Map<string, WeaponDef>;
+  forge?: ForgeConfig;
 }

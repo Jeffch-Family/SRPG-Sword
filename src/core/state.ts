@@ -1,10 +1,11 @@
 import type { AiTeam, ChapterDef, ChestDef, DeployDef, Faction, FactionHateMap, GameData, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, TurnPhase, Unit } from './types';
 import { setStoryFlag, type Campaign, type PartyMember } from './campaign';
 import type { SuspendData } from './save';
-import { addToBag, bagFullFor, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
+import { addToBag, bagFullFor, consumeWeaponUse, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
 import { Rng } from './rng';
 import { manhattan, moveCostOf, terrainAt, legalWeaponOptions } from './grid';
 import { clampUnitStatsToCaps, gainExp, LEVEL_CAP, syncUnitPromotionUnlocks, type LevelUpResult } from './growth';
+import { applySkirmishExpDecay } from './skirmish';
 import { tickPoisonTurnStart, tickStatusesTurnEnd } from './status';
 
 /** 四陣營標準回合順序：我方 → 友軍補給隊 → 聖輝帝國軍 → 魔王軍。 */
@@ -43,10 +44,14 @@ export function makeUnit(
     def: def.baseStats.def, res: def.baseStats.res,
     cha: def.baseStats.cha ?? 0, con: def.baseStats.con ?? 5,
   };
-  // 最終成長率 = 角色基礎成長 + 職業成長加成
+  const faction = factionOverride ?? ((deploy.faction as Faction) ?? (def.faction as Faction));
+  const isHostileFaction = faction === 'enemy' || faction === 'enemy2';
+  // Q2 Bugfix：敵軍成長率不再重複疊加職業 growthBonuses（避免跨等縮放通膨）；我方／友軍維持角色＋職業加成
   const growthRates: Record<string, number> = {};
-  for (const k of Object.keys(stats)) growthRates[k] = (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0);
-  // 敵方指定 level 高於基礎時，依最終成長率期望值粗略補強（佔位平衡）
+  for (const k of Object.keys(stats)) {
+    growthRates[k] = (def.growthRates[k] ?? 0) + (isHostileFaction ? 0 : (cls?.growthBonuses?.[k as keyof Stats] ?? 0));
+  }
+  // 敵方／NPC 指定 level 高於基礎時，依期望值粗略補強
   const level = Math.min(LEVEL_CAP, member?.level ?? deploy.level ?? def.level);
   if (!member && level > def.level) {
     const ups = level - def.level;
@@ -55,8 +60,6 @@ export function makeUnit(
     }
   }
   const maxHp = member?.maxHp ?? stats.hp;
-  const faction = factionOverride ?? ((deploy.faction as Faction) ?? (def.faction as Faction));
-  const isHostileFaction = faction === 'enemy' || faction === 'enemy2';
   // #22-Hotfix：敵兵配發武器不得被Wlv門檻鎖死（山賊手斧/士兵飛投槍req4但模板wlv3→equippedWeapon回null空手）。
   const enemyReqWlv = Math.max(0, ...bag.weapons.map((i) => data.weapons.get(i.itemId)?.reqWlv ?? 1));
   const baseWlv = member?.wlv ?? def.wlv ?? 3;
@@ -643,23 +646,21 @@ export function performSong(state: GameState, singer: Unit, target: Unit): Perfo
   if (!state.refreshedThisTurn) state.refreshedThisTurn = new Set<string>();
   state.refreshedThisTurn.add(target.uid);
 
-  // 消耗 1 次合法 song 武器耐久（優先已裝備之 song 武器）
+  // 消耗 1 次合法 song 武器耐久（專武／S 階歸零保留破損不移除）
   const songOpts = legalWeaponOptions(state.data, singer, 'song');
   const chosen = songOpts.find((o) => o.equipped) ?? songOpts[0];
   let weaponId: string | undefined;
   if (chosen) {
     weaponId = chosen.item.itemId;
-    chosen.item.uses = Math.max(0, chosen.item.uses - 1);
-    if (chosen.item.uses <= 0 && !chosen.weapon.exclusiveCharId) {
-      const wIdx = singer.weapons.indexOf(chosen.item);
-      if (wIdx >= 0) singer.weapons.splice(wIdx, 1);
-    }
-    syncInventory(singer);
+    consumeWeaponUse(state.data, singer, chosen.item);
   }
 
   const cls = state.data.classes.get(singer.classId);
-  const levelUps = gainExp(singer, SONG_EXP_GAIN, state.rng, cls?.statCaps);
-  return { ok: true, targetUid: target.uid, expGained: SONG_EXP_GAIN, levelUps, weaponId };
+  const expGained = state.data.chapter.isSkirmish && typeof state.data.chapter.skirmishRecommendedLevel === 'number'
+    ? applySkirmishExpDecay(SONG_EXP_GAIN, singer.level, state.data.chapter.skirmishRecommendedLevel)
+    : SONG_EXP_GAIN;
+  const levelUps = gainExp(singer, expGained, state.rng, cls?.statCaps);
+  return { ok: true, targetUid: target.uid, expGained, levelUps, weaponId };
 }
 
 /** 啟動指定陣營階段：重設 acted 並結算該陣營回合開始異常狀態（player 走完整 startPlayerTurn）。 */
@@ -764,8 +765,10 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       ...(su.escaped ? { escaped: true } : {}),
       ...(su.statuses?.length ? { statuses: su.statuses.map((s) => ({ ...s })) } : {}),
       ...(typeof su.sealCooldown === 'number' && su.sealCooldown > 0 ? { sealCooldown: su.sealCooldown } : {}),
-      growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => [k,
-        (def.growthRates[k] ?? 0) + (cls?.growthBonuses?.[k as keyof Stats] ?? 0)])),
+      growthRates: Object.fromEntries(Object.keys(su.stats).map((k) => {
+        const isHostile = su.faction === 'enemy' || su.faction === 'enemy2';
+        return [k, (def.growthRates[k] ?? 0) + (isHostile ? 0 : (cls?.growthBonuses?.[k as keyof Stats] ?? 0))];
+      })),
       portrait: def.portrait,
     };
   });

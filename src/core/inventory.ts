@@ -1,10 +1,42 @@
-import type { GameData, ItemInstance, Unit } from './types';
+import type { GameData, ItemInstance, Unit, WeaponDef } from './types';
+import { effectiveReqWlv } from './growth';
 
 /** #22 背包4+4：武器欄4＋道具/飾品欄4，徹底分離不互搶。MAX_INVENTORY保留舊名=合併上限8。 */
 export const MAX_WEAPONS = 4;
 export const MAX_ITEMS = 4;
 export const MAX_INVENTORY = MAX_WEAPONS + MAX_ITEMS;
 export const MAX_CONVOY = 100;
+
+/** 專武或 S 階傳說武器耐久歸零後進入破損狀態，保留在背包不消失待修復。 */
+export function isPreservedOnBreak(def: WeaponDef | null | undefined): boolean {
+  if (!def || def.type === 'item' || def.type === 'monster') return false;
+  return Boolean(def.exclusiveCharId) || def.rankReq === 'S';
+}
+
+/** 判斷道具實例是否為已破損（耐久 0）之武器。 */
+export function isBrokenWeapon(data: GameData, item: ItemInstance | null | undefined): boolean {
+  if (!item || item.uses > 0) return false;
+  const def = data.weapons.get(item.itemId);
+  return Boolean(def && def.type !== 'item' && def.type !== 'monster');
+}
+
+/** 消耗武器 1 點耐久；專武／S 階歸零保留破損不移除，其餘武器歸零自武器欄移除。 */
+export function consumeWeaponUse(
+  data: GameData,
+  actor: Unit,
+  item: ItemInstance,
+): { broken: boolean; removed: boolean } {
+  item.uses = Math.max(0, item.uses - 1);
+  if (item.uses > 0) return { broken: false, removed: false };
+  const def = data.weapons.get(item.itemId);
+  if (isPreservedOnBreak(def)) return { broken: true, removed: false };
+  if (actor.weapons) {
+    const idx = actor.weapons.indexOf(item);
+    if (idx >= 0) actor.weapons.splice(idx, 1);
+    syncInventory(actor);
+  }
+  return { broken: true, removed: true };
+}
 
 export function makeItem(data: GameData, itemId: string): ItemInstance {
   const def = data.weapons.get(itemId) ?? data.items?.get(itemId);
@@ -79,7 +111,8 @@ export function canEquip(data: GameData, unit: Pick<Unit,'charId'|'classId'|'wlv
   if (def.exclusiveCharId && def.exclusiveCharId !== unit.charId) return { ok: false, reason: '專屬' };
   const types = unit.weaponTypes?.length ? unit.weaponTypes : (data.classes.get(unit.classId)?.usableWeapons ?? []);
   if (!types.includes(def.type)) return { ok: false, reason: '武器種不符' };
-  if ((unit.wlv ?? 1) < (def.reqWlv ?? 1)) return { ok: false, reason: `需Wlv ${def.reqWlv}` };
+  const req = effectiveReqWlv(def);
+  if ((unit.wlv ?? 1) < req) return { ok: false, reason: `需Wlv ${req}` };
   return { ok: true };
 }
 
@@ -96,7 +129,7 @@ export interface InventoryHolder { inventory: ItemInstance[]; weapons?: ItemInst
  * 跨人給予/交換時檢查目標對應欄位上限（武器不進道具欄、道具不進武器欄）。
  * 無data時以itemId啟發式分類（vulnerary/guardian_charm等道具id），有data請用tradeItemInBag。
  */
-const ITEM_ID_HINT = /vulnerary|charm|potion|elixir|chest_key|antidote|stat_booster|herb/;
+const ITEM_ID_HINT = /vulnerary|charm|potion|elixir|chest_key|antidote|stat_booster|herb|iron_ore|steel_ingot|silver_ingot|mithril_ingot|starsteel|flame_gem|magic_crystal|dragon_scale|angelic_robe/;
 function syncLoose(h: InventoryHolder): void { syncInventory(h); }
 function rebuildLoose(h: InventoryHolder): void {
   if (!h.weapons || !h.items) return;

@@ -145,7 +145,7 @@ export class BattleScene {
   }
   private bgUrlFor(terrainId: string): string {
     // #23-A-Fix + QA P0-5 + 高配 2W 戰鬥背景（MAP_BG_SPEC §6.1）：Ch.01–Ch.05 全數派發原生 2560×720 2W 全景
-    const chId = this.data.chapter.id;
+    const chId = this.data.chapter.skirmishBaseChapterId ?? this.data.chapter.id;
     const base = battleBgForTerrainGroup(terrainBgGroup(terrainId));
     if (chId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;
     if (chId === 'chapter04') return BACKGROUNDS.ch04BattleNight;

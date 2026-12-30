@@ -188,7 +188,7 @@ describe('resolveCombat', () => {
     expect(data.skills.get('azure_combo')!.type).toBe('damage_multiplier') // B級全改總傷x1.3;
     expect(kaiStrikes[0].hit).toBe(true);
     expect(archer.hp).toBe(99 - kaiStrikes[0].damage); // HP扣減=單事件傷害，預測一致
-    expect(res.expGained).toBe(10);
+    expect(res.expGained).toBe(14);
     expect(kai.inventory[0].uses).toBe(usesBefore - 1);
   });
   it('guard halves damage', () => {
@@ -215,7 +215,7 @@ describe('resolveCombat', () => {
     boss.hp = 1; boss.stats.def = 0;
     const res = resolveCombat(data, chapter, kai, boss, new Rng(5));
     expect(res.defenderDied).toBe(true);
-    expect(res.expGained).toBe(30 + (6 - 3) * 3 + 60);
+    expect(res.expGained).toBe(45 + (6 - 3) * 4 + 60);
   });
   it('staff heal via resolveCombat', () => {
     const { data, byUid, chapter } = setup();

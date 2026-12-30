@@ -8,6 +8,7 @@ import { equippedWeapon } from '../src/core/grid';
 import { forecast } from '../src/core/combat';
 import { detailEquipmentSlots } from '../src/core/detail';
 import { saveToSlot, loadFromSlot, type StorageLike } from '../src/core/save';
+import { makeItem } from '../src/core/inventory';
 import {
   MAX_FORGE_LEVEL,
   FORGE_LEVEL_TABLE,
@@ -42,9 +43,10 @@ describe('Stage 128 (W2-02): 鍛冶工坊系統（+1～+3 強化、Ch.04 解鎖�
     const locked = canForgeWeapon(data, campaign, sword);
     expect(locked.ok).toBe(false);
 
-    // 推進至 Ch.04 並給足金幣
+    // 推進至 Ch.04 並給足金幣與強化素材（+2 需 iron_ore、+3 需 steel_ingot）
     campaign.chapterId = 'chapter04';
     campaign.gold = 3000;
+    campaign.convoy.push(makeItem(data, 'iron_ore'), makeItem(data, 'steel_ingot'));
 
     const r1 = forgeWeapon(data, campaign, sword);
     expect(r1.ok).toBe(true);

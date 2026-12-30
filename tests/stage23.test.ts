@@ -36,7 +36,7 @@ describe('stage2.3 詳情/EXP/停步', () => {
     };
     const rec = expRecipientFor(enemy, kai, result);
     expect(rec?.unit).toBe(kai);
-    expect(rec?.amount).toBe(Math.max(5, 30 + (enemy.level - kai.level) * 3));
+    expect(rec?.amount).toBe(Math.max(5, 45 + (enemy.level - kai.level) * 4));
   });
   it('河/橋地面同高不站河裡；騎兵停步不穿模', () => {
     expect(groundYForTerrain('river')).toBe(groundYForTerrain('bridge'));

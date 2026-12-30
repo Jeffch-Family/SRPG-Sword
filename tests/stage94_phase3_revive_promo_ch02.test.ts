@@ -150,7 +150,7 @@ describe('Phase 3：五階自動轉職、Lv.40 上限與反擊 EXP 修復', () =
       expGained: 96, defenderDied: false, attackerDied: true,
     };
     const rec = expRecipientFor(boss, kai, result);
-    expect(rec?.amount).toBe(30 + Math.max(0, boss.level - kai.level) * 3 + 60);
+    expect(rec?.amount).toBe(45 + Math.max(0, boss.level - kai.level) * 4 + 60);
   });
 });
 
