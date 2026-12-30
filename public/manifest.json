@@ -1,6 +1,13 @@
 {
   "background_color": "#05070f",
   "display": "fullscreen",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
   "name": "異界流放戰記",
   "orientation": "landscape",
   "scope": "./",

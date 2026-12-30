@@ -56,7 +56,7 @@ src/
   assets/      外部化預載（spriteManifest.ts / chapterPreloader.ts）與過渡內嵌資源
   main.ts      狀態機組裝、HTML/CSS UI（配合 index.html 面板層）與章節載入
 scripts/       extract-assets.mjs / check-sprite-metrics.mjs（L1 實圖像素量測 CI）/ convert-se-mp3.mjs
-tests/         Vitest 單元測試（stage01～stage152，143 檔 / 743 項測試）
+tests/         Vitest 單元測試（stage01～stage153，144 檔 / 747 項測試）
 data/          JSON 設定（characters/classes/weapons/items/skills/forge/supports/shops/terrain/deathQuotes/chapters/dialogues）
 public/assets/ 外部化 WebP（527+ 檔：立繪/臉裁/地圖小人/8幀/2W背景/CG）、4A 音訊（6 新 BGM + 43 MP3 SE + `audio/LICENSES_AUDIO.md`）
 ```
@@ -184,5 +184,5 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **Wave 2（✅ 已完成，PR #35–#44，stage127–stage132）**：Lv.40 上限＋Lv.5/12/22/32 自動五階轉職＋`statCaps` 夾限、鍛冶工坊（Ch.04）、`cavalry_hit_run` / `ally_npc_escort` / `third_party_hate` AI、異常狀態統一框架（毒／凍結／封印）、`dropTable` 掉落、`stealth` 移動類型。
 - **Wave 3A（✅ 已完成，Ch.05 封板串接主線，stage136–stage141）**：四陣營回合流與三方混戰 AI、歌姬 `song` 再行動、`hammer` 武器與複合勝敗／三將撤退、`flying` 飛行移動與 6 級體型比例。
 - **Wave 3B（✅ 已完成，PR #74–#77，stage142–stage145）**：戰場 UX（目標條／危險範圍／交換／防誤觸／3 次時光回溯）、Q2 成長／BEXP／邊境演習與 Q3 完整鍛冶經濟（`data/forge.json`）、Q5 點名簿＋宿敵命運線 UI 與 Q6 擊破星／28 組固定 3 格支援／室內騎兵懲罰、Q7 iOS `GainNode` 控音／43 SE MP3／Credits。
-- **Wave 4A（✅ 已完成，Ch.06 封板串接主線，stage146–stage152）**：`healer` AI 升級、潛行警戒／鐵柵開鎖破壞／俘虜脫出、熔爐核心超載倒數、`scripts/check-sprite-metrics.mjs` L1 實圖像素量測 CI、L1.5 BFS 可達性守衛、Ch.01–06 分章無縫 BGM 與柔化打擊音效分流、favicon 消除 404 與 `844×390` 頂欄零重疊。
+- **Wave 4A（✅ 已完成，Ch.06 封板串接主線，stage146–stage153）**：`healer` AI 升級、潛行警戒／鐵柵開鎖破壞／俘虜脫出、熔爐核心超載倒數、`scripts/check-sprite-metrics.mjs` L1 實圖像素量測 CI、L1.5 BFS 可達性守衛、Ch.01–06 分章無縫 BGM 與柔化打擊音效分流、favicon 消除 404 與 `844×390` 頂欄零重疊、回溯還原鐵柵與潛行、奧蕾莉亞 `💬` 浮標與 Ch.06 邊境演習預設。
 - **Wave 4B / Wave 5（待續，Ch.07–Ch.14）**：Ch.07–14 關卡藍圖與組裝、宿敵說得 `recruit.weaponSwap`＋`boss_phase` 雙階段 Boss、武器 `tags`/`statBonuses` 與 `ice`/`halberd`、`AnimFrame` 必殺幀與 `t1/t3/t5` 形態維度。
