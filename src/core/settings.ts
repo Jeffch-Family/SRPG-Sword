@@ -84,6 +84,12 @@ export const CREDITS_DATA = {
     { key: 'battle_heal', file: 'bgm_battle_heal.mp3', label: '治療演出', credit: '魔王魂 オーケストラ15「他が為に」' },
     { key: 'victory', file: 'bgm_victory.mp3', label: '過關勝利', credit: '魔王魂 ファンタジー06「新世界へ」' },
     { key: 'ally_death', file: 'bgm_ally_death.mp3', label: '我方陣亡輓歌', credit: '魔王魂 ピアノ22「悲しみのモノクロ」' },
+    { key: 'map_urgent', file: 'bgm_map_urgent.mp3', label: 'Ch.02 焦土地圖', credit: '魔王魂 オーケストラ18「堕とされた楽園」' },
+    { key: 'map_underground', file: 'bgm_map_underground.mp3', label: 'Ch.03 血色礦坑地圖', credit: '魔王魂 オーケストラ19「End of war」' },
+    { key: 'map_night', file: 'bgm_map_night.mp3', label: 'Ch.04 夜戰守城地圖', credit: '魔王魂 オーケストラ22「天使が招いた輪廻」' },
+    { key: 'map_act2', file: 'bgm_map_act2.mp3', label: 'Ch.05 第二幕行軍地圖', credit: '魔王魂 オーケストラ20「裸足の勇者」' },
+    { key: 'map_prison', file: 'bgm_ch06_prison.mp3', label: 'Ch.06 結晶監牢地圖', credit: '魔王魂 ファンタジー09「闇に眠る場所」' },
+    { key: 'battle_rival', file: 'bgm_battle_rival.mp3', label: '宿敵與進階戰鬥', credit: '魔王魂 ファンタジー15「駆け抜ける戦場の嵐」' },
   ] as const,
   seSummary: '全 43 個音效（SE）來源為魔王魂（https://maou.audio/）與効果音ラボ（https://soundeffect-lab.info/），已批次轉碼為跨平台 MP3（128kbps / 44.1kHz）支援 iOS Safari 與行動端瀏覽器；僅嵌入遊戲內播放，嚴禁單獨再配布或供 AI 訓練。',
   techCredits: [

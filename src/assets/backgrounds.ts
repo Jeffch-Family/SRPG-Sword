@@ -96,6 +96,7 @@ export function battleBgForTerrainGroup(group: string, chapterId?: string): stri
   if (chapterId === 'chapter01') {
     if (group === 'forest') return BACKGROUNDS.ch01BattleForest;
     if (group === 'bridge') return BACKGROUNDS.bridgeBattle;
+    if (group === 'fort') return BACKGROUNDS.plainFortress;
     return BACKGROUNDS.ch01BattlePlain;
   }
   if (group === 'forest') return BACKGROUNDS.forestBattle;

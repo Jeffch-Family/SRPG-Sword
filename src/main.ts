@@ -28,7 +28,7 @@ import { preloadChapterAssets } from './assets/chapterPreloader'; // #26-A/B 章
 import { BASE_FRAMES, CHAPTER_SPRITES } from './assets/spriteManifest';
 import { cutInSkillName, heroSkillPlan, ultStyleOf, shouldShowCutIn, cutInQuoteFor } from './render/skillFx';
 import { bossTalkLines } from './core/bossTalk';
-import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, resolveBattleBgm, resolveMapBgm, resolveCueBgm, playCueSfx, getBgmVolume, setBgmVolume, getSeVolume, setSeVolume, installVisibilityAudioGuard, getAudioEngineState } from './audio/sfx';
+import { sfx, unlockAudio, playBgm, playAllyDeathBgm, isAllyDeathBgm, duckHold, restoreBgm, setMuted, isMuted, currentBgmMode, currentBgmTrackFile, setBgmChapter, RIVAL_CHAR_IDS, resolveBattleBgm, resolveMapBgm, resolveCueBgm, playCueSfx, getBgmVolume, setBgmVolume, getSeVolume, setSeVolume, installVisibilityAudioGuard, getAudioEngineState } from './audio/sfx';
 import { cutInDurationScale } from './core/viewport';
 import { warAmbience } from './audio/warAmbience';
 import { warFxEnabled, setWarFxEnabled, phaseBannerAllowed, phaseBannerAfterDialogue, phaseBannerSkipAllowed, phaseBannerResidualClasses } from './render/warAtmosphere';
@@ -132,7 +132,10 @@ function syncDebugBgm() {
   const mode = currentBgmMode();
   const el = document.getElementById('dbg-bgm-state');
   if (el) el.textContent = `BGM：${mode}`;
-  if (typeof document !== 'undefined' && document.body) document.body.dataset.bgm = mode;
+  if (typeof document !== 'undefined' && document.body) {
+    document.body.dataset.bgm = mode;
+    document.body.dataset.bgmTrack = currentBgmTrackFile();
+  }
 }
 /** 四陣營回合軍旗橫幅850ms（藍／綠／紅／紫），點擊略過；回傳 Promise 供非我方階段播完才移動。 */
 function showPhaseBanner(side: TurnPhase): Promise<void> {
@@ -1705,7 +1708,8 @@ async function doBattle(attacker: Unit, defender: Unit) {
   const displayHp = new Map(hpBefore);
   hpOverride = displayHp;
   refreshHud();
-  playBgm(resolveBattleBgm({ attackerIsBoss: attacker.isBoss, defenderIsBoss: defender.isBoss, attackerFaction: attacker.faction })); // #16 硬切<=40ms：Boss優先/敵攻危機曲/我攻熱血曲，記地圖進度
+  const rivalBattle = RIVAL_CHAR_IDS.has(attacker.charId) || RIVAL_CHAR_IDS.has(defender.charId);
+  playBgm(resolveBattleBgm({ attackerIsBoss: attacker.isBoss, defenderIsBoss: defender.isBoss, attackerFaction: attacker.faction }), undefined, { rivalBattle }); // #16 硬切<=40ms：Boss/宿敵優先/敵攻危機曲/我攻熱血曲，記地圖進度
   syncDebugBgm();
   warAmbience.setEnabled(warFxEnabled()); warAmbience.start(attacker.isBoss || defender.isBoss);
   enterBattlePresentation(); // #22-v6 我方攻擊/反擊/Cut-in 前強隱地圖覆蓋層
@@ -1767,8 +1771,8 @@ async function doBattle(attacker: Unit, defender: Unit) {
   if (levelUps.length && expUnit) await showLevelUps(expUnit, levelUps); // 戰鬥畫面內先升級
   hpOverride = null;
   $('battle-hud').style.display = 'none';
-  battleScene.hide(); warAmbience.stop(); // 離場淡出，不洩漏回地圖
   mapScene.root.visible = true;
+  battleScene.hide(); warAmbience.stop(); // 先掀地圖再藏戰鬥，避免任何空白／黑畫面空窗
   exitBattlePresentation(); // 回大地圖才恢復 HUD
   // #20 哀傷曲中：隊友陣亡600ms淡出恢復地圖曲；蒼真陣亡保留伴隨敗北畫面（checkEnd不切）
   if (!(isAllyDeathBgm() && !state.units.find((u) => u.isLord)?.alive))
@@ -1864,8 +1868,8 @@ async function doHeal(healer: Unit, target: Unit) {
   await playExpBar($('heal-exp'), healer, healResult.expGained, ups, expBefore); // 與一般戰鬥共用 EXP 元件
   hud.style.display = 'none';
   hpOverride = null;
-  battleScene.hide(); warAmbience.stop();
   mapScene.root.visible = true;
+  battleScene.hide(); warAmbience.stop();
   exitBattlePresentation();
   playBgm(resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player')); // #16 治療後續播地圖曲
   syncDebugBgm();
@@ -2345,7 +2349,7 @@ function renderDialogueLine() {
   if (line.bg) dlg.bg = line.bg;
   if (line.bgm) {
     const cueBgm = resolveCueBgm(line.bgm);
-    if (cueBgm) { playBgm(cueBgm); syncDebugBgm(); }
+    if (cueBgm) { playBgm(cueBgm, undefined, { cue: line.bgm }); syncDebugBgm(); }
   }
   if (line.sfx) playCueSfx(line.sfx);
   if (line.speaker) {
@@ -2593,6 +2597,18 @@ async function chapterFlow(skipOpening = false) {
 /** 切章／開戰／讀中斷檔同步瀏覽器分頁標題、游標落點與左下地形條，杜絕殘留前章橋樑資訊。 */
 function syncChapterTitleAndTerrain() {
   document.title = `${GAME_TITLE} — ${data.chapter.title}`;
+  const chId = data.chapter.skirmishBaseChapterId ?? data.chapter.id;
+  setBgmChapter(chId);
+  if (typeof battleScene !== 'undefined' && battleScene) {
+    const chIds = new Set<string>([
+      ...(state?.units ?? []).map((u) => u.charId),
+      ...data.chapter.playerDeploy.map((d) => d.characterId),
+      ...data.chapter.enemies.map((e) => e.characterId),
+      ...(data.chapter.allyNpcs ?? []).map((a) => a.characterId),
+      ...(data.chapter.events ?? []).flatMap((ev) => (ev.units ?? []).map((u) => u.characterId)),
+    ]);
+    void battleScene.preloadChapter(chId, [...chIds], typeof app !== 'undefined' ? (app.renderer as never) : undefined);
+  }
   const focus = state?.units?.find((u) => u.faction === 'player' && u.alive && u.isLord)
     ?? state?.units?.find((u) => u.faction === 'player' && u.alive);
   if (focus) {
@@ -3849,6 +3865,7 @@ async function init() {
     mapScene.setCursor(cursor.x, cursor.y);
     mapScene.focusTile(cursor.x, cursor.y);
     playBgm(resolveMapBgm('player'));
+    syncDebugBgm();
     sfx.confirm();
     toast(`中斷存檔還原：第 ${state.turn} 回合`);
     refreshHud();
@@ -3952,6 +3969,13 @@ function setupQaModeUi() {
       openedChests: [...(state?.openedChests ?? [])],
       flags: campaign?.flags,
     }),
+    moveUnit: (charId: string, x: number, y: number) => {
+      const u = state?.units?.find((t) => t.charId === charId && t.alive);
+      if (!u) return false;
+      u.x = x; u.y = y; u.acted = false;
+      mapScene.syncUnits(state.units);
+      return true;
+    },
   };
 
   const bar = document.createElement('div');
