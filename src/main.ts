@@ -14,7 +14,8 @@ import { clearSuspend, listSlots, loadSuspend, saveSuspend, saveToSlot, snapshot
 import type { DialogueLine, GameMode, TurnPhase } from './core/types';
 import { forecast, resolveCombat, healAmount, healAmountForWeapon, healDispatchFor, getEffectiveSpeed, CRITICAL_DAMAGE_MULT, type CombatResult } from './core/combat';
 import { forecastWeaponOptions, forecastDockModel, compareWeapons, equipWeaponAt, parseBattleAnim, BATTLE_ANIM_KEY, monotonicHudHp, versionBadgeVisible, attackLabelForWeapon, detailEquipAllowed, equipFromDetail, grantDebugEquipment, applyPendingLiseGrant } from './core/advanced';
-import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml, battleHudName } from './core/detail';
+import { GAME_TITLE, CHAPTER01_TITLE, derivedStats, expRecipientFor, skillFormulaText, WEAPON_TYPE_ICONS, WEAPON_TYPE_NAMES, weaponTypeSvg, TRAIT_NAMES, DETAIL_BADGE_LABELS, detailJobBadge, detailJobSvg, resolvePromotionLine, PROMOTION_LEVELS, promotionStageForUnit, factionLabelForUnit, detailBaseStats, detailEquipmentSlots, weaponTypeCapsules, describeWeaponDef, inventoryCategoryLabel, shopCategoryForDef, shopCategoryLabel, debugTraitBadges, unitMov, quickCardSide, currentClassLabel as classLabelForUnit, unitClassAndTitle, describeInventoryItem, epithetForUnit, quickCardTerrainName, quickCardHtml, forecastStatsHtml, battleHudName, shouldHidePromotionTrack } from './core/detail';
+import { chapterObjectiveStatus, applyObjectiveUpdateEvent, computeDangerZone, adjacentTradePartners, executeMapTrade, endTurnConfirmMessage, createRewindHistory, pushRewindSnapshot, applyRewind, unitOverheadBadges, forecastExtraInfo, MAX_REWINDS_PER_CHAPTER, type ObjectiveUpdateBanner } from './core/battleUx';
 import { gainExp, forceLevelUp, type LevelUpResult } from './core/growth';
 import { decideAi } from './core/ai';
 import type { Pos, Unit } from './core/types';
@@ -164,7 +165,170 @@ function hidePhaseBanner() { finishPhaseBanner(); }
  * 我方選人進戰鬥時隊伍欄勝出殘留；敵方未選人無 has-quick-card 故正常隱藏。
  * 修法：進場前以 inline !important + visibility 強隱全部地圖覆蓋層，離場才還原。 */
 const MAP_OVERLAY_IDS = ['party-list', 'party-toggle', 'party-scrim', 'unit-card', 'minimap', 'terrain-info', 'weapon-bar',
-  'commands', 'sys-bar', 'gold-bar', 'turn-banner', 'toast', 'phase-banner', 'version-badge'];
+  'commands', 'sys-bar', 'gold-bar', 'turn-banner', 'objective-bar', 'toast', 'phase-banner', 'version-badge'];
+let dangerZoneOn = false;
+let rewindHistory = createRewindHistory(MAX_REWINDS_PER_CHAPTER);
+const triggeredObjectiveEvents = new Set<string>();
+
+function syncDangerZone() {
+  const btn = document.getElementById('danger-btn') as HTMLButtonElement | null;
+  if (btn) btn.classList.toggle('on', dangerZoneOn);
+  if (!state) return;
+  if (!dangerZoneOn) {
+    mapScene.clearDangerZone();
+    return;
+  }
+  const dz = computeDangerZone(data, data.chapter, state.units);
+  mapScene.setDangerZone(dz.enemy, dz.enemy2);
+}
+
+function syncOverheadBadges() {
+  if (!state) return;
+  const map = new Map<string, { talk: boolean; drop: boolean; statuses: string[] }>();
+  for (const u of state.units) {
+    if (!u.alive) continue;
+    const b = unitOverheadBadges(state, campaign, u);
+    if (b.talk || b.drop || b.statuses.length > 0) map.set(u.uid, b);
+  }
+  mapScene.setOverheadBadges(map);
+}
+
+function syncRewindBtn(sysHidden: boolean, sysUsable: boolean) {
+  const b = document.getElementById('rewind-btn') as HTMLButtonElement | null;
+  if (!b) return;
+  b.style.display = sysHidden ? 'none' : 'block';
+  b.textContent = `回溯 ${rewindHistory.remaining}`;
+  const canUseRewind = sysUsable && rewindHistory.remaining > 0 && rewindHistory.snapshots.length > 0;
+  b.disabled = !canUseRewind;
+  b.classList.toggle('sys-dim', !canUseRewind);
+}
+
+function syncObjectiveBar(sysHidden: boolean) {
+  const bar = document.getElementById('objective-bar') as HTMLButtonElement | null;
+  if (!bar || !state) return;
+  bar.style.display = sysHidden ? 'none' : 'block';
+  if (!sysHidden) bar.textContent = chapterObjectiveStatus(state, campaign).compact;
+}
+
+function openObjectiveModal() {
+  if (!state) return;
+  const m = chapterObjectiveStatus(state, campaign);
+  const el = $('objective-modal');
+  el.innerHTML = `<div class="ux-panel">
+    <h3>${data.chapter.title}｜作戰目標</h3>
+    <div class="ux-kv"><b>勝利條件：</b>${m.victory}</div>
+    <div class="ux-kv"><b>敗北條件：</b>${m.defeat}</div>
+    <div class="ux-kv"><b>目前戰況：</b></div>
+    <div class="ux-tags">${m.progress.map((p) => `<span class="ux-tag">${p}</span>`).join('')}</div>
+    ${m.talks.length ? `<div class="ux-kv"><b>可觸發對話：</b><br>${m.talks.map((t) => `💬 ${t}`).join('<br>')}</div>` : ''}
+    <div class="ux-actions"><button class="ux-btn primary" id="ux-obj-close">關閉</button></div>
+  </div>`;
+  el.style.display = 'flex';
+  const close = () => { el.style.display = 'none'; sfx.cancel(); };
+  $('ux-obj-close').onclick = close;
+  el.onclick = (e) => { if (e.target === el) close(); };
+}
+
+async function showObjectiveUpdateBanner(banner: ObjectiveUpdateBanner): Promise<void> {
+  const el = $('objective-update-banner');
+  el.innerHTML = `<div class="oub-title">◆ ${banner.title} ◆</div>
+    <div class="oub-body"><b>新勝利條件：</b>${banner.victory}${banner.defeat ? `<br><b>敗北條件：</b>${banner.defeat}` : ''}</div>`;
+  el.style.display = 'block';
+  const shownAt = performance.now();
+  await new Promise<void>((resolve) => {
+    const timer = window.setTimeout(done, 2800);
+    function done() { window.clearTimeout(timer); el.onclick = null; el.style.display = 'none'; resolve(); }
+    el.onclick = () => { if (performance.now() - shownAt >= 650) done(); };
+  });
+}
+
+async function triggerTurnObjectiveEvents(turn: number, phase: TurnPhase) {
+  for (let i = 0; i < (data.chapter.events ?? []).length; i++) {
+    const ev = data.chapter.events[i];
+    if (ev.action !== 'update_objective') continue;
+    const key = `${data.chapter.id}:${i}:${ev.turn ?? ''}:${ev.phase ?? ''}`;
+    if (triggeredObjectiveEvents.has(key)) continue;
+    if (typeof ev.turn === 'number' && ev.turn !== turn) continue;
+    if (ev.phase && ev.phase !== phase) continue;
+    triggeredObjectiveEvents.add(key);
+    const b = applyObjectiveUpdateEvent(data.chapter, ev);
+    if (b) {
+      refreshHud();
+      await showObjectiveUpdateBanner(b);
+    }
+  }
+}
+
+function openConfirmModal(message: string, onConfirm: () => void) {
+  const el = $('confirm-modal');
+  el.innerHTML = `<div class="ux-panel" style="max-width:460px">
+    <h3>確認結束回合</h3>
+    <div class="ux-kv">${message}</div>
+    <div class="ux-actions">
+      <button class="ux-btn" id="ux-cfm-no">取消</button>
+      <button class="ux-btn primary" id="ux-cfm-yes">確定結束</button>
+    </div>
+  </div>`;
+  el.style.display = 'flex';
+  const close = () => { el.style.display = 'none'; };
+  $('ux-cfm-no').onclick = () => { close(); sfx.cancel(); };
+  $('ux-cfm-yes').onclick = () => { close(); sfx.confirm(); onConfirm(); };
+  el.onclick = (e) => { if (e.target === el) { close(); sfx.cancel(); } };
+}
+
+function openTradeModal(actor: Unit, partners: Unit[]) {
+  if (partners.length === 0) return;
+  let partnerIdx = 0;
+  const el = $('trade-modal');
+  const render = () => {
+    const target = partners[partnerIdx] ?? partners[0];
+    const renderBag = (u: Unit, side: 'actor' | 'target') => {
+      const bag = ensureBag(data, u);
+      const rows = [
+        ...bag.weapons.map((it, idx) => {
+          const def = data.weapons.get(it.itemId);
+          return `<button class="ux-trade-item" data-side="${side}" data-kind="weapon" data-idx="${idx}"><span>⚔ ${def?.name ?? it.itemId}</span><span>${it.uses}/${def?.uses ?? it.uses}</span></button>`;
+        }),
+        ...bag.items.map((it, idx) => {
+          const def = data.weapons.get(it.itemId);
+          return `<button class="ux-trade-item" data-side="${side}" data-kind="item" data-idx="${idx}"><span>🎒 ${def?.name ?? it.itemId}</span><span>${it.uses}/${def?.uses ?? it.uses}</span></button>`;
+        }),
+      ];
+      return `<div class="ux-trade-col"><h4>${u.name}（武 ${bag.weapons.length}/4・道 ${bag.items.length}/4）</h4>${rows.join('') || '<div class="ux-kv" style="opacity:.6">空</div>'}</div>`;
+    };
+    const partnerTabs = partners.length > 1
+      ? `<div class="ux-tags">${partners.map((p, i) => `<button class="ux-btn ${i === partnerIdx ? 'primary' : ''}" data-pidx="${i}">${p.name}</button>`).join('')}</div>`
+      : '';
+    el.innerHTML = `<div class="ux-panel">
+      <h3>戰場交換（點擊物品直接移交）</h3>
+      ${partnerTabs}
+      <div class="ux-trade-grid">${renderBag(actor, 'actor')}${renderBag(target, 'target')}</div>
+      <div class="ux-actions"><button class="ux-btn primary" id="ux-trade-done">完成交換</button></div>
+    </div>`;
+    el.style.display = 'flex';
+    el.querySelectorAll('[data-pidx]').forEach((b) => {
+      (b as HTMLElement).onclick = () => { partnerIdx = Number((b as HTMLElement).dataset.pidx); sfx.cursor(); render(); };
+    });
+    el.querySelectorAll('.ux-trade-item').forEach((b) => {
+      (b as HTMLElement).onclick = () => {
+        const side = (b as HTMLElement).dataset.side as 'actor' | 'target';
+        const kind = (b as HTMLElement).dataset.kind as 'weapon' | 'item';
+        const idx = Number((b as HTMLElement).dataset.idx);
+        const fromU = side === 'actor' ? actor : target;
+        const toU = side === 'actor' ? target : actor;
+        const res = executeMapTrade(data, fromU, toU, kind, idx);
+        if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+        sfx.confirm();
+        toast(`${fromU.name} 將 ${res.itemName} 交給 ${toU.name}`, 1600);
+        render();
+        showUnitCard(actor);
+        refreshHud();
+      };
+    });
+    $('ux-trade-done').onclick = () => { el.style.display = 'none'; sfx.confirm(); showCommands(actor); };
+  };
+  render();
+}
 let battleOverlayHidden = false;
 function enterBattlePresentation() {
   battleOverlayHidden = true;
@@ -231,12 +395,17 @@ function refreshHud() {
   // 工具列固定顯示不閃爍：地圖各模式常駐，僅不可用時變暗停用（版面不跳動）
   const sysHidden = battleOverlayHidden || ['title', 'prep', 'dialogue', 'over'].includes(mode);
   const sysUsable = mode === 'idle' || mode === 'move';
-  for (const id of ['end-turn', 'suspend-btn']) {
-    const b = $(id) as HTMLButtonElement;
+  for (const id of ['end-turn', 'suspend-btn', 'danger-btn']) {
+    const b = document.getElementById(id) as HTMLButtonElement | null;
+    if (!b) continue;
     b.style.display = sysHidden ? 'none' : 'block';
-    b.disabled = !sysUsable;
-    b.classList.toggle('sys-dim', !sysUsable);
+    b.disabled = id === 'danger-btn' ? sysHidden : !sysUsable;
+    b.classList.toggle('sys-dim', id !== 'danger-btn' && !sysUsable);
   }
+  syncRewindBtn(sysHidden, sysUsable);
+  syncObjectiveBar(sysHidden);
+  syncDangerZone();
+  syncOverheadBadges();
   const gb = $('gold-bar'); // 全域固定金錢 HUD：位置不隨速查卡跳動/隱藏
   gb.textContent = `💰 ${campaign.gold} G`;
   gb.style.display = battleOverlayHidden || ['title', 'prep', 'dialogue'].includes(mode) ? 'none' : 'block';
@@ -379,7 +548,7 @@ function showUnitDetail(u: Unit) {
           <span class="ud-badge-group"><span class="ud-rowlabel">${DETAIL_BADGE_LABELS.skill}</span>${skills.map((sk: any) => `<button class="ud-chip clickable" data-skill="${sk.id}">◆${sk.name}</button>`).join('') || '<span class="ud-chip">—</span>'}</span>
           <span class="ud-desc" id="ud-desc">點擊徽章/武器查看說明</span>
         </div>
-        <div class="ud-promo-row">${promoSlots}</div>
+        ${shouldHidePromotionTrack(u) ? '' : `<div class="ud-promo-row">${promoSlots}</div>`}
       </div>
     </main>
   </div>
@@ -580,6 +749,13 @@ function showCommands(u: Unit) {
       }
       finishUnit();
     }, false, 'cmd-heal');
+  }
+  const tradePartners = adjacentTradePartners(state, u);
+  if (tradePartners.length > 0) {
+    mk(cmdSvg('M4 8 H18 M14 4 L18 8 L14 12 M20 16 H6 M10 12 L6 16 L10 20'), '交換', () => {
+      hideCommands();
+      openTradeModal(u, tradePartners);
+    }, false, 'cmd-item');
   }
   mk(cmdSvg('M7 3 H17 M7 21 H17 M8 3 C8 9 16 9 16 3 M8 21 C8 15 16 15 16 21'), '待機', () => finishUnit(), false, 'cmd-wait');
   mk(cmdSvg('M6 6 L18 18 M18 6 L6 18'), '取消', cancelToMove, false, 'cmd-cancel');
@@ -833,6 +1009,7 @@ function showForecast(target: Unit) {
   clearToast(); // #22-v8 預測卡開啟隱藏「選擇攻擊目標」提示條
   mapScene.clearHighlights();
   const fc = forecast(data, data.chapter, selected, target);
+  const fcExtra = forecastExtraInfo(data, selected, target, fc, campaign.mode ?? 'casual');
   const w = equippedWeapon(data, selected);
   const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   const panel = (u: Unit, side: typeof fc.attacker | null, cls: string, hpAfterOverride?: number) => {
@@ -842,11 +1019,18 @@ function showForecast(target: Unit) {
     const ownTerr = terrainAt(data, data.chapter, u.x, u.y); // 面板一律顯示該單位自己所在格地形（mods.targetTerrain是對手地形，勿貼錯側）
     const terGood = ownTerr.avoidBonus > 0 || ownTerr.defBonus > 0;
     const terrainDiv = `<div class="fc-mod ${terGood ? 'fc-mod-good' : 'fc-mod-none'}">地形 ${ownTerr.name} 迴避${sgn(ownTerr.avoidBonus)} 防${sgn(ownTerr.defBonus)}</div>`;
+    const isLeft = cls === 'left';
+    const skillsList = isLeft ? fcExtra.attackerSkills : fcExtra.defenderSkills;
+    const skillChips = skillsList.slice(0, 2).map((sk) => `<span class="fc-skill-chip">◆${sk.name} ${sk.chance}%</span>`).join('');
+    const warnChips = isLeft
+      ? `${fcExtra.lethalWarning ? `<span class="fc-warn-chip lethal">⚠ ${fcExtra.lethalClassic ? '致命陣亡危險' : '致死危險'}</span>` : ''}${fcExtra.attackerWeaponBreak ? '<span class="fc-warn-chip break">⚠ 耐久將歸零</span>' : ''}`
+      : `${fcExtra.bossLockHint ? `<span class="fc-warn-chip lock">🔒 ${fcExtra.bossLockHint}</span>` : ''}`;
+    const extraDiv = (skillChips || warnChips) ? `<div class="fc-extra-row">${skillChips}${warnChips}</div>` : '';
     const mods = m ? `
         <div class="fc-mod ${triCls}">相剋 ${m.triangleHit === 0 ? '無' : `命中${sgn(m.triangleHit)} 傷害${sgn(m.triangleDmg)}`}</div>
         ${m.effective ? '<div class="fc-effective-badge">特效</div>' : ''}
-        ${terrainDiv}`
-      : `<div class="fc-mod fc-mod-none">不能反擊</div>${terrainDiv}`;
+        ${terrainDiv}${extraDiv}`
+      : `<div class="fc-mod fc-mod-none">不能反擊</div>${terrainDiv}${extraDiv}`;
     return `
     <div class="fc-panel ${cls}">
       <img src="${portraitUrl(u)}" alt="" style="${portraitStyle(u.charId, 'bust')}">
@@ -878,6 +1062,7 @@ function showForecast(target: Unit) {
   el.innerHTML = `${panel(selected, fc.attacker, 'left')}${panel(target, fc.defender, 'right', fc.defenderHpAfter)}
     <div id="fc-dock">
       <div class="fc-dock-main">
+        <div class="fc-init-bar">${fcExtra.initiativeLabel}</div>
         <div class="fc-dock-eyebrow">切換武器</div>
         <div class="fc-dock-weapons" style="--fc-count:${Math.max(1, dock.count)}">${chips || `<span class="fc-single-weapon">${w ? `${weaponTypeSvg(w.type)}${w.name}` : '攻擊'}</span>`}</div>
         ${compareStrip}
@@ -1197,6 +1382,7 @@ function collectGold(attacker: Unit, defender: Unit) {
 }
 
 async function doBattle(attacker: Unit, defender: Unit) {
+  if (attacker.faction === 'player') pushRewindSnapshot(rewindHistory, state, campaign, `Turn ${state.turn} ${attacker.name} 戰鬥前`);
   cutInCounts.clear(); // #16 每場戰鬥重置Cut-in計數
   clearToast(); // 進戰鬥前清地圖提示，金幣等回地圖才顯示
   const bossFirst = !bossDialogueDone && (attacker.isBoss || defender.isBoss);
@@ -1762,6 +1948,8 @@ async function enemyPhase() {
     if ((mode as Mode) !== 'over') { mode = 'idle'; refreshHud(); }
   }
   if (!warFxEnabled()) { if ((sfx as any).phaseHorn) (sfx as any).phaseHorn(); else sfx.turn(); toast(`第 ${state.turn} 回合・我方階段`, 1400); }
+  await triggerTurnObjectiveEvents(state.turn, 'player');
+  pushRewindSnapshot(rewindHistory, state, campaign, `第 ${state.turn} 回合開始`);
   if (await checkEnd()) return;
   mode = 'idle';
   refreshHud();
@@ -2126,6 +2314,9 @@ function startBattle() {
   setChapter(data, campaign.chapterId);
   mapScene.setChapter();
   state = createGame(data, undefined, { deployment, party: campaign.party });
+  dangerZoneOn = false;
+  rewindHistory = createRewindHistory(MAX_REWINDS_PER_CHAPTER);
+  triggeredObjectiveEvents.clear();
   bossDialogueDone = false;
   goldEarned = 0;
   syncChapterTitleAndTerrain();
@@ -2146,6 +2337,7 @@ function startBattle() {
       if (reinf1.dialogueId) await playDialogueById(reinf1.dialogueId);
     }
     mode = 'idle'; refreshHud();
+    pushRewindSnapshot(rewindHistory, state, campaign, '第 1 回合開始');
     void showPhaseBanner('player');
     toast(`${data.chapter.title}　點選我方角色開始行動`, 2600);
   })();
@@ -2870,8 +3062,31 @@ async function init() {
   $('end-turn').onclick = () => {
     if (mode !== 'idle' && mode !== 'move') return;
     unlockAudio();
+    const warn = endTurnConfirmMessage(state);
+    const goEnd = () => { deselectSilent(); void enemyPhase(); };
+    if (warn) openConfirmModal(warn, goEnd);
+    else goEnd();
+  };
+  const objBarBtn = document.getElementById('objective-bar');
+  if (objBarBtn) objBarBtn.onclick = () => { unlockAudio(); sfx.confirm(); openObjectiveModal(); };
+  const dangerBtn = document.getElementById('danger-btn');
+  if (dangerBtn) dangerBtn.onclick = () => {
+    unlockAudio();
+    dangerZoneOn = !dangerZoneOn;
+    sfx.confirm();
+    syncDangerZone();
+    toast(dangerZoneOn ? '已顯示全敵威脅範圍（紅＝帝國／紫＝魔王軍）' : '已隱藏全敵威脅範圍', 1600);
+  };
+  const rewindBtn = document.getElementById('rewind-btn');
+  if (rewindBtn) rewindBtn.onclick = () => {
+    if (mode !== 'idle' && mode !== 'move') return;
+    unlockAudio();
+    const res = applyRewind(rewindHistory, state, campaign);
+    if (!res.ok) { sfx.cancel(); toast(res.reason, 1800); return; }
     deselectSilent();
-    void enemyPhase();
+    sfx.confirm();
+    refreshHud();
+    toast(`時光回溯至「${res.label}」（剩餘 ${res.remaining}/${rewindHistory.maxUses} 次）`, 2200, 'gold');
   };
 
   // Debug
