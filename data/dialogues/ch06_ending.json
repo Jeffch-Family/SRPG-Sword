@@ -1,0 +1,31 @@
+{
+  "id": "ch06_ending",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch06FurnaceCore",
+      "bgm": "story_dark",
+      "sfx": "magicBurst",
+      "text": "靈魂熔爐分廠核心崩解，結晶管線連鎖斷裂。監牢的真相，終於攤在眾人眼前——"
+    },
+    {
+      "speaker": null,
+      "text": "戰死穿越者與大陸民的靈魂被抽入結晶；低數值者更以極端怨念催化、燃燒雜質，榨出高濃度魔力。"
+    },
+    {
+      "speaker": null,
+      "bgm": "victory",
+      "text": "多米尼克倉皇逃回帝都；健太、諾亞正式入隊。眾人帶回熔爐帳冊，確認帝國連 S／A 級學生都在脅迫利用——玲奈之妹，正是人質。"
+    },
+    {
+      "speaker": "kai",
+      "side": "left",
+      "expression": "angry",
+      "text": "他們把人當燃料……這筆帳，我們一筆一筆討回來。"
+    },
+    {
+      "speaker": null,
+      "text": "撤出聖痕監牢。下一站，西境糧倉爭奪（Ch.07）。"
+    }
+  ]
+}

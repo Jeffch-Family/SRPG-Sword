@@ -1,0 +1,34 @@
+{
+  "id": "ch06_boss",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch06PrisonGate",
+      "bgm": "battle_boss",
+      "text": "北側牢區，冰結魔導將冰室玲奈攔在牢門之前——首次交戰。"
+    },
+    {
+      "speaker": "reina",
+      "side": "right",
+      "expression": "sad",
+      "text": "退下。我妹妹結衣在帝都……我沒有選擇的權利。"
+    },
+    {
+      "speaker": "kai",
+      "side": "left",
+      "expression": "angry",
+      "text": "冰室！帝國拿妳妹妹當人質，這種命令妳還要聽到什麼時候！"
+    },
+    {
+      "speaker": null,
+      "bg": "ch06FurnaceCore",
+      "text": "核心室深處，紅衣典獄長多米尼克冷笑著抬起鎖魂魔典。"
+    },
+    {
+      "speaker": "dominic",
+      "side": "right",
+      "expression": "normal",
+      "text": "區區殘次品也敢闖入分廠？既然自己送上門，便替熔爐添一點燃料吧！"
+    }
+  ]
+}
