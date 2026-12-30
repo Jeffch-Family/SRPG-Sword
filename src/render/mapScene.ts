@@ -286,34 +286,37 @@ export class MapScene {
     const ellipse = (x: number, y: number, rx: number, ry: number, color: string) => {
       ctx.beginPath(); ctx.ellipse(x, y, rx, ry, hash(x, y) * .7 - .35, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
     };
-    // 草地明暗筆觸與邊界層（全畫面，低透明度不遮地形判讀）
+    const isProtectedFeature = (px: number, py: number) => {
+      const gx = Math.floor((px - MAP_X) / TILE);
+      const gy = Math.floor((py - MAP_Y) / TILE);
+      if (gx < 0 || gy < 0 || gx >= ch.map.width || gy >= ch.map.height) return false;
+      if (ch.id === 'chapter01' && gx >= 10 && gy <= 3) return true;
+      return ['wall', 'fort', 'gate', 'river', 'bridge', 'village'].includes(terrId(gx, gy));
+    };
+    // 草地明暗筆觸與邊界層（全畫面，避開城堡／城門／河道／村屋避免陸地覆蓋建築）
+    ctx.save();
+    if (ch.id === 'chapter01') {
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.rect(MAP_X + 10 * TILE - 8, MAP_Y, 6 * TILE + 8, 4 * TILE + 6);
+      ctx.clip('evenodd');
+    }
     for (let i = 0; i < 420; i++) {
       const x = hash(i, 71) * W, y = hash(73, i) * H;
+      if (isProtectedFeature(x, y)) continue;
       ellipse(x, y, 24 + hash(i, 79) * 92, 9 + hash(i, 83) * 34,
         i % 4 === 0 ? 'rgba(214,190,110,.10)' : i % 3 === 0 ? 'rgba(18,52,30,.18)' : 'rgba(116,166,82,.13)');
     }
     for (let i = 0; i < 760; i++) {
       const x = hash(i, 89) * W, y = hash(97, i) * H;
+      if (isProtectedFeature(x, y)) continue;
       ctx.strokeStyle = i % 5 ? 'rgba(150,205,105,.34)' : 'rgba(238,220,150,.42)';
       ctx.lineWidth = 1.4; ctx.beginPath();
       ctx.moveTo(x, y); ctx.lineTo(x - 3 + hash(i, 101) * 6, y - 6 - hash(i, 103) * 8);
       ctx.moveTo(x + 3, y); ctx.lineTo(x + 5, y - 8); ctx.stroke();
-      if (i % 9 === 0) { ctx.fillStyle = 'rgba(150,154,160,.72)'; ctx.beginPath(); ctx.ellipse(x + 8, y + 2, 3 + hash(i, 107) * 5, 2 + hash(i, 109) * 3, .4, 0, Math.PI * 2); ctx.fill(); }
+      if (i % 9 === 0 && !isProtectedFeature(x + 8, y + 2)) { ctx.fillStyle = 'rgba(150,154,160,.72)'; ctx.beginPath(); ctx.ellipse(x + 8, y + 2, 3 + hash(i, 107) * 5, 2 + hash(i, 109) * 3, .4, 0, Math.PI * 2); ctx.fill(); }
     }
-    // 土徑：村莊→橋頭→城門，寬暗邊＋暖土芯＋碎石
-    const find = (id: string) => { for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) if (terrId(x, y) === id) return { x, y }; return null; };
-    const pts = [find('village'), find('bridge'), find('gate')].filter(Boolean).map((p) => ({ x: MAP_X + p!.x * TILE + TILE / 2, y: MAP_Y + p!.y * TILE + TILE / 2 }));
-    if (pts.length >= 2) {
-      for (const [width, color] of [[42, 'rgba(74,56,34,.34)'], [30, 'rgba(154,122,78,.46)'], [17, 'rgba(198,166,112,.42)']] as const) {
-        ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < pts.length; i++) {
-          const mx = (pts[i - 1].x + pts[i].x) / 2, my = (pts[i - 1].y + pts[i].y) / 2 + (i % 2 ? 24 : -24);
-          ctx.quadraticCurveTo(mx, my, pts[i].x, pts[i].y);
-        }
-        ctx.stroke();
-      }
-    }
+    ctx.restore();
     // #22-v10 單一條完整貫通厚塗河道：先以草地覆蓋底圖舊灰藍河彎，再以連續緞帶
     // （泥草岸→沙岸→深藍綠水體→亮面水波）一筆貫通上緣至底緣，禁逐格亮藍積木/黑框/接縫。
     const riverRows: { cx: number; cy: number; minX: number; maxX: number }[] = [];
@@ -514,16 +517,13 @@ export class MapScene {
       }
     }
     this.terrainLayer.addChild(deck);
-    // 城門格：門洞＋石板地面疊在底圖上，單位站在石板上不懸空貼牆
+    // 城門格：底圖已繪製雙小塔拱門與鐵柵，僅疊柔和半透明石階亮面供站位辨識（不遮蓋城堡建築）
     const gateG = new Graphics();
     for (let y=0;y<ch.map.height;y++) for (let x=0;x<ch.map.width;x++)
       if (terrainAt(this.data,ch,x,y).id==='gate') {
         const px=MAP_X+x*TILE, py=MAP_Y+y*TILE;
-        gateG.rect(px+2,py+30,TILE-4,28).fill(0x9aa0a8); // 石板地面（下半格，腳落處）
-        gateG.rect(px+2,py+30,TILE-4,4).fill(0xc3c9d1);
-        for(let i=0;i<3;i++) gateG.rect(px+6+i*18,py+38,14,8).stroke({width:1.4,color:0x6d747e,alpha:.9});
-        gateG.poly([px+14,py+32,px+14,py+12,px+30,py+2,px+46,py+12,px+46,py+32]).fill(0x2c313a); // 門洞
-        gateG.poly([px+14,py+32,px+14,py+12,px+30,py+2,px+46,py+12,px+46,py+32]).stroke({width:3,color:0x8b93a1});
+        gateG.roundRect(px+6,py+TILE-16,TILE-12,12,3).fill({color:0xd8ccb4,alpha:.22}); // 門檻柔和石階亮面
+        gateG.roundRect(px+6,py+TILE-16,TILE-12,12,3).stroke({width:1.2,color:0xfff1cc,alpha:.28});
       }
     gateG.label='gate-slab'; this.terrainLayer.addChild(gateG);
     const place = (tex: Texture) => {

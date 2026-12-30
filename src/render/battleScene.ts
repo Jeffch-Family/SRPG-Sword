@@ -2,7 +2,7 @@ import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { GameData, Unit } from '../core/types';
 import type { StrikeEvent } from '../core/combat';
 import { H, W, loadTexture, makeText, tween, wait } from './mapScene';
-import { sfx, restoreBgm, stopMagicCast } from '../audio/sfx';
+import { sfx, duck, restoreBgm, stopMagicCast } from '../audio/sfx';
 import { MIO_ANIM, MIO_MAP_SPRITE } from '../assets/mioAnim'; // #26-B 外部URL
 import { portraitFor, battleVisualSign, frameVisualSign, NEW_PORTRAITS } from '../assets/portraits';
 import { EXTERNAL_MAP_SPRITES as SPRITES, EXTERNAL_ANIM as ANIM, EXTERNAL_HERO_ANIM as HERO_ANIM, resolveSpriteCharId, type AnimFrame } from '../assets/externalAssets'; // #26-B 外部精靈，禁import base64源
@@ -150,8 +150,9 @@ export class BattleScene {
     this.setFrame(f, frame ?? map[state]);
   }
   private bgUrlFor(terrainId: string): string {
-    // #23-A-Fix + QA P0-5 + 高配 2W 戰鬥背景（MAP_BG_SPEC §6.1）：Ch.01–Ch.05 全數派發原生 2560×720 2W 全景
+    // #23-A-Fix + QA P0-5 + 高配 2W 戰鬥背景（MAP_BG_SPEC §6.1）：Ch.01–Ch.06 派發專屬場景；Ch.01 城堡/城門回用 plainFortress
     const chId = this.data.chapter.skirmishBaseChapterId ?? this.data.chapter.id;
+    const group = terrainBgGroup(terrainId);
     const base = battleBgForTerrainGroup(terrainBgGroup(terrainId));
     if (chId === 'chapter06') return BACKGROUNDS.ch06BattlePrison;
     if (chId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;
@@ -165,6 +166,7 @@ export class BattleScene {
     if (chId === 'chapter01') {
       if (base === BACKGROUNDS.forestBattle) return BACKGROUNDS.ch01BattleForest;
       if (base === BACKGROUNDS.bridgeBattle) return BACKGROUNDS.bridgeBattle;
+      if (group === 'fort') return BACKGROUNDS.plainFortress;
       return BACKGROUNDS.ch01BattlePlain;
     }
     return base;
@@ -184,6 +186,29 @@ export class BattleScene {
     return g;
   }
 
+  /** 按章節預載該章戰鬥背景與登場角色 idle 幀，並選擇性預上傳 GPU 消滅首戰黑畫面頓卡。 */
+  async preloadChapter(chapterId: string, charIds: readonly string[], renderer?: { texture: { initSource: (s: unknown) => void } }): Promise<void> {
+    const urls = new Set<string>();
+    for (const tid of ['plain', 'forest', 'bridge', 'fort', 'fire', 'village', 'rail']) {
+      urls.add(battleBgForTerrainGroup(terrainBgGroup(tid), chapterId));
+    }
+    for (const cid of charIds) {
+      const spriteKey = resolveSpriteCharId(cid);
+      const sheet = cid === 'mio' ? MIO_ANIM : (ANIM[cid] ?? ANIM[spriteKey]);
+      if (sheet?.idle) urls.add(sheet.idle);
+      else if (SPRITES[spriteKey]) urls.add(SPRITES[spriteKey]);
+    }
+    const loaded = await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
+    if (renderer?.texture?.initSource) {
+      let n = 0;
+      for (const t of loaded) {
+        if (!t || t.height <= 1) continue;
+        try { renderer.texture.initSource((t as Texture).source); n++; } catch { /* 降級不中斷 */ }
+        if (n % 6 === 0) await wait(0);
+      }
+    }
+  }
+
   /** 預載戰鬥背景，進戰鬥不空白閃屏。 */
   async preload() {
     // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
@@ -191,6 +216,7 @@ export class BattleScene {
     // 舊版全量並行100+圖與chapterPreloader的probe重複decode互相搶頻寬/主線程。
     const bgUrls = new Set<string>([
       ...['plain', 'forest', 'bridge', 'fort', 'fire', 'village', 'rail'].map((tid) => this.bgUrlFor(tid)),
+      BACKGROUNDS.plainFortress,
       BACKGROUNDS.ch01BattlePlain,
       BACKGROUNDS.ch01BattleForest,
       BACKGROUNDS.ch02BattleScorched,
@@ -213,7 +239,11 @@ export class BattleScene {
   }
   async show(attacker: Unit, defender: Unit, terrainId: string,
     opts?: { attackerTerrainId?: string; distance?: number; forceSingle?: boolean; calmEntrance?: boolean; onReady?: () => void }) {
-    this.root.removeChildren();
+    const keepAtmo = new Set<Container>([this.atmosphere.back, this.atmosphere.mid, this.atmosphere.front]);
+    for (const c of this.root.removeChildren()) {
+      if (keepAtmo.has(c as Container)) continue;
+      try { c.destroy({ children: true, texture: false, textureSource: false }); } catch { /* ignore */ }
+    }
     this.resetCamera();
     this.atmosphere.setEnabled(warFxEnabled());
     this.bossBattle = attacker.isBoss || defender.isBoss;
@@ -236,7 +266,7 @@ export class BattleScene {
     this.modeBUsed = false; this.modeBClose = false;
     if (this.cameraMode !== 'B') this.camX = W / 2;
     this.bgRatio = this.panMode ? PAN_BG_WIDTH_RATIO : this.cameraMode === 'B' ? MODE_B_BG_RATIO : 1.05;
-    // #26-A4 Ready Gate：背景+雙方精靈就緒（800ms保底）前root保持不可見、HUD不先畫，禁黑屏/地圖上疊HUD
+    // #26-A4 Ready Gate：背景+雙方精靈就緒前root保持不可見、地圖持續顯示，禁黑屏/地圖上疊HUD
     this.applyCamera(); // #27 模式更新後立即套鏡頭，禁沿用上一場Pan偏移露深藍空白
     this.root.visible = false;
     const perfT0 = performance.now(); // #27 進戰鬥打點：點擊->Gate->首幀
@@ -251,26 +281,45 @@ export class BattleScene {
     const gateCached = [...gateUrls].every((u) => this.textures.has(u));
     this.gateOk = gateCached ? true : await raceReadyGate(Promise.allSettled([...gateUrls].map((u) => this.tex(u))), 150); // #27 快取命中0ms；未命中上限150ms先上首幀（逾時仍由背景回寫補幀）
     const perfGate = performance.now();
-    const mkBg = async (tid: string) => {
-      const wrap = new Container(); wrap.label = `bg-${tid}`;
-      const bg = new Sprite((await this.texBounded(this.bgUrlFor(tid))) ?? Texture.EMPTY); // #26-A7 有界等待，缺圖/慢網降級不中斷
-      bg.anchor.set(0.5); bg.position.set(W / 2, H / 2); bg.label = 'bg';
-      const grade = battleBgGrade(tid);
-      bg.tint = grade.tint; // #22-v10 暖紫暮霞乘色壓正午天藍（僅背景 sprite）
-      const pano = isPanoramaBg(bg.texture.width / Math.max(1, bg.texture.height)); // #26-A3 原生2倍寬全景
-      if (this.panMode && pano) { bg.width = W * 2; bg.height = H * 1.05; bg.position.set(W, H / 2); }
-      else if (this.panMode) { bg.width = W; bg.height = H * 1.05; } // #26-A 左半W，右半鏡像拼接（下）
+    const layoutBgSprite = (spr: Sprite, tex: Texture, mirrorSpr?: Sprite) => {
+      spr.texture = tex;
+      const pano = isPanoramaBg(tex.width / Math.max(1, tex.height)); // #26-A3 原生2倍寬全景
+      if (this.panMode && pano) { spr.anchor.set(0.5); spr.width = W * 2; spr.height = H * 1.05; spr.position.set(W, H / 2); }
+      else if (this.panMode) { spr.anchor.set(0.5); spr.width = W; spr.height = H * 1.05; spr.position.set(W / 2, H / 2); } // #26-A 左半W，右半鏡像拼接（下）
       else if (this.cameraMode === 'B') {
         const gy = (groundYForSide(terrainId, 'left') + groundYForSide(terrainId, 'right')) / 2;
-        bg.anchor.set(0.5, gy / H); bg.position.set(W / 2, gy);
-        bg.height = H * MODE_B_BG_RATIO; bg.width = pano ? bg.height * (bg.texture.width / bg.texture.height) : W * MODE_B_BG_RATIO;
-      } else { bg.height = H * 1.05; bg.width = pano ? bg.height * (bg.texture.width / bg.texture.height) : W * 1.05; }
-      wrap.addChild(bg);
-      if (this.panMode && !pano) { // #26-A 同圖鏡像拼接右半：接縫x=W兩側像素鏡像連續，單張2W全景無縫
-        const bgR = new Sprite(bg.texture);
-        bgR.anchor.set(0.5); bgR.position.set(W * 1.5, H / 2); bgR.label = 'bg-mirror';
-        bgR.tint = grade.tint; bgR.width = W; bgR.height = H * 1.05; bgR.scale.x *= -1;
-        wrap.addChild(bgR);
+        spr.anchor.set(0.5, gy / H); spr.position.set(W / 2, gy);
+        spr.height = H * MODE_B_BG_RATIO; spr.width = pano ? spr.height * (tex.width / tex.height) : W * MODE_B_BG_RATIO;
+      } else { spr.anchor.set(0.5); spr.position.set(W / 2, H / 2); spr.height = H * 1.05; spr.width = pano ? spr.height * (tex.width / tex.height) : W * 1.05; }
+      if (mirrorSpr) {
+        mirrorSpr.texture = tex;
+        mirrorSpr.visible = this.panMode && !pano;
+        if (mirrorSpr.visible) {
+          mirrorSpr.width = W; mirrorSpr.height = H * 1.05;
+          mirrorSpr.scale.x = Math.abs(mirrorSpr.scale.x);
+        }
+      }
+    };
+    const mkBg = async (tid: string) => {
+      const wrap = new Container(); wrap.label = `bg-${tid}`;
+      const url = this.bgUrlFor(tid);
+      const loadedTex = await this.texBounded(url); // #26-A7 有界等待，缺圖/慢網降級不中斷
+      const bg = new Sprite(loadedTex ?? Texture.EMPTY);
+      bg.label = 'bg';
+      const grade = battleBgGrade(tid);
+      bg.tint = grade.tint; // #22-v10 暖紫暮霞乘色壓正午天藍（僅背景 sprite）
+      const bgR = new Sprite(loadedTex ?? Texture.EMPTY);
+      bgR.anchor.set(0.5); bgR.position.set(W * 1.5, H / 2); bgR.label = 'bg-mirror';
+      bgR.tint = grade.tint; bgR.visible = false;
+      layoutBgSprite(bg, loadedTex ?? Texture.EMPTY, bgR);
+      if (bgR.visible) bgR.scale.x *= -1;
+      wrap.addChild(bg, bgR);
+      if (!loadedTex || loadedTex.height <= 1) {
+        void this.tex(url).then((t) => {
+          if (bg.destroyed || !t || t.height <= 1) return;
+          layoutBgSprite(bg, t, bgR.destroyed ? undefined : bgR);
+          if (!bgR.destroyed && bgR.visible) bgR.scale.x *= -1;
+        }).catch(() => null);
       }
       // 天空暮霞漸層覆層：頂 skyAlpha → 底 duskAlpha，覆蓋全景2W，
       // 只在 bgLayer 內、角色/特效之下，絕不壓暗精靈。
@@ -322,8 +371,9 @@ export class BattleScene {
       const mounted = unit && mountedOf(unit);
       return mounted ? Math.max(110, Math.min(W - 110, base + (side === 'left' ? -CAVALRY_HOME_OFFSET_PX : CAVALRY_HOME_OFFSET_PX))) : base;
     };
-    // #26-A7 背景先上舞台（root可見）再載精靈、最後onReady畫HUD：HUD永遠只疊在戰鬥背景上，
-    // 精靈載入期間看到的是戰鬥場而非戰棋地圖（舊版root全程不可見、地圖露臉至show結束）。
+    // #26-A7 先預對鏡頭（Pan / 模式B）再上舞台（root可見），精靈載完才呼叫 onReady 畫HUD（零黑畫面／無偏移空隙）
+    if (this.panMode) { this.camX = panCamXForFocus(panHomeX(W, sides.attacker), W); this.camZoom = 1; this.applyCamera(); }
+    else if (this.cameraMode === 'B') { this.camX = W / 2; this.camZoom = 1.15; this.applyCamera(); }
     this.root.visible = true;
     await Promise.all([this.addFighter(attacker, homeFor(sides.attacker, aGround, attacker), sides.attacker, aGround),
       this.addFighter(defender, homeFor(sides.defender, dGround, defender), sides.defender, dGround)]); // #27 雙方並行
@@ -340,12 +390,14 @@ export class BattleScene {
     this.dip.alpha = 0; this.root.addChild(this.dip);
     this.flash = new Graphics().rect(-W * .2, -H * .2, W * 2.4, H * 1.4).fill({ color: 0xff8a3c, alpha: 1 });
     this.flash.alpha = 0; this.flash.label = 'magicFlash'; this.root.addChild(this.flash);
-    opts?.onReady?.(); // #26-A7 背景已上舞台+精靈就緒才畫HUD，禁HUD疊地圖/黑屏
     if (this.cameraMode === 'B') {
       // #25-A2 模式B同屏開場（取代#17敵畫面外）：巴頓貼右緣、敵人左側同屏 alpha=1 可見，
       // 鏡頭置中微推1.15（右緣約94%W、敵約11%W），衝鋒跑道>=半舞台+煙塵速度線（runTo）
       for (const f of this.fighters.values()) { f.root.x = f.homeX; f.root.alpha = 1; f.root.visible = true; }
       this.camX = W / 2; this.camZoom = 1.15; this.applyCamera();
+    }
+    opts?.onReady?.(); // #26-A7 背景已上舞台+精靈就緒才畫HUD，禁HUD疊地圖/黑屏
+    if (this.cameraMode === 'B') {
       await wait(220);
       return;
     }
@@ -431,7 +483,19 @@ export class BattleScene {
     }
   }
 
-  hide() { this.root.visible = false; this.flash.alpha = 0; this.dip.alpha = 0; this.resetCamera(); warAmbience.stop(); }
+  hide() {
+    this.root.visible = false;
+    this.flash.alpha = 0;
+    this.dip.alpha = 0;
+    this.resetCamera();
+    warAmbience.stop();
+    const keepAtmo = new Set<Container>([this.atmosphere.back, this.atmosphere.mid, this.atmosphere.front]);
+    for (const c of this.root.removeChildren()) {
+      if (keepAtmo.has(c as Container)) continue;
+      try { c.destroy({ children: true, texture: false, textureSource: false }); } catch { /* ignore */ }
+    }
+    this.fighters.clear();
+  }
   /** resize/旋轉：背景填滿新寬度，站位回中央安全區。 */
   relayout() {
     const ratio = this.lastW > 0 ? W / this.lastW : 1; // #26-A Pan世界座標隨W等比縮放
@@ -1157,8 +1221,16 @@ export class BattleScene {
 
   private onHit(actor: Fighter, target: Fighter, ev: StrikeEvent, big: boolean,
     onHp: (partialTargetHp?: number) => void,
-    opts?: { damageShown?: number; showCrit?: boolean; hpAfter?: number; knockback?: number; gold?: boolean; floatDx?: number; floatDy?: number }) {
+    opts?: { damageShown?: number; showCrit?: boolean; hpAfter?: number; knockback?: number; gold?: boolean; floatDx?: number; floatDy?: number; hitKind?: 'sword' | 'lance' | 'axe' | 'hammer' | 'bow' | 'magic' }) {
     const guarded = !!ev.guardSkillName;
+    const wep = ev.attackerWeaponId ? this.data.weapons.get(ev.attackerWeaponId) : equippedWeapon(this.data, actor.unit);
+    const hitKind: 'sword' | 'lance' | 'axe' | 'hammer' | 'bow' | 'magic' = opts?.hitKind
+      ?? (wep?.magic || wep?.type === 'fire' || wep?.type === 'thunder' || wep?.type === 'wind' || wep?.type === 'dark' || wep?.type === 'light' ? 'magic'
+        : wep?.type === 'bow' ? 'bow'
+        : wep?.type === 'hammer' ? 'hammer'
+        : wep?.type === 'axe' ? 'axe'
+        : wep?.type === 'lance' ? 'lance'
+        : 'sword');
     // #20 盾標籤/傷害同速上飄、gap56、盒永不交集（舊版數字追上標籤疊字）
     const labelLayout = guarded ? skillLabelLayout(this.floatBaseY(target, opts?.floatDy ?? 0)) : null;
     if (guarded) { sfx.guard(); this.guardDome(target, actor.facing);
@@ -1168,8 +1240,20 @@ export class BattleScene {
         this.sparksDir(target.root.x, this.chestY(target), actor.facing, 0xffd76a, 22); }
       this.floatText(target.root.x + (opts?.floatDx ?? 0), labelLayout!.labelY, ev.charmTriggered ? '「護身符發動！」' : `🛡 ${ev.guardSkillName}`, ev.charmTriggered ? 40 : 34, ev.charmTriggered ? 0xffd76a : 0x9fe0ff, false, { risePx: labelLayout!.risePx }); }
     if (ev.effective) this.floatText(target.root.x, (labelLayout?.labelY ?? this.floatBaseY(target)) - 52, '特效', 38, 0xffd76a, true); // #22受擊特效徽章
-    else sfx.clash();
-    sfx.impact(big, guarded ? 0.45 : 1); // impact 已含 hit 音，不再疊同音避免糊/破音
+    if (guarded) {
+      sfx.impact(big, 0.35);
+    } else if (hitKind === 'bow') {
+      duck(0.42, 260); // 弓箭命中已由 sfx.arrowPierce() 播放低沉箭矢貫入音，禁疊金屬 clash/impact
+    } else if (hitKind === 'magic') {
+      // 魔法命中已由 sfx.elementHit() 播放元素音，禁疊金屬 clash/impact
+    } else if (hitKind === 'hammer' || hitKind === 'axe') {
+      sfx.impact(true, 0.80); // 鈍器／重斧採低沉重擊，不播尖銳劍鐵 clash
+    } else if (hitKind === 'lance') {
+      sfx.impact(big, 0.74); // 槍刺採俐落穿擊，與劍斬區隔
+    } else {
+      sfx.clash();
+      sfx.impact(big, 0.74); // 劍刃交鋒保留柔和化金屬交擊＋溫潤打擊
+    }
     if (ev.crit && opts?.showCrit !== false) { sfx.critBoom(); sfx.crit(); this.floatText(this.screenCenterWorldX(), 170, 'CRITICAL', 52, 0xffd23c, true); } // #26-A Pan置中=鏡頭中心；#18 clamp至HUD下緣24px以下
     if (big) restoreBgm(400); // Cut-in ducking 命中後0.4s恢復
     this.shake(big ? 5 : 4, big ? 300 : 220); // 微震 4~6px 衰減

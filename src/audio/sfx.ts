@@ -1,9 +1,33 @@
 // 真實音檔音訊系統（#26-B 外部化＋Q7 iOS 跨平台 Web Audio GainNode）：
 // runtime 一律讀外部 assets/audio/*，build 時 scripts/extract-assets.mjs 由文字源解碼產生，
 // 禁止引入 src/assets 內嵌 base64 源（會回流 bundle）。缺檔降級：靜默不中斷、不跳 toast。
-import { BGM_TRACKS, bgmTransition, isMapScene, resolveCueBgm, EXPANDED_BGM_FALLBACK, type BgmMode, type BgmScene } from './bgmLogic';
+import {
+  BGM_TRACKS,
+  bgmTransition,
+  isMapScene,
+  resolveChapterBgmFile,
+  CHAPTER_MAP_BGM_FILE,
+  CHAPTER_BATTLE_BGM_FILE,
+  CUE_BGM_FILE,
+  RIVAL_CHAR_IDS,
+  findSeamlessLoopBounds,
+  type BgmMode,
+  type BgmScene,
+} from './bgmLogic';
 export type { BgmMode, BgmScene } from './bgmLogic';
-export { BGM_TRACKS, EXPANDED_BGM_FALLBACK, resolveBattleBgm, resolveMapBgm, resolveCueBgm } from './bgmLogic';
+export {
+  BGM_TRACKS,
+  EXPANDED_BGM_FALLBACK,
+  resolveBattleBgm,
+  resolveMapBgm,
+  resolveCueBgm,
+  resolveChapterBgmFile,
+  CHAPTER_MAP_BGM_FILE,
+  CHAPTER_BATTLE_BGM_FILE,
+  CUE_BGM_FILE,
+  RIVAL_CHAR_IDS,
+  findSeamlessLoopBounds,
+} from './bgmLogic';
 
 const failedFiles = new Set<string>(); // #26-B 缺檔降級：記下失敗檔，後續靜默跳過
 export const isAudioFileFailed = (file: string) => failedFiles.has(file);
@@ -131,7 +155,36 @@ function ensureAudioGraph(): AudioContext | null {
     slot1.connect(bd);
     bd.connect(bm);
     bm.connect(m);
-    sm.connect(m);
+
+    // 戰鬥音效柔和化匯流排：抑製 4.5kHz 以上刺耳齒音與金屬破音峰值（無合成替代，純母帶 EQ/Limiting）
+    let seOut: AudioNode = sm;
+    try {
+      if (typeof ctx.createBiquadFilter === 'function') {
+        const seDeHarshEq = ctx.createBiquadFilter();
+        seDeHarshEq.type = 'peaking';
+        seDeHarshEq.frequency.value = 4500;
+        seDeHarshEq.Q.value = 1.0;
+        seDeHarshEq.gain.value = -4.5;
+        const seHighRoll = ctx.createBiquadFilter();
+        seHighRoll.type = 'highshelf';
+        seHighRoll.frequency.value = 6500;
+        seHighRoll.gain.value = -4.0;
+        seOut.connect(seDeHarshEq);
+        seDeHarshEq.connect(seHighRoll);
+        seOut = seHighRoll;
+      }
+      if (typeof ctx.createDynamicsCompressor === 'function') {
+        const seLimiter = ctx.createDynamicsCompressor();
+        seLimiter.threshold.value = -6;
+        seLimiter.knee.value = 6;
+        seLimiter.ratio.value = 8;
+        seLimiter.attack.value = 0.003;
+        seLimiter.release.value = 0.12;
+        seOut.connect(seLimiter);
+        seOut = seLimiter;
+      }
+    } catch { /* 舊環境直連 masterGain */ }
+    seOut.connect(m);
     m.connect(ctx.destination);
 
     audioCtx = ctx;
@@ -233,11 +286,26 @@ function audioOk() {
 }
 
 let bgmMode: BgmMode = 'off';
+let activeChapterId = 'chapter01';
+let currentTrackFile = '';
 let bgmEls: HTMLAudioElement[] = [];
 const preloadEls: HTMLAudioElement[] = []; // #26-A7 預載元素保留引用防GC
 let bgmActive = 0;
+let bgmGen = 0;
 let fadeTimer: number | null = null;
 let currentDuckRatio = 1;
+
+interface BgmBufSlot {
+  src: AudioBufferSourceNode;
+  file: string;
+  startCtxTime: number;
+  startOffset: number;
+  loopStart: number;
+  loopEnd: number;
+}
+const bgmBufSlots: [BgmBufSlot | null, BgmBufSlot | null] = [null, null];
+const bgmBufferCache = new Map<string, AudioBuffer>();
+const bgmBufferLoading = new Map<string, Promise<AudioBuffer | null>>();
 
 // PS1 管弦戰棋混音層次：BGM 退後讓 SE 打擊穿透；戰鬥/Boss 再壓低，標題/地圖稍抬。
 const BGM_VOL: Record<string, number> = {
@@ -246,6 +314,20 @@ const BGM_VOL: Record<string, number> = {
 };
 const bgmBase = () => BGM_VOL[bgmMode] ?? 0.45;
 export const currentBgmMode = () => bgmMode;
+export const currentBgmTrackFile = () => currentTrackFile;
+
+/** 切換目前章節 ID 並背景預載該章地圖／戰鬥 BGM 音軌（不中斷現行音樂）。 */
+export function setBgmChapter(chapterId: string): void {
+  if (!chapterId) return;
+  activeChapterId = chapterId;
+  if (typeof fetch === 'undefined') return;
+  const mapFile = resolveChapterBgmFile('map_player', chapterId);
+  const batFile = resolveChapterBgmFile('battle_player', chapterId);
+  const enemyFile = resolveChapterBgmFile('map_enemy', chapterId);
+  for (const f of [mapFile, batFile, enemyFile]) {
+    if (f && !failedFiles.has(f)) void preloadBgmTrack(f);
+  }
+}
 
 export function audioSrcFor(file: string): string {
   return `assets/audio/${file}`; // #26-B 外部音檔（build 解碼產生）
@@ -285,6 +367,75 @@ async function loadSeBuffer(oggFile: string): Promise<AudioBuffer | null> {
   return task;
 }
 
+/** 預載並解碼 BGM 至 AudioBuffer（供 AudioBufferSourceNode 零接縫無頓卡循環播放）。 */
+async function loadBgmBuffer(file: string): Promise<AudioBuffer | null> {
+  if (bgmBufferCache.has(file)) return bgmBufferCache.get(file)!;
+  if (bgmBufferLoading.has(file)) return bgmBufferLoading.get(file)!;
+  if (failedFiles.has(file)) return null;
+  const ctx = ensureAudioGraph();
+  if (!ctx || typeof fetch === 'undefined' || typeof ctx.decodeAudioData !== 'function') return null;
+
+  const task = (async () => {
+    try {
+      const res = await fetch(srcFor(file));
+      if (!res.ok) { failedFiles.add(file); return null; }
+      const ab = await res.arrayBuffer();
+      const decoded = await ctx.decodeAudioData(ab);
+      bgmBufferCache.set(file, decoded);
+      return decoded;
+    } catch {
+      // 若瀏覽器暫時無法 decodeAudioData，不要標記 failedFiles，讓 HTMLAudioElement 後備接手
+      return null;
+    }
+  })().finally(() => {
+    bgmBufferLoading.delete(file);
+  });
+
+  bgmBufferLoading.set(file, task);
+  return task;
+}
+
+export async function preloadBgmTrack(file: string): Promise<void> {
+  if (!file || failedFiles.has(file)) return;
+  if (!audioCtx && typeof Audio !== 'undefined' && !preloadEls.some((e) => e.dataset.file === file)) {
+    const el = new Audio(srcFor(file));
+    el.preload = 'auto'; el.dataset.file = file; attachFallback(el, file);
+    preloadEls.push(el);
+  }
+  await loadBgmBuffer(file);
+}
+
+function stopBufSlot(idx: 0 | 1) {
+  const slot = bgmBufSlots[idx];
+  if (!slot) return;
+  bgmBufSlots[idx] = null;
+  try { slot.src.stop(); } catch { /* 已結束 */ }
+  try { slot.src.disconnect(); } catch { /* ignore */ }
+}
+
+function wrapLoopOffset(sec: number, loopStart: number, loopEnd: number): number {
+  const span = loopEnd - loopStart;
+  if (span <= 0.1) return loopStart;
+  const rel = ((sec - loopStart) % span + span) % span;
+  return loopStart + rel;
+}
+
+function activePlaybackTime(): number {
+  const slot = bgmBufSlots[bgmActive];
+  if (slot && audioCtx) {
+    const elapsed = Math.max(0, audioCtx.currentTime - slot.startCtxTime);
+    return wrapLoopOffset(slot.startOffset + elapsed, slot.loopStart, slot.loopEnd);
+  }
+  const el = bgmEls[bgmActive];
+  return el ? el.currentTime : 0;
+}
+
+function isActiveBgmPlaying(): boolean {
+  if (bgmBufSlots[bgmActive]) return true;
+  const el = bgmEls[bgmActive];
+  return !!el && !el.paused;
+}
+
 export function unlockAudio() {
   preferredSeFormat = detectPreferredSeFormat();
   const ctx = ensureAudioGraph();
@@ -293,17 +444,26 @@ export function unlockAudio() {
   }
   if (unlocked) { retryBgm(); return; } // pointerdown 重試：autoplay 被擋時每次點擊再試
   unlocked = true;
-  // #26-A7 預載SE+戰鬥BGM並保留元素引用；Q7 優先預載 iOS 相容 .mp3 並同步解碼常用 SE Buffer。
+  // #26-A7 預載SE+當前章節與戰鬥BGM；Q7 優先預載 iOS 相容 .mp3 並解碼常用 SE 與 BGM Buffer。
   const sePreloadFiles = Object.values(SE_FILE).map((f) => seFileCandidates(f)[0] ?? f);
-  for (const file of [...new Set([...sePreloadFiles, BGM_FILE.battle_player, BGM_FILE.battle_enemy, BGM_FILE.battle_boss, BGM_FILE.battle_heal])]) {
+  const bgmPreloadFiles = [
+    resolveChapterBgmFile('map_player', activeChapterId),
+    resolveChapterBgmFile('battle_player', activeChapterId),
+    BGM_FILE.battle_enemy,
+    BGM_FILE.battle_boss,
+    BGM_FILE.battle_heal,
+    'bgm_battle_rival.mp3',
+  ].filter((f): f is string => !!f);
+  for (const file of [...new Set([...sePreloadFiles, ...bgmPreloadFiles])]) {
     if (failedFiles.has(file) || preloadEls.some((e) => e.dataset.file === file)) continue;
     const el = new Audio(srcFor(file));
     el.preload = 'auto'; el.dataset.file = file; attachFallback(el, file);
     preloadEls.push(el);
   }
-  for (const ogg of ['se_cursor.ogg', 'se_confirm.ogg', 'se_cancel.ogg', 'se_move.ogg', 'se_hit.ogg', 'se_sword.ogg', 'se_crit.ogg']) {
+  for (const ogg of ['se_cursor.ogg', 'se_confirm.ogg', 'se_cancel.ogg', 'se_move.ogg', 'se_hit.ogg', 'se_sword.ogg', 'se_lance.ogg', 'se_axe.ogg', 'se_arrow_hit.ogg', 'se_crit.ogg']) {
     void loadSeBuffer(ogg);
   }
+  for (const f of new Set(bgmPreloadFiles)) void loadBgmBuffer(f);
   applyGainState();
   if (bgmMode !== 'off' && !pageHidden) startBgm(bgmMode);
 }
@@ -311,24 +471,30 @@ export function unlockAudio() {
 function makeBgmEl(file: string): HTMLAudioElement {
   const el = new Audio(srcFor(file));
   el.crossOrigin = 'anonymous';
-  el.loop = true; // 無縫循環
+  el.loop = true; // 無縫循環（後備路徑）
   safeSetElVolume(el, 0);
   el.preload = 'auto';
   attachFallback(el, file);
   return el;
 }
 
-const mapSavedTime: Record<string, number> = {}; // 地圖曲進度記憶（檔案版 currentTime）
+const mapSavedTime: Record<string, number> = {}; // 地圖曲進度記憶（mode:file -> 秒）
 
-function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
-  const track = (BGM_TRACKS as Record<string, { file: string }>)[mode];
-  const file = BGM_FILE[mode] ?? track?.file.split('/').pop() ?? 'bgm_map.mp3';
+function playBgmViaElement(
+  gen: number,
+  file: string,
+  prevIdx: 0 | 1,
+  nextIdx: 0 | 1,
+  fadeMs: number,
+  seekTo: number,
+  targetBase: number,
+) {
+  if (gen !== bgmGen || pageHidden || bgmMode === 'off') return;
   if (bgmEls.length === 0) bgmEls = [makeBgmEl(file), makeBgmEl(file)];
-  const nextIdx = (1 - bgmActive) as 0 | 1;
-  const prevIdx = bgmActive as 0 | 1;
+  stopBufSlot(nextIdx);
   const next = bgmEls[nextIdx];
   const prev = bgmEls[prevIdx];
-  next.src = srcFor(file); // #26-B 外部真實音檔
+  if (!next.src.endsWith(srcFor(file))) next.src = srcFor(file);
   attachFallback(next, file);
   next.loop = true;
   next.dataset.wantPlay = '1'; prev.dataset.wantPlay = '';
@@ -338,8 +504,6 @@ function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
   const prevRouted = connectBgmElementToSlot(prev, prevIdx);
   const nextGain = bgmSlotGains[nextIdx];
   const prevGain = bgmSlotGains[prevIdx];
-  const targetBase = bgmBase();
-
   const ctx = audioCtx;
   if (ctx && ctx.state === 'suspended' && !pageHidden) {
     void ctx.resume().catch(() => null);
@@ -358,12 +522,19 @@ function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
     safeSetElVolume(next, 0);
   }
 
-  const seekTo = resume ? (mapSavedTime[mode] ?? 0) : 0;
-  if (seekTo > 0) next.addEventListener('loadedmetadata', () => { try { next.currentTime = seekTo; } catch { /* 續播失敗從頭 */ } }, { once: true });
-  if (!pageHidden) {
-    void next.play().then(audioOk).catch((e) => { if (!isBenignAudioError(e) && !failedFiles.has(file)) audioError(`bgm play ${file}`, e); });
-  }
-  if (fadeTimer !== null) clearInterval(fadeTimer);
+  const applySeek = () => {
+    if (gen !== bgmGen) return;
+    if (seekTo > 0) {
+      try { next.currentTime = seekTo; } catch { /* 續播失敗從頭 */ }
+    } else {
+      try { next.currentTime = 0; } catch { /* ignore */ }
+    }
+  };
+  if (next.readyState >= 1) applySeek();
+  else next.addEventListener('loadedmetadata', applySeek, { once: true });
+
+  void next.play().then(audioOk).catch((e) => { if (gen === bgmGen && !isBenignAudioError(e) && !failedFiles.has(file)) audioError(`bgm play ${file}`, e); });
+  if (fadeTimer !== null) { clearInterval(fadeTimer); clearTimeout(fadeTimer); fadeTimer = null; }
   const durSec = Math.max(0.016, fadeMs / 1000);
   if (ctx && nextRouted && nextGain) {
     const t = ctx.currentTime;
@@ -374,24 +545,130 @@ function startBgm(mode: Exclude<BgmMode, 'off'>, fadeMs = 450, resume = false) {
       prevGain.gain.linearRampToValueAtTime(0, t + durSec);
     }
     fadeTimer = window.setTimeout(() => {
+      if (gen !== bgmGen) return;
       fadeTimer = null;
+      stopBufSlot(prevIdx);
       if (prev !== next) prev.pause();
-    }, Math.max(16, fadeMs + 20));
+    }, Math.max(16, fadeMs + 25));
   } else {
     const t0 = performance.now();
     const prevStart = prev.volume;
     fadeTimer = window.setInterval(() => {
+      if (gen !== bgmGen) { if (fadeTimer !== null) clearInterval(fadeTimer); fadeTimer = null; return; }
       const k = Math.min(1, (performance.now() - t0) / Math.max(16, fadeMs));
       safeSetElVolume(next, targetBase * bgmVolume * currentDuckRatio * k);
       if (prev !== next) safeSetElVolume(prev, prevStart * (1 - k));
       if (k >= 1) {
         if (fadeTimer !== null) clearInterval(fadeTimer);
         fadeTimer = null;
-        if (prev !== next) prev.pause(); // 進度已另存，不歸零
+        stopBufSlot(prevIdx);
+        if (prev !== next) prev.pause();
       }
     }, 16);
   }
+}
+
+function playBgmFromBuffer(
+  gen: number,
+  file: string,
+  buf: AudioBuffer,
+  prevIdx: 0 | 1,
+  nextIdx: 0 | 1,
+  fadeMs: number,
+  seekTo: number,
+  targetBase: number,
+): boolean {
+  const ctx = ensureAudioGraph();
+  const nextGain = bgmSlotGains[nextIdx];
+  const prevGain = bgmSlotGains[prevIdx];
+  if (!ctx || !nextGain || gen !== bgmGen || pageHidden || bgmMode === 'off') return false;
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => null);
+  try {
+    // 確保此 slot 沒有殘留舊的 BufferSource 或 HTMLAudioElement 在播
+    stopBufSlot(nextIdx);
+    if (bgmEls[nextIdx]) { try { bgmEls[nextIdx].pause(); bgmEls[nextIdx].dataset.wantPlay = ''; } catch { /* ignore */ } }
+
+    const bounds = findSeamlessLoopBounds(buf.getChannelData(0), buf.sampleRate);
+    const loopStart = bounds.start;
+    const loopEnd = bounds.end > loopStart + 0.5 ? bounds.end : buf.duration;
+    const offset = seekTo > 0 ? wrapLoopOffset(seekTo, loopStart, loopEnd) : loopStart;
+
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    src.loopStart = loopStart;
+    src.loopEnd = loopEnd;
+    src.connect(nextGain);
+
+    const t = ctx.currentTime;
+    const durSec = Math.max(0.016, fadeMs / 1000);
+    nextGain.gain.cancelScheduledValues(t);
+    nextGain.gain.setValueAtTime(0, t);
+    nextGain.gain.linearRampToValueAtTime(targetBase, t + durSec);
+
+    if (prevGain && prevIdx !== nextIdx) {
+      prevGain.gain.cancelScheduledValues(t);
+      prevGain.gain.setValueAtTime(prevGain.gain.value, t);
+      prevGain.gain.linearRampToValueAtTime(0, t + durSec);
+    }
+
+    src.start(0, offset);
+    bgmBufSlots[nextIdx] = {
+      src,
+      file,
+      startCtxTime: t,
+      startOffset: offset,
+      loopStart,
+      loopEnd,
+    };
+    if (fadeTimer !== null) { clearInterval(fadeTimer); clearTimeout(fadeTimer); fadeTimer = null; }
+    fadeTimer = window.setTimeout(() => {
+      if (gen !== bgmGen) return;
+      fadeTimer = null;
+      stopBufSlot(prevIdx);
+      if (bgmEls[prevIdx]) { try { bgmEls[prevIdx].pause(); } catch { /* ignore */ } }
+    }, Math.max(16, fadeMs + 25));
+    audioOk();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function startBgm(
+  mode: Exclude<BgmMode, 'off'>,
+  fadeMs = 450,
+  resume = false,
+  opts?: { cue?: string; rivalBattle?: boolean },
+) {
+  const gen = ++bgmGen;
+  const file = resolveChapterBgmFile(mode, activeChapterId, opts) ?? BGM_FILE[mode] ?? 'bgm_map.mp3';
+  const prevIdx = bgmActive as 0 | 1;
+  const nextIdx = (1 - bgmActive) as 0 | 1;
   bgmActive = nextIdx;
+  currentTrackFile = file;
+
+  const targetBase = bgmBase();
+  const savedKey = `${mode}:${file}`;
+  const seekTo = resume ? (mapSavedTime[savedKey] ?? 0) : 0;
+
+  if (pageHidden) return;
+  applyGainState();
+
+  const cachedBuf = bgmBufferCache.get(file);
+  if (cachedBuf && playBgmFromBuffer(gen, file, cachedBuf, prevIdx, nextIdx, fadeMs, seekTo, targetBase)) {
+    return;
+  }
+  const ctx = ensureAudioGraph();
+  if (ctx && typeof fetch !== 'undefined' && typeof ctx.decodeAudioData === 'function') {
+    void loadBgmBuffer(file).then((buf) => {
+      if (gen !== bgmGen || pageHidden || bgmMode === 'off') return;
+      if (buf && playBgmFromBuffer(gen, file, buf, prevIdx, nextIdx, fadeMs, seekTo, targetBase)) return;
+      playBgmViaElement(gen, file, prevIdx, nextIdx, fadeMs, seekTo, targetBase);
+    });
+    return;
+  }
+  playBgmViaElement(gen, file, prevIdx, nextIdx, fadeMs, seekTo, targetBase);
 }
 
 export function retryBgm() {
@@ -399,26 +676,51 @@ export function retryBgm() {
   if (audioCtx && audioCtx.state === 'suspended') {
     void audioCtx.resume().catch(() => null);
   }
-  const el = bgmEls[bgmActive];
-  if (!el || el.paused) startBgm(bgmMode);
+  if (!isActiveBgmPlaying()) startBgm(bgmMode, 160, true);
 }
 
-/** #16 6情境切曲：地圖→戰鬥記進度+硬切<=40ms；戰鬥→地圖續播；橫幅切<=120ms。
- *  #20 fadeMsOverride：我方陣亡回地圖600ms淡出、哀傷曲淡入。 */
-export function playBgm(mode: BgmMode, fadeMsOverride?: number) {
-  if (mode === bgmMode) { retryBgm(); return; }
-  const tr = bgmTransition(bgmMode, mode);
-  if (tr.saveMapProgress && isMapScene(bgmMode)) {
-    const el = bgmEls[bgmActive];
-    if (el) mapSavedTime[bgmMode] = el.currentTime;
+/** #16 6情境＋章節專屬曲切曲：地圖→戰鬥記進度+硬切<=40ms；戰鬥→地圖續播；橫幅切<=120ms。
+ *  #20 fadeMsOverride：我方陣亡回地圖600ms淡出、哀傷曲淡入；並修正 duckHold/allyDeathTimer 殘留靜音。 */
+export function playBgm(
+  mode: BgmMode,
+  fadeMsOverride?: number,
+  opts?: { cue?: string; rivalBattle?: boolean },
+) {
+  const nextFile = resolveChapterBgmFile(mode, activeChapterId, opts) ?? '';
+  if (mode === bgmMode && nextFile === currentTrackFile) { retryBgm(); return; }
+  const prevMode = bgmMode;
+  const prevFile = currentTrackFile;
+  const tr = bgmTransition(prevMode, mode);
+  if (tr.saveMapProgress && isMapScene(prevMode) && prevFile) {
+    mapSavedTime[`${prevMode}:${prevFile}`] = activePlaybackTime();
   }
+  // 離開或切換曲目時必清 duckTimer / allyDeathTimer（除非正切入 ally_death）並重置 duck 音量
+  if (mode !== 'ally_death' && allyDeathTimer !== null) {
+    clearTimeout(allyDeathTimer);
+    allyDeathTimer = null;
+  }
+  if (duckTimer !== null) {
+    clearTimeout(duckTimer);
+    duckTimer = null;
+  }
+  duckHeld = false;
+  setBgmVol(1, 30);
+
   bgmMode = mode;
-  if (!unlocked) return;
+  if (!unlocked) {
+    currentTrackFile = nextFile;
+    return;
+  }
   if (mode === 'off') {
+    bgmGen++;
+    if (fadeTimer !== null) { clearInterval(fadeTimer); clearTimeout(fadeTimer); fadeTimer = null; }
+    currentTrackFile = '';
+    stopBufSlot(0);
+    stopBufSlot(1);
     for (const el of bgmEls) el.pause();
     return;
   }
-  startBgm(mode, fadeMsOverride ?? tr.fadeMs, tr.resumeMapProgress);
+  startBgm(mode, fadeMsOverride ?? tr.fadeMs, tr.resumeMapProgress, opts);
 }
 
 /** 命中瞬間壓低 BGM 讓打擊穿透（GainNode 平滑 ducking） */
@@ -583,6 +885,12 @@ export function handleVisibilityChange(hidden: boolean) {
     stopHoofbeat();
     stopMagicCast();
     let hadPlaying = false;
+    if (bgmBufSlots[bgmActive] && bgmMode !== 'off' && currentTrackFile) {
+      mapSavedTime[`${bgmMode}:${currentTrackFile}`] = activePlaybackTime();
+      hadPlaying = true;
+    }
+    stopBufSlot(0);
+    stopBufSlot(1);
     for (const el of bgmEls) {
       if (!el.paused) {
         hadPlaying = true;
@@ -602,7 +910,7 @@ export function handleVisibilityChange(hidden: boolean) {
   }
   if (bgmPausedByVisibility && !muted && unlocked && bgmMode !== 'off') {
     bgmPausedByVisibility = false;
-    retryBgm();
+    startBgm(bgmMode, 160, true);
   } else {
     bgmPausedByVisibility = false;
   }
@@ -640,57 +948,57 @@ export const sfx = {
   confirm: () => playSe('confirm', 0.62),
   cancel: () => playSe('cancel', 0.5),
   move: () => playSe('move', 0.35),
-  slash: () => playSe('slash', 0.95),
-  whoosh: () => playSe('whoosh', 0.7),
-  clash: () => playSe('clash', 0.9),
-  impact: (big = false, scale = 1) => { duck(big ? 0.70 : 0.68, 400); playSe('hit', (big ? 1 : 0.92) * scale, big ? 0.82 : 1); },
-  charge: () => playSe('charge', 0.95),
-  guard: () => { playSe('guard', 0.98); playSe('clash', 0.4, 1.25); },
-  holy: () => { playSe('heal', 0.95); playSe('ding', 0.8, 1.3); },
-  hit: () => playSe('hit', 0.9),
-  crit: () => playSe('crit', 0.85),
-  miss: () => playSe('miss', 0.75),
-  magic: () => playSe('magic', 0.85),
-  heal: () => playSe('heal', 0.8),
-  cutin: () => playSe('cutin', 0.95),
-  levelup: () => playSe('levelup', 0.9),
-  death: () => playSe('death', 0.85),
-  turn: () => playSe('turn', 0.6),
-  ding: (i = 0) => playSe('ding', 0.55, 1 + i * 0.06),
-  coin: () => playSe('coin', 0.6),
-  fanfare: () => playSe('fanfare', 0.9),
-  horse: () => playSe('horse', 0.72),
-  hoofbeat: (rate = 1) => playSe('hoofbeat', 0.72, rate),
-  hooves: (rate = 1) => playSe('hoofbeat', 0.72, rate),
+  slash: () => playSe('slash', 0.82),
+  whoosh: () => playSe('whoosh', 0.62),
+  clash: () => playSe('clash', 0.42),
+  impact: (big = false, scale = 1) => { duck(big ? 0.60 : 0.52, 340); playSe('hit', (big ? 0.82 : 0.72) * scale, big ? 0.86 : 0.98); },
+  charge: () => playSe('charge', 0.85),
+  guard: () => { playSe('guard', 0.88); playSe('clash', 0.28, 1.15); },
+  holy: () => { playSe('heal', 0.88); playSe('ding', 0.72, 1.25); },
+  hit: () => playSe('hit', 0.78),
+  crit: () => playSe('crit', 0.64),
+  miss: () => playSe('miss', 0.68),
+  magic: () => playSe('magic', 0.78),
+  heal: () => playSe('heal', 0.76),
+  cutin: () => playSe('cutin', 0.85),
+  levelup: () => playSe('levelup', 0.85),
+  death: () => playSe('death', 0.80),
+  turn: () => playSe('turn', 0.58),
+  ding: (i = 0) => playSe('ding', 0.52, 1 + i * 0.06),
+  coin: () => playSe('coin', 0.58),
+  fanfare: () => playSe('fanfare', 0.86),
+  horse: () => playSe('horse', 0.68),
+  hoofbeat: (rate = 1) => playSe('hoofbeat', 0.68, rate),
+  hooves: (rate = 1) => playSe('hoofbeat', 0.68, rate),
   hoofbeatBurst: (count = 3, intervalMs = 900) => {
-    for (let i = 0; i < count; i++) playSeDelayed('hoofbeat', i * intervalMs, 0.72, 1 + ((i % 3) - 1) * 0.03);
+    for (let i = 0; i < count; i++) playSeDelayed('hoofbeat', i * intervalMs, 0.68, 1 + ((i % 3) - 1) * 0.03);
   },
   startHoofbeat: (intervalMs = 900) => startHoofbeat(intervalMs),
   stopHoofbeat: () => stopHoofbeat(),
-  sword: () => playSe('sword', 0.95),
-  lance: () => playSe('lance', 0.95),
-  axe: () => playSe('axe', 0.98),
-  bowDraw: () => playSe('bowDraw', 0.8),
-  bow: () => playSe('bow', 0.92),
-  arrowShoot: () => { playSe('bow', 0.92); playSeDelayed('whoosh', 60, 0.32, 1.5); },
-  arrowHit: () => playSe('arrowHit', 0.9),
-  fire: () => playSe('fire', 0.95),
-  chant: () => playMagicCast(0.8), // #20 魔王魂炎02火焰呼嘯<=0.85s
-  magicBurst: () => { duck(0.65, 400); playSe('magicBurst', 1); },
-  hpTick: (up: boolean) => playSe(up ? 'hpTickUp' : 'hpTickDown', 0.4),
-  hpTickUp: () => playSe('hpTickUp', 0.4),
-  hpTickDown: () => playSe('hpTickDown', 0.4),
-  expTick: (i = 0) => playSe('expTick', 0.42, 1 + Math.min(Math.max(i, 0), 12) * 0.04),
-  phaseHorn: () => playSe('phaseHorn', 0.7),
-  turnHorn: () => playSe('phaseHorn', 0.7),
-  phaseDrum: () => playSe('phaseDrum', 0.65),
+  sword: () => playSe('sword', 0.78),
+  lance: () => playSe('lance', 0.78),
+  axe: () => playSe('axe', 0.80),
+  bowDraw: () => playSe('bowDraw', 0.72),
+  bow: () => playSe('bow', 0.76),
+  arrowShoot: () => { playSe('bow', 0.76); playSeDelayed('whoosh', 60, 0.28, 1.45); },
+  arrowHit: () => playSe('arrowHit', 0.78),
+  fire: () => playSe('fire', 0.85),
+  chant: () => playMagicCast(0.75), // #20 魔王魂炎02火焰呼嘯<=0.85s
+  magicBurst: () => { duck(0.58, 360); playSe('magicBurst', 0.88); },
+  hpTick: (up: boolean) => playSe(up ? 'hpTickUp' : 'hpTickDown', 0.36),
+  hpTickUp: () => playSe('hpTickUp', 0.36),
+  hpTickDown: () => playSe('hpTickDown', 0.36),
+  expTick: (i = 0) => playSe('expTick', 0.38, 1 + Math.min(Math.max(i, 0), 12) * 0.04),
+  phaseHorn: () => playSe('phaseHorn', 0.68),
+  turnHorn: () => playSe('phaseHorn', 0.68),
+  phaseDrum: () => playSe('phaseDrum', 0.62),
   phaseChange: (enemy = false) => {
-    if (enemy) { playSe('phaseDrum', 0.65); }
-    else { playSe('phaseHorn', 0.7); }
+    if (enemy) { playSe('phaseDrum', 0.62); }
+    else { playSe('phaseHorn', 0.68); }
   },
-  critBoom: () => { duckHold(0.32); playSe('critBoom', 1); },
-  harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.5, 1 + i * 0.14); },
-  windChime: () => { playSe('heal', 0.62); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.36, 1.5 + (i % 2) * 0.22); },
+  critBoom: () => { duckHold(0.32); playSe('critBoom', 0.78); },
+  harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.46, 1 + i * 0.14); },
+  windChime: () => { playSe('heal', 0.58); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.34, 1.5 + (i % 2) * 0.22); },
   song: () => {
     const ext = EXTERNAL_SE_FILES.song;
     if (ext && typeof Audio !== 'undefined' && !failedFiles.has(ext) && !muted && !pageHidden) {
@@ -706,31 +1014,31 @@ export const sfx = {
     playSe('heal', 0.58, 1.15);
     for (let i = 0; i < 4; i++) playSeDelayed('ding', i * 75, 0.48, 1.15 + i * 0.16);
   },
-  magicCast: () => playMagicCast(0.8),
+  magicCast: () => playMagicCast(0.75),
   stopMagicCast: () => stopMagicCast(),
   elementHit: (element: string) => {
     stopMagicCast();
-    duck(0.62, 400);
-    if (element === 'fire') playSe('magicFire', 0.95);
-    else if (element === 'thunder') playSe('magicThunder', 0.95);
-    else if (element === 'dark') playSe('magicDark', 0.92);
-    else if (element === 'light') { playSe('ding', 0.85, 1.9); playSeDelayed('ding', 70, 0.6, 1.45); playSeDelayed('heal', 40, 0.5, 1.25); }
-    else playSe('magicWind', 0.9);
+    duck(0.56, 360);
+    if (element === 'fire') playSe('magicFire', 0.85);
+    else if (element === 'thunder') playSe('magicThunder', 0.82);
+    else if (element === 'dark') playSe('magicDark', 0.82);
+    else if (element === 'light') { playSe('ding', 0.75, 1.75); playSeDelayed('ding', 70, 0.55, 1.40); playSeDelayed('heal', 40, 0.48, 1.25); }
+    else playSe('magicWind', 0.82);
   },
-  swordGlint: () => playSe('ding', 0.42, 1.85),
-  heavySlash: () => { duck(0.66, 400); playSe('sword', 1, 0.78); playSeDelayed('whoosh', 30, 0.6, 0.9); },
-  bowString: () => playSe('bowDraw', 0.5, 1.12),
-  arrowRelease: (pierce = false) => { playSe('bow', pierce ? 1 : 0.92); playSeDelayed('whoosh', 55, pierce ? 0.5 : 0.32, 1.55); },
-  arrowPierce: (pierce = false) => { duck(pierce ? 0.68 : 0.6, 400); playSe('arrowHit', pierce ? 1 : 0.9, pierce ? 0.85 : 1); if (pierce) playSeDelayed('whoosh', 40, 0.45, 1.2); },
+  swordGlint: () => playSe('ding', 0.38, 1.65),
+  heavySlash: () => { duck(0.58, 360); playSe('sword', 0.86, 0.80); playSeDelayed('whoosh', 30, 0.52, 0.9); },
+  bowString: () => playSe('bowDraw', 0.46, 1.1),
+  arrowRelease: (pierce = false) => { playSe('bow', pierce ? 0.86 : 0.76); playSeDelayed('whoosh', 55, pierce ? 0.42 : 0.28, 1.45); },
+  arrowPierce: (pierce = false) => { duck(pierce ? 0.58 : 0.48, 320); playSe('arrowHit', pierce ? 0.84 : 0.76, pierce ? 0.90 : 1.0); if (pierce) playSeDelayed('whoosh', 40, 0.30, 1.15); },
   weapon: (type?: string, magic = false) => {
-    if (magic || type === 'fire') playSe('fire', 0.95);
-    else if (type === 'lance') playSe('lance', 0.95);
-    else if (type === 'hammer') { playSe('axe', 1.0, 0.78); playSeDelayed('hit', 45, 0.92, 0.8); }
-    else if (type === 'axe') playSe('axe', 0.98);
-    else if (type === 'bow') playSe('bow', 0.92);
-    else if (type === 'thunder') playSe('magic', 0.95, 1.25);
-    else if (type === 'wind') playSe('whoosh', 0.9, 1.15);
-    else playSe('sword', 0.95);
+    if (magic || type === 'fire') playSe('fire', 0.80);
+    else if (type === 'lance') playSe('lance', 0.78);
+    else if (type === 'hammer') { playSe('axe', 0.82, 0.78); playSeDelayed('hit', 45, 0.76, 0.82); }
+    else if (type === 'axe') playSe('axe', 0.80);
+    else if (type === 'bow') playSe('bow', 0.76);
+    else if (type === 'thunder') playSe('magic', 0.80, 1.22);
+    else if (type === 'wind') playSe('whoosh', 0.78, 1.12);
+    else playSe('sword', 0.78);
   },
 };
 

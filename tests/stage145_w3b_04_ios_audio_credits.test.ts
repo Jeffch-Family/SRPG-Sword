@@ -172,7 +172,7 @@ describe('stage145 W3B-04: Q7 iOS GainNode audio, 43 SE MP3s, visibility mute, s
     const licenses = readText('public/assets/audio/LICENSES_AUDIO.md');
 
     expect(html).toContain('音楽：魔王魂（森田交一）／効果音：魔王魂・効果音ラボ');
-    expect(CREDITS_DATA.bgmTracks.length).toBe(10);
+    expect(CREDITS_DATA.bgmTracks.length).toBe(16);
     for (const track of CREDITS_DATA.bgmTracks) {
       expect(html).toContain(track.credit);
       expect(licenses, `LICENSES_AUDIO.md missing ${track.file}`).toContain(track.file);

@@ -24,15 +24,22 @@
 
 ## 二、全 15 章新增曲目規劃（待補清單）
 
-現行僅單套地圖／戰鬥曲無法撐起三幕 14 章情緒曲線，後續分批補齊下列 8 種情境曲（循環長度目標 **90–120 秒**，降低長戰棋關卡聽覺疲勞）：
+現行僅單套地圖／戰鬥曲無法撐起三幕 14 章情緒曲線，後續分批補齊下列情境曲（循環長度目標 **90–120 秒**，或無縫 48 秒母帶循環降低聽覺疲勞）：
+- **✅ 已補齊入庫（2026-12-30，外部 4A `public/assets/audio/*.mp3` + Web Audio `AudioBufferSourceNode` 零接縫循環）**：
+  - `map_urgent` → `bgm_map_urgent.mp3`（オーケストラ18「堕とされた楽園」，Ch.02 焦土撤退地圖）
+  - `map_underground` → `bgm_map_underground.mp3`（オーケストラ19「End of war」，Ch.03 血色礦坑地圖）
+  - `map_night` → `bgm_map_night.mp3`（オーケストラ22「天使が招いた輪廻」，Ch.04 夜戰守城地圖）
+  - `map_act2` → `bgm_map_act2.mp3`（オーケストラ20「裸足の勇者」，Ch.05 第二幕行軍地圖）
+  - `map_prison`／`bgm_ch06_prison` → `bgm_ch06_prison.mp3`（ファンタジー09「闇に眠る場所」，Ch.06 結晶監牢地圖）
+  - `battle_rival` → `bgm_battle_rival.mp3`（ファンタジー15「駆け抜ける戦場の嵐」，宿敵交戰與 Ch.03–04 戰鬥）
+- **尚待後續單日配額重置補齊**：
 1. `story_school`：Ch.00 聖櫻高校夕陽日常與「教室的殘響」回憶插播（鋼琴＋木吉他）。
 2. `story_dark`：陰謀揭露／靈魂熔爐真相／奴隸魔紋對峙（低音弦樂懸念）。
-3. `map_act2`：第二幕焦土三國志（Ch.05–09）厚重行軍地圖曲。
-4. `map_act3`：第三幕北伐與冬季帝都決戰（Ch.10–13）悲壯史詩地圖曲。
-5. `battle_rival`：4 大宿敵交鋒與說得專用悲壯決鬥曲。
-6. `battle_zero`：Ch.10 初代魔王神無月 零專屬終戰曲。
-7. `battle_seraphim`：Ch.14 最終 Boss 教皇塞拉菲姆雙階段管弦合唱曲。
-8. `ending_a`／`ending_b`／`ending_c`：三大結局與後日談跑馬燈片尾曲。
+3. `map_act3`：第三幕北伐與冬季帝都決戰（Ch.10–13）悲壯史詩地圖曲。
+4. `battle_zero`：Ch.10 初代魔王神無月 零專屬終戰曲。
+5. `battle_seraphim`：Ch.14 最終 Boss 教皇塞拉菲姆雙階段管弦合唱曲。
+6. `ending_a`／`ending_b`／`ending_c`：三大結局與後日談跑馬燈片尾曲。
+7. 額外分章一般戰鬥變奏曲（4 首，目前 Ch.01–06 已依章節分派 `bgm_battle`／`bgm_battle_enemy`／`bgm_battle_rival`）。
 
 ## 三、SE 跨平台格式遷移、響度標準與公倉授權合規（P0 定案）
 
