@@ -60,7 +60,7 @@
 
 ## 3. data/weapons.json — 武器與道具
 武器數值、階級、專武與取得管道權威見 `docs/WEAPONS_SPEC.md`（現行 29 把 ID／數值不動；
-5 階 E／D／B／A／S 對應 reqWlv 1／4／8／11／14，C 階變體 reqWlv 5–6，裝備門檻以 `reqWlv` 為準、`rankReq` 為顯示階級）。
+5 階 E／D／B／A／S 對應 `WLV_CAP = 20` 與重校門檻 `reqWlv` `{ E: 1, D: 4, C: 6, B: 8, A: 14, S: 18 }`（由 `effectiveReqWlv()` 統一判定；C 階變體 `reqWlv` 5–6，裝備門檻以 `reqWlv` 為準、`rankReq` 為顯示階級）。
 下例數值為格式示意，非權威值（現行鐵劍 might 7／weight 3，見 WEAPONS_SPEC §1／§8）。
 ```jsonc
 {
@@ -102,12 +102,12 @@
 }
 ```
 （完整 27 我方＋15 敵方台詞見 `docs/BATTLE_QUOTES_27.md`。）
-武器系統規劃新欄位（規格見 WEAPONS_SPEC §6–§7，皆【需擴充引擎】，未實裝前不入庫）：
-- `data/forge.json`（新檔）：`forgeRecipe: [{ output, inputs: [{itemId, count}], altInputs?, gold, chapterReq }]` 鍛冶配方；
-  素材為 item 類品項（鐵礦石／鋼錠／銀錠／秘銀錠／星鋼／炎紋原石／龍鱗／魔力結晶）。
-- 章節 `chests: [{x, y, itemId?, gold?}]` 寶箱（Wave 1 已實裝）、單位／角色 `dropTable: [{itemId, chance}]` 敵掉落（Wave 2 `W2-04` 已實裝，必掉 `chance: 1`，背包滿自動入倉庫）、村莊獎勵；`data/terrain.json` 已實裝 13 種地形（含 `ford`／`fire`／`rail`／`pillar`）。
-- 角色 `recruit.weaponSwap: { from, to }` 說得時敵方版武器替換入隊版（四宿敵，WEAPONS_SPEC §5.2）。
-- 道具實例破損狀態（專武／S 階耐久歸零保留待修復）；賣出價為售價 50%（規劃）。
+武器系統已實裝與規劃欄位（對齊 `WEAPONS_SPEC.md` §6–§7）：
+- `data/forge.json`（**已實裝**，`src/core/forge.ts`）：包含 `upgradeRequirements`（`+1` 400G、`+2` 800G＋`iron_ore`×1、`+3` 1400G＋`steel_ingot`×1）、`recipes`（10 條配方，含 `inputs`／`altInputs?`／`gold`／`chapterReq`／`unique?`）、`dismantle`（4 條敵武分解對照）、`repair`（通用折價與專武／S 階修復，前期可用 `steel_ingot`＋600G）；素材為 item 類品項（鐵礦石／鋼錠／銀錠／秘銀錠／星鋼／炎紋原石／龍鱗／魔力結晶）。
+- `data/supports.json`（**已實裝**，`src/core/starsSupport.ts`）：28 組固定劇情 3 格支援對照，欄位為 `{ id, pair: [string, string], title, bonuses: { atk?, def?, hit?, avoid?, crit? } }`（零農度，3 格內即時生效，單人累計上限 `atk/def +3、hit/avoid +20、crit +15`）。
+- 章節 `chests: [{x, y, itemId?, gold?}]` 寶箱（Wave 1 已實裝）、單位／角色 `dropTable: [{itemId, chance}]` 敵掉落（Wave 2 `W2-04` 已實裝，必掉 `chance: 1`，背包滿自動入倉庫）、村莊獎勵；`data/terrain.json` 已實裝 **17 種地形**（新增 `cliff`、`indoor`、`stairs`、`iron_gate`，含 `indoor?: boolean` 標記騎兵移動懲罰）。
+- 角色 `recruit.weaponSwap: { from, to }` 說得時敵方版武器替換入隊版（四宿敵，WEAPONS_SPEC §5.2，留待 Wave 4B/5 接線）。
+- 道具實例破損狀態（專武／S 階耐久歸零保留待修復，**已實裝**）；賣出價為售價 50%（**已實裝**）。
 
 ## 4. data/skills.json — 隨機必殺技
 ```jsonc
@@ -144,13 +144,14 @@
 可加 `activation.bonus` 固定加成。最終發動率＝夾 0–100 的 `floor((公式值＋bonus) × 1.0)`（正式版 ×1.0，`src/core/skills.ts`；`fixed` 亦同，100 仍為 100）。判定：擲 0–99 < 最終發動率即發動。
 每擊最多發動一個攻擊技能（依 skillIds 順序判定，先中先發；`weaponCondition` 不符合者跳過且不佔名額）。副效果參數名與預設值以 SKILLS_42【需擴充引擎】6 副效果參數表為唯一權威，本檔不重複數值。
 
-## 5. data/terrain.json — 地形
+## 5. data/terrain.json — 地形（現行共 17 種）
 ```jsonc
 {
   "id": "forest", "name": "森林",
-  "moveCost": { "foot": 2, "mounted": 3, "flying": 1, "armored": 2, "stealth": 1 },  // 99 = 不可進入（補齊 stealth 與 ford 淺灘地形）
+  "moveCost": { "foot": 2, "mounted": 3, "flying": 1, "armored": 2, "stealth": 1 },  // 99 = 不可進入（含 ford/cliff/indoor/stairs/iron_gate）
   "avoidBonus": 20, "defBonus": 1, "resBonus": 0, // defBonus 僅套用於物防，魔防另讀 resBonus（預設 0；要塞與城門 resBonus +1），確保法師可制裁蹲要塞／城門重甲
   "healPercent": 0,               // 回合開始回復 %（要塞/村莊 20）
+  "indoor": false,                // 可選：true 時騎兵（mounted）每格移動消耗至少 2（INDOOR_CAVALRY_MIN_COST）
   "tile": "assets/tiles/forest.png"
 }
 ```
@@ -166,14 +167,19 @@
                 "v": "village", "t": "fort", "m": "mountain", "g": "gate", "w": "wall" }
   },
   "playerDeploy": [ { "characterId": "kai", "x": 2, "y": 9 } ],
+  "allyNpcs": [],                 // 可選：友軍／護送 NPC（如補給馬車、俘虜）
   "enemies": [
     { "characterId": "soldier", "x": 8, "y": 5, "ai": "aggressive", "inventory": ["iron_lance"] },
     { "characterId": "boss_garem", "x": 13, "y": 2, "ai": "guard", "isBoss": true }
   ],
-  "victory": { "type": "defeat_boss" },       // defeat_boss（可搭 surviveTurns 雙條件）| rout | seize | survive_turns | escape | rescue_escape（含 rescueCharId / escapeMaxX）
+  "victory": { "type": "defeat_boss" },       // defeat_boss（可搭 surviveTurns 雙條件）| rout | seize | survive_turns | escape | rescue_escape | destroy_core
   "defeat": { "type": "lord_falls", "charIds": ["souma", "mio"], "defendTile": { "x": 10, "y": 5 } }, // 現行支援 charIds 陣列與守點失敗 defendTile（Ch.04）
-  "chests": [ { "x": 12, "y": 1, "itemId": "rusty_sword" } ],      // Wave 1 已實裝寶箱座標（另支援 minerCages / allRescuedFlag / objectiveTiles / escapeTiles）
-  // 敵掉落已於 Wave 2（W2-04）實裝於各敵軍 DeployDef / CharacterDef："dropTable": [ { "itemId": "chest_key", "chance": 1 } ]（另支援 retreatHpPercent、WeaponDef.inflictStatus、Unit.statuses: [{id:'poison'|'freeze'|'seal', turns, sealScope?}]、CharacterDef.promotionUnlocks）
+  "chests": [ { "x": 12, "y": 1, "itemId": "rusty_sword" } ],      // Wave 1 已實裝寶箱座標（另支援 minerCages / ironGates / stealthConfig / captiveConfig / allRescuedFlag / objectiveTiles / escapeTiles）
+  "turnLimit": 18, "turnWarningStart": 15,    // 可選：超載／限時倒數回合與紅字警示起始回合（Ch.06）
+  "indoor": false,                            // 可選：室內章節騎兵移動懲罰
+  "isSkirmish": false, "skirmishBaseChapterId": "chapter01", "skirmishRecommendedLevel": 3, // 可選：限量邊境演習欄位（W3B-02）
+  // 敵掉落已於 Wave 2（W2-04）實裝：dropTable: [{ itemId, chance }]（必掉 chance: 1，背包滿自動入倉庫）
+  // Unit 擴充欄位（W3B-03 / Wave 4A）：isStructure、cannotCounter、immuneToCrit、immuneToStatus、selfBurnPercent、nonLethalLock、alertAi、captiveGroup、retreatHpPercent、statuses: [{id:'poison'|'freeze'|'seal', turns, sealScope?}]、promotionUnlocks
   "events": [
     { "trigger": "turn_start", "turn": 3, "action": "reinforcement",
       "units": [ { "characterId": "lise", "x": 1, "y": 10, "faction": "player" } ],
@@ -182,7 +188,7 @@
   "bgm": { "map": "assets/bgm/map01.ogg", "battle": "assets/bgm/battle01.ogg" }
 }
 ```
-AI 類型：`aggressive`（主動索敵）、`stationary`（進入射程才動）、`guard`（不移動、只反擊）、`healer`（移動治療，stage98 已實裝）、`objective_hunter`（Wave 1 已實裝）、`cavalry_hit_run`／`ally_npc_escort`／`third_party_hate`（Wave 2 `W2-06` 已實裝，規格見 `LEVEL_DESIGN_CH02_14.md` §一）；僅 `boss_phase` 雙階段完整狀態機留待 Wave 3 擴充。一般兵／魔物 22 種模板數值、classId、掉落與素材路徑權威見 `ENEMY_UNITS_AND_MONSTERS.md` §6。
+AI 類型：`aggressive`（主動索敵）、`stationary`（進入射程才動）、`guard`（不移動、只反擊）、`healer`（移動治療，HP < 80% 優先治療並維持主力後方 2 格安全位，`W4-01` 已升級）、`objective_hunter`（Wave 1 已實裝）、`cavalry_hit_run`／`ally_npc_escort`／`third_party_hate`（Wave 2 `W2-06` 已實裝，規格見 `LEVEL_DESIGN_CH02_14.md` §一）；僅 `boss_phase` 雙階段完整狀態機留待 Wave 4B/5 擴充。一般兵／魔物 22 種模板數值、classId、掉落與素材路徑權威見 `ENEMY_UNITS_AND_MONSTERS.md` §6。
 
 ## 7. data/dialogues/chapter01.json — 對話腳本
 ```jsonc
@@ -199,43 +205,46 @@ speaker 為 null 是旁白；expression 對應立繪差分；可選 `bg`（場�
 ## 8. 戰鬥公式（core/combat.ts 實作，數值皆可由 JSON 參數調整）
 ```
 攻速 AS      = 速度 − max(0, 武器重量 − 體格Con)
-攻擊力       = 力量(或魔力) + 武器威力 + 相剋傷害修正(±1)   [特效武器威力×2]
-傷害         = max(0, 攻擊力 − 對方防禦(或魔防) − 地形防禦[物理用 defBonus / 魔法用 resBonus 預設 0，要塞與城門 +1])
-命中%        = 武器命中 + 技巧×2 + 幸運÷2 + 魅力÷2 + 相剋命中修正(±15；魔法三剋同±15/傷害±2)
-               − (對方攻速×2 + 幸運 + 魅力÷2 + 地形迴避) → 夾 0–100，2RN判定（#24-A）
-必殺%        = 武器必殺 + 技巧÷2 + 魅力÷2 − (對方幸運 + 魅力÷2) → 夾 0–100，具名必殺傷害×3（雜兵×2，單擲）
+攻擊力       = 力量(或魔力) + 武器威力 + 相剋傷害修正(±1) + 支援攻補正   [特效武器威力×2]
+傷害         = max(0, 攻擊力 − 對方防禦(或魔防) − 對方支援防補正 − 地形防禦[物理用 defBonus / 魔法用 resBonus 預設 0，要塞與城門 +1])
+命中%        = 武器命中 + 技巧×2 + 幸運÷2 + 魅力÷2 + 相剋命中修正(±15；魔法三剋同±15/傷害±2) + 武器擊破星/支援命中
+               − (對方攻速×2 + 幸運 + 魅力÷2 + 地形迴避 + 對方支援迴避) → 夾 0–100，2RN判定（#24-A）
+必殺%        = 武器必殺 + 技巧÷2 + 魅力÷2 + 武器擊破星/支援必殺 − (對方幸運 + 魅力÷2) → 夾 0–100，具名必殺傷害×3（雜兵×2，單擲）
+擊破星補正   = winPoints ≥ 5 → ★1(+5/+5)、≥ 15 → ★2(+10/+10)、≥ 30 → ★3(+15/+20)（命中/必殺，src/core/starsSupport.ts）
+支援補正     = data/supports.json 固定劇情 3 格內生效，單人累計上限 atk/def +3、hit/avoid +20、crit +15
 倍率軟上限   = 單擊同時觸發增傷技能(>1)與必殺時，倍率採 Math.min(3.5, Math.max(skillMult, critMult) + 0.5)（不累乘成×6）；crit_boost 類發動卻未暴擊時保底 ×1.25
 追擊         = AS 差 ≥ 4 者追加一擊
 順序         = 攻擊方 → 反擊(射程內) → 追擊；vantage（HP≤50% 受攻）先於敵方首擊反擊
 技能         = 每擊判定一次，發動率見第 4 節（正式版已回歸 ×1.0）
 治療         = 杖 healAmount + floor(魔力/2) + floor(魅力/4)；heal_multiplier 技能倍率乘後向上取整，每擊最多一個治療技能、倍率不疊加，實際回復 = min(治療量, 目標 maxHp − 目前 HP)，不超過 maxHp
-經驗         = 命中 10 / 未命中 1 / 擊殺 max(5, 30 + (敵等級−我等級)×3) + (Boss ? 60 : 0)（含高打低遞減，敵方回合反擊擊殺同套公式）/ 治療 15 / 歌唱再動 15
+經驗         = 命中 clamp(2..22, 14 + (敵等級−我等級)×2) / 未命中 1 / 擊殺 max(5, 45 + (敵等級−我等級)×4) + (Boss ? 60 : 0)（演習關高於建議等級+2 啟動自然衰減）/ 治療 15 / 歌唱再動 15
 升級         = 經驗 ≥ 100，各能力依（角色＋職業微調成長率）擲骰 +1 並受階級放寬後 statCaps（T4 +2/+4HP、T5 +4/+8HP）夾限；Lv.5/12/22/32 自動晉階並套用保底加成，等級上限 Lv.40
+敵軍跨等縮放 = 敵軍高於基礎等級生成時依角色最終成長率期望補強，不重複疊加職業 growthBonuses（W3B-02 修正）
 ```
-戰前預測面板顯示：雙方 Lv、HP（目前→預估扣血後）、傷害×打擊次數、HIT%、CRT%；
-技能發動不預告。預估 HP 以「全命中、無必殺、無技能」計算。
+戰前預測面板顯示：雙方 Lv、HP（目前→預估扣血後）、傷害×打擊次數、HIT%、CRT%（含技能發動率、致死紅警與鎖 1 提示）；
+技能實際發動仍於戰鬥中擲骰。預估 HP 以「全命中、無必殺、無技能」計算。
 
 ## 9. 補充定案
 
 - **騎兵再移動（canto）**：`movType: "mounted"` 職業行動後可用剩餘移動力再移動；
   剩餘移動力 = `mov` − 已走路徑成本（core `pathCost`），再移動範圍以
-  `movementRange(data, chapter, units, unit, remaining)` 計算。
+  `movementRange(data, chapter, units, unit, remaining)` 計算；若地形或章節標記 `indoor: true`，每格移動消耗至少 `2`。
 - **Boss 佔格 1×1**：`isBoss` 僅影響勝敗判定與經驗獎勵，佔格與一般單位同為單格。
 - **Debug 工具**：core 支援 `resolveCombat(..., { forceSkill: true })`（攻擊技能必發動）
   與 `forceLevelUp(unit, rng)`（直接升級），供開發版 Debug UI 使用。
-- **部署**：本機優先，`vite.config.ts` `base: './'`；階段 1（Vertical Slice）進行中。
+- **部署**：本機優先，`vite.config.ts` `base: './'`；正式線上部署採 Cloudflare Pages（GitHub Actions `verify`＋Cloudflare Pages 雙綠合併守則）。
 
 ## 第二階段與正式版資料格式補充
 - `data/shops.json`：`[{chapterId, armory: [weaponId], itemShop: [itemId], stockLimits?: { revive_potion: 1 }}]`，武器定價在 `weapons.json` 的 `price` 欄位；Ch.01–14 上架節奏見 `docs/WEAPONS_SPEC.md` §6 表四（專武／敵方具名不上架；`revive_potion` 限經典模式每章限購 1 瓶）。初始金錢 `STARTING_GOLD = 3000`（`campaign.ts`）。
 - 章節新增欄位：`deploySlots: [{x,y}]`（綠色出擊格）、`maxDeploy`、`clearGold`、`dialogues: {opening, boss, ending}`（對話 id）；敵人部署可加 `gold`（擊敗掉落）、`level`（高於基礎時依成長率期望補強）。
 - 對話檔 `data/dialogues/*.json`：`{id, lines: [{speaker, side, expression, bg?, bgm?, sfx?, text}]}`，speaker 為 characterId 或 null（旁白），`bg`/`bgm`/`sfx` 皆為可選過場切換與氣氛音效欄位（詳見 `docs/BGM_TRACKS.md` §五～七）。
 - 道具實例（程式內/存檔）：`{itemId, uses, forgeLevel?}`（`forgeLevel` 為 0–3 鍛冶強化等級，Wave 2 `W2-02` 實裝），同一武器多把各自耐久；武器欄上限 4（`weapons[]`）＋道具欄上限 4（`items[]`），以 `equippedWeaponIndex` 指定裝備中武器。
-- 存檔格式：`{version, savedAt, mode: "casual"|"classic", campaign: {chapterId, gold, flags: Record<string,boolean>, pairSorties?: Record<string,number>, shopPurchased?: Record<string,Record<string,number>>, deadUnits: string[], party: [{charId, level, exp, stats, maxHp, wlv, winPoints, traits, weapons, items, equippedWeaponIndex}], convoy, recruited}}`；
+- 存檔格式：`{version, savedAt, mode: "casual"|"classic", campaign: {chapterId, gold, flags: Record<string,boolean>, pairSorties?: Record<string,number>, pairSortiesRecordedChapters?: string[], bonusExp?: number, skirmishClears?: Record<string,number>, craftedUniqueRecipes?: string[], shopPurchased?: Record<string,Record<string,number>>, deadUnits: string[], party: [{charId, level, exp, stats, maxHp, wlv, winPoints, traits, weapons, items, equippedWeaponIndex}], convoy, recruited}}`；
   （經典模式戰死成員記於 `deadUnits`，其裝備自動轉移至 `convoy`；使用 `revive_potion` 後自 `deadUnits` 移除並歸隊。）
   中斷存檔另含 `turn, phase, units[], eventsDone, bossDialogueDone, goldEarned`。
 - **Flag 與配對出擊計數存檔規格（2026-12-27 定案 1A）**：
   - **`campaign.flags: Record<string, boolean>`**：專管所有主線、宿敵與多結局布林旗標；鍵名唯一權威見 `docs/STORY_FLAGS_AND_ROSTER_CHECK.md`，未登記鍵名不得寫入存檔。
-  - **`campaign.pairSorties?: Record<string, number>`**：驅動 4 組配對後日談（見 `docs/GDD.md` §8.3），舊存檔缺省時視為 `{}`。鍵名強制為兩名角色 ID 轉小寫後依英文字母序以 `+` 串接（例：`"kai+mio"`）。每章過關結算時，針對該章實際出擊且存活之名單兩兩組合自動 `+1`（經典模式於該章陣亡者不計入；重玩／讀檔不重複累計）。
+  - **`campaign.pairSorties?: Record<string, number>`**：驅動 4 組配對後日談（見 `docs/GDD.md` §8.3），舊存檔缺省時視為 `{}`。鍵名強制為兩名角色 ID 轉小寫後依英文字母序以 `+` 串接（例：`"kai+mio"`）。每章過關結算時，針對該章實際出擊且存活之名單兩兩組合自動 `+1`（經典模式於該章陣亡者不計入；重玩／讀檔不重複累計，由 `pairSortiesRecordedChapters` 鎖定）。
 
 ## ultStyle 必殺風格（#25-A）
 `data/characters.json` 每位角色 `ultStyle: {tier, cutin, quote, themeColor, accentColor, fxPreset, cutinOffsetY}`：
@@ -244,6 +253,6 @@ speaker 為 null 是旁白；expression 對應立繪差分；可選 `bg`（場�
 - 渲染讀取：`ultStyleOf/shouldShowCutIn`（skillFx），禁止在 battleScene 散落 if/else 寫死角色參數。
 
 ## 存檔版本遷移契約（Save Schema Versioning & Migration）
-- 存檔外層固定攜帶整數 `version`（現行 `SAVE_VERSION = 1`）；Ch.03 `flags`／`pairSorties` 與 Ch.04 鍛冶欄位 `ItemInstance.forgeLevel`（0–3）皆採可選擴充欄位設計，維持 `v1` 無痛相容；未來新增破壞性必填結構時再遞增 `version` 並補上版本遷移器。
-- **向後相容鐵律**：`normalizeCampaign()` 與 `restoreSuspend()` 必須能無損讀取早期 `v1` 缺欄位存檔（及日後各歷史 `version` 遷移後存檔），缺欄位一律補齊預設值（`mode ?? 'casual'`、`deadUnits ?? []`、`flags ?? {}`、`pairSorties ?? {}`、`shopPurchased ?? {}`、`forgeLevel ?? 0`），舊角色 ID（`kai`/`nia`/`sister_mio`/`boss_garem`）保留讀取映射不遺失進度。
+- 存檔外層固定攜帶整數 `version`（現行 `SAVE_VERSION = 1`）；Ch.03 `flags`／`pairSorties`／`pairSortiesRecordedChapters`、Ch.04 `ItemInstance.forgeLevel`（0–3）與 W3B-02 `bonusExp`／`skirmishClears`／`craftedUniqueRecipes` 皆採可選擴充欄位設計，維持 `v1` 無痛相容；未來新增破壞性必填結構時再遞增 `version` 並補上版本遷移器。
+- **向後相容鐵律**：`normalizeCampaign()` 與 `restoreSuspend()` 必須能無損讀取早期 `v1` 缺欄位存檔（及日後各歷史 `version` 遷移後存檔），缺欄位一律補齊預設值（`mode ?? 'casual'`、`deadUnits ?? []`、`flags ?? {}`、`pairSorties ?? {}`、`pairSortiesRecordedChapters ?? []`、`bonusExp ?? 0`、`skirmishClears ?? {}`、`craftedUniqueRecipes ?? []`、`shopPurchased ?? {}`、`forgeLevel ?? 0`），舊角色 ID（`kai`/`nia`/`sister_mio`/`boss_garem`）保留讀取映射不遺失進度。
 - **壞檔保護**：`localStorage` 解析失敗（JSON 損毀或版本過高）時不得造成標題畫面白屏，必須捕捉異常、標示「損毀存檔」並允許覆寫或開新局。

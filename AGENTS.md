@@ -5,7 +5,7 @@
 
 ## 1. 專案技術棧與 CI
 - **技術棧**：Vite 6 + TypeScript 5.7 + PixiJS v8 + Vitest；UI 採 HTML/CSS 疊加（`index.html` + `src/main.ts`）。
-- **自動化部署與防線**：Push 至 `main` 由 `.github/workflows/pages.yml` 自動執行 `npm ci && npm test && npm run build` 並發布至 GitHub Pages。
+- **自動化部署與防線**：Push 至 `main` 由 Cloudflare Pages 執行正式部署，GitHub Actions `verify` 執行 `npm ci && npm test && npm run build` 與 L1 實圖像素量測 CI（`scripts/check-sprite-metrics.mjs`）；**任何 PR 合併進 `main` 前必等 `verify` 與 `Cloudflare Pages` 雙綠**（舊 `.github/workflows/pages.yml` 僅保留歷史相容）。
 - **永久一致防線**：`tests/stage107_spec_linkage.test.ts` 與 `tests/stage115_docs_crossref_guard.test.ts` 鎖定跨文件規格與全目錄 `.md` 交叉引用。
 
 ## 2. 三權分立分工
@@ -39,17 +39,18 @@
 | :--- | :--- | :--- |
 | **立繪（Portraits）** | Ch.01 核心六角（蒼真／澪／楓／巴頓／蕾娜／莉瑟）：`src/assets/heroPortraits.ts`（`HERO_PORTRAITS` 優先覆寫）；Ch.02 起新角：`public/assets/portraits/<id>.webp` | `src/assets/portraits/mio.webp` 等為過時舊圖，**嚴禁當現行外觀參考** |
 | **頭像（Face Crops）** | `public/assets/face/<id>.webp` | Ch.01–02 由 `src/assets/faceCropData.ts` 解出，Ch.03+ 直接入倉 |
-| **地圖小人（Map Sprites）** | `public/assets/map/<id>.webp` | `mio` 與 Ch.03+ 全外部化，由 `scripts/extract-assets.mjs` 之 `PUBLIC_MAP_OVERRIDES` 保護不被舊 base64 覆寫 |
-| **戰鬥精靈（Battle Sprites）** | `public/assets/sprites/<id>/t1/<frame>.webp` | `mio` 與 Ch.03+ 全外部化，由 `scripts/extract-assets.mjs` 之 `PUBLIC_SPRITE_OVERRIDES` 保護不被舊 `HERO_ANIM` base64 或 `.png` 覆寫；改圖後必跑 `npm test && npm run build` 核對 `public/` 與 `dist/` 檔案大小與內容 |
-| **場景背景／CG 與音訊** | `public/assets/bg/*.webp`、`public/assets/audio/*` | 音訊授權紀錄位於 `public/assets/audio/LICENSES_AUDIO.md` |
+| **地圖小人（Map Sprites）** | `public/assets/map/<id>.webp` | `mio` 與 Ch.03+ 全外部化，由 `scripts/extract-assets.mjs` 之 `PUBLIC_MAP_OVERRIDES` 保護不被舊 base64 覆寫；CI 由 `scripts/check-sprite-metrics.mjs` 執行 L1 實圖像素量測 |
+| **戰鬥精靈（Battle Sprites）** | `public/assets/sprites/<id>/t1/<frame>.webp` | `mio` 與 Ch.03+ 全外部化，由 `scripts/extract-assets.mjs` 之 `PUBLIC_SPRITE_OVERRIDES` 保護不被舊 `HERO_ANIM` base64 或 `.png` 覆寫；改圖後必跑 `npm test && npm run check:sprites && npm run build` 核對 `public/` 與 `dist/` |
+| **場景背景／CG 與 4A 外部音訊** | `public/assets/bg/*.webp`、`public/assets/audio/*.mp3`（6 新 BGM＋43 SE `.mp3`；舊 10 BGM 仍由 build 解碼） | 音訊授權紀錄位於 `public/assets/audio/LICENSES_AUDIO.md`；改動 SE 後必跑 `node scripts/convert-se-mp3.mjs`；新 BGM 禁寫入 >8 KB base64 至 `.ts` |
 
 - **派工與查圖鐵律**：查角色現行外觀一律先看上表生效圖檔（勿依檔名猜測）；派工給 Muse 網頁版時，於指令開頭固定要求先同步遠端 `main`，並讀取 `AGENTS.md`、`docs/STYLE_LOCK.md`、`docs/CHARACTERS_43.md`、`docs/CURRENT_TASK.md` 與現行生效基準圖。
 
 ## 4. 六大開發鐵律
 
-1. **協作同步鐵律（防覆蓋）**
+1. **協作同步鐵律（防覆蓋與 Build 產物防汙染）**
    - 任何批次開工前與推送前，**必先拉取／比對遠端 `main` 最新 commit**；嚴禁以舊本地檔或 snapshot push 整檔覆蓋遠端變更。
-   - 外包（Muse）一律從最新 `main` 切出 `feat/muse-xxx` 發 PR，由主程檢查 Files Changed 與 CI 後再合併。
+   - 外包（Muse）一律從最新 `main` 切出 `feat/muse-xxx` 發 PR，由主程檢查 Files Changed、`verify` 與 `Cloudflare Pages` 雙綠後再合併；建立 PR 明確帶 `--base main --head <branch>`。
+   - **Build 產物防汙染守則**：`npm run build` 後會異動 `public/assets/sprites/manifest.json` 並解出未追蹤舊音圖（`.ogg`／`.webp`／舊 `bgm_*.mp3`）；提交前一律 `git checkout -- public/assets/sprites/manifest.json` 且只明確 `git add` 目標檔案，**嚴禁提交自動產生之 manifest 或解包暫存檔**。
 2. **規格交叉核對鐵律（防畫錯／做錯）**
    - 動角色、武器、關卡、美術前，必須先讀 `docs/SPEC_AUTHORITY_INDEX.md` 施工前核對清單，同時核對 `CHARACTERS_43.md`、`APPEARANCE_EVOLUTION_42.md`、`SKILLS_42.md`、`WEAPONS_SPEC.md`、`WEAPON_STYLE.md`、`STYLE_LOCK.md`、`LEVEL_DESIGN_CH02_14.md` 與 `data/`。
    - **已定案直接施工**，禁止把已定案事項推回「待總監裁決」。

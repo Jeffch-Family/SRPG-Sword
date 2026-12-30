@@ -29,11 +29,18 @@ src/
     campaign.ts    章節推進、隊伍持久化、flags／pairSorties、出擊編成與復活狀態
     inventory.ts   4 武器＋4 道具分欄、輸送隊倉庫、裝備檢核
     shop.ts        商店購買、耐久折價販賣、專武禁賣與每章限購（W1-02 已實裝）
-    forge.ts       鍛冶工坊（+1～+3 強化加成、Ch.04 解鎖、存檔持久化，W2-02 已實裝）
+    forge.ts       鍛冶工坊（data/forge.json：+1～+3 綁礦石／合成／分解／修復／唯一鎖，W2-02／W3B-02 已實裝）
+    bexp.ts        過關獎勵經驗池（BEXP：速攻／全員生還／救援副目標累計與分配，W3B-02 已實裝）
+    skirmish.ts    限量邊境演習／遭遇戰（每章 1–2 次、重用既有地圖與敵模、建議等級+2 衰減，W3B-02 已實裝）
+    battleUx.ts    戰場 UX（動態目標條、危險範圍、交換、回合確認、3 次時光回溯，W3B-01 已實裝）
+    roster.ts      《佐倉栞的點名簿＋宿敵命運線》與 Ch.11–13 破印／封刃指令資料（W3B-03 已實裝）
+    starsSupport.ts TRS 武器擊破星（winPoints ★1–★3）與 28 組固定 3 格支援補正（W3B-03 已實裝）
+    settings.ts    設定選單持久化（BGM/SE 音量、靜音）與標題 Credits 授權資料（W3B-04 已實裝）
+    drops.ts       敵軍掉落表（dropTable）判定與背包／倉庫分派（W2-04 已實裝）
     status.ts      異常狀態統一框架（poison/freeze/seal、回合遞減與 Boss 抗性，W2-03 已實裝）
-    qaMode.ts      `?qa=1` 實機測試隱藏工具條（不死／全補／立即過關／跳章）
+    qaMode.ts      `?qa=1` 實機測試隱藏工具條（不死／全補／立即過關／跳章／`moveUnit`）
     save.ts        3 格章節存檔與戰場中斷存檔（localStorage）
-    prepHall.ts    據點大廳整備（軍議／編成／倉庫／商店／鍛冶／復活）
+    prepHall.ts    據點大廳整備（軍議／點名簿／編成／BEXP／演習／倉庫／商店／鍛冶／復活）
     detail.ts      詳細面板數值計算與 5 階轉職路線推導
     advanced.ts    遠程鏡頭、投射物與進階演出純邏輯
     viewport.ts    舞台比例、地圖小人顯示高與軌跡單一來源
@@ -41,16 +48,17 @@ src/
   data/
     loader.ts      載入並驗證 JSON（缺欄位/引用錯誤報錯）
   render/      PixiJS v8 呈現
-    mapScene.ts    地圖底圖、青/紅格線、像素小人、路徑箭頭、準星、鏡頭
-    battleScene.ts 戰鬥場景、`2W` 全景 Pan、逐幀序列動畫、投射物、Cut-in
+    mapScene.ts    地圖底圖、青/紅格線、像素小人、路徑箭頭、準星、鏡頭、`propLayer` 互動物件
+    battleScene.ts 戰鬥場景、`2W` 全景 Pan、逐幀序列動畫、投射物、Cut-in、章節預熱與武器音效分流
     skillFx.ts / classFx.ts / warAtmosphere.ts  技能／元素特效、職業光效與戰場氛圍
   audio/
-    bgmLogic.ts / sfx.ts / warAmbience.ts  真實音檔播放、情境狀態機與環境音
+    bgmLogic.ts / sfx.ts / warAmbience.ts  16 首真實 BGM 狀態機／無縫循環、GainNode 柔化總線、43 個 MP3 SE 與環境音
   assets/      外部化預載（spriteManifest.ts / chapterPreloader.ts）與過渡內嵌資源
   main.ts      狀態機組裝、HTML/CSS UI（配合 index.html 面板層）與章節載入
-tests/         Vitest 單元測試（stage01～stage135+，全量 655+ 項測試）
-data/          JSON 設定（characters/classes/weapons/items/skills/shops/terrain/deathQuotes/chapters/dialogues）
-public/assets/ 外部化 WebP（Ch.03–Ch.04 210 檔立繪/臉裁/地圖小人/8幀/2W背景/CG）與授權記錄（audio/LICENSES_AUDIO.md、sprites/manifest.json）
+scripts/       extract-assets.mjs / check-sprite-metrics.mjs（L1 實圖像素量測 CI）/ convert-se-mp3.mjs
+tests/         Vitest 單元測試（stage01～stage151，142 檔 / 739 項測試）
+data/          JSON 設定（characters/classes/weapons/items/skills/forge/supports/shops/terrain/deathQuotes/chapters/dialogues）
+public/assets/ 外部化 WebP（527+ 檔：立繪/臉裁/地圖小人/8幀/2W背景/CG）、4A 音訊（6 新 BGM + 43 MP3 SE + `audio/LICENSES_AUDIO.md`）
 ```
 
 關鍵原則（延續三消專案驗證過的做法）：
@@ -82,8 +90,8 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 取消操作（右鍵/X/取消鈕）逐層退回（預測→選目標→指令→移動→未選取）。
 
 ## 4. 存檔
-- localStorage，版本號欄位；存：章節進度、角色等級/經驗/能力值、持有武器與耐久、金錢。
-- 章節中斷存檔（suspend）：存完整地圖狀態，第二階段做；Vertical Slice 先做章節開始存檔點。
+- localStorage，版本號欄位（`SAVE_VERSION = 1`）；存：章節進度、角色等級/經驗/能力值、持有武器與耐久、`forgeLevel`、金錢、`flags`、`pairSorties`、`bonusExp`、`skirmishClears`、`craftedUniqueRecipes`。
+- 章節中斷存檔（suspend）：**已完整實裝**（存完整地圖狀態、單位、回合、事件旗標與地形還原，由每章 L2 QA 壓測）。
 
 ## 5. 多章節擴充方式
 - `data/chapters/chapter01.json`、`chapter02.json`… 每章獨立：地圖、地形配置、出場單位、事件、勝敗條件。
@@ -108,8 +116,8 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - 戰鬥背景：升級為 **`2560×720`（高解析 3840×1080）`2W` 連續全景圖**配跟箭平滑 Pan。
 
 ## 7. 部署與階段狀態
-- **公開發布**：本專案已為 **Public Repo**，透過 `.github/workflows/pages.yml` 自動部署至 GitHub Pages（`https://jeffch-family.github.io/SRPG-Sword/`），`vite.config.ts` 使用 `base: './'`，同步相容本機 `npm run dev` 與日後 Capacitor Android 打包。
-- **已完成系統**：階段 1（第 1 章 Vertical Slice）與階段 2（劇情對話 LOG/AUTO/FAST/SKIP、整備編成／倉庫／商店、3 格存檔＋中斷存檔、真實管弦 BGM/SE、#26-A 外部預載器）已完成；核心功能細節統一收錄於 `docs/GDD.md`，本檔不再重複抄寫。
+- **公開發布與 CI 雙綠守則**：本專案為 **Public Repo**，正式線上部署已切換至 **Cloudflare Pages**（`https://srpg-sword.pages.dev/`）；每次 PR 合併進 `main` 前**必等 GitHub Actions `verify` 與 `Cloudflare Pages` 雙綠**（舊 GitHub Pages workflow 僅作歷史保留）。`vite.config.ts` 使用 `base: './'`，同步相容本機 `npm run preview` 與日後 Capacitor Android 打包。
+- **已完成系統**：Ch.01–Ch.05 封板串接主線、Ch.06 完成 L1.5/L2 QA 待 L3 PASS；Wave 1–2、Wave 3A（Ch.05）、Wave 3B（`W3B-01`–`W3B-04`）與 Wave 4A（`W4-01`–`W4-04`）已全數落地，核心功能細節統一收錄於 `docs/GDD.md`，本檔不再重複抄寫。
 
 ## 8. 素材載入架構演進藍圖（#25-DOC・2026-12-26）
 
@@ -155,6 +163,11 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **戰鬥中禁重建地圖 DOM**：`refreshHud` 於戰鬥覆蓋層隱藏期間直接返回，離場統一刷新；逐擊只更新戰鬥 HUD。
 - **頭像臉部特寫用實體裁切圖**：`object-view-box` 實機未生效，軍議／隊伍側欄改用逐人錨點裁切的 256×256 臉圖（`assets/face/{charId}.webp`，build 由 `faceCropData.ts` 解碼，runtime 禁 import base64 源），64px 方框、取消菱形 clip-path。
 - **新音樂／音效來源鐵律**：新增／替換 BGM 與 SE 一律先至魔王魂 https://maou.audio/ 找真實音檔，**禁止 Web Audio 合成替代**（含佔位）；下載不可用停項回報預期路徑／格式／曲名／試聽連結由總監供檔。每首入庫同批更新 `public/assets/audio/LICENSES_AUDIO.md` 與 `docs/BGM_TRACKS.md` §四授權紀錄（曲名／來源 URL／作者／條款／下載日／裁切響度），無紀錄不得推送；標題畫面不顯示音樂來源。
+- **實戰四大防踩坑架構鐵律（PR #83–#84 沉澱）**：
+  1. **貼圖快取毒化防護**：`mapScene.loadTexture` 與 `battleScene.texPromises` 於失敗或逾時時必須 `clearTimeout` 並 `delete(url)`，嚴禁永久快取 rejected Promise。
+  2. **分批預載＋章節級 GPU 預熱**：`BattleScene.preload()` 先載入背景、再以每批 12 張併發載入精靈防瀏覽器逾時；進章時由 `BattleScene.preloadChapter()` 預先上傳本章背景與出場單位 `idle` 至 GPU。
+  3. **零黑畫面轉場序**：進戰前必先預定 `panMode`/`modeB` 鏡頭並確認 `bg` 非 `Texture.EMPTY`（缺圖即補底）才隱藏地圖；離戰時**必先 `mapScene.root.visible = true` 再呼叫 `battleScene.hide()`**。
+  4. **可重用渲染層白名單保護**：清理戰鬥場舊子節點時，必須以 `keepAtmo` 白名單跳過 `this.atmosphere.back`／`mid`／`front`，杜絕連續開戰第 2 場時崩潰。
 
 ## 11. 效能、記憶體與資源釋放預算（商業發布基準）
 
@@ -169,4 +182,7 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 
 - **Wave 1（✅ 已完成，PR #22–#27，stage117–stage122）**：`rail` 礦車軌道、礦工牢籠回合倒數與全救 Flag、寶箱開鎖（`chests` + `chest_key`）、`objective_hunter` AI、專武禁賣防呆、`whip`（鞭）與 `wind`（風）武器入庫、5 類新武器 SVG 先補 `whip`（同步完成 `campaign.pairSorties` 紀錄與 `flags` 對齊）。
 - **Wave 2（✅ 已完成，PR #35–#44，stage127–stage132）**：Lv.40 上限＋Lv.5/12/22/32 自動五階轉職＋`statCaps` 夾限、鍛冶工坊（Ch.04）、`cavalry_hit_run` / `ally_npc_escort` / `third_party_hate` AI、異常狀態統一框架（毒／凍結／封印）、`dropTable` 掉落、`stealth` 移動類型。
-- **Wave 3（Ch.07–Ch.14 與演出升級）**：宿敵相鄰說得＋HP 15%–20% 停攻與鎖 1 HP 防誤殺、`boss_phase` 雙階段 Boss、武器 `tags`（薙刀）與 `ice`/`song`/`hammer`/`halberd`/`dark`、技能副效果（破防／擊退／範圍治療／盜取／濺射）、`AnimFrame` 擴充 `ult` 必殺幀與 `t1/t3/t5` 形態維度。
+- **Wave 3A（✅ 已完成，Ch.05 封板串接主線，stage136–stage141）**：四陣營回合流與三方混戰 AI、歌姬 `song` 再行動、`hammer` 武器與複合勝敗／三將撤退、`flying` 飛行移動與 6 級體型比例。
+- **Wave 3B（✅ 已完成，PR #74–#77，stage142–stage145）**：戰場 UX（目標條／危險範圍／交換／防誤觸／3 次時光回溯）、Q2 成長／BEXP／邊境演習與 Q3 完整鍛冶經濟（`data/forge.json`）、Q5 點名簿＋宿敵命運線 UI 與 Q6 擊破星／28 組固定 3 格支援／室內騎兵懲罰、Q7 iOS `GainNode` 控音／43 SE MP3／Credits。
+- **Wave 4A（✅ 已完成，PR #79–#84，stage146–stage151）**：`healer` AI 升級、潛行警戒／鐵柵開鎖破壞／俘虜脫出、熔爐核心超載倒數、`scripts/check-sprite-metrics.mjs` L1 實圖像素量測 CI、L1.5 BFS 可達性守衛、Ch.01–06 分章無縫 BGM 與柔化打擊音效分流。
+- **Wave 4B / Wave 5（待續，Ch.07–Ch.14）**：`chapter06` 正式串接主線（待 L3 PASS）、Ch.07–14 關卡藍圖與組裝、宿敵說得 `recruit.weaponSwap`＋`boss_phase` 雙階段 Boss、武器 `tags`/`statBonuses` 與 `ice`/`halberd`、`AnimFrame` 必殺幀與 `t1/t3/t5` 形態維度。

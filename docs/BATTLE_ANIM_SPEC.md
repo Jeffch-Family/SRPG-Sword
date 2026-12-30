@@ -1,7 +1,7 @@
 # 戰鬥動畫規格（42 具名獨立 8 幀＋必殺幀・T1/T3/T5 進化）
 
 > **最高規格定案（2026-12-26）**：取消前版「零額外幀／共用幀」規格。42 具名（C01–C27＋C29–C43；C28 佐倉 栞非戰鬥除外）**每人獨立 8 幀＋必殺幀分級（S 級 4–5 幀／A 級 2–3 幀／雜魚 0 幀）**，T1／T3／T5 三形態進化，分批製作（Ch02 先行：白石 蓮 C04、賽拉斯 C17、黑羽 司 C14）。技能／姿勢／進化重點見 `docs/SKILLS_42.md`；畫風見 `docs/STYLE_LOCK.md`；辨識度見 `docs/CHARACTERS_43.md`。
-> 現行實裝：6 人（蒼真／澪／楓／巴頓／蕾娜／莉瑟）＋葛雷姆＋4 雜兵模板已有 8 幀（512×320），`battleScene` 狀態機 idle/charge/dash/attack/skill/hurt/dodge/return 對應下列幀；必殺幀與 T3／T5 形態待分批補齊【需擴充引擎：AnimFrame 新增 ult 幀＋tier 維度】。
+> 現行實裝：**Ch.01–Ch.06 全出場具名角色與魔物模板**（含 `mio` 修正版外部精靈、`marcus`、`ogre_beast`、`evil_eye`、`dominic`、`aurelia`、`reina`、`kenta`、`noah`、`imperial_cleric`、`jail_spider` 等）皆已有外部 8 幀（`512×320`），`battleScene` 狀態機 `idle/charge/dash/attack/skill/hurt/dodge/return` 對應下列幀；必殺幀與 T3／T5 形態待分批補齊【需擴充引擎：AnimFrame 新增 ult 幀＋tier 維度】。
 
 ## 鐵律
 
@@ -121,3 +121,5 @@ clear dark outlines, clean cel shading, transparent background, no ground shadow
 4. **騎兵 recovery 回位銜接**：巴頓等騎兵近戰／必殺／投擲收招一律四蹄 `idle`（禁 `recovery` 人立幀）→煞滑→`hopBack` 回 `homeX`（擊殺／未擊殺皆回，`mountedRecoveryPlan` 判定、`finishStrike` 狀態機兜底），確認回位後才進反擊／EXP 結算。
 5. **立繪／精靈／武器統一**：同一角色立繪、戰鬥精靈、地圖小人的性別、髮型髮色、盔甲色系、頭盔造型、武器種類與持握方式必須一致（對 `CHARACTERS_43.md`／`STYLE_LOCK.md`／`WEAPON_STYLE.md`）；投射物外觀與實際裝備武器一致（飛投槍＝粗深木桿＋銀灰菱形長槍頭＋紅藍槍纓＋粗錐形破風、全長約弓箭 1.6–1.8 倍；手斧＝雙刃鐵斧旋轉），禁通用光彈／錯武器冒充。改任一處須同步檢查其餘三處並更新規格書。
 6. **新地景必配專屬高配 `2W` 戰鬥背景（2026-12-27 定案，對齊 `MAP_BG_SPEC.md` §6.1）**：凡章節引入新大場景或核心地形（如 Ch.02 焦土火燒村落、Ch.03 地下血色礦坑、Ch.04 夜間黎明堡庭院等），必須獨立製作 `2560×720` 原生 `2W` 戰鬥全景外部 WebP（`bg_chXX_battle_<theme>.webp`，地平立足線固定 `y = 562/720`），**嚴禁**沿用 Ch.01 平原圖敷衍或長期以 `1280×720` 劇情過場 CG 鏡像充數。
+7. **武器命中音效分流鐵律（PR #84 定案，對齊 `BGM_TRACKS.md` §八）**：`BattleScene.onHit()` 依 `bow`／`magic`／`hammer`／`axe`／`lance`／`sword` 分流；**弓箭與魔法嚴禁播放 `sfx.clash()` 或 `sfx.impact()`**；槌／斧／槍略過金屬 `clash`；且 `ev.effective` 特效標記與格擋盾擊音（`if (guarded)`）必須完全解耦。
+8. **零黑幀轉場與連續戰氛圍容器保護（PR #83–#84 定案，對齊 `ARCHITECTURE.md` §10）**：進戰須先預定 `panMode`/`modeB` 鏡位並確認 `bg` 非空後才隱藏地圖；離戰必先顯示地圖再隱藏戰鬥場；清理戰鬥子節點必以 `keepAtmo` 白名單跳過 `this.atmosphere.back/mid/front`，杜絕連續第 2 場戰鬥崩潰。
