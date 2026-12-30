@@ -30,6 +30,10 @@ export const BACKGROUNDS = {
   ch05CanyonCrossroads: 'assets/bg/bg_ch05_canyon_crossroads.webp',
   ch05Map: 'assets/bg/bg_ch05_map.webp',
   ch05BattleCanyon: 'assets/bg/bg_ch05_battle_canyon.webp',
+  ch06PrisonGate: 'assets/bg/bg_ch06_battle_prison.webp',
+  ch06FurnaceCore: 'assets/bg/bg_ch06_furnace_core.webp',
+  ch06Map: 'assets/bg/bg_ch06_map.webp',
+  ch06BattlePrison: 'assets/bg/bg_ch06_battle_prison.webp',
   factionOtherworld: bgFactionOtherworld,
   factionEmpire: bgFactionEmpire,
   factionDemon: bgFactionDemon,
@@ -42,7 +46,7 @@ export type StoryBgKey = keyof typeof BACKGROUNDS;
 export function storyBgFor(chapterId: string, bgKey?: string): { primary: string; fallback: string } {
   const key: StoryBgKey = bgKey && bgKey in BACKGROUNDS
     ? (bgKey as StoryBgKey)
-    : (chapterId === 'chapter02' ? 'ch02BurningVillage' : chapterId === 'chapter04' ? 'ch04FortNight' : chapterId === 'chapter05' ? 'ch05CanyonCrossroads' : 'plainFortress');
+    : (chapterId === 'chapter02' ? 'ch02BurningVillage' : chapterId === 'chapter04' ? 'ch04FortNight' : chapterId === 'chapter05' ? 'ch05CanyonCrossroads' : chapterId === 'chapter06' ? 'ch06FurnaceCore' : 'plainFortress');
   const fallback = key === 'ch02MarchSmoke' ? BACKGROUNDS.sortieMarch : BACKGROUNDS.plainFortress;
   return { primary: BACKGROUNDS[key], fallback };
 }
@@ -53,6 +57,7 @@ export function prepBgFor(chapterId: string): string {
   if (chapterId === 'chapter03') return BACKGROUNDS.ch03MineEntrance;
   if (chapterId === 'chapter04') return BACKGROUNDS.ch04FortNight;
   if (chapterId === 'chapter05') return BACKGROUNDS.ch05CanyonCrossroads;
+  if (chapterId === 'chapter06') return BACKGROUNDS.ch06FurnaceCore;
   return BACKGROUNDS.sortieMarch;
 }
 
@@ -79,6 +84,7 @@ export function factionBgFor(charId: string, faction: string): string {
  * - 未傳 chapterId 時維持相容基底（供舊版單測直接查地形組）。
  */
 export function battleBgForTerrainGroup(group: string, chapterId?: string): string {
+  if (chapterId === 'chapter06') return BACKGROUNDS.ch06BattlePrison;
   if (chapterId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;
   if (chapterId === 'chapter04') return BACKGROUNDS.ch04BattleNight;
   if (chapterId === 'chapter03') return BACKGROUNDS.ch03BattleMine;

@@ -33,6 +33,10 @@ const SE_FILE: Record<string, string> = {
 /** 全部實際外部音效檔名（與 audioSe.ts 43 檔對應，含未接線備查之 se_chant.ogg）。 */
 export const ALL_SE_FILES: readonly string[] = [...new Set([...Object.values(SE_FILE), 'se_chant.ogg'])];
 export const SE_FILE_COUNT = ALL_SE_FILES.length;
+/** W4-04 擴充外部 SE（不影響既有 43 首 MP3 轉碼基準 ALL_SE_FILES／SE_FILE_COUNT）。 */
+export const EXTERNAL_SE_FILES: Record<string, string> = {
+  song: 'se_song.ogg',
+};
 
 export type SeAudioFormat = 'mp3' | 'm4a' | 'ogg';
 
@@ -679,6 +683,16 @@ export const sfx = {
   harpArp: () => { for (let i = 0; i < 5; i++) playSeDelayed('ding', i * 85, 0.5, 1 + i * 0.14); },
   windChime: () => { playSe('heal', 0.62); for (let i = 0; i < 4; i++) playSeDelayed('ding', 120 + i * 130, 0.36, 1.5 + (i % 2) * 0.22); },
   song: () => {
+    const ext = EXTERNAL_SE_FILES.song;
+    if (ext && typeof Audio !== 'undefined' && !failedFiles.has(ext) && !muted && !pageHidden) {
+      try {
+        const el = new Audio(srcFor(ext));
+        el.volume = Math.min(1, 0.72 * getSeVolume());
+        attachFallback(el, ext);
+        void el.play().catch(() => { /* fallback below if blocked */ });
+        return;
+      } catch { /* fallback below */ }
+    }
     playSe('heal', 0.58, 1.15);
     for (let i = 0; i < 4; i++) playSeDelayed('ding', i * 75, 0.48, 1.15 + i * 0.16);
   },

@@ -68,11 +68,11 @@
 - [x] **`W3B-04`｜Q7 iOS 跨平台音訊與授權頁**：改用 Web Audio `GainNode` 控音、全 43 個 SE 轉 `.m4a`/`.mp3`、補 `visibilitychange` 切頁靜音、設定頁音量滑桿與標題頁 Credits 彈窗。
 
 ### 步驟 3｜Act 2 開幕 — Ch.06《聖痕的真相》Wave 4A 工單（於 `W3B-02`～`W3B-04` 後無縫銜接）
-- [ ] **`W4-01`｜`healer` 敵方補師 AI**：實作敵方補師行為（優先治療射程內 HP% 最低且 `< 80%` 友軍；無傷患則站主力後方 2 格安全位）＋ Vitest 單元測試。
-- [ ] **`W4-02`｜潛行警戒、鐵柵開鎖／破壞與俘虜脫出**：實作 `stealthTurns` / `alertLineY`（`y <= 11`，Turn 1–2）、鐵柵 `D` 開鎖與破壞（`HP 25 / DEF 8 / 無法反擊`）、俘虜 `escape` AI 尋路至 `E` 點 `(10..13,16)` 離場與 6 人存活分級 BEXP 結算（全滅不 Game Over）。
-- [ ] **`W4-03`｜熔爐核心、超載倒數與雙保險旗標**：實作可破壞熔爐核心物件 `F` `(11,2)`（`HP 60 / DEF 10 / RES 8 / 無法反擊 / 免疫暴擊與異常`）、`turnLimit: 18` 超載倒數 HUD（Turn 15 起紅字閃爍）／敗北判定、以及 `FLAG_RIVAL4_CH06_MIO_CLASH` 雙保險觸發器（`ch06_mio_aurelia.json`）。
-- [ ] **`W4-04`｜L1 實圖像素量測 CI 與 `chapter06.json` 骨架**：實作 Q8 定案之「L1 實圖像素量測 CI 腳本」（量測 `public/assets/map/*.webp` 與 `sprites/*/*/idle.webp` 非透明邊界高度，驗證 3.5 頭身與小型魔物 `64–72px` 紅線並掛入 `.github/workflows/ci.yml`）；建立 `data/chapters/chapter06.json` 骨架與 `?qa=1` 跳關測試（**依 `QA_PLAYTEST_SPEC.md` 與 Ch.05 封板慣例：待 Muse Ch.06 美術與實機 QA 經總監 PASS 後再正式串接主線 `CHAPTER_ORDER`**）。
-- [ ] **平行外包｜Muse Ch.06 批次（`feat/muse-ch06-art`）**：5 名具名角色（`kenta`、`noah`、`dominic`、`aurelia`、`reina`）＋ 2 模板（`imperial_cleric`、`jail_spider`）＋ 峽谷／地牢大型背景 ＋ 4 份對話 JSON（含 `ch06_mio_aurelia.json`）＋ 3 張送審聯絡表 ＋ 高優先度音訊補齊。
+- [x] **`W4-01`｜`healer` 敵方補師 AI**：實作敵方補師行為（優先治療射程內 HP% 最低且 `< 80%` 友軍；無傷患則站主力後方 2 格安全位）＋ Vitest 單元測試。
+- [x] **`W4-02`｜潛行警戒、鐵柵開鎖／破壞與俘虜脫出**：實作 `stealthTurns` / `alertLineY`（`y <= 11`，Turn 1–2）、鐵柵 `D` 開鎖與破壞（`HP 25 / DEF 8 / 無法反擊`）、俘虜 `escape` AI 尋路至 `E` 點 `(10..13,16)` 離場與 6 人存活分級 BEXP 結算（全滅不 Game Over）。
+- [x] **`W4-03`｜熔爐核心、超載倒數與雙保險旗標**：實作可破壞熔爐核心物件 `F` `(11,2)`（`HP 60 / DEF 10 / RES 8 / 無法反擊 / 免疫暴擊與異常`）、`turnLimit: 18` 超載倒數 HUD（Turn 15 起紅字閃爍）／敗北判定、以及 `FLAG_RIVAL4_CH06_MIO_CLASH` 雙保險觸發器（`ch06_mio_aurelia.json`）。
+- [x] **`W4-04`｜L1 實圖像素量測 CI 與 `chapter06.json` 骨架**：實作 Q8 定案之「L1 實圖像素量測 CI 腳本」（量測 `public/assets/map/*.webp` 與 `sprites/*/*/idle.webp` 非透明邊界高度，驗證 3.5 頭身與小型魔物 `64–72px` 紅線並掛入 `.github/workflows/ci.yml`）；建立 `data/chapters/chapter06.json` 骨架與 `?qa=1` 跳關測試（**依 `QA_PLAYTEST_SPEC.md` 與 Ch.05 封板慣例：待 Muse Ch.06 美術與實機 QA 經總監 PASS 後再正式串接主線 `CHAPTER_ORDER`**）。
+- [x] **平行外包｜Muse Ch.06 批次（`feat/muse-ch06-art`）**：5 名具名角色（`kenta`、`noah`、`dominic`、`aurelia`、`reina`）＋ 2 模板（`imperial_cleric`、`jail_spider`）＋ 峽谷／地牢大型背景 ＋ 4 份對話 JSON（含 `ch06_mio_aurelia.json`）＋ 3 張送審聯絡表 ＋ 高優先度音訊補齊。
 
 ---
 

@@ -1,135 +1,162 @@
 [
-    {
-        "chapterId": "chapter01",
-        "armory": [
-                       "iron_sword",
-                       "naginata",
-                       "iron_lance",
-                       "iron_axe",
-                       "iron_bow",
-                       "javelin",
-                       "hand_axe",
-                       "heal_staff",
-                       "fire_tome"
-                   ],
-        "itemShop": [
-                         "vulnerary",
-                         "guardian_charm",
-                         "chest_key"
-                     ]
-    },
-    {
-        "chapterId": "chapter02",
-        "armory": [
-                       "steel_sword",
-                       "steel_lance",
-                       "naginata",
-                       "steel_bow",
-                       "iron_sword",
-                       "iron_lance",
-                       "iron_bow",
-                       "javelin",
-                       "heal_staff",
-                       "fire_tome",
-                       "thunder_tome",
-                       "flash_light"
-                   ],
-        "itemShop": [
-                         "vulnerary",
-                         "guardian_charm",
-                         "chest_key",
-                         "revive_potion"
-                     ],
-        "stockLimits": {
-                            "revive_potion": 1
-                        }
-    },
-    {
-        "chapterId": "chapter03",
-        "armory": [
-                       "steel_sword",
-                       "steel_lance",
-                       "naginata",
-                       "iron_sword",
-                       "iron_lance",
-                       "javelin",
-                       "iron_axe",
-                       "steel_axe",
-                       "iron_bow",
-                       "steel_bow",
-                       "fire_tome",
-                       "wind_tome",
-                       "heal_staff"
-                   ],
-        "itemShop": [
-                         "vulnerary",
-                         "chest_key",
-                         "revive_potion"
-                     ],
-        "stockLimits": {
-                            "revive_potion": 1
-                        }
-    },
-    {
-        "chapterId": "chapter04",
-        "armory": [
-                       "steel_sword",
-                       "steel_lance",
-                       "naginata",
-                       "steel_axe",
-                       "steel_bow",
-                       "long_bow",
-                       "wind_tome",
-                       "blaze_tome",
-                       "gale_tome",
-                       "holy_tome",
-                       "heal_staff",
-                       "mend_staff",
-                       "physic_staff"
-                   ],
-        "itemShop": [
-                         "vulnerary",
-                         "antidote",
-                         "chest_key",
-                         "revive_potion"
-                     ],
-        "stockLimits": {
-                            "chest_key": 2,
-                            "revive_potion": 1
-                        }
-    },
-    {
-        "chapterId": "chapter05",
-        "armory": [
-                       "steel_sword",
-                       "steel_lance",
-                       "naginata",
-                       "zanbato",
-                       "steel_axe",
-                       "steel_bow",
-                       "javelin",
-                       "thunder_bolt",
-                       "holy_radiance",
-                       "clear_song",
-                       "heal_staff",
-                       "mend_staff",
-                       "physic_staff"
-                   ],
-        "itemShop": [
-                         "vulnerary",
-                         "elixir",
-                         "antidote",
-                         "chest_key",
-                         "revive_potion"
-                     ],
-        "stockLimits": {
-                            "zanbato": 1,
-                            "clear_song": 1,
-                            "holy_radiance": 1,
-                            "thunder_bolt": 2,
-                            "elixir": 1,
-                            "chest_key": 2,
-                            "revive_potion": 1
-                        }
+  {
+    "chapterId": "chapter01",
+    "armory": [
+      "iron_sword",
+      "naginata",
+      "iron_lance",
+      "iron_axe",
+      "iron_bow",
+      "javelin",
+      "hand_axe",
+      "heal_staff",
+      "fire_tome"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "guardian_charm",
+      "chest_key"
+    ]
+  },
+  {
+    "chapterId": "chapter02",
+    "armory": [
+      "steel_sword",
+      "steel_lance",
+      "naginata",
+      "steel_bow",
+      "iron_sword",
+      "iron_lance",
+      "iron_bow",
+      "javelin",
+      "heal_staff",
+      "fire_tome",
+      "thunder_tome",
+      "flash_light"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "guardian_charm",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "revive_potion": 1
     }
+  },
+  {
+    "chapterId": "chapter03",
+    "armory": [
+      "steel_sword",
+      "steel_lance",
+      "naginata",
+      "iron_sword",
+      "iron_lance",
+      "javelin",
+      "iron_axe",
+      "steel_axe",
+      "iron_bow",
+      "steel_bow",
+      "fire_tome",
+      "wind_tome",
+      "heal_staff"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "revive_potion": 1
+    }
+  },
+  {
+    "chapterId": "chapter04",
+    "armory": [
+      "steel_sword",
+      "steel_lance",
+      "naginata",
+      "steel_axe",
+      "steel_bow",
+      "long_bow",
+      "wind_tome",
+      "blaze_tome",
+      "gale_tome",
+      "holy_tome",
+      "heal_staff",
+      "mend_staff",
+      "physic_staff"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "antidote",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "chest_key": 2,
+      "revive_potion": 1
+    }
+  },
+  {
+    "chapterId": "chapter05",
+    "armory": [
+      "steel_sword",
+      "steel_lance",
+      "naginata",
+      "zanbato",
+      "steel_axe",
+      "steel_bow",
+      "javelin",
+      "thunder_bolt",
+      "holy_radiance",
+      "clear_song",
+      "heal_staff",
+      "mend_staff",
+      "physic_staff"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "elixir",
+      "antidote",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "zanbato": 1,
+      "clear_song": 1,
+      "holy_radiance": 1,
+      "thunder_bolt": 2,
+      "elixir": 1,
+      "chest_key": 2,
+      "revive_potion": 1
+    }
+  },
+  {
+    "chapterId": "chapter06",
+    "armory": [
+      "steel_sword",
+      "steel_lance",
+      "naginata",
+      "steel_axe",
+      "steel_bow",
+      "javelin",
+      "hand_axe",
+      "heal_staff"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "elixir",
+      "door_key",
+      "chest_key"
+    ],
+    "stockLimits": {
+      "javelin": 2,
+      "hand_axe": 2,
+      "heal_staff": 2,
+      "door_key": 2,
+      "chest_key": 1,
+      "elixir": 2
+    }
+  }
 ]

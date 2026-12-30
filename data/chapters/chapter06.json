@@ -1,0 +1,613 @@
+{
+  "id": "chapter06",
+  "title": "第六章 聖痕的真相",
+  "indoor": true,
+  "map": {
+    "width": 24,
+    "height": 18,
+    "terrain": [
+      "########################",
+      "###########..###########",
+      "#########..F...#########",
+      "####.###........###.####",
+      "#..#.#...P....P...#.#..#",
+      "#T.#D#............#D#.T#",
+      "#..###....====....###..#",
+      "####..P..======..P..####",
+      "#..D................D..#",
+      "#..#...P........P...#..#",
+      "#..#................#..#",
+      "####D####......####D####",
+      "#S......#......#......S#",
+      "#.......=......=.......#",
+      "#########......#########",
+      "#######..........#######",
+      "######....EEEE....######",
+      "########################"
+    ],
+    "legend": {
+      "#": "wall",
+      ".": "indoor",
+      "=": "bridge",
+      "P": "pillar",
+      "D": "iron_gate",
+      "T": "indoor",
+      "S": "stairs",
+      "F": "indoor",
+      "E": "indoor"
+    }
+  },
+  "maxDeploy": 10,
+  "clearGold": 5000,
+  "turnLimit": 18,
+  "turnWarningStart": 15,
+  "deploySlots": [
+    {
+      "x": 11,
+      "y": 14
+    },
+    {
+      "x": 12,
+      "y": 14
+    },
+    {
+      "x": 10,
+      "y": 15
+    },
+    {
+      "x": 9,
+      "y": 15
+    },
+    {
+      "x": 11,
+      "y": 15
+    },
+    {
+      "x": 12,
+      "y": 15
+    },
+    {
+      "x": 13,
+      "y": 15
+    },
+    {
+      "x": 14,
+      "y": 15
+    },
+    {
+      "x": 9,
+      "y": 16
+    },
+    {
+      "x": 14,
+      "y": 16
+    }
+  ],
+  "playerDeploy": [
+    {
+      "characterId": "kai",
+      "x": 11,
+      "y": 14
+    },
+    {
+      "characterId": "mio",
+      "x": 12,
+      "y": 14
+    },
+    {
+      "characterId": "elena",
+      "x": 10,
+      "y": 15
+    }
+  ],
+  "allyNpcs": [
+    {
+      "characterId": "kenta",
+      "x": 1,
+      "y": 8,
+      "faction": "ally_npc",
+      "ai": "guard",
+      "captiveGroup": "cap_west"
+    },
+    {
+      "characterId": "captive",
+      "x": 2,
+      "y": 9,
+      "faction": "ally_npc",
+      "ai": "guard",
+      "captiveGroup": "cap_west"
+    },
+    {
+      "characterId": "captive",
+      "x": 1,
+      "y": 10,
+      "faction": "ally_npc",
+      "ai": "guard",
+      "captiveGroup": "cap_west"
+    },
+    {
+      "characterId": "noah",
+      "x": 22,
+      "y": 8,
+      "faction": "ally_npc",
+      "ai": "guard",
+      "captiveGroup": "cap_east"
+    },
+    {
+      "characterId": "captive",
+      "x": 21,
+      "y": 9,
+      "faction": "ally_npc",
+      "ai": "guard",
+      "captiveGroup": "cap_east"
+    },
+    {
+      "characterId": "captive",
+      "x": 22,
+      "y": 10,
+      "faction": "ally_npc",
+      "ai": "guard",
+      "captiveGroup": "cap_east"
+    }
+  ],
+  "enemies": [
+    {
+      "characterId": "soldier",
+      "x": 10,
+      "y": 12,
+      "level": 12,
+      "ai": "aggressive",
+      "inventory": [
+        "iron_lance"
+      ],
+      "gold": 150,
+      "dropTable": [
+        {
+          "itemId": "door_key",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "soldier",
+      "x": 13,
+      "y": 12,
+      "level": 12,
+      "ai": "aggressive",
+      "inventory": [
+        "steel_sword"
+      ],
+      "gold": 150
+    },
+    {
+      "characterId": "jail_spider",
+      "x": 5,
+      "y": 12,
+      "level": 12,
+      "ai": "guard",
+      "inventory": [
+        "spider_fang"
+      ],
+      "gold": 160
+    },
+    {
+      "characterId": "jail_spider",
+      "x": 18,
+      "y": 12,
+      "level": 12,
+      "ai": "guard",
+      "inventory": [
+        "spider_fang"
+      ],
+      "gold": 160
+    },
+    {
+      "characterId": "imperial_knight",
+      "x": 8,
+      "y": 9,
+      "level": 13,
+      "ai": "guard",
+      "alertAi": "aggressive",
+      "stealthDormant": true,
+      "inventory": [
+        "steel_lance"
+      ],
+      "gold": 200
+    },
+    {
+      "characterId": "imperial_knight",
+      "x": 15,
+      "y": 9,
+      "level": 13,
+      "ai": "guard",
+      "alertAi": "aggressive",
+      "stealthDormant": true,
+      "inventory": [
+        "javelin"
+      ],
+      "gold": 200,
+      "dropTable": [
+        {
+          "itemId": "door_key",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 11,
+      "y": 8,
+      "level": 13,
+      "ai": "guard",
+      "alertAi": "aggressive",
+      "stealthDormant": true,
+      "inventory": [
+        "steel_bow"
+      ],
+      "gold": 180
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 12,
+      "y": 8,
+      "level": 13,
+      "ai": "guard",
+      "alertAi": "aggressive",
+      "stealthDormant": true,
+      "inventory": [
+        "steel_bow"
+      ],
+      "gold": 180
+    },
+    {
+      "characterId": "imperial_cleric",
+      "x": 11,
+      "y": 6,
+      "level": 12,
+      "ai": "healer",
+      "stealthDormant": true,
+      "inventory": [
+        "heal_staff",
+        "vulnerary"
+      ],
+      "gold": 180,
+      "dropTable": [
+        {
+          "itemId": "vulnerary",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "aurelia",
+      "x": 8,
+      "y": 4,
+      "level": 15,
+      "ai": "guard",
+      "alertAi": "aggressive",
+      "stealthDormant": true,
+      "isBoss": true,
+      "isNamed": true,
+      "retreatHpPercent": 40,
+      "inventory": [
+        "soul_crystal_staff",
+        "great_mend_staff",
+        "elixir"
+      ],
+      "gold": 0
+    },
+    {
+      "characterId": "reina",
+      "x": 15,
+      "y": 4,
+      "level": 15,
+      "ai": "guard",
+      "alertAi": "aggressive",
+      "stealthDormant": true,
+      "isBoss": true,
+      "isNamed": true,
+      "retreatHpPercent": 25,
+      "inventory": [
+        "frost_scepter"
+      ],
+      "gold": 0,
+      "dropTable": [
+        {
+          "itemId": "chest_key",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "imperial_cleric",
+      "x": 13,
+      "y": 3,
+      "level": 13,
+      "ai": "healer",
+      "stealthDormant": true,
+      "inventory": [
+        "mend_staff"
+      ],
+      "gold": 200
+    },
+    {
+      "characterId": "dominic",
+      "x": 11,
+      "y": 3,
+      "level": 15,
+      "ai": "guard",
+      "stealthDormant": true,
+      "isBoss": true,
+      "isNamed": true,
+      "retreatHpPercent": 30,
+      "inventory": [
+        "soul_cross_grimoire",
+        "great_mend_staff"
+      ],
+      "gold": 800,
+      "dropTable": [
+        {
+          "itemId": "power_drop",
+          "chance": 1
+        }
+      ]
+    },
+    {
+      "characterId": "furnace_core",
+      "x": 11,
+      "y": 2,
+      "level": 15,
+      "ai": "guard",
+      "isStructure": true,
+      "cannotCounter": true,
+      "immuneToCrit": true,
+      "immuneToStatus": true,
+      "inventory": [],
+      "gold": 0
+    }
+  ],
+  "stealthConfig": {
+    "stealthTurns": 2,
+    "alertLineY": 11,
+    "patrolMinY": 12,
+    "patrolMaxY": 13
+  },
+  "ironGates": [
+    {
+      "id": "gate_west_south",
+      "x": 4,
+      "y": 11,
+      "hp": 25,
+      "def": 8,
+      "openedTerrain": ".",
+      "releasesCaptives": [
+        "cap_west"
+      ]
+    },
+    {
+      "id": "gate_west_mid",
+      "x": 3,
+      "y": 8,
+      "hp": 25,
+      "def": 8,
+      "openedTerrain": ".",
+      "releasesCaptives": [
+        "cap_west"
+      ]
+    },
+    {
+      "id": "gate_west_north",
+      "x": 4,
+      "y": 5,
+      "hp": 25,
+      "def": 8,
+      "openedTerrain": ".",
+      "releasesCaptives": [
+        "cap_west"
+      ]
+    },
+    {
+      "id": "gate_east_south",
+      "x": 19,
+      "y": 11,
+      "hp": 25,
+      "def": 8,
+      "openedTerrain": ".",
+      "releasesCaptives": [
+        "cap_east"
+      ]
+    },
+    {
+      "id": "gate_east_mid",
+      "x": 20,
+      "y": 8,
+      "hp": 25,
+      "def": 8,
+      "openedTerrain": ".",
+      "releasesCaptives": [
+        "cap_east"
+      ]
+    },
+    {
+      "id": "gate_east_north",
+      "x": 19,
+      "y": 5,
+      "hp": 25,
+      "def": 8,
+      "openedTerrain": ".",
+      "releasesCaptives": [
+        "cap_east"
+      ]
+    }
+  ],
+  "captiveConfig": {
+    "charIds": [
+      "kenta",
+      "noah",
+      "captive"
+    ],
+    "escapeCharIds": [
+      "captive"
+    ],
+    "fullRewardBexp": 240,
+    "standardRewardBexp": 120,
+    "fullRewardItemId": "angelic_robe"
+  },
+  "escapeTiles": [
+    {
+      "x": 10,
+      "y": 16
+    },
+    {
+      "x": 11,
+      "y": 16
+    },
+    {
+      "x": 12,
+      "y": 16
+    },
+    {
+      "x": 13,
+      "y": 16
+    }
+  ],
+  "chests": [
+    {
+      "id": "ch06_chest_west",
+      "x": 1,
+      "y": 5,
+      "itemId": "moonshadow_naginata"
+    },
+    {
+      "id": "ch06_chest_east",
+      "x": 22,
+      "y": 5,
+      "itemId": "angelic_robe",
+      "gold": 2000
+    }
+  ],
+  "victory": {
+    "type": "destroy_object",
+    "targetCharId": "furnace_core",
+    "summary": "破壞北側靈魂熔爐核心（HP 歸 0）"
+  },
+  "defeat": {
+    "type": "lord_or_turn_limit",
+    "charIds": [
+      "kai",
+      "mio"
+    ],
+    "summary": "蒼真或澪撤退，或 Turn 18 敵方結束時核心仍未毀"
+  },
+  "events": [
+    {
+      "trigger": "turn_or_alert",
+      "turn": 6,
+      "alertDelay": 3,
+      "phase": "enemy",
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "jail_spider",
+          "x": 1,
+          "y": 12,
+          "level": 12,
+          "ai": "aggressive",
+          "inventory": [
+            "spider_fang"
+          ]
+        },
+        {
+          "characterId": "soldier",
+          "x": 1,
+          "y": 12,
+          "level": 12,
+          "ai": "aggressive",
+          "inventory": [
+            "steel_lance"
+          ]
+        },
+        {
+          "characterId": "jail_spider",
+          "x": 22,
+          "y": 12,
+          "level": 12,
+          "ai": "aggressive",
+          "inventory": [
+            "spider_fang"
+          ]
+        },
+        {
+          "characterId": "soldier",
+          "x": 22,
+          "y": 12,
+          "level": 12,
+          "ai": "aggressive",
+          "inventory": [
+            "steel_lance"
+          ]
+        }
+      ]
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 10,
+      "phase": "enemy",
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "enemy_archer",
+          "x": 1,
+          "y": 12,
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": [
+            "steel_bow"
+          ]
+        },
+        {
+          "characterId": "imperial_knight",
+          "x": 1,
+          "y": 12,
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": [
+            "steel_lance"
+          ]
+        },
+        {
+          "characterId": "enemy_archer",
+          "x": 22,
+          "y": 12,
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": [
+            "steel_bow"
+          ]
+        },
+        {
+          "characterId": "imperial_knight",
+          "x": 22,
+          "y": 12,
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": [
+            "steel_lance"
+          ]
+        }
+      ]
+    }
+  ],
+  "dialogues": {
+    "opening": "ch06_opening",
+    "boss": "ch06_boss",
+    "ending": "ch06_ending"
+  },
+  "bgm": {
+    "opening": "story_dark",
+    "map": "map_night",
+    "mapEnemy": "map_enemy",
+    "battle": "battle_player",
+    "boss": "battle_boss"
+  }
+}

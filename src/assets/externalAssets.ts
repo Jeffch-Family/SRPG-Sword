@@ -14,11 +14,12 @@ export const BATTLE_CHARS = [
   'demon_shaman', 'harpy', 'demon_warrior', 'demon_archer', 'demon_dark_knight',
   'dark_wyvern', 'dire_wolf', 'skeleton',
   'kotone', 'marcus', 'supply_cart', 'makoto', 'onizuka', 'barto', 'evil_eye', 'ogre_beast',
+  'kenta', 'noah', 'aurelia', 'reina', 'dominic', 'imperial_cleric', 'jail_spider',
 ] as const;
 export const HERO_CHARS = [
   'kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise',
   'ren', 'silas', 'riku', 'suzu', 'elena',
-  'hayato', 'gareth', 'lilith', 'kotone', 'marcus',
+  'hayato', 'gareth', 'lilith', 'kotone', 'marcus', 'kenta', 'noah',
 ] as const;
 const BASE8: AnimFrame[] = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'];
 
@@ -46,6 +47,8 @@ export const EXTERNAL_HERO_MAP_SPRITES: Record<string, string> =
 export const SPRITE_CHAR_ALIAS: Record<string, string> = {
   imperial_knight: 'boss_garem',
   imperial_cavalier: 'tsukasa',
+  captive: 'soldier',
+  furnace_core: 'boss_garem',
 };
 
 export function resolveSpriteCharId(charId: string): string {
