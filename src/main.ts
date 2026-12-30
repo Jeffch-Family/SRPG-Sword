@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -886,16 +886,47 @@ function showCommands(u: Unit) {
       finishUnit();
     }, false, 'cmd-heal');
   }
-  // W3-03：我方相鄰對話招募友軍 NPC（如 Ch.05 水瀨琴音 kotone 轉為 player 入隊）
+  // W4-02：潛行警戒期間我方踏入警戒區（y <= alertLineY）立即解除警戒
+  if (u.faction === 'player' && isStealthActive(state)) {
+    const sc = state.data.chapter.stealthConfig;
+    if (sc && u.y <= sc.alertLineY && triggerStealthAlert(state, 'line')) {
+      toast('警報響起！敵軍已察覺潛行，中北段守軍轉為進攻！', 2600, 'gold');
+    }
+  }
+  const adjGates = adjacentIronGates(state, u);
+  if (adjGates.length > 0 && u.faction === 'player') {
+    const gate = adjGates[0];
+    if (canUnlockGate(state, u, gate.id).ok) {
+      mk(cmdSvg('M7 11 V7 A5 5 0 0 1 17 7 V11 M5 11 H19 V21 H5 Z'), '開鎖', () => {
+        const res = unlockGate(state, u, gate.id);
+        if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+        sfx.confirm();
+        mapScene.syncUnits(state.units);
+        toast(res.releasedUids.length ? '鐵柵門已開啟，牢內俘虜獲釋！' : '鐵柵門已開啟！', 2200, 'gold');
+        finishUnit();
+      }, false, 'cmd-item');
+    }
+    mk(cmdSvg('M4 20 L16 4 M13 3 L17 3 L17 7 M6 14 L10 18'), '破門', () => {
+      const res = attackGate(state, u, gate.id);
+      if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+      sfx.hit();
+      mapScene.syncUnits(state.units);
+      toast(res.destroyed ? '鐵柵門已破壞，牢內俘虜獲釋！' : `對鐵柵門造成 ${res.damage} 傷害（剩餘 HP ${res.hpLeft}）`, 2200, 'gold');
+      finishUnit();
+    }, false, 'cmd-attack');
+  }
+  // W3-03／W4-02：我方相鄰對話招募友軍 NPC（Ch.05 kotone／Ch.06 kenta、noah 轉為 player 入隊）
   const recruitNpcTarget = state.units.find(
-    (e) => e.faction === 'ally_npc' && e.alive && e.charId === 'kotone' && manhattan(u, e) === 1,
+    (e) => e.faction === 'ally_npc' && e.alive && (e.charId === 'kotone' || e.charId === 'kenta' || e.charId === 'noah') && manhattan(u, e) === 1,
   );
   if (recruitNpcTarget) {
     mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
       sfx.confirm();
       hideCommands();
       if (recruitAllyOnTalk(state, u, recruitNpcTarget)) {
-        if (data.dialogues.has('ch05_marcus_kotone')) await playDialogueById('ch05_marcus_kotone', 'story');
+        if (recruitNpcTarget.charId === 'kotone' && data.dialogues.has('ch05_marcus_kotone')) {
+          await playDialogueById('ch05_marcus_kotone', 'story');
+        }
         toast(`${recruitNpcTarget.name} 加入我方隊伍！`, 2600, 'gold');
         mapScene.syncUnits(state.units);
       }
@@ -2117,6 +2148,8 @@ async function enemyPhase() {
         minerCages: state.minerCages,
         escapeTiles: data.chapter.escapeTiles,
         hateBonus: hateBonusFor(state, actor),
+        stealthActive: isStealthActive(state),
+        alertLineY: state.data.chapter.stealthConfig?.alertLineY,
       });
       if (decision.path.length > 1) {
         sfx.move();

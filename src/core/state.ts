@@ -1,4 +1,4 @@
-import type { AiTeam, ChapterDef, ChestDef, DeployDef, Faction, FactionHateMap, GameData, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, TurnPhase, Unit } from './types';
+import type { AiTeam, ChapterDef, ChestDef, DeployDef, Faction, FactionHateMap, GameData, GateState, IronGateDef, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, TurnPhase, Unit } from './types';
 import { setStoryFlag, type Campaign, type PartyMember } from './campaign';
 import type { SuspendData } from './save';
 import { addToBag, bagFullFor, consumeWeaponUse, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
@@ -20,6 +20,9 @@ export interface GameState {
   reinforcementsDone: Set<number>; // 已觸發的 events 索引
   openedChests: Set<string>;       // 已開啟的寶箱鍵（chest.id 或 "x,y"）
   minerCages: Record<string, MinerCageStatus>; // 礦工牢籠狀態（trapped / rescued / executed）
+  gates?: Record<string, GateState>;           // W4-02：可開鎖／可破壞鐵柵門狀態
+  stealthAlerted?: boolean;                    // W4-02：潛行警戒是否已解除
+  alertTurn?: number;                          // W4-02：警戒觸發回合（供 alert+3 動態援軍）
   factionHate?: FactionHateMap;    // 三方混戰動態仇恨（受第三方攻擊後對該陣營 +80 持續 3 回合）
   refreshedThisTurn: Set<string>;  // W3-02：本回合已接受歌唱再行動之單位 uid（每回合每人限 1 次）
   rivalTalkUnlocked: Set<string>;  // Q5：Ch.11–13 已對話解鎖「破印一擊／封刃一擊」之鍵（"chapterId:targetCharId"）
@@ -88,6 +91,9 @@ export function makeUnit(
       : {}),
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
+    ...(deploy.alertAi ? { alertAi: deploy.alertAi } : {}),
+    ...(deploy.captiveGroup ? { captiveGroup: deploy.captiveGroup } : {}),
+    ...(deploy.stealthDormant ? { stealthDormant: true } : {}),
     retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
     ...(typeof deploy.selfBurnPercent === 'number' && deploy.selfBurnPercent > 0 ? { selfBurnPercent: deploy.selfBurnPercent } : {}),
     ...(deploy.nonLethalLock ? { nonLethalLock: true } : {}),
@@ -134,10 +140,19 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   ];
   const minerCages: Record<string, MinerCageStatus> = {};
   for (const c of chapter.minerCages ?? []) minerCages[c.id] = 'trapped';
+  // W4-02：僅在章節含 ironGates 時複製一份 terrain，避免直接污染共用 JSON
+  const stateData = (chapter.ironGates?.length ?? 0) > 0
+    ? { ...data, chapter: { ...chapter, map: { ...chapter.map, terrain: [...chapter.map.terrain] } } }
+    : data;
+  const gates: Record<string, GateState> = {};
+  for (const g of chapter.ironGates ?? []) {
+    gates[g.id] = { hp: g.hp, maxHp: g.hp, def: g.def, open: false };
+  }
   return {
-    data, units, turn: 1, phase: 'player',
+    data: stateData, units, turn: 1, phase: 'player',
     rng: new Rng(seed), reinforcementsDone: new Set<number>(), openedChests: new Set<string>(),
-    minerCages, factionHate: {}, refreshedThisTurn: new Set<string>(), rivalTalkUnlocked: new Set<string>(),
+    minerCages, gates, stealthAlerted: false,
+    factionHate: {}, refreshedThisTurn: new Set<string>(), rivalTalkUnlocked: new Set<string>(),
   };
 }
 
@@ -489,7 +504,13 @@ export function applyReinforcements(
   let dialogueId: string | undefined;
   state.data.chapter.events.forEach((ev, idx) => {
     if (state.reinforcementsDone.has(idx)) return;
-    if (ev.trigger !== 'turn_start' || ev.action !== 'reinforcement' || ev.turn !== state.turn) return;
+    if (ev.action !== 'reinforcement') return;
+    const isTurnStartMatch = ev.trigger === 'turn_start' && ev.turn === state.turn;
+    const isAlertMatch = ev.trigger === 'turn_or_alert' && (
+      (typeof ev.turn === 'number' && state.turn >= ev.turn)
+      || (state.alertTurn !== undefined && state.turn >= state.alertTurn + (ev.alertDelay ?? 3))
+    );
+    if (!isTurnStartMatch && !isAlertMatch) return;
     const evPhase: TurnPhase = (ev.phase as TurnPhase | undefined) ?? 'player';
     if (evPhase !== phase) return;
     state.reinforcementsDone.add(idx);
@@ -569,18 +590,187 @@ export function tickFactionHate(state: GameState, faction: TurnPhase): void {
   }
 }
 
-/** 檢查友軍 NPC（如補給馬車）是否抵達章節脫出區（escapeTiles）；僅符合 escortCharId 者可脫出（Q1 鎖定 kotone 不自動脫出）。 */
+/** 檢查友軍 NPC（如補給馬車或脫出型俘虜）是否抵達章節脫出區（escapeTiles）。 */
 export function checkUnitEscaped(state: GameState, unit: Unit): boolean {
   if (!unit.alive || unit.faction !== 'ally_npc') return false;
-  const v = state.data.chapter.victory as { escortCharId?: string; anyOf?: Array<{ escortCharId?: string }> } | undefined;
-  const escortCharId = v?.escortCharId ?? (Array.isArray(v?.anyOf) ? v.anyOf.find((c) => c.escortCharId)?.escortCharId : undefined);
-  if (escortCharId && unit.charId !== escortCharId && unit.classId !== escortCharId) return false;
+  if (unit.ai !== 'escape') {
+    const v = state.data.chapter.victory as { escortCharId?: string; anyOf?: Array<{ escortCharId?: string }> } | undefined;
+    const escortCharId = v?.escortCharId ?? (Array.isArray(v?.anyOf) ? v.anyOf.find((c) => c.escortCharId)?.escortCharId : undefined);
+    if (escortCharId && unit.charId !== escortCharId && unit.classId !== escortCharId) return false;
+  }
   const escapes = state.data.chapter.escapeTiles ?? [];
   if (!escapes.some((e) => e.x === unit.x && e.y === unit.y)) return false;
   unit.escaped = true;
   unit.alive = false;
   unit.acted = true;
   return true;
+}
+
+/** W4-02：潛行警戒是否仍在作用中。 */
+export function isStealthActive(state: GameState): boolean {
+  const cfg = state.data.chapter.stealthConfig;
+  if (!cfg || state.stealthAlerted) return false;
+  return state.turn <= cfg.stealthTurns;
+}
+
+/** W4-02：解除潛行警戒並切換中北段待機敵軍為 alertAi（預設 aggressive）。 */
+export function triggerStealthAlert(state: GameState, _reason: string): boolean {
+  if (state.stealthAlerted) return false;
+  if (!state.data.chapter.stealthConfig) return false;
+  state.stealthAlerted = true;
+  state.alertTurn = state.turn;
+  for (const u of state.units) {
+    if (!u.alive || u.faction !== 'enemy') continue;
+    if (u.alertAi) {
+      u.ai = u.alertAi;
+      u.stealthDormant = false;
+    } else if (u.stealthDormant) {
+      u.ai = 'aggressive';
+      u.stealthDormant = false;
+    }
+  }
+  return true;
+}
+
+function setTerrainCharAt(chapter: ChapterDef, x: number, y: number, ch: string): void {
+  const row = chapter.map.terrain[y];
+  if (typeof row !== 'string' || x < 0 || x >= row.length) return;
+  chapter.map.terrain[y] = row.slice(0, x) + ch + row.slice(x + 1);
+}
+
+/** W4-02：查詢座標上尚未開啟的鐵柵門。 */
+export function ironGateAt(state: GameState, x: number, y: number): IronGateDef | null {
+  for (const g of state.data.chapter.ironGates ?? []) {
+    const st = state.gates?.[g.id];
+    if (!st?.open && g.x === x && g.y === y) return g;
+  }
+  return null;
+}
+
+/** W4-02：查詢單位相鄰（曼哈頓距離 1）尚未開啟的鐵柵門清單。 */
+export function adjacentIronGates(state: GameState, unit: Unit): IronGateDef[] {
+  return (state.data.chapter.ironGates ?? []).filter((g) => {
+    const st = state.gates?.[g.id];
+    return !st?.open && manhattan(unit, g) === 1;
+  });
+}
+
+function openGateAndRelease(state: GameState, gate: IronGateDef): string[] {
+  if (!state.gates) state.gates = {};
+  const cur = state.gates[gate.id];
+  if (cur) { cur.open = true; cur.hp = 0; }
+  else state.gates[gate.id] = { hp: 0, maxHp: gate.hp, def: gate.def, open: true };
+  setTerrainCharAt(state.data.chapter, gate.x, gate.y, gate.openedTerrain ?? '.');
+  triggerStealthAlert(state, 'gate');
+  const released: string[] = [];
+  const escapeIds = new Set(state.data.chapter.captiveConfig?.escapeCharIds ?? ['captive']);
+  const groupSet = new Set(gate.releasesCaptives ?? []);
+  for (const u of state.units) {
+    if (!u.alive || u.faction !== 'ally_npc') continue;
+    const match = groupSet.has(u.uid) || groupSet.has(u.charId) || (!!u.captiveGroup && groupSet.has(u.captiveGroup));
+    if (!match) continue;
+    if (escapeIds.has(u.charId)) u.ai = 'escape';
+    released.push(u.uid);
+  }
+  return released;
+}
+
+/** W4-02：檢查單位是否可開鎖相鄰鐵柵門（盜賊／潛行免費，其餘需 door_key）。 */
+export function canUnlockGate(
+  state: GameState, unit: Unit, gateId?: string,
+): { ok: true; gate: IronGateDef; free: boolean } | { ok: false; reason: string } {
+  if (!unit.alive || unit.faction !== 'player') return { ok: false, reason: '僅存活我方單位可開鎖' };
+  const adj = adjacentIronGates(state, unit);
+  const gate = gateId ? adj.find((g) => g.id === gateId) : adj[0];
+  if (!gate) return { ok: false, reason: '相鄰沒有可開啟的鐵柵門' };
+  const isRogue = unit.classId === 'rogue' || state.data.classes.get(unit.classId)?.movType === 'stealth';
+  if (isRogue) return { ok: true, gate, free: true };
+  const hasKey = (unit.items ?? unit.inventory).some((i) => i.itemId === 'door_key' && i.uses > 0);
+  if (!hasKey) return { ok: false, reason: '需要牢門鑰匙或盜賊開鎖' };
+  return { ok: true, gate, free: false };
+}
+
+/** W4-02：開鎖鐵柵門（非盜賊消耗 1 次 door_key），開門後地形轉通行並釋放俘虜、解除潛行警戒。 */
+export function unlockGate(
+  state: GameState, unit: Unit, gateId?: string,
+): { ok: true; gateId: string; consumedKey: boolean; releasedUids: string[] } | { ok: false; reason: string } {
+  const chk = canUnlockGate(state, unit, gateId);
+  if (!chk.ok) return chk;
+  let consumedKey = false;
+  if (!chk.free) {
+    const idx = (unit.items ?? []).findIndex((i) => i.itemId === 'door_key' && i.uses > 0);
+    if (idx >= 0) {
+      unit.items[idx].uses -= 1;
+      if (unit.items[idx].uses <= 0) unit.items.splice(idx, 1);
+      syncInventory(unit);
+      consumedKey = true;
+    } else {
+      const invIdx = unit.inventory.findIndex((i) => i.itemId === 'door_key' && i.uses > 0);
+      if (invIdx < 0) return { ok: false, reason: '沒有可用的牢門鑰匙' };
+      unit.inventory[invIdx].uses -= 1;
+      if (unit.inventory[invIdx].uses <= 0) unit.inventory.splice(invIdx, 1);
+      consumedKey = true;
+    }
+  }
+  const releasedUids = openGateAndRelease(state, chk.gate);
+  return { ok: true, gateId: chk.gate.id, consumedKey, releasedUids };
+}
+
+/** W4-02：物理破壞鐵柵門（傷害 = max(1, 攻 - 門防)，無法反擊；歸零開門放俘虜並觸發警戒）。 */
+export function attackGate(
+  state: GameState, unit: Unit, gateId: string,
+): { ok: true; gateId: string; damage: number; hpLeft: number; destroyed: boolean; releasedUids: string[] } | { ok: false; reason: string } {
+  if (!unit.alive || unit.faction !== 'player') return { ok: false, reason: '僅存活我方單位可攻擊鐵柵門' };
+  const gate = (state.data.chapter.ironGates ?? []).find((g) => g.id === gateId);
+  if (!gate) return { ok: false, reason: '找不到指定鐵柵門' };
+  const st = state.gates?.[gate.id];
+  if (!st || st.open) return { ok: false, reason: '鐵柵門已經開啟' };
+  if (manhattan(unit, gate) !== 1) return { ok: false, reason: '需與鐵柵門相鄰才能攻擊' };
+  const wInst = unit.weapons?.[unit.equippedWeaponIndex ?? 0] ?? unit.weapons?.[0];
+  const wDef = wInst ? state.data.weapons.get(wInst.itemId) : undefined;
+  const atk = (wDef?.magic ? unit.stats.mag : unit.stats.str) + (wDef?.might ?? 0);
+  const damage = Math.max(1, atk - st.def);
+  st.hp = Math.max(0, st.hp - damage);
+  triggerStealthAlert(state, 'attack_gate');
+  if (st.hp <= 0) {
+    const releasedUids = openGateAndRelease(state, gate);
+    return { ok: true, gateId: gate.id, damage, hpLeft: 0, destroyed: true, releasedUids };
+  }
+  return { ok: true, gateId: gate.id, damage, hpLeft: st.hp, destroyed: false, releasedUids: [] };
+}
+
+/** W4-02：統計 Ch.06 俘虜存活數與分級獎勵（6/6 滿額、4–5 標準、≤3 無額外獎勵；全滅不 Game Over）。 */
+export function evaluateCaptiveSurvivors(state: GameState): {
+  survived: number;
+  total: number;
+  tier: 'full' | 'standard' | 'none';
+  bonusBexp: number;
+  bonusItemId?: string;
+} {
+  const cfg = state.data.chapter.captiveConfig;
+  if (!cfg || cfg.charIds.length === 0) return { survived: 0, total: 0, tier: 'none', bonusBexp: 0 };
+  const allowed = new Set(cfg.charIds);
+  const tracked = state.units.filter((u) => allowed.has(u.charId));
+  const total = tracked.length || cfg.charIds.length;
+  const survived = tracked.filter((u) => u.alive || u.escaped).length;
+  if (total > 0 && survived === total) {
+    return {
+      survived,
+      total,
+      tier: 'full',
+      bonusBexp: cfg.fullRewardBexp ?? 200,
+      ...(cfg.fullRewardItemId ? { bonusItemId: cfg.fullRewardItemId } : {}),
+    };
+  }
+  if (survived >= 4) {
+    return {
+      survived,
+      total,
+      tier: 'standard',
+      bonusBexp: cfg.standardRewardBexp ?? 100,
+    };
+  }
+  return { survived, total, tier: 'none', bonusBexp: 0 };
 }
 
 /** W3-02 歌姬再行動固定獲得經驗值（不隨等級衰減）。 */
@@ -726,6 +916,11 @@ export function endFactionTurnStatuses(state: GameState, faction: Faction): void
     tickStatusesTurnEnd(u);
   }
   tickFactionHate(state, faction);
+  // W4-02：第 stealthTurns 回合敵方階段結束後自動換班發現，解除潛行警戒
+  const sc = state.data.chapter.stealthConfig;
+  if (sc && faction === 'enemy' && !state.stealthAlerted && state.turn >= sc.stealthTurns) {
+    triggerStealthAlert(state, 'turn_limit');
+  }
 }
 
 /**
@@ -789,11 +984,24 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
     const saved = suspend.minerCages?.[c.id];
     minerCages[c.id] = saved === 'rescued' || saved === 'executed' ? saved : 'trapped';
   }
+  const hasIronGates = (data.chapter.ironGates?.length ?? 0) > 0;
+  const stateData = hasIronGates
+    ? { ...data, chapter: { ...data.chapter, map: { ...data.chapter.map, terrain: [...data.chapter.map.terrain] } } }
+    : data;
+  const gates: Record<string, GateState> = {};
+  for (const g of data.chapter.ironGates ?? []) {
+    const saved = suspend.gates?.[g.id];
+    gates[g.id] = saved ? { ...saved } : { hp: g.hp, maxHp: g.hp, def: g.def, open: false };
+    if (gates[g.id].open) setTerrainCharAt(stateData.chapter, g.x, g.y, g.openedTerrain ?? '.');
+  }
   return {
-    data, units, turn: suspend.turn, phase: suspend.phase,
+    data: stateData, units, turn: suspend.turn, phase: suspend.phase,
     rng: new Rng(seed), reinforcementsDone: new Set(suspend.eventsDone),
     openedChests: new Set(suspend.openedChests ?? []),
     minerCages,
+    gates,
+    stealthAlerted: !!suspend.stealthAlerted,
+    ...(typeof suspend.alertTurn === 'number' ? { alertTurn: suspend.alertTurn } : {}),
     factionHate: suspend.factionHate ? structuredClone(suspend.factionHate) : {},
     refreshedThisTurn: new Set(suspend.refreshedThisTurn ?? []),
     rivalTalkUnlocked: new Set(suspend.rivalTalkUnlocked ?? []),

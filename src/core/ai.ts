@@ -25,6 +25,9 @@ export interface AiContext {
   escapeTiles?: readonly Pos[];
   /** third_party_hate 額外仇恨加成（如遭第三方攻擊後對該陣營 +80，持續 3 回合）。 */
   hateBonus?: Partial<Record<AiTeam, number>>;
+  /** W4-02：潛行警戒是否仍在生效中，及警戒線 Y 座標。 */
+  stealthActive?: boolean;
+  alertLineY?: number;
 }
 
 /** 宿敵避開難民格規則（LEVEL_DESIGN_CH02_14 §一）：黑羽司與霧島朔強制不攻擊友軍難民。 */
@@ -194,6 +197,32 @@ export function decideAi(
   const stay: AiDecision = { moveTo: { x: unit.x, y: unit.y }, path: [{ x: unit.x, y: unit.y }] };
   const weapon = equippedWeapon(data, unit);
   const foes = units.filter((u) => u.alive && areFactionsHostile(unitTeam(unit), unitTeam(u)));
+
+  // W4-02 潛行警戒期間：位於警戒線內（y <= alertLineY - 1）或標記 stealthDormant 之敵軍待機
+  if (ctx?.stealthActive && unit.faction === 'enemy') {
+    const dormant = !!unit.stealthDormant || (typeof ctx.alertLineY === 'number' && unit.y <= ctx.alertLineY - 1);
+    if (dormant) return { ...stay, action: 'wait' };
+  }
+
+  // W4-02 escape AI：通用俘虜獲釋後純移動朝脫出點撤離，不主動攻擊
+  if (unit.ai === 'escape') {
+    const escapes = ctx?.escapeTiles ?? chapter.escapeTiles ?? [];
+    if (escapes.length === 0) return { ...stay, action: 'wait' };
+    const range = movementRange(data, chapter, units, unit);
+    const distMap = escapeDistanceMap(data, chapter, units, unit, escapes);
+    let bestEsc: { score: number; tile: { x: number; y: number; path: Pos[] } } | null = null;
+    for (const tile of range.values()) {
+      const bfsDist = distMap.get(keyOf(tile.x, tile.y));
+      const manhDist = Math.min(...escapes.map((e) => manhattan(tile, e)));
+      const escDist = bfsDist ?? (manhDist + 50);
+      const reachedBonus = escDist === 0 ? 10000 : 0;
+      const score = reachedBonus - escDist * 100 - manhDist * 5 - tile.cost;
+      if (!bestEsc || score > bestEsc.score) bestEsc = { score, tile };
+    }
+    return bestEsc
+      ? { moveTo: { x: bestEsc.tile.x, y: bestEsc.tile.y }, path: bestEsc.tile.path, action: 'wait' }
+      : { ...stay, action: 'wait' };
+  }
 
   // ally_npc_escort AI（W2-06／W3-01／Q1）：僅符合章節 escortCharId（如 supply_cart）朝脫出點前進；非護送車（如 kotone）改朝最近我方靠攏且不自動脫出
   if (unit.ai === 'ally_npc_escort') {

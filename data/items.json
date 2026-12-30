@@ -263,5 +263,20 @@
         "price": 0,
         "effect": "forge_material",
         "prepOnly": true
+    },
+    {
+        "id": "door_key",
+        "name": "牢門鑰匙",
+        "type": "item",
+        "might": 0,
+        "hit": 100,
+        "crit": 0,
+        "weight": 0,
+        "range": [0, 0],
+        "uses": 1,
+        "reqWlv": 1,
+        "magic": false,
+        "price": 150,
+        "effect": "unlock_door"
     }
 ]
