@@ -154,7 +154,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | **Ch.03** | **`ch03BattleMine`** | **`bg_ch03_battle_mine.webp`** | **2560×720** | **地下血色礦坑（昏暗火把坑道、礦車鐵軌、木撐架與遠處鐵牢）；供 Ch.03 全礦坑格專用** | **✅ 原生 2W 完工並已接線（封板 PASS）** |
 | **Ch.04** | **`ch04BattleNight`** | **`bg_ch04_battle_night.webp`** | **2560×720** | **夜間黎明堡石造庭院（月光、燃燒火盆、城牆石柱與反抗軍旗）；供 Ch.04 夜間守城專用** | **✅ 原生 2W 完工並已接線（封板 PASS）** |
 | **Ch.05** | **`ch05BattleCanyon`** | **`bg_ch05_battle_canyon.webp`** | **2560×720** | **荒岩峽谷十字糧道、高崖隘口與揚塵** | **✅ 原生 2W 完工並已接線（封板 PASS）** |
-| **Ch.06** | **`ch06BattlePrison`**／`ch06BattleFurnace` | **`bg_ch06_battle_prison.webp`**、`bg_ch06_battle_furnace.webp` | **2560×720** | **冰冷結晶監牢走廊（已實裝）／幽紫靈魂熔爐分廠核心室** | **✅ `prison` 已完工接線（待 L3 PASS）** |
+| **Ch.06** | **`ch06BattlePrison`**／`ch06BattleFurnace` | **`bg_ch06_battle_prison.webp`**、`bg_ch06_battle_furnace.webp` | **2560×720** | **冰冷結晶監牢走廊（已實裝）／幽紫靈魂熔爐分廠核心室** | **✅ `prison` 已完工接線（封板 PASS）** |
 | Ch.07 | `ch07BattleWestland` | `bg_ch07_battle_westland.webp` | 2560×720 | 西境黃昏平原、糧倉村落與騎兵大道 | 規劃定案（Ch.07 批次） |
 | Ch.08 | `ch08BattleBloodyPlains` | `bg_ch08_battle_bloody_plains.webp` | 2560×720 | 血色殘陽大平原會戰、遍野戰旗與硝煙 | 規劃定案（Ch.08 批次） |
 | Ch.09 | `ch09BattleBurningFort` | `bg_ch09_battle_burning_fort.webp` | 2560×720 | 戰火燃燒的黎明堡城街與鍛冶工坊爐火 | 規劃定案（Ch.09 批次） |
@@ -166,7 +166,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 
 ## 7. 全 15 章地圖底圖規劃總表（Ch.00–Ch.14 擴充索引）
 
-> 本表將 `MAP_BG_SPEC` 從單章擴充至全作 15 章規格索引；所有底圖依 `格數 × 120px` 產出（2x Retina）並遵循 `STYLE_LOCK.md` 低飽和戰記色調。截至 Ch.06 實機 QA，Ch.01–Ch.06 地圖底圖與原生 2W 戰鬥全景皆已入庫上線；Ch.07–Ch.14 依製作批次逐章展開精確座標表。
+> 本表將 `MAP_BG_SPEC` 從單章擴充至全作 15 章規格索引；所有底圖依 `格數 × 120px` 產出（2x Retina）並遵循 `STYLE_LOCK.md` 低飽和戰記色調。截至 Ch.06 封板 PASS，Ch.01–Ch.06 地圖底圖與原生 2W 戰鬥全景皆已完工上線；Ch.07–Ch.14 依製作批次逐章展開精確座標表。
 
 | 章節 | 地圖網格 | 底圖建議像素（120px/格） | 核心地景主題 | 對應戰鬥全景背景需求 | 狀態 |
 | :--- | :---: | :---: | :--- | :--- | :---: |
@@ -176,7 +176,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | Ch.03 血色礦坑 | 24×16 | 2880×1920 | 地下礦坑／礦車軌道／4 組鐵牢／北側督軍高台 | `bg_ch03_battle_mine.webp`（昏暗火把礦坑 `2W` 全景） | ✅ 已完工（封板 PASS） |
 | Ch.04 黎明堡之夜 | 22×18 | 2640×2160 | 夜間黎明堡／中央旗幟廣場／四面城牆與雙城門 | `bg_ch04_battle_night.webp`（夜間要塞庭院 `2W` 全景） | ✅ 已完工（封板 PASS） |
 | Ch.05 斷罪的十字路 | 26×18 | 3120×2160 | 峽谷糧道／岩壁隘口／中央十字交匯點 | `bg_ch05_battle_canyon.webp`（峽谷岩道 `2W` 全景） | ✅ 已完工（封板 PASS） |
-| Ch.06 聖痕的真相 | 24×18 | 2880×2160 | 室內監牢／結晶管線／鐵柵牢區／熔爐分廠核心室 | `bg_ch06_battle_prison.webp`（結晶監牢大廳 `2W` 全景） | ✅ 已入庫（待 L3 PASS） |
+| Ch.06 聖痕的真相 | 24×18 | 2880×2160 | 室內監牢／結晶管線／鐵柵牢區／熔爐分廠核心室 | `bg_ch06_battle_prison.webp`（結晶監牢大廳 `2W` 全景） | ✅ 已完工（封板 PASS） |
 | Ch.07 舊土的鐵騎 | 26×18 | 3120×2160 | 西境平原／中央糧倉村落／雙騎兵大道／西側雙橋 | 西境黃昏平原 `2W` 全景 | 規劃中 |
 | Ch.08 大平原會戰 | 30×20 | 3600×2400 | 血色黃昏大平原／西側難民道／散落林地與村落 | 血色黃昏戰場 `2W` 全景 | 規劃中 |
 | Ch.09 黎明堡陷落與反擊 | 26×20 | 3120×2400 | 戰火黎明堡／中央指揮塔／東側鍛冶工坊／雙城門 | 烈焰堡壘街道 `2W` 全景 | 規劃中 |

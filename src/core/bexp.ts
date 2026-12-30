@@ -10,6 +10,7 @@ export const CHAPTER_PAR_TURNS: Record<string, number> = {
   chapter03: 10,
   chapter04: 10,
   chapter05: 10,
+  chapter06: 14,
 };
 
 export interface BexpLine {

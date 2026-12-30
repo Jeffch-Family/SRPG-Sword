@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="theme-color" content="#0a1428" />
 <link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+<link rel="icon" href="./favicon.ico" sizes="any" />
 <title>異界流放戰記 — 第一章　邊境要塞突圍</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -741,7 +743,7 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
     <div id="toast" class="overlay"></div>
     <div id="title-screen" class="overlay">
       <div class="title-ornament" aria-hidden="true"></div><h1>異界流放戰記</h1><div class="title-divider" aria-hidden="true"><i></i></div>
-      <div class="sub">法爾塞利亞戰記　・　Ch.01–05</div>
+      <div class="sub">法爾塞利亞戰記　・　Ch.01–06</div>
       <div id="title-mode-toggle" role="radiogroup" aria-label="遊戲模式選擇">
         <button type="button" class="mode-pill on" data-game-mode="casual" aria-checked="true">休閒模式<small>陣亡重傷撤退</small></button>
         <button type="button" class="mode-pill" data-game-mode="classic" aria-checked="false">經典模式<small>可戰死・可購復活藥水</small></button>
@@ -2137,10 +2139,13 @@ html.debug-off #debug,html.debug-off #stage #debug,html.debug-off #stage.in-prep
 #unit-card .uc-detail-btn{min-width:44px!important;min-height:44px!important}
 #prep button{min-height:44px}
 @media (max-width:960px){
-  #turn-banner{left:34%!important;padding:5px 10px!important;font-size:13px!important;letter-spacing:.08em!important}
+  #gold-bar{left:max(6px,var(--safe-l))!important;padding:5px 8px!important;font-size:12px!important;height:34px!important;line-height:22px!important;white-space:nowrap!important}
+  #party-toggle{left:calc(max(6px,var(--safe-l)) + 96px)!important;height:34px!important;padding:0 8px!important;gap:4px!important;font-size:11.5px!important;white-space:nowrap!important}
+  #party-toggle .pt-pending{font-size:10.5px!important;padding-left:4px!important}
+  #turn-banner{left:calc(max(6px,var(--safe-l)) + 236px)!important;transform:none!important;height:34px!important;line-height:22px!important;padding:5px 9px!important;font-size:12px!important;letter-spacing:.06em!important;white-space:nowrap!important}
   #objective-bar{top:46px!important;max-width:60cqw!important;font-size:11px!important;padding:3px 10px!important;min-height:28px!important}
-  #sys-bar{gap:3px!important}
-  #sys-bar button{height:38px!important;min-height:38px!important;min-width:44px!important;padding:0 8px!important;font-size:11.5px!important}
+  #sys-bar{right:max(6px,var(--safe-r))!important;gap:3px!important}
+  #sys-bar button{height:38px!important;min-height:38px!important;min-width:44px!important;padding:0 6px!important;font-size:11px!important;letter-spacing:.02em!important}
   #prep .prep-tab,#prep button{min-height:44px!important}
 }
 /* ===== W3B-02 Q2/Q3：BEXP 徽章、鍛冶四分頁／素材條、破損標記、演習卡 ===== */
