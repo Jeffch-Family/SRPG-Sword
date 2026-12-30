@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, chestAt, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -512,7 +512,7 @@ function refreshHud() {
   const ovEl = document.getElementById('overload-countdown');
   if (ovEl) {
     const ov = overloadCountdownView(state);
-    if (ov.visible) {
+    if (ov.visible && !['title', 'prep', 'dialogue', 'over'].includes(mode)) {
       ovEl.style.display = 'block';
       ovEl.textContent = ov.text;
       ovEl.classList.toggle('warn', ov.warning);
@@ -572,6 +572,7 @@ function refreshHud() {
   gb.style.display = battleOverlayHidden || ['title', 'prep', 'dialogue'].includes(mode) ? 'none' : 'block';
   const vb = document.getElementById('version-badge');
   if (vb) { const showVb = !battleOverlayHidden && versionBadgeVisible(mode); vb.style.display = showVb ? 'block' : 'none'; vb.style.visibility = showVb ? 'visible' : 'hidden'; } // 版本浮水印僅標題畫面，右下殘字真隱藏
+  mapScene.syncProps(state);
   mapScene.syncUnits(state.units, selected?.uid, hpOverride ?? undefined);
   renderMinimap();
   ($('anim-toggle') as HTMLElement).style.display = battleOverlayHidden || ['title', 'prep', 'dialogue', 'over'].includes(mode) ? 'none' : 'block';
@@ -621,7 +622,7 @@ function showUnitCard(u: Unit | null) {
   const wb = $('weapon-bar');
   if (w) { const it = equippedItem(data, u); wb.innerHTML = `${weaponTypeSvg(w.type)}<span>${w.name}</span><b>${it?.uses ?? w.uses}/${w.uses}</b>`; wb.style.display = 'flex'; }
   else wb.style.display = 'none';
-  $('terrain-info').textContent = terrainInfoText(terr); // #22-v7 完整字串不截斷
+  $('terrain-info').textContent = terrainInfoText(terr) + interactiveTileHint(u.x, u.y); // #22-v7 完整字串不截斷
 }
 
 
@@ -856,17 +857,21 @@ function showCommands(u: Unit) {
       const res = openChest(state, campaign, u);
       if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
       sfx.coin();
+      mapScene.syncProps(state);
       const itemName = res.itemId ? (data.weapons.get(res.itemId)?.name ?? res.itemId) : '';
       const parts = [itemName ? `獲得 ${itemName}${res.deliveredTo === 'convoy' ? '（送入倉庫）' : ''}` : '', res.gold > 0 ? `獲得 ${res.gold} G` : ''].filter(Boolean);
       toast(parts.join('、') || '開啟了寶箱！');
       finishUnit();
     }, false, 'cmd-item');
+  } else if (chestAt(state, u.x, u.y)) {
+    toast('需要寶箱鑰匙或潛行職業才可開箱', 2400);
   }
   if (canRescueMinerCage(state, u).ok) {
     mk(cmdSvg('M12 4 A4 4 0 1 0 12 12 A4 4 0 1 0 12 4 M5 20 C5 16 19 16 19 20 M16 7 L20 11 M20 7 L16 11'), '救援', () => {
       const res = rescueMinerCage(state, u);
       if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
       sfx.confirm();
+      mapScene.syncProps(state);
       toast(res.allRescued ? `全數礦工（${res.rescuedCount}/${res.totalCount}）已成功救出！` : `救出礦工俘虜（${res.rescuedCount}/${res.totalCount}）`);
       finishUnit();
     }, false, 'cmd-heal');
@@ -912,6 +917,7 @@ function showCommands(u: Unit) {
         const res = unlockGate(state, u, gate.id);
         if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
         sfx.confirm();
+        mapScene.syncProps(state);
         mapScene.syncUnits(state.units);
         toast(res.releasedUids.length ? '鐵柵門已開啟，牢內俘虜獲釋！' : '鐵柵門已開啟！', 2200, 'gold');
         finishUnit();
@@ -921,6 +927,7 @@ function showCommands(u: Unit) {
       const res = attackGate(state, u, gate.id);
       if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
       sfx.hit();
+      mapScene.syncProps(state);
       mapScene.syncUnits(state.units);
       toast(res.destroyed ? '鐵柵門已破壞，牢內俘虜獲釋！' : `對鐵柵門造成 ${res.damage} 傷害（剩餘 HP ${res.hpLeft}）`, 2200, 'gold');
       finishUnit();
@@ -2448,10 +2455,27 @@ function endDialogue() {
   done();
 }
 
+/** 互動格／戰術格提示文字（接在地形欄後，不覆寫既有 terrainInfoText 格式）。 */
+function interactiveTileHint(x: number, y: number): string {
+  const ch = state?.data.chapter ?? data.chapter;
+  if (state && chestAt(state, x, y)) return '｜🗝 寶箱（開箱需鑰匙／潛行）';
+  const cage = (ch.minerCages ?? []).find((c) => c.x === x && c.y === y);
+  if (cage && (state?.minerCages?.[cage.id] ?? 'trapped') === 'trapped') return '｜⛓ 礦工牢籠（相鄰救援）';
+  const gate = (ch.ironGates ?? []).find((g) => g.x === x && g.y === y);
+  if (gate) {
+    const gs = state?.gates?.[gate.id];
+    if (gs && !gs.open) return `｜🚪 鐵柵門 HP ${gs.hp}/${gs.maxHp}（開鎖／破門）`;
+    if (gs?.open) return '｜🚪 鐵柵門（已開啟）';
+  }
+  if ((ch.objectiveTiles ?? []).some((o) => o.x === x && o.y === y)) return '｜🚩 防守據點';
+  if ((ch.escapeTiles ?? []).some((e) => e.x === x && e.y === y)) return '｜🏃 脫出區';
+  return '';
+}
+
 /** #22-v9 點任何格（含空地/取消檢視）左下地形條即時刷新為游標格真實地形，不殘留前目標。 */
 function updateTerrainInfoAt(x: number, y: number) {
   if (x < 0 || y < 0 || x >= data.chapter.map.width || y >= data.chapter.map.height) return;
-  $('terrain-info').textContent = terrainInfoText(terrainAt(data, data.chapter, x, y));
+  $('terrain-info').textContent = terrainInfoText(terrainAt(data, data.chapter, x, y)) + interactiveTileHint(x, y);
 }
 function onTileClick(x: number, y: number) {
   cursor = { x, y };
@@ -3508,7 +3532,8 @@ async function init() {
       .then(() => preloadChapterAssets('ch02', { backgroundUrls: [BACKGROUNDS.ch02BattleScorched] }))
       .then(() => preloadChapterAssets('ch03', { backgroundUrls: [BACKGROUNDS.ch03BattleMine] }))
       .then(() => preloadChapterAssets('ch04', { backgroundUrls: [BACKGROUNDS.ch04BattleNight] }))
-      .then(() => preloadChapterAssets('ch05', { backgroundUrls: [BACKGROUNDS.ch05BattleCanyon] }))) // Ch.01–05 2W 戰鬥背景預載
+      .then(() => preloadChapterAssets('ch05', { backgroundUrls: [BACKGROUNDS.ch05BattleCanyon] }))
+      .then(() => preloadChapterAssets('ch06', { backgroundUrls: [BACKGROUNDS.ch06BattlePrison] }))) // Ch.01–06 2W 戰鬥背景預載
     .catch(() => null);
   document.addEventListener('pointerdown', () => warAmbience.warmup(), { once: true }); // #26-A7 AudioContext首觸預建，首戰不臨時建
   app.stage.addChild(mapScene.root, battleScene.root);
@@ -3905,6 +3930,28 @@ function setupQaModeUi() {
     healAll: qaHealAll,
     winChapter: qaWinChapter,
     jumpChapter: qaJumpChapter,
+    focusTile: (x: number, y: number) => mapScene.focusTile(x, y),
+    tileScreenPos: (x: number, y: number) => {
+      const rect = app.canvas.getBoundingClientRect();
+      const pt = mapScene.tileToLogical(x, y);
+      return {
+        x: rect.left + (pt.x / W) * rect.width,
+        y: rect.top + (pt.y / H) * rect.height,
+      };
+    },
+    getState: () => ({
+      mode,
+      turn: state?.turn,
+      phase: state?.phase,
+      chapterId: data?.chapter?.id,
+      units: state?.units?.map((u) => ({
+        uid: u.uid, charId: u.charId, faction: u.faction,
+        x: u.x, y: u.y, hp: u.hp, maxHp: u.maxHp, alive: u.alive, acted: u.acted,
+      })),
+      gates: state?.gates,
+      openedChests: [...(state?.openedChests ?? [])],
+      flags: campaign?.flags,
+    }),
   };
 
   const bar = document.createElement('div');

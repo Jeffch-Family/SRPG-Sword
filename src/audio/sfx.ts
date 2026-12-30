@@ -508,6 +508,14 @@ function playSeViaElement(oggFile: string, vol: number, rate: number, isCast = f
   return tryPlay(0);
 }
 
+function recordQaSfx(key: string) {
+  if (typeof window === 'undefined') return;
+  const w = window as unknown as { __SRPG_QA_SFX__?: string[] };
+  if (!Array.isArray(w.__SRPG_QA_SFX__)) w.__SRPG_QA_SFX__ = [];
+  if (w.__SRPG_QA_SFX__.length >= 100) w.__SRPG_QA_SFX__.shift();
+  w.__SRPG_QA_SFX__.push(key);
+}
+
 function playSe(name: string, vol = 0.9, rate = 1, isCast = false): HTMLAudioElement | null {
   if (!unlocked || muted || pageHidden || seVolume <= 0) return null;
   const file = SE_FILE[name];
@@ -516,6 +524,7 @@ function playSe(name: string, vol = 0.9, rate = 1, isCast = false): HTMLAudioEle
   const minGap = name.includes('Tick') ? 24 : 45; // 逐格音允許較密；其餘防疊加破音
   if (now - (lastPlay.get(name) ?? 0) < minGap) return null;
   lastPlay.set(name, now);
+  recordQaSfx(name);
 
   const ctx = ensureAudioGraph();
   const cached = seBufferCache.get(file);
@@ -686,6 +695,7 @@ export const sfx = {
     const ext = EXTERNAL_SE_FILES.song;
     if (ext && typeof Audio !== 'undefined' && !failedFiles.has(ext) && !muted && !pageHidden) {
       try {
+        recordQaSfx('song');
         const el = new Audio(srcFor(ext));
         el.volume = Math.min(1, 0.72 * getSeVolume());
         attachFallback(el, ext);

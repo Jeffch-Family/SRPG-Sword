@@ -522,6 +522,9 @@ export function victorySummaryText(chapter: ChapterDef): string {
       ? `生存 ${survive} 回合，或擊退強敵（HP≤${retreatBoss.retreatHpPercent}%）`
       : `生存 ${survive} 回合或擊敗 Boss`;
   }
+  if (chapter.victory?.type === 'destroy_object') {
+    return typeof chapter.victory.summary === 'string' ? chapter.victory.summary : '破壞目標核心物件';
+  }
   if (survive) return `生存 ${survive} 回合`;
   if (chapter.victory?.type === 'rout') return '全滅敵軍';
   return '擊敗 Boss';

@@ -79,7 +79,7 @@
 ```text
 y=00: wwwwwwwwttttttttwwwwwwww
 y=01: wwwwwppppttttppppwwwwwbw
-y=02: wwcpppppppppppppppppcwww
+y=02: wwcpppppppppppppppppcppw
 y=03: wwpppwwrrrrrrrrrrwwpppww
 y=04: wppppwwrpppppppprwwppppw
 y=05: wppppppprppwwpprpppppppw
@@ -252,7 +252,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 00 ########..........########
 01 ######..^........^..######
 02 ##C.##..T........T..##.C##
-03 ####....^........^....####
+03 ###.....^........^....####
 04 ###..T..............T..###
 05 ##..^....T......T....^..##
 06 #........................#
@@ -274,7 +274,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 - **友軍初始（`ally_npc`）**：
   - `kotone`（C08 水瀨 琴音，Lv.12 `singer`，裝備 `["dawn_tuning_staff", "clear_song", "mend_staff"]`）：`(12,8)`（我方相鄰對話轉為 `player`；過關存活亦自動入隊）
   - `supply_cart`×3（補給馬車，專屬兵種 `supply_cart`，`movType: "mounted"` 不掛騎兵弱點 trait，**`baseMov: 2`**〔2026-12-28 Q1 平衡熱修由 4 下調至 2，確保 Turn 1–4 觸發三方混戰護送壓力，且 `kotone` 鎖定不自動脫出〕，`HP 36 / Def 8 / Res 6 / Spd 4 / Lck 8 / Con 10`，武器 `[]` 純移動不反擊，AI `ally_npc_escort` 遇阻繞行朝 `E` 脫出）：`(13,8)`, `(12,9)`, `(13,9)`
-- **我方增援**：Turn 2 玩家回合初 `marcus`（C21 馬庫斯，Lv.12 `pegasus_knight`，`flying`，裝備 `["silver_lance", "javelin", "vulnerary"]`）於 `(12,15)` 登場入隊
+- **我方增援**：Turn 2 玩家回合初 `marcus`（C21 馬庫斯，Lv.12 `pegasus_knight`，`flying`，裝備 `["silver_lance", "javelin", "vulnerary", "chest_key"]`）於 `(12,15)` 登場入隊
 - **寶箱座標（`chests` 2 座）**：
   - 東北岩壁內側 `(23,2)` → **`starsteel`（星鋼）** ×1（供 `flying` 飛越 `#` 岩壁直取）
   - 西北岩壁內側 `(2,2)` → **`elixir`（特效藥）** ×1
@@ -341,7 +341,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 02: #########..F...#########
 03: ####.###........###.####
 04: #..#.#...P....P...#.#..#
-05: #T.#D#............#D#.T#
+05: #T..D..............D..T#
 06: #..###....====....###..#
 07: ####..P..======..P..####
 08: #..D................D..#
