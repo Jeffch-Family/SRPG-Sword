@@ -1,0 +1,27 @@
+{
+  "id": "ch06_mio_aurelia",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch06FurnaceCore",
+      "bgm": "battle_rival",
+      "text": "北側聖壇之上，帝國神權聖女奧蕾莉亞與月見里澪正面相對——鏡像對話觸發（FLAG_RIVAL4_CH06_MIO_CLASH）。"
+    },
+    {
+      "speaker": "mio",
+      "side": "left",
+      "expression": "angry",
+      "text": "妳明明也在發抖……為什麼要替吞噬靈魂的偽神賣命？"
+    },
+    {
+      "speaker": "aurelia",
+      "side": "right",
+      "expression": "sad",
+      "text": "……沒有自由的祭品，沒有資格談論黎明。"
+    },
+    {
+      "speaker": null,
+      "text": "奧蕾莉亞僅主動攻擊進入聖壇 3 格內單位，HP 降至 40% 以下撤退（宿敵保護）。"
+    }
+  ]
+}

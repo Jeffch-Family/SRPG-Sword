@@ -1,0 +1,32 @@
+{
+  "id": "ch06_opening",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch06PrisonGate",
+      "bgm": "story_dark",
+      "text": "【軍議提示・宿敵接觸】若遭遇帝國聖女奧蕾莉亞，務必讓月見里澪與其相鄰「對話」或正面交戰，任一皆自動觸發鏡像對話（雙保險）。"
+    },
+    {
+      "speaker": null,
+      "text": "軍議導師（幕後）：「琴音帶回的公文指向聖痕監牢……同學們的遺體被送去那裡，答案一定在裡面。」"
+    },
+    {
+      "speaker": "noah",
+      "side": "left",
+      "expression": "normal",
+      "text": "我劫了三年帝國糧車，監牢的排水道比他們的聖歌還熟。跟緊我，別碰那些發光的管子。"
+    },
+    {
+      "speaker": "kenta",
+      "side": "left",
+      "expression": "smile",
+      "text": "蒼真！是我，健太。我在補給隊混了兩個月，牢區換班表我全背下來了。"
+    },
+    {
+      "speaker": null,
+      "bgm": "map_night",
+      "text": "健太、諾亞匯入出擊陣容，潛入開始——前兩回合敵軍未警覺，攻擊或開門後全圖警戒；鐵柵門可由諾亞開鎖、鑰匙開啟或擊破。"
+    }
+  ]
+}
