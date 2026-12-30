@@ -696,6 +696,7 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
       <button id="suspend-btn" class="clickable">存檔</button>
       <button id="anim-toggle" class="clickable">動畫 ON</button>
       <button id="fullscreen-btn" class="clickable">全屏</button>
+      <button id="settings-btn" class="clickable" title="音量與演出設定">設定</button>
       <button id="mute-btn" class="clickable">音效</button>
     </div>
     <div id="gold-bar" class="overlay"></div>
@@ -728,6 +729,8 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
     <div id="trade-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="戰場交換"></div>
     <div id="confirm-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="確認操作"></div>
     <div id="roster-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="佐倉栞的點名簿與宿敵命運線"></div>
+    <div id="settings-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="系統設定"></div>
+    <div id="credits-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="Credits"></div>
     <div id="toast" class="overlay"></div>
     <div id="title-screen" class="overlay">
       <div class="title-ornament" aria-hidden="true"></div><h1>異界流放戰記</h1><div class="title-divider" aria-hidden="true"><i></i></div>
@@ -741,7 +744,11 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
         <button class="dia-btn title-btn" id="continue-btn" style="display:none">繼續征途</button>
         <button class="dia-btn title-btn" id="suspend-btn-title" style="display:none">繼續中斷戰鬥</button>
       </div>
-      <button class="dia-btn title-btn" id="fullscreen-btn-title">全螢幕</button>
+      <div class="title-sub-actions">
+        <button class="dia-btn title-btn title-util-btn" id="fullscreen-btn-title">全螢幕</button>
+        <button class="dia-btn title-btn title-util-btn" id="settings-btn-title">設定</button>
+        <button class="dia-btn title-btn title-util-btn" id="credits-btn-title">Credits</button>
+      </div>
       <div id="title-music-hint" style="margin-top:18px;font-size:13px;letter-spacing:.25em;color:#bfeaff;opacity:.95;text-shadow:0 0 12px #35c4ff">♪ 點一下畫面開啟音樂</div>
       <div id="title-load-modal" style="display:none" role="dialog" aria-label="選擇存檔格"></div>
     </div>
@@ -2213,4 +2220,26 @@ html.debug-off #debug,html.debug-off #stage #debug,html.debug-off #stage.in-prep
 @media (max-width:680px){
   .roster-book,.rival-grid{grid-template-columns:1fr}
 }
+/* W3B-04 Q7 Settings & Credits modals + title utility buttons */
+#settings-modal,#credits-modal{position:absolute;inset:0;z-index:44;display:flex;align-items:center;justify-content:center;background:rgba(4,8,18,.82);backdrop-filter:blur(3px);padding:12px;box-sizing:border-box}
+.settings-panel{width:min(560px,94cqw);max-height:90cqh;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.settings-list{display:flex;flex-direction:column;gap:10px}
+.settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 10px;border-radius:8px;background:rgba(12,18,34,.82);border:1px solid rgba(120,160,210,.28);font-size:14px}
+.settings-slider-wrap{display:flex;align-items:center;gap:10px;flex:0 0 min(240px,56%)}
+.settings-slider{flex:1;min-height:44px;accent-color:#ffd76a;cursor:pointer}
+.settings-meta{font-size:11.5px;color:#b8c7dc;line-height:1.5;border-top:1px dashed rgba(212,175,55,.28);padding-top:8px}
+.credits-panel{width:min(680px,94cqw);max-height:90cqh;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.credits-section{padding:8px 10px;border-radius:8px;background:rgba(12,18,34,.78);border:1px solid rgba(212,175,55,.26)}
+.credits-section h4{margin:0 0 6px;color:#ffe27a;font-size:13.5px}
+.credits-highlight{font-size:15px;font-weight:900;color:#fff2c6;margin-bottom:4px}
+.credits-note{margin:2px 0;font-size:12px;color:#d6e2f2;line-height:1.5}
+.credits-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12px}
+.credits-list li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dashed rgba(148,163,184,.2);padding:2px 0}
+.cr-label{color:#9be7ff;white-space:nowrap}.cr-credit{color:#f2ead5;text-align:right}
+.credits-tech{margin:0;padding-left:18px;font-size:12px;color:#cbd5e1;line-height:1.55}
+.title-sub-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-top:8px}
+.title-util-btn{min-height:44px!important;padding:6px 16px!important;font-size:13.5px!important}
+#settings-modal .ux-btn,#credits-modal .ux-btn{min-height:44px!important}
+@media (max-width:640px){.credits-list{grid-template-columns:1fr}}
+@media (max-height:520px){.title-sub-actions{margin-top:4px!important;gap:6px!important}.title-util-btn{min-height:38px!important;padding:4px 12px!important;font-size:12px!important}}
 </style>
