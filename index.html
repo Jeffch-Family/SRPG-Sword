@@ -727,6 +727,7 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
     <div id="objective-update-banner" class="overlay" style="display:none"></div>
     <div id="trade-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="戰場交換"></div>
     <div id="confirm-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="確認操作"></div>
+    <div id="roster-modal" class="overlay clickable" style="display:none" role="dialog" aria-label="佐倉栞的點名簿與宿敵命運線"></div>
     <div id="toast" class="overlay"></div>
     <div id="title-screen" class="overlay">
       <div class="title-ornament" aria-hidden="true"></div><h1>異界流放戰記</h1><div class="title-divider" aria-hidden="true"><i></i></div>
@@ -2153,5 +2154,63 @@ html.debug-off #debug,html.debug-off #stage #debug,html.debug-off #stage.in-prep
   #prep-bexp{font-size:11.5px;padding:4px 8px}
   .forge-cols{gap:8px}
   .bexp-actions{flex-direction:column;gap:4px}
+}
+/* ===== W3B-03 Q5/Q6：點名簿＋宿敵命運線、破印／封刃綠鈕、擊破星、固定支援列 ===== */
+#roster-modal{position:absolute;inset:0;z-index:42;display:flex;align-items:center;justify-content:center;background:rgba(4,8,18,.8);backdrop-filter:blur(3px);padding:12px;box-sizing:border-box}
+.roster-panel{width:min(940px,95cqw);max-height:92cqh;display:flex;flex-direction:column;gap:10px;padding:16px 20px;box-sizing:border-box}
+.roster-head{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid rgba(212,175,55,.36);padding-bottom:8px}
+.roster-head h3{margin:0;border:none;padding:0}
+.roster-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.roster-tabs .ux-btn{min-height:44px!important;padding:8px 16px}
+.roster-summary{font-size:12.5px;color:#eadcb5;padding:6px 10px;border-radius:6px;background:rgba(12,18,34,.78);border:1px solid rgba(212,175,55,.32)}
+.roster-book{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow-y:auto;max-height:56cqh;padding:2px}
+.roster-page{background:linear-gradient(180deg,#f5ecd5,#e7d8b6);color:#231c14;border:1px solid #b5965b;border-radius:8px;padding:8px 10px;box-shadow:inset 0 0 18px rgba(120,88,36,.16)}
+.roster-page-head{font-size:12.5px;font-weight:900;color:#5c4218;border-bottom:1px solid rgba(110,80,30,.32);padding-bottom:4px;margin-bottom:4px;letter-spacing:.08em}
+.roster-row{display:grid;grid-template-columns:26px 1fr auto;grid-template-areas:"no name state" "no detail detail";gap:0 6px;padding:4px 2px;border-bottom:1px dashed rgba(92,66,24,.22);font-size:12px;line-height:1.35}
+.roster-no{grid-area:no;font-variant-numeric:tabular-nums;color:#6e5326;font-weight:700}
+.roster-name{grid-area:name;font-weight:800}
+.roster-state{grid-area:state;font-size:11px;font-weight:700;text-align:right;white-space:nowrap}
+.roster-detail{grid-area:detail;font-size:10.5px;color:#59462b}
+.rs-alive .roster-name{color:#1f1912}
+.rs-alive .roster-state{color:#14532d}
+.rs-retreated .roster-state{color:#9a3412}
+.rs-classic_dead .roster-name,.rs-classic_dead .roster-state{color:#52525b}
+.rs-missing .roster-name,.rs-hostile .roster-name{color:#6b7280;font-style:italic}
+.rs-missing .roster-state,.rs-hostile .roster-state{color:#7c2d12}
+.rs-surrendered .roster-state{color:#1d4ed8}
+.rs-story_kia .roster-name{color:#b91c1c;text-decoration:line-through}
+.rs-story_kia .roster-state{color:#991b1b}
+.rs-prologue_absent .roster-name,.rs-prologue_absent .roster-state,.rs-prologue_absent .roster-detail{color:#8c7d65;opacity:.78}
+.roster-foot-notes{font-size:11.5px;color:#d6c9a5;display:flex;flex-direction:column;gap:2px}
+.rival-hint-box{padding:8px 12px;border-radius:8px;border:1px solid rgba(255,215,106,.75);background:rgba(78,56,12,.45);color:#fff2c6;font-size:12.5px;line-height:1.45}
+.rival-hint-box.subtle{border-color:rgba(120,160,210,.35);background:rgba(18,26,44,.65);color:#cbd5e1}
+.rival-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;overflow-y:auto;max-height:54cqh}
+.rival-card{padding:10px 12px;border-radius:8px;border:1px solid rgba(212,175,55,.42);background:rgba(14,19,36,.92);display:flex;flex-direction:column;gap:6px}
+.rival-card.recruited{border-color:#4ade80;background:rgba(14,40,30,.92)}
+.rival-card-head{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;color:#ffe27a}
+.rival-lamps{display:flex;flex-direction:column;gap:5px}
+.rival-lamp-row{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;line-height:1.35}
+.rival-lamp{font-size:14px;line-height:1;width:16px;text-align:center;flex:none;margin-top:2px}
+.rival-lamp.done{color:#4ade80}
+.rival-lamp.active{color:#ffd76a}
+.rival-lamp.upcoming{color:#64748b}
+.rival-lamp.missed{color:#f87171}
+.rival-lamp.skipped_optional{color:#38bdf8}
+.rival-step-text{flex:1;min-width:0;display:flex;flex-direction:column;color:#e2e8f0}
+.rival-step-text span{font-size:10.5px;color:#a9bbd1}
+.rival-step-badge{flex:none;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(30,41,59,.9);color:#cbd5e1}
+.rival-step-badge.done{background:rgba(20,83,45,.95);color:#bbf7d0}
+.rival-step-badge.active{background:rgba(120,80,10,.95);color:#fef08a}
+.rival-step-badge.missed{background:rgba(127,29,29,.95);color:#fecaca}
+.rival-step-badge.skipped_optional{background:rgba(12,74,110,.95);color:#bae6fd}
+.rival-note{font-size:10.5px;color:#93c5fd;border-top:1px dashed rgba(147,197,253,.3);padding-top:4px}
+.prep-roster-btn{margin-top:6px;width:100%;min-height:44px!important;padding:6px 10px!important;font-weight:800!important;border-color:#ffe27a!important;background:linear-gradient(180deg,rgba(92,68,24,.95),rgba(42,30,10,.96))!important;color:#fff5d2!important}
+.cmd-btn.cmd-seal-break{border-color:#6ee7b7!important;background:radial-gradient(circle at 50% 28%,rgba(16,158,100,.98),rgba(4,56,34,.98))!important;color:#ecfdf5!important;box-shadow:0 0 22px rgba(52,211,153,.62)!important}
+.uc-star{color:#ffd76a;font-weight:900;letter-spacing:.03em;text-shadow:0 0 6px rgba(255,215,106,.55)}
+.uc-support-row{margin-top:3px;padding:2px 6px;border-radius:4px;background:rgba(24,54,44,.88);border:1px solid rgba(110,231,183,.5);color:#d1fae5;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fc-star-chip{padding:2px 7px;border-radius:4px;font-size:11.5px;font-weight:800;background:rgba(92,64,8,.92);border:1px solid #ffd76a;color:#fff7cf}
+.fc-sup-chip{padding:2px 7px;border-radius:4px;font-size:11.5px;font-weight:700;background:rgba(16,66,46,.9);border:1px solid #6ee7b7;color:#d1fae5}
+@media (max-width:680px){
+  .roster-book,.rival-grid{grid-template-columns:1fr}
 }
 </style>

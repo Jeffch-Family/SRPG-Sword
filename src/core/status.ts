@@ -116,6 +116,15 @@ export function tickPoisonTurnStart(unit: StatusCarrier): number {
   return before - unit.hp;
 }
 
+/** Q5：Ch.12 黑羽 司狂暴自燃扣血強制鎖 HP=1（永不自焚而死）。 */
+export function tickSelfBurnTurnStart(unit: StatusCarrier & { selfBurnPercent?: number }): number {
+  if (!unit.alive || typeof unit.selfBurnPercent !== 'number' || unit.selfBurnPercent <= 0) return 0;
+  const dmg = Math.max(1, Math.floor((Math.max(1, unit.maxHp) * unit.selfBurnPercent) / 100));
+  const before = unit.hp;
+  unit.hp = Math.max(1, unit.hp - dmg);
+  return before - unit.hp;
+}
+
 /**
  * 受影響方回合結束遞減所有狀態剩餘回合與 Boss 封印冷卻，移除歸零狀態（SKILLS_42 §6-2.4）。
  */

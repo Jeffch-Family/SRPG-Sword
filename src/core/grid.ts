@@ -39,9 +39,20 @@ export function isStealthUnit(data: GameData, unit: Pick<Unit, 'classId'> & { mo
   return unitMovType(data, unit) === 'stealth';
 }
 
+export const INDOOR_CAVALRY_MIN_COST = 2;
+
+export function isIndoorTile(terrain: TerrainDef, chapter?: Pick<ChapterDef, 'indoor'>): boolean {
+  return !!terrain.indoor || !!chapter?.indoor;
+}
+
 export function moveCostOf(data: GameData, chapter: ChapterDef, unit: Unit, x: number, y: number): number {
   const movType = unitMovType(data, unit);
-  return terrainAt(data, chapter, x, y).moveCost[movType] ?? 99;
+  const terr = terrainAt(data, chapter, x, y);
+  const base = terr.moveCost[movType] ?? 99;
+  if (base < 99 && movType === 'mounted' && unit.classId !== 'supply_cart' && isIndoorTile(terr, chapter)) {
+    return Math.max(INDOOR_CAVALRY_MIN_COST, terr.indoor ? base : base + 1);
+  }
+  return base;
 }
 
 /** #22-v4 裝備索引優先；索引失效時退回第一把合法武器並同步索引，槽位順序永不因裝備改變。 */

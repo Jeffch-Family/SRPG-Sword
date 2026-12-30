@@ -38,6 +38,8 @@ import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #2
 import { portraitFor, portraitStyle, dialogueFlipStyle, faceCropFor } from './assets/portraits';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor, storyBgFor, prepBgFor } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, revivePanelHtml, type PrepAsideMode } from './core/prepHall';
+import { rosterModalHtml, ch10KannazukiKillGuard, availableSealBreakCommand, executeSealBreakStrike, type RosterModalTab } from './core/roster';
+import { weaponKillStarBonus, supportCardHtml } from './core/starsSupport';
 
 const $ = (id: string) => document.getElementById(id)!;
 const data = loadGameData();
@@ -261,14 +263,14 @@ async function triggerTurnObjectiveEvents(turn: number, phase: TurnPhase) {
   }
 }
 
-function openConfirmModal(message: string, onConfirm: () => void) {
+function openConfirmModal(message: string, onConfirm: () => void, title = '確認結束回合', confirmLabel = '確定結束') {
   const el = $('confirm-modal');
   el.innerHTML = `<div class="ux-panel" style="max-width:460px">
-    <h3>確認結束回合</h3>
+    <h3>${title}</h3>
     <div class="ux-kv">${message}</div>
     <div class="ux-actions">
       <button class="ux-btn" id="ux-cfm-no">取消</button>
-      <button class="ux-btn primary" id="ux-cfm-yes">確定結束</button>
+      <button class="ux-btn primary" id="ux-cfm-yes">${confirmLabel}</button>
     </div>
   </div>`;
   el.style.display = 'flex';
@@ -276,6 +278,29 @@ function openConfirmModal(message: string, onConfirm: () => void) {
   $('ux-cfm-no').onclick = () => { close(); sfx.cancel(); };
   $('ux-cfm-yes').onclick = () => { close(); sfx.confirm(); onConfirm(); };
   el.onclick = (e) => { if (e.target === el) { close(); sfx.cancel(); } };
+}
+
+function openRosterModal(initialTab: RosterModalTab = 'students') {
+  let activeTab: RosterModalTab = initialTab;
+  const el = $('roster-modal');
+  const close = () => { el.style.display = 'none'; sfx.cancel(); };
+  const render = () => {
+    const battleUnits = state?.units && mode !== 'prep' ? state.units : undefined;
+    el.innerHTML = rosterModalHtml(data, campaign, activeTab, battleUnits);
+    const closeBtn = document.getElementById('roster-close');
+    if (closeBtn) closeBtn.onclick = close;
+    el.querySelectorAll('[data-roster-tab]').forEach((btn) => {
+      (btn as HTMLElement).onclick = () => {
+        unlockAudio();
+        sfx.cursor();
+        activeTab = (btn as HTMLElement).dataset.rosterTab as RosterModalTab;
+        render();
+      };
+    });
+  };
+  el.onclick = (e) => { if (e.target === el) close(); };
+  render();
+  el.style.display = 'flex';
 }
 
 function openTradeModal(actor: Unit, partners: Unit[]) {
@@ -454,6 +479,8 @@ function showUnitCard(u: Unit | null) {
   const w = equippedWeapon(data, u);
   const terr = terrainAt(data, data.chapter, u.x, u.y);
   card.innerHTML = quickCardHtml(data, u, portraitUrl(u), portraitStyle(u.charId, 'face')); // #22-v11 實際渲染模型（稱號獨行/陣營獨立/底行精簡）
+  const supHtml = state?.units ? supportCardHtml(data, u, state.units) : '';
+  if (supHtml) card.insertAdjacentHTML('beforeend', supHtml);
   card.style.display = battleOverlayHidden ? 'none' : 'block';
   const db = document.getElementById('uc-detail-btn');
   if (db) db.onclick = (e) => { e.stopPropagation(); unlockAudio(); sfx.cursor(); showUnitDetail(u); };
@@ -540,7 +567,7 @@ function showUnitDetail(u: Unit) {
         <section class="ud-panel ud-equip-panel">
           <section class="ud-equip-section"><h4>武器欄（${equipModel.weapons.filter((s) => s.item).length}/4）</h4><div class="ud-slots ud-slots-single">${weaponSlots}</div></section>
           <section class="ud-equip-section"><h4>道具／飾品欄（${equipModel.items.filter((s) => s.item).length}/4）</h4><div class="ud-slots ud-slots-single">${itemSlots}</div></section>
-          <div class="ud-desc ud-item-desc-row"><span id="ud-item-desc">Wlv ${u.wlv ?? 1}　W.P. ${u.winPoints ?? 0}　☆=專屬${canDetailEquip ? '　點擊武器可裝備' : '　唯讀'}</span><button id="ud-equip-btn" class="ud-equip-btn" style="display:none">[裝備]</button></div>
+          <div class="ud-desc ud-item-desc-row"><span id="ud-item-desc">Wlv ${u.wlv ?? 1}　W.P. ${u.winPoints ?? 0}${weaponKillStarBonus(u.winPoints).label ? ` <span class="uc-star">${weaponKillStarBonus(u.winPoints).label}</span>` : ''}　☆=專屬${canDetailEquip ? '　點擊武器可裝備' : '　唯讀'}</span><button id="ud-equip-btn" class="ud-equip-btn" style="display:none">[裝備]</button></div>
         </section>
       </div>
       <div class="ud-bottom">
@@ -751,6 +778,22 @@ function showCommands(u: Unit) {
       }
       finishUnit();
     }, false, 'cmd-heal');
+  }
+  const sealCmd = availableSealBreakCommand(state, campaign, u);
+  if (sealCmd) {
+    mk(cmdSvg('M12 2 L15 9 L22 12 L15 15 L12 22 L9 15 L2 12 L9 9 Z'), sealCmd.label, () => {
+      sfx.confirm();
+      hideCommands();
+      const res = executeSealBreakStrike(state, campaign, u, sealCmd.target);
+      if (res.ok) {
+        toast(`${u.name} 發動「${res.label}」！成功解除 ${sealCmd.target.name} 的封印（鎖 HP=1）。`, 3200, 'gold');
+        mapScene.syncUnits(state.units);
+        refreshHud();
+      } else {
+        toast(res.reason);
+      }
+      finishUnit();
+    }, false, 'cmd-seal-break');
   }
   const tradePartners = adjacentTradePartners(state, u);
   if (tradePartners.length > 0) {
@@ -1010,7 +1053,7 @@ function showForecast(target: Unit) {
   partyDrawerOpen = false; // #22-v7 預測卡隱藏抽屜/速查/小地圖/底HUD（CSS in-forecast）
   clearToast(); // #22-v8 預測卡開啟隱藏「選擇攻擊目標」提示條
   mapScene.clearHighlights();
-  const fc = forecast(data, data.chapter, selected, target);
+  const fc = forecast(data, data.chapter, selected, target, state.units);
   const fcExtra = forecastExtraInfo(data, selected, target, fc, campaign.mode ?? 'casual');
   const w = equippedWeapon(data, selected);
   const sgn = (n: number) => (n > 0 ? `+${n}` : `${n}`);
@@ -1024,10 +1067,12 @@ function showForecast(target: Unit) {
     const isLeft = cls === 'left';
     const skillsList = isLeft ? fcExtra.attackerSkills : fcExtra.defenderSkills;
     const skillChips = skillsList.slice(0, 2).map((sk) => `<span class="fc-skill-chip">◆${sk.name} ${sk.chance}%</span>`).join('');
+    const starChip = m && m.killStars > 0 ? `<span class="fc-star-chip">${'★'.repeat(m.killStars)} 命+${m.killStarHit}/必+${m.killStarCrit}</span>` : '';
+    const supChip = m && m.supportPartners.length > 0 ? `<span class="fc-sup-chip">🤝 支援(${m.supportPartners.join('・')})</span>` : '';
     const warnChips = isLeft
       ? `${fcExtra.lethalWarning ? `<span class="fc-warn-chip lethal">⚠ ${fcExtra.lethalClassic ? '致命陣亡危險' : '致死危險'}</span>` : ''}${fcExtra.attackerWeaponBreak ? '<span class="fc-warn-chip break">⚠ 耐久將歸零</span>' : ''}`
       : `${fcExtra.bossLockHint ? `<span class="fc-warn-chip lock">🔒 ${fcExtra.bossLockHint}</span>` : ''}`;
-    const extraDiv = (skillChips || warnChips) ? `<div class="fc-extra-row">${skillChips}${warnChips}</div>` : '';
+    const extraDiv = (skillChips || starChip || supChip || warnChips) ? `<div class="fc-extra-row">${skillChips}${starChip}${supChip}${warnChips}</div>` : '';
     const mods = m ? `
         <div class="fc-mod ${triCls}">相剋 ${m.triangleHit === 0 ? '無' : `命中${sgn(m.triangleHit)} 傷害${sgn(m.triangleDmg)}`}</div>
         ${m.effective ? '<div class="fc-effective-badge">特效</div>' : ''}
@@ -1076,7 +1121,18 @@ function showForecast(target: Unit) {
     </div>`;
   el.style.display = 'block';
   $('stage').classList.add('in-forecast');
-  $('fc-go').onclick = () => { smartApproach = null; forecastBaselineWeaponId = null; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); void doBattle(selected!, target); };
+  $('fc-go').onclick = () => {
+    const startCombat = () => {
+      smartApproach = null; forecastBaselineWeaponId = null; el.style.display = 'none'; $('stage').classList.remove('in-forecast');
+      void doBattle(selected!, target);
+    };
+    const guard = ch10KannazukiKillGuard(state, campaign, target, fc.defenderHpAfter);
+    if (guard.shouldWarn) {
+      openConfirmModal(guard.message, startCombat, guard.title, '仍要開戰');
+      return;
+    }
+    startCombat();
+  };
   $('fc-back').onclick = () => { forecastBaselineWeaponId = null; if (cancelSmartApproach()) return; el.style.display = 'none'; $('stage').classList.remove('in-forecast'); sfx.cancel(); showUnitCard(selected!); showCommands(selected!); };
   // 戰前即時切換武器：只移裝備金框、槽位順序不變，重算預測面板
   el.querySelectorAll('[data-fc-weapon]').forEach((b) => {
@@ -1406,11 +1462,11 @@ async function doBattle(attacker: Unit, defender: Unit) {
   mode = 'battle';
   hideCommands();
   mapScene.clearHighlights();
-  const fc = forecast(data, data.chapter, attacker, defender);
+  const fc = forecast(data, data.chapter, attacker, defender, state.units);
   const terr = terrainAt(data, data.chapter, defender.x, defender.y);
   const hpBefore = new Map(state.units.map((u) => [u.uid, u.hp]));
   const forceSkill = ($('dbg-skill') as HTMLInputElement).checked;
-  const result = resolveCombat(data, data.chapter, attacker, defender, state.rng, { forceSkill, playerInvincible: qaGodMode });
+  const result = resolveCombat(data, data.chapter, attacker, defender, state.rng, { forceSkill, playerInvincible: qaGodMode, units: state.units });
   if (!battleAnimOn) { // 地圖簡易戰鬥模式：不切戰鬥場景，地圖上快速結算
     if (bossFirst) await playBossTalk((attacker.isBoss ? defender : attacker).charId, (attacker.isBoss ? attacker : defender).charId);
     const byUidM = new Map(state.units.map((u) => [u.uid, u]));
@@ -2525,7 +2581,7 @@ function renderPrep() {
       <div class="prep-head-right">${modeBadge}<div id="prep-bexp">✨ BEXP ${campaign.bonusExp ?? 0}</div><div id="prep-gold"><span class="gold-coin">G</span>${campaign.gold} G</div></div></div>
     <div id="prep-tabs">${tabs.map(([t, label]) => `<button data-tab="${t}" class="${prepTab === t ? 'on' : ''}">${label}</button>`).join('')}</div>
     <div id="prep-hall">${prepAsideHtml()}<div id="prep-body">${prepTabHtml()}</div></div>
-    <div id="prep-foot">${promotionEntryHtml()}<button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
+    <div id="prep-foot">${promotionEntryHtml()}<button class="prep-btn" id="prep-roster-foot" data-open-roster="1">📖 點名簿</button><button class="prep-start-btn" id="prep-start">⚔️ 開始出擊</button></div>`;
   el.querySelectorAll('#prep-tabs button').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepTab = (b as HTMLElement).dataset.tab as PrepTab; prepSelItem = null; renderPrep(); };
   });
@@ -2886,6 +2942,9 @@ function bindPrepBody() {
   drawPrepMapCanvas();
   $('prep').querySelectorAll('[data-prep-aside]').forEach((b) => {
     (b as HTMLElement).onclick = () => { unlockAudio(); sfx.cursor(); prepAsideMode = (b as HTMLElement).dataset.prepAside as PrepAsideMode; renderPrep(); };
+  });
+  $('prep').querySelectorAll('[data-open-roster]').forEach((b) => {
+    (b as HTMLElement).onclick = () => { unlockAudio(); sfx.confirm(); openRosterModal('students'); };
   });
   const el = $('prep');
   el.querySelectorAll('[data-member]').forEach((row) => {
