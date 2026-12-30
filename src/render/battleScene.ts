@@ -82,7 +82,13 @@ export class BattleScene {
 
   private tex(url: string): Promise<Texture> {
     let p = this.texPromises.get(url);
-    if (!p) { p = loadTexture(url).then((t) => { this.textures.set(url, t); return t; }); this.texPromises.set(url, p); }
+    if (!p) {
+      p = loadTexture(url).then((t) => { this.textures.set(url, t); return t; }).catch((err) => {
+        if (this.texPromises.get(url) === p) this.texPromises.delete(url);
+        throw err;
+      });
+      this.texPromises.set(url, p);
+    }
     return p;
   }
   /** #26-A7 Gate逾時後貼圖等待上限：慢網/未預載完不再無上限等（舊版gate後mkBg/addFighter仍await至6s，
@@ -147,6 +153,7 @@ export class BattleScene {
     // #23-A-Fix + QA P0-5 + 高配 2W 戰鬥背景（MAP_BG_SPEC §6.1）：Ch.01–Ch.05 全數派發原生 2560×720 2W 全景
     const chId = this.data.chapter.skirmishBaseChapterId ?? this.data.chapter.id;
     const base = battleBgForTerrainGroup(terrainBgGroup(terrainId));
+    if (chId === 'chapter06') return BACKGROUNDS.ch06BattlePrison;
     if (chId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;
     if (chId === 'chapter04') return BACKGROUNDS.ch04BattleNight;
     if (chId === 'chapter03') return BACKGROUNDS.ch03BattleMine;
@@ -182,7 +189,7 @@ export class BattleScene {
     // #23-B 啟動/關卡載入並行預載背景＋全角色8幀（含澪PNG）並decode，點擊攻擊0延遲切入
     // #26-A7 只預載戰鬥真正用的背景+精靈幀入Pixi快取；立繪是DOM img、小人開機已載，
     // 舊版全量並行100+圖與chapterPreloader的probe重複decode互相搶頻寬/主線程。
-    const urls = new Set<string>([
+    const bgUrls = new Set<string>([
       ...['plain', 'forest', 'bridge', 'fort', 'fire', 'village', 'rail'].map((tid) => this.bgUrlFor(tid)),
       BACKGROUNDS.ch01BattlePlain,
       BACKGROUNDS.ch01BattleForest,
@@ -190,10 +197,19 @@ export class BattleScene {
       BACKGROUNDS.ch03BattleMine,
       BACKGROUNDS.ch04BattleNight,
       BACKGROUNDS.ch05BattleCanyon,
+      BACKGROUNDS.ch06BattlePrison,
     ]); // 高配 2W 戰鬥全景一併預載
-    for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) for (const u of Object.values(sheet)) if (u) urls.add(u);
+    const spriteUrlSet = new Set<string>();
+    for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) {
+      for (const u of Object.values(sheet)) if (u && !bgUrls.has(u)) spriteUrlSet.add(u);
+    }
     softDiscTex(); beamTex(); shardTex(); // #26-A7 classFx離屏Canvas紋理預建，首戰不臨時建
-    await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
+    await Promise.all([...bgUrls].map((u) => this.tex(u).catch(() => null)));
+    const spriteUrls = [...spriteUrlSet];
+    for (let i = 0; i < spriteUrls.length; i += 12) {
+      const urls = spriteUrls.slice(i, i + 12);
+      await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
+    }
   }
   async show(attacker: Unit, defender: Unit, terrainId: string,
     opts?: { attackerTerrainId?: string; distance?: number; forceSingle?: boolean; calmEntrance?: boolean; onReady?: () => void }) {

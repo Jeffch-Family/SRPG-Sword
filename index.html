@@ -689,10 +689,12 @@ if(!on)document.documentElement.classList.add('debug-off');}catch(e){document.do
     <div id="terrain-info" class="overlay"></div>
     <div id="turn-banner" class="overlay"></div>
     <button id="objective-bar" class="overlay clickable" title="點擊展開勝敗條件與進度" style="display:none"></button>
-    <div id="overload-countdown" class="overlay" style="display:none;position:absolute;top:52px;left:0;right:0;margin:0 auto;width:fit-content;padding:4px 14px;border-radius:999px;background:rgba(15,23,42,.88);border:1px solid rgba(251,191,36,.75);color:#fde68a;font-size:13px;font-weight:700;letter-spacing:.04em;z-index:26"></div>
+    <div id="overload-countdown" class="overlay" style="display:none;position:absolute;top:56px;left:max(10px,var(--safe-l));width:fit-content;padding:4px 12px;border-radius:999px;background:rgba(15,23,42,.92);border:1px solid rgba(251,191,36,.8);color:#fde68a;font-size:12.5px;font-weight:700;letter-spacing:.04em;z-index:26;box-shadow:0 4px 12px rgba(0,0,0,.45)"></div>
     <style>
       #overload-countdown.warn { color:#fee2e2; border-color:#ef4444; background:rgba(127,29,29,.92); animation:overloadPulse 1s ease-in-out infinite; }
       @keyframes overloadPulse { 0%,100%{opacity:1} 50%{opacity:.55} }
+      #stage.in-title #overload-countdown,#stage.in-prep #overload-countdown,#stage.in-dialogue #overload-countdown,#stage.in-forecast #overload-countdown,#stage.in-battle #overload-countdown,#stage.in-detail #overload-countdown,#stage.in-result #overload-countdown{display:none!important}
+      @media (max-height:520px){#overload-countdown{top:76px!important;font-size:10.5px!important;padding:2px 8px!important}}
     </style>
     <div id="sys-bar" class="overlay">
       <button id="end-turn" class="clickable sys-primary">結束回合</button>

@@ -26,6 +26,12 @@ const TERRAIN_COLORS: Record<string, [number, number]> = {
 
 function hash(x: number, y: number) { let h = (x * 374761393 + y * 668265263) ^ 0x5bf03635; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
 
+export interface MapPropState {
+  openedChests?: Set<string>;
+  minerCages?: Record<string, 'trapped' | 'rescued' | 'executed'>;
+  gates?: Record<string, { hp: number; maxHp: number; open: boolean }>;
+}
+
 export class MapScene {
   root = new Container();
   private backdrop = new Graphics();
@@ -35,6 +41,8 @@ export class MapScene {
   private fitY = 0;
   private pan = { x: 0, y: 0 }; // #22-v7 全幅放大後拖曳/對焦平移（邏輯px）
   private lastFit: ReturnType<typeof mapViewportFit> | null = null;
+  private propLayer = new Container();
+  private lastPropState?: MapPropState;
   private dangerLayer = new Container();
   private highlightLayer = new Container();
   private pathG = new Graphics();
@@ -63,7 +71,7 @@ export class MapScene {
   private cursorPos: {x:number;y:number}|null = null;
   constructor(private data: GameData) {
     this.unitLayer.sortableChildren = true; // Y-sorting：下方列自然遮上方列腳部
-    this.world.addChild(this.terrainLayer, this.waterG, this.dangerLayer, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
+    this.world.addChild(this.terrainLayer, this.waterG, this.propLayer, this.dangerLayer, this.highlightLayer, this.pathG, this.unitLayer, this.fxLayer, this.cursorG);
     this.root.addChild(this.backdrop, this.world);
     this.drawTerrain();
   }
@@ -74,6 +82,7 @@ export class MapScene {
     this.applyViewportFit(cssW, cssH);
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
     this.drawTerrain();
+    this.syncProps(this.lastPropState);
     this.pruneOrphanUnitSprites(); // #22-v8 全螢幕/resize 重繪先清孤兒單位疊層（紅菱徽章殘留根治）
     if (this.lastUnits.length) this.syncUnits(this.lastUnits,this.lastSelected,this.lastHp);
     this.redrawOverlays();
@@ -105,6 +114,12 @@ export class MapScene {
       g.rect(0, 0, W, H).fill(0x1b1614);
       g.rect(0, 0, W, 30).fill({ color: 0x0d0a09, alpha: .35 });
       g.rect(0, H - 30, W, 30).fill({ color: 0x0d0a09, alpha: .4 });
+      return;
+    }
+    if (chId === 'chapter06') {
+      g.rect(0, 0, W, H).fill(0x10131a);
+      g.rect(0, 0, W, 30).fill({ color: 0x07090d, alpha: .4 });
+      g.rect(0, H - 30, W, 30).fill({ color: 0x07090d, alpha: .45 });
       return;
     }
     g.rect(0, 0, W, H).fill(0x2e5c36);
@@ -159,6 +174,12 @@ export class MapScene {
   screenToTile(px: number, py: number) {
     return screenToTileCoords(px, py, this.fitX, this.fitY, this.fitScale, MAP_X, MAP_Y, TILE);
   }
+  tileToLogical(gx: number, gy: number) {
+    return {
+      x: (MAP_X + gx * TILE + TILE / 2) * this.fitScale + this.fitX,
+      y: (MAP_Y + gy * TILE + TILE / 2) * this.fitScale + this.fitY,
+    };
+  }
   /** #22-v8 單一來源清理：highlightLayer/path/cursor 全清後依 last* 集合即時重繪，嚴禁孤兒疊層。 */
   redrawOverlays() {
     const move = this.lastMove, attack = this.lastAttack, heal = this.lastHeal, markers = this.lastHealMarkers;
@@ -181,8 +202,10 @@ export class MapScene {
   setChapter() {
     this.pan = { x: 0, y: 0 };
     this.lastUnits = [];
+    this.lastPropState = undefined;
     this.waterG.clear();
     for (const c of this.terrainLayer.removeChildren()) c.destroy({children:true});
+    for (const c of this.propLayer.removeChildren()) c.destroy({children:true});
     for (const c of this.unitLayer.removeChildren()) c.destroy({children:true});
     for (const c of this.fxLayer.removeChildren()) c.destroy({children:true});
     this.unitSprites.clear();
@@ -582,6 +605,185 @@ export class MapScene {
   }
 
   // Ch.03 血色礦坑地圖底圖（外部化 assets/bg/bg_ch03_map.webp，並疊繪礦車軌道／牢籠／寶箱標記）
+  // 連貫木枕＋雙軌鋼鐵軌道（每格獨立 Graphics＋填色矩形，徹底避開 PixiJS v8 跨路徑連線）
+  private drawRailNetwork(parent: Container) {
+    const ch = this.data.chapter;
+    const isRail = (x: number, y: number) =>
+      x >= 0 && y >= 0 && x < ch.map.width && y < ch.map.height && terrainAt(this.data, ch, x, y).id === 'rail';
+    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
+      if (!isRail(x, y)) continue;
+      const g = new Graphics();
+      const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
+      const cx = px + TILE / 2, cy = py + TILE / 2;
+      const n = isRail(x, y - 1), s = isRail(x, y + 1), w = isRail(x - 1, y), e = isRail(x + 1, y);
+      const horiz = w || e || (!n && !s);
+      const vert = n || s;
+      if (horiz) {
+        for (const ox of [-20, -7, 7, 20]) {
+          if ((ox < 0 && !w && (n || s)) || (ox > 0 && !e && (n || s))) continue;
+          g.rect(cx + ox - 3, cy - 13, 6, 26).fill({ color: 0x3b2a1c, alpha: .85 });
+        }
+        const x0 = w ? px : cx - 22, x1 = e ? px + TILE : cx + 22;
+        const rw = x1 - x0;
+        g.rect(x0, cy - 10, rw, 4).fill({ color: 0x4b5563, alpha: .9 });
+        g.rect(x0, cy - 9.5, rw, 1.5).fill({ color: 0xd1d5db, alpha: .82 });
+        g.rect(x0, cy + 6, rw, 4).fill({ color: 0x4b5563, alpha: .9 });
+        g.rect(x0, cy + 6.5, rw, 1.5).fill({ color: 0xd1d5db, alpha: .82 });
+      }
+      if (vert) {
+        for (const oy of [-20, -7, 7, 20]) {
+          if ((oy < 0 && !n && (w || e)) || (oy > 0 && !s && (w || e))) continue;
+          g.rect(cx - 13, cy + oy - 3, 26, 6).fill({ color: 0x3b2a1c, alpha: .85 });
+        }
+        const y0 = n ? py : cy - 22, y1 = s ? py + TILE : cy + 22;
+        const rh = y1 - y0;
+        g.rect(cx - 10, y0, 4, rh).fill({ color: 0x4b5563, alpha: .9 });
+        g.rect(cx - 9.5, y0, 1.5, rh).fill({ color: 0xd1d5db, alpha: .82 });
+        g.rect(cx + 6, y0, 4, rh).fill({ color: 0x4b5563, alpha: .9 });
+        g.rect(cx + 6.5, y0, 1.5, rh).fill({ color: 0xd1d5db, alpha: .82 });
+      }
+      parent.addChild(g);
+    }
+  }
+
+  /** 繪製可互動／戰術物件層（寶箱／礦工牢籠／鐵柵門／守旗據點／脫出箭頭），每物件獨立 Graphics 防 Pixi v8 路徑串連。 */
+  syncProps(st?: MapPropState) {
+    this.lastPropState = st;
+    for (const c of this.propLayer.removeChildren()) c.destroy();
+    const ch = this.data.chapter;
+    const mk = (lbl: string) => { const g = new Graphics(); g.label = lbl; this.propLayer.addChild(g); return g; };
+
+    // 1. 脫出區 E（翠綠光暈＋角框＋雙層向下箭頭）
+    for (const esc of ch.escapeTiles ?? []) {
+      const g = mk('prop-escape');
+      const px = MAP_X + esc.x * TILE, py = MAP_Y + esc.y * TILE, cx = px + TILE / 2;
+      g.roundRect(px + 4, py + 4, TILE - 8, TILE - 8, 6)
+        .fill({ color: 0x10b981, alpha: .16 })
+        .stroke({ width: 2, color: 0x6ee7b7, alpha: .78 });
+      for (const oy of [18, 30]) {
+        g.beginPath().moveTo(cx - 12, py + oy).lineTo(cx, py + oy + 10).lineTo(cx + 12, py + oy)
+          .stroke({ width: 3.5, color: 0x052e16, alpha: .72, cap: 'round', join: 'round' });
+        g.beginPath().moveTo(cx - 12, py + oy).lineTo(cx, py + oy + 10).lineTo(cx + 12, py + oy)
+          .stroke({ width: 2.2, color: 0xa7f3d0, alpha: .95, cap: 'round', join: 'round' });
+      }
+    }
+
+    // 2. 防守據點旗幟（石座＋金暈＋銅旗桿＋紅金三角戰旗）
+    for (const obj of ch.objectiveTiles ?? []) {
+      const g = mk('prop-objective');
+      const px = MAP_X + obj.x * TILE, py = MAP_Y + obj.y * TILE, cx = px + TILE / 2, cy = py + TILE / 2;
+      g.ellipse(cx, cy + 12, 22, 10).fill({ color: 0xf59e0b, alpha: .2 }).stroke({ width: 2, color: 0xfde047, alpha: .85 });
+      g.ellipse(cx + 2, cy + 14, 14, 5).fill({ color: 0x000000, alpha: .45 });
+      g.ellipse(cx, cy + 12, 11, 5).fill(0x64748b).stroke({ width: 1.5, color: 0xe2e8f0, alpha: .75 });
+      g.rect(cx - 2, py + 4, 4, 38).fill(0xd97706).stroke({ width: 1, color: 0xfef08a, alpha: .9 });
+      g.circle(cx, py + 4, 3.5).fill(0xfde047);
+      g.poly([cx + 2, py + 6, cx + 24, py + 13, cx + 2, py + 23]).fill(0xb91c1c).stroke({ width: 1.4, color: 0xfde047, alpha: .95 });
+      g.poly([cx + 6, py + 12, cx + 14, py + 14, cx + 6, py + 17]).fill(0xfef08a);
+    }
+
+    // 3. 寶箱（手繪木箱＋弧蓋＋金邊鐵帶＋鎖頭＋閃光；已開啟顯示敞開空箱）
+    for (const chest of ch.chests ?? []) {
+      const g = mk('prop-chest');
+      const key = chest.id ?? `${chest.x},${chest.y}`;
+      const opened = st?.openedChests?.has(key) ?? false;
+      const px = MAP_X + chest.x * TILE, py = MAP_Y + chest.y * TILE;
+      const cx = px + TILE / 2, base = py + 47;
+      g.ellipse(cx, base + 2, 20, 6).fill({ color: 0x000000, alpha: .48 });
+      if (!opened) {
+        g.circle(cx, py + 32, 22).fill({ color: 0xfbbf24, alpha: .16 });
+        g.roundRect(cx - 17, py + 26, 34, 21, 3).fill(0x5c361a).stroke({ width: 1.8, color: 0x1c120a });
+        g.roundRect(cx - 18, py + 18, 36, 11, 5).fill(0x854d23).stroke({ width: 1.8, color: 0x1c120a });
+        g.rect(cx - 15, py + 20, 30, 3).fill({ color: 0xb4713a, alpha: .75 });
+        g.rect(cx - 14, py + 18, 4.5, 29).fill(0xd99b26);
+        g.rect(cx + 9.5, py + 18, 4.5, 29).fill(0xd99b26);
+        g.rect(cx - 18, py + 26, 36, 3).fill(0xfbbf24);
+        g.roundRect(cx - 4.5, py + 24, 9, 10, 2).fill(0xfde047).stroke({ width: 1.2, color: 0x713f12 });
+        g.circle(cx, py + 28, 1.6).fill(0x27170b);
+        g.rect(cx - 0.8, py + 28.5, 1.6, 3.2).fill(0x27170b);
+        g.poly([cx, py + 5, cx + 2.5, py + 10.5, cx + 8, py + 13, cx + 2.5, py + 15.5, cx, py + 21, cx - 2.5, py + 15.5, cx - 8, py + 13, cx - 2.5, py + 10.5])
+          .fill({ color: 0xfef9c3, alpha: .95 });
+      } else {
+        g.roundRect(cx - 17, py + 28, 34, 18, 3).fill(0x3f2918).stroke({ width: 1.5, color: 0x1c120a });
+        g.rect(cx - 14, py + 27, 28, 6).fill(0x120c08);
+        g.poly([cx - 18, py + 27, cx - 15, py + 17, cx + 15, py + 17, cx + 18, py + 27])
+          .fill(0x5c361a).stroke({ width: 1.5, color: 0x78716c });
+        g.rect(cx - 14, py + 28, 4, 18).fill(0x78716c);
+        g.rect(cx + 10, py + 28, 4, 18).fill(0x78716c);
+      }
+    }
+
+    // 4. 礦工牢籠（待救：縮身礦工剪影＋鐵柵籠＋銅鎖；已救：開門翠綠勾；處決：碎裂灰木）
+    for (const cage of ch.minerCages ?? []) {
+      const g = mk('prop-cage');
+      const cState = st?.minerCages?.[cage.id] ?? 'trapped';
+      const px = MAP_X + cage.x * TILE, py = MAP_Y + cage.y * TILE, cx = px + TILE / 2;
+      g.ellipse(cx, py + 50, 22, 6).fill({ color: 0x000000, alpha: .5 });
+      if (cState === 'trapped') {
+        g.circle(cx, py + 31, 24).fill({ color: 0x4ade80, alpha: .12 });
+        g.roundRect(cx - 21, py + 12, 42, 38, 3).fill(0x1f242c).stroke({ width: 2, color: 0x64748b });
+        g.rect(cx - 19, py + 43, 38, 6).fill(0x57402a);
+        // 籠內受困礦工剪影（全用獨立填色形狀，不用未閉合 arc）
+        g.ellipse(cx, py + 39, 10, 7).fill(0x9a6f3d);
+        g.circle(cx, py + 27, 6.2).fill(0xe2b890);
+        g.roundRect(cx - 7, py + 20, 14, 6, 3).fill(0x64748b);
+        g.circle(cx, py + 20.5, 2.2).fill(0xfef08a); // 頭燈微光
+        for (const ox of [-16, -8, 0, 8, 16]) {
+          g.rect(cx + ox - 1.5, py + 12, 3, 37).fill(0x334155);
+          g.rect(cx + ox - 0.5, py + 12, 1.1, 37).fill({ color: 0xcbd5e1, alpha: .7 });
+        }
+        g.rect(cx - 21, py + 11, 42, 4).fill(0x475569).stroke({ width: 1.2, color: 0x0f172a });
+        g.rect(cx - 21, py + 45, 42, 4).fill(0x475569).stroke({ width: 1.2, color: 0x0f172a });
+        g.roundRect(cx - 4.5, py + 29, 9, 8.5, 2).fill(0xfbbf24).stroke({ width: 1.2, color: 0x713f12 });
+        g.circle(cx, py + 33, 1.3).fill(0x1f2937);
+      } else if (cState === 'rescued') {
+        g.roundRect(cx - 20, py + 13, 40, 36, 4).fill({ color: 0x064e3b, alpha: .35 }).stroke({ width: 2, color: 0x4ade80, alpha: .85 });
+        g.rect(cx - 20, py + 13, 6, 36).fill(0x475569);
+        g.rect(cx + 14, py + 13, 6, 36).fill(0x475569);
+        g.beginPath().moveTo(cx - 8, py + 31).lineTo(cx - 2, py + 38).lineTo(cx + 10, py + 22)
+          .stroke({ width: 3.5, color: 0x86efac, cap: 'round', join: 'round' });
+      } else {
+        g.beginPath().moveTo(cx - 16, py + 42).lineTo(cx - 2, py + 26)
+          .stroke({ width: 3, color: 0x52525b, cap: 'round' });
+        g.beginPath().moveTo(cx - 5, py + 44).lineTo(cx + 15, py + 32)
+          .stroke({ width: 3, color: 0x52525b, cap: 'round' });
+        g.ellipse(cx, py + 44, 15, 5).fill({ color: 0x27272a, alpha: .85 });
+      }
+    }
+
+    // 5. 鐵柵門 D（未開：石框＋鐵欄＋掛鎖＋損血條；已開／破壞：石地通道＋敞開門框）
+    for (const gate of ch.ironGates ?? []) {
+      const g = mk('prop-gate');
+      const gs = st?.gates?.[gate.id];
+      const isOpen = gs?.open ?? false;
+      const px = MAP_X + gate.x * TILE, py = MAP_Y + gate.y * TILE, cx = px + TILE / 2;
+      if (isOpen) {
+        g.rect(px + 8, py + 4, TILE - 16, TILE - 8).fill(0x3b444f);
+        g.beginPath().moveTo(px + 8, py + Math.round(TILE / 2)).lineTo(px + TILE - 8, py + Math.round(TILE / 2))
+          .stroke({ width: 1.2, color: 0x262d36, alpha: .7 });
+        g.rect(px + 2, py + 6, 7, TILE - 12).fill(0x475569).stroke({ width: 1, color: 0x1e293b });
+        g.rect(px + TILE - 9, py + 6, 7, TILE - 12).fill(0x475569).stroke({ width: 1, color: 0x1e293b });
+        g.rect(px + 10, py + TILE - 10, TILE - 20, 5).fill({ color: 0x94a3b8, alpha: .35 });
+        continue;
+      }
+      g.rect(px + 2, py + 4, TILE - 4, TILE - 8).fill({ color: 0x0f172a, alpha: .75 });
+      g.rect(px + 1, py + 3, 7, TILE - 6).fill(0x64748b).stroke({ width: 1.2, color: 0x0f172a });
+      g.rect(px + TILE - 8, py + 3, 7, TILE - 6).fill(0x64748b).stroke({ width: 1.2, color: 0x0f172a });
+      g.rect(px + 4, py + 5, TILE - 8, 6).fill(0x334155).stroke({ width: 1.2, color: 0x0f172a });
+      g.rect(px + 4, py + TILE - 11, TILE - 8, 6).fill(0x334155).stroke({ width: 1.2, color: 0x0f172a });
+      for (const ox of [-16, -8, 0, 8, 16]) {
+        g.rect(cx + ox - 1.7, py + 7, 3.4, TILE - 14).fill(0x1f2937);
+        g.rect(cx + ox - 0.6, py + 7, 1.2, TILE - 14).fill({ color: 0xe2e8f0, alpha: .75 });
+      }
+      g.roundRect(cx - 5, py + 24, 10, 11, 2).fill(0xd97706).stroke({ width: 1.2, color: 0x451a03 });
+      g.circle(cx, py + 29, 1.6).fill(0x1c1917);
+      if (gs && gs.hp < gs.maxHp) {
+        const frac = Math.max(0, Math.min(1, gs.hp / Math.max(1, gs.maxHp)));
+        g.rect(px + 6, py + 2, TILE - 12, 5).fill(0x09090b);
+        g.rect(px + 7, py + 3, (TILE - 14) * frac, 3).fill(0xf59e0b);
+      }
+    }
+  }
+
   private drawChapter03Bg() {
     const ch = this.data.chapter;
     const token = ++this.terrainToken;
@@ -596,26 +798,13 @@ export class MapScene {
     for (let y = 0; y <= ch.map.height; y++)
       grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
         .stroke({width: 1, color: 0xffffff, alpha: .07});
-    // 礦車軌道、寶箱與礦工牢籠戰術提示標記
-    for (let y = 0; y < ch.map.height; y++) for (let x = 0; x < ch.map.width; x++) {
-      if (terrainAt(this.data, ch, x, y).id === 'rail') {
-        const px = MAP_X + x * TILE, py = MAP_Y + y * TILE;
-        grid.rect(px + 6, py + 6, TILE - 12, TILE - 12).stroke({ width: 1.5, color: 0x9ec5e6, alpha: .28 });
-      }
-    }
-    for (const chest of ch.chests ?? []) {
-      const px = MAP_X + chest.x * TILE, py = MAP_Y + chest.y * TILE;
-      grid.rect(px + 10, py + 12, TILE - 20, TILE - 24).fill({ color: 0xd4a438, alpha: .35 })
-        .stroke({ width: 2, color: 0xffd76a, alpha: .85 });
-    }
-    for (const cage of ch.minerCages ?? []) {
-      const px = MAP_X + cage.x * TILE, py = MAP_Y + cage.y * TILE;
-      grid.rect(px + 8, py + 8, TILE - 16, TILE - 16).fill({ color: 0x4cc87a, alpha: .22 })
-        .stroke({ width: 2, color: 0x6ef0a0, alpha: .85 });
-    }
+    const railLayer = new Container();
+    railLayer.label = 'rail-layer';
+    this.drawRailNetwork(railLayer);
     grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
       .stroke({width: 3, color: 0xd4af37, alpha: .62});
-    this.terrainLayer.addChild(ext, grid);
+    this.terrainLayer.addChild(ext, grid, railLayer);
+    this.syncProps(this.lastPropState);
     loadTexture('assets/bg/bg_ch03_map.webp').then((tex) => {
       if (token !== this.terrainToken || grid.destroyed) return;
       const spr = new Sprite(tex);
@@ -625,7 +814,7 @@ export class MapScene {
     }).catch(() => { /* 維持礦坑深褐佔位 */ });
   }
 
-  // Ch.04 夜間黎明堡地圖底圖（外部化 assets/bg/bg_ch04_map.webp，並疊繪中央守旗目標格與寶箱標記）
+  // Ch.04 夜間黎明堡地圖底圖（外部化 assets/bg/bg_ch04_map.webp，守旗／寶箱統一由 propLayer 繪製）
   private drawChapter04Bg() {
     const ch = this.data.chapter;
     const token = ++this.terrainToken;
@@ -640,19 +829,10 @@ export class MapScene {
     for (let y = 0; y <= ch.map.height; y++)
       grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
         .stroke({ width: 1, color: 0xffffff, alpha: .07 });
-    for (const obj of ch.objectiveTiles ?? []) {
-      const px = MAP_X + obj.x * TILE, py = MAP_Y + obj.y * TILE;
-      grid.rect(px + 6, py + 6, TILE - 12, TILE - 12).fill({ color: 0xf0c248, alpha: .26 })
-        .stroke({ width: 2.5, color: 0xffe484, alpha: .92 });
-    }
-    for (const chest of ch.chests ?? []) {
-      const px = MAP_X + chest.x * TILE, py = MAP_Y + chest.y * TILE;
-      grid.rect(px + 10, py + 12, TILE - 20, TILE - 24).fill({ color: 0xd4a438, alpha: .35 })
-        .stroke({ width: 2, color: 0xffd76a, alpha: .85 });
-    }
     grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
       .stroke({ width: 3, color: 0xd4af37, alpha: .62 });
     this.terrainLayer.addChild(ext, grid);
+    this.syncProps(this.lastPropState);
     loadTexture('assets/bg/bg_ch04_map.webp').then((tex) => {
       if (token !== this.terrainToken || grid.destroyed) return;
       const spr = new Sprite(tex);
@@ -662,7 +842,7 @@ export class MapScene {
     }).catch(() => { /* 維持夜間深藍石牆佔位 */ });
   }
 
-  // Ch.05 斷罪的十字路地圖底圖（外部化 assets/bg/bg_ch05_map.webp，並疊繪南側脫出區 E 與寶箱標記）
+  // Ch.05 斷罪的十字路地圖底圖（外部化 assets/bg/bg_ch05_map.webp，脫出區／寶箱統一由 propLayer 繪製）
   private drawChapter05Bg() {
     const ch = this.data.chapter;
     const token = ++this.terrainToken;
@@ -677,19 +857,10 @@ export class MapScene {
     for (let y = 0; y <= ch.map.height; y++)
       grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
         .stroke({ width: 1, color: 0xffffff, alpha: .07 });
-    for (const esc of ch.escapeTiles ?? []) {
-      const px = MAP_X + esc.x * TILE, py = MAP_Y + esc.y * TILE;
-      grid.rect(px + 6, py + 6, TILE - 12, TILE - 12).fill({ color: 0x3cc878, alpha: .24 })
-        .stroke({ width: 2, color: 0x7ef2a8, alpha: .85 });
-    }
-    for (const chest of ch.chests ?? []) {
-      const px = MAP_X + chest.x * TILE, py = MAP_Y + chest.y * TILE;
-      grid.rect(px + 10, py + 12, TILE - 20, TILE - 24).fill({ color: 0xd4a438, alpha: .35 })
-        .stroke({ width: 2, color: 0xffd76a, alpha: .85 });
-    }
     grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
       .stroke({ width: 3, color: 0xd4af37, alpha: .62 });
     this.terrainLayer.addChild(ext, grid);
+    this.syncProps(this.lastPropState);
     loadTexture('assets/bg/bg_ch05_map.webp').then((tex) => {
       if (token !== this.terrainToken || grid.destroyed) return;
       const spr = new Sprite(tex);
@@ -697,6 +868,34 @@ export class MapScene {
       spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
       this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1);
     }).catch(() => { /* 維持峽谷岩褐佔位 */ });
+  }
+
+  // Ch.06 聖痕的真相（地下監牢／靈魂熔爐，外部化 assets/bg/bg_ch06_map.webp）
+  private drawChapter06Bg() {
+    const ch = this.data.chapter;
+    const token = ++this.terrainToken;
+    this.waterTiles = [];
+    const ext = new Graphics();
+    ext.rect(0, 0, W, H).fill(0x10131a);
+    ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x1b1f29);
+    const grid = new Graphics();
+    for (let x = 0; x <= ch.map.width; x++)
+      grid.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .06 });
+    for (let y = 0; y <= ch.map.height; y++)
+      grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .06 });
+    grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
+      .stroke({ width: 3, color: 0xd4af37, alpha: .62 });
+    this.terrainLayer.addChild(ext, grid);
+    this.syncProps(this.lastPropState);
+    loadTexture('assets/bg/bg_ch06_map.webp').then((tex) => {
+      if (token !== this.terrainToken || grid.destroyed) return;
+      const spr = new Sprite(tex);
+      spr.x = MAP_X; spr.y = MAP_Y;
+      spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1);
+    }).catch(() => { /* 維持監牢深石佔位 */ });
   }
 
   private drawTerrain() {
@@ -707,6 +906,7 @@ export class MapScene {
     if (chId === 'chapter03' && ch.map.width === 24 && ch.map.height === 16) { this.drawChapter03Bg(); return; }
     if (chId === 'chapter04' && ch.map.width === 22 && ch.map.height === 18) { this.drawChapter04Bg(); return; }
     if (chId === 'chapter05' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter05Bg(); return; }
+    if (chId === 'chapter06' && ch.map.width === 24 && ch.map.height === 18) { this.drawChapter06Bg(); return; }
     this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）
@@ -864,6 +1064,7 @@ export class MapScene {
     const overlay = this.makePainterlyOverlay();
     this.terrainLayer.addChild(g, obj, ...(overlay ? [overlay] : []));
     this.drawHazardMarkers();
+    this.syncProps(this.lastPropState);
   }
 
   /** W3B-01：全敵危險範圍疊層（紅＝帝國 enemy、紫＝魔王軍 enemy2），獨立於選取移動／攻擊高亮。 */
@@ -1153,6 +1354,33 @@ export class MapScene {
     shadow.ellipse(0, 24, 24 * s, 7).fill({ color: 0x000000, alpha: a1 }).ellipse(0, 24, 15 * s, 4.5).fill({ color: 0x000000, alpha: a2 }); // 接觸陰影貼腳底，禁飄
     c.addChild(shadow);
     const body = new Container(); body.label = 'body';
+    if (u.charId === 'furnace_core' || u.isStructure) {
+      const core = new Graphics();
+      core.label = 'furnace-core';
+      // 底座石環與外層熔爐魔陣
+      core.ellipse(0, 14, 24, 9).fill({ color: 0x1e1b24, alpha: .95 }).stroke({ width: 2, color: 0xd97706, alpha: .85 });
+      core.ellipse(0, 14, 17, 6).fill({ color: 0xf59e0b, alpha: .25 });
+      // 暗鐵拘束支架
+      core.rect(-21, -26, 5, 40).fill(0x334155).stroke({ width: 1.2, color: 0x0f172a });
+      core.rect(16, -26, 5, 40).fill(0x334155).stroke({ width: 1.2, color: 0x0f172a });
+      core.moveTo(-22, -24).lineTo(22, -24).stroke({ width: 3.5, color: 0x475569 });
+      core.moveTo(-18, -10).lineTo(18, -10).stroke({ width: 2, color: 0x7c2d12, alpha: .7 });
+      // 外層光暈與符文環
+      core.circle(0, -10, 26).fill({ color: 0xd946ef, alpha: .18 });
+      core.circle(0, -10, 20).stroke({ width: 2, color: 0xfbbf24, alpha: .78 });
+      core.circle(0, -10, 15).stroke({ width: 1.5, color: 0xf472b6, alpha: .8 });
+      // 靈魂結晶菱體
+      core.poly([0, -34, 13, -10, 0, 12, -13, -10]).fill(0x9333ea).stroke({ width: 2, color: 0xfef08a, alpha: .95 });
+      core.poly([0, -29, 8, -10, 0, 6, -8, -10]).fill(0xf43f5e);
+      core.poly([0, -24, 4, -12, 0, -2, -4, -12]).fill(0xfef9c3);
+      body.addChild(core);
+      c.addChild(body);
+      const ring = new Graphics(); ring.label = 'ring'; c.addChild(ring);
+      const hp = new Graphics(); hp.label = 'hp'; hp.position.set(0, 16); hp.scale.y = .45; c.addChild(hp);
+      const overhead = new Graphics(); overhead.label = 'overhead'; overhead.position.set(18, -46); c.addChild(overhead);
+      c.addChild(this.makeBadge(u));
+      return c;
+    }
     const spriteKey = resolveSpriteCharId(u.charId);
     const url = SPRITES[u.charId] ?? (u.charId === 'mio' ? MIO_MAP_SPRITE : undefined) ?? SPRITES[spriteKey]; // #23-A-Final 澪地圖小人＋兵種別名映射
     if (url) {
@@ -1523,11 +1751,16 @@ export function loadTexture(url: string): Promise<Texture> {
   if (!p) {
     p = new Promise<Texture>((resolve, reject) => {
       const img = new Image();
-      img.onload = () => { const done=()=>resolve(Texture.from(img)); if (img.decode) img.decode().then(done).catch(done); else done(); }; // #23-B 預載階段decode快取，攻擊瞬間不解碼
-      img.onerror = () => reject(new Error('image load failed'));
-      setTimeout(() => reject(new Error('image load timeout')), 6000); // 逾時保底禁預載卡死首頁
+      let settled = false;
+      const timer = setTimeout(() => { if (!settled) { settled = true; reject(new Error('image load timeout')); } }, 8000); // 逾時保底禁預載卡死首頁
+      img.onload = () => {
+        const done = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(Texture.from(img)); } };
+        if (img.decode) img.decode().then(done).catch(done); else done();
+      }; // #23-B 預載階段decode快取，攻擊瞬間不解碼
+      img.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); reject(new Error('image load failed')); } };
       img.src = url;
     });
+    p.catch(() => { if (texCache.get(url) === p) texCache.delete(url); });
     texCache.set(url, p);
   }
   return p;
