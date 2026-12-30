@@ -15,14 +15,14 @@ import { mapSpriteHeight } from '../src/core/viewport';
 const urlOf = (p: string) => new URL(`../${p}`, import.meta.url);
 
 describe('W4-04 L1 實圖像素量測 CI 與 Ch.06《聖痕的真相》骨架', () => {
-  it('可完整載入 chapter06 與 4 份對話 JSON，且正式 CHAPTER_ORDER 維持 Ch.01–05（待實機 QA PASS 後串接）', () => {
+  it('可完整載入 chapter06 與 4 份對話 JSON，且正式 CHAPTER_ORDER 已串接至 Ch.01–06（L3 PASS 封板）', () => {
     const data = loadGameData('chapter06');
     expect(data.chapter.id).toBe('chapter06');
     expect(data.chapter.map.width).toBe(24);
     expect(data.chapter.map.height).toBe(18);
     expect(data.chapter.turnLimit).toBe(18);
     expect(data.chapter.turnWarningStart).toBe(15);
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05']);
+    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06']);
     expect(qaChapterIds(data)).toContain('chapter06');
 
     for (const dlgId of ['ch06_opening', 'ch06_boss', 'ch06_mio_aurelia', 'ch06_ending']) {

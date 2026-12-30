@@ -9,7 +9,7 @@
 
 | 類別 | 待補內容 | 參考規格書 |
 |---|---|---|
-| **Ch.01–Ch.06 角色與魔物（✅ 已入庫）** | Ch.02–Ch.04（`ren`/`silas`/`tsukasa`/`riku`/`suzu`/`elena`/`viktor`/`valhart`/`hayato`/`gareth`/`lilith`/`mars`/`saku`＋8 種魔王軍魔物）、Ch.05（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`/`evil_eye`/`ogre_beast`/`supply_cart`）與 Ch.06（`kenta`/`noah`/`dominic`/`aurelia`/`reina`/`imperial_cleric`/`jail_spider`）之外部 WebP 已全數入庫（Ch.06 待 L3 PASS） | `STYLE_LOCK.md`、`ENEMY_UNITS_AND_MONSTERS.md` |
+| **Ch.01–Ch.06 角色與魔物（✅ 已完工封板）** | Ch.02–Ch.04（`ren`/`silas`/`tsukasa`/`riku`/`suzu`/`elena`/`viktor`/`valhart`/`hayato`/`gareth`/`lilith`/`mars`/`saku`＋8 種魔王軍魔物）、Ch.05（`kotone`/`marcus`/`makoto`/`onizuka`/`barto`/`evil_eye`/`ogre_beast`/`supply_cart`）與 Ch.06（`kenta`/`noah`/`dominic`/`aurelia`/`reina`/`imperial_cleric`/`jail_spider`）之外部 WebP 已全數入庫封板 PASS | `STYLE_LOCK.md`、`ENEMY_UNITS_AND_MONSTERS.md` |
 | **Ch.01 進階補完（延後）** | 月見里 澪（`mio`）現行戰鬥 8 幀已於 PR #71 修正對齊立繪並受 `PUBLIC_SPRITE_OVERRIDES` 保護；T1 薙刀部道服全套重繪與既有角色必殺幀留待後段排程 | `STYLE_LOCK.md` §5、`BATTLE_ANIM_SPEC.md` |
 | **立繪表情差分與 Ch.00 日常服** | `normal/smile/angry/sad` 正式差分（取代 CSS 濾鏡）＋ Ch.00 優先 7 人聖櫻高校完整制服 | `CHARACTERS_43.md` §四 |
 | **地圖與戰鬥全景** | Ch.01–Ch.06 地圖底圖、原生 `2560×720` `2W` 戰鬥背景與過場 CG（含 `ch05CanyonCrossroads`/`ch06StigmaPrison`/`ch06SoulFurnace`）皆已 ✅ 入庫；待補 **Ch.07–Ch.14** 地圖底圖、`2W` 戰鬥全景與過場 CG | `MAP_BG_SPEC.md` §6–§8 |

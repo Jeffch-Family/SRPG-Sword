@@ -10,9 +10,9 @@ import type { Unit } from '../src/core/types';
 
 describe('Stage 141: Q1 Ch.05 平衡熱修、?qa=1 標準等級補正、L1.5 平衡快檢與主線 CHAPTER_ORDER 串接', () => {
   it('CHAPTER_ORDER 正式串接至 chapter05，且 chapter04 過關銜接 chapter05', () => {
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05']);
+    expect(CHAPTER_ORDER.slice(0, 5)).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05']);
     expect(nextChapterId('chapter04')).toBe('chapter05');
-    expect(nextChapterId('chapter05')).toBeNull();
+    expect(nextChapterId('chapter05')).toBe('chapter06');
   });
 
   it('Q1 平衡熱修：supply_cart 降為 baseMov=2 且 kotone 鎖定不朝脫出區逃跑、不會被 checkUnitEscaped 移除', () => {

@@ -56,7 +56,7 @@ src/
   assets/      外部化預載（spriteManifest.ts / chapterPreloader.ts）與過渡內嵌資源
   main.ts      狀態機組裝、HTML/CSS UI（配合 index.html 面板層）與章節載入
 scripts/       extract-assets.mjs / check-sprite-metrics.mjs（L1 實圖像素量測 CI）/ convert-se-mp3.mjs
-tests/         Vitest 單元測試（stage01～stage151，142 檔 / 739 項測試）
+tests/         Vitest 單元測試（stage01～stage152，143 檔 / 743 項測試）
 data/          JSON 設定（characters/classes/weapons/items/skills/forge/supports/shops/terrain/deathQuotes/chapters/dialogues）
 public/assets/ 外部化 WebP（527+ 檔：立繪/臉裁/地圖小人/8幀/2W背景/CG）、4A 音訊（6 新 BGM + 43 MP3 SE + `audio/LICENSES_AUDIO.md`）
 ```
@@ -117,7 +117,7 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 
 ## 7. 部署與階段狀態
 - **公開發布與 CI 雙綠守則**：本專案為 **Public Repo**，正式線上部署已切換至 **Cloudflare Pages**（`https://srpg-sword.pages.dev/`）；每次 PR 合併進 `main` 前**必等 GitHub Actions `verify` 與 `Cloudflare Pages` 雙綠**（舊 GitHub Pages workflow 僅作歷史保留）。`vite.config.ts` 使用 `base: './'`，同步相容本機 `npm run preview` 與日後 Capacitor Android 打包。
-- **已完成系統**：Ch.01–Ch.05 封板串接主線、Ch.06 完成 L1.5/L2 QA 待 L3 PASS；Wave 1–2、Wave 3A（Ch.05）、Wave 3B（`W3B-01`–`W3B-04`）與 Wave 4A（`W4-01`–`W4-04`）已全數落地，核心功能細節統一收錄於 `docs/GDD.md`，本檔不再重複抄寫。
+- **已完成系統**：**Ch.01–Ch.06 封板 PASS 並串接主線 `CHAPTER_ORDER`**；Wave 1–2、Wave 3A（Ch.05）、Wave 3B（`W3B-01`–`W3B-04`）與 Wave 4A（`W4-01`–`W4-04`）已全數落地，核心功能細節統一收錄於 `docs/GDD.md`，本檔不再重複抄寫。
 
 ## 8. 素材載入架構演進藍圖（#25-DOC・2026-12-26）
 
@@ -146,8 +146,8 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 ## 9. 戰鬥演出防呆鐵律架構（#26-A6 定案）
 
 - **判定單一來源（純函式）**：演出分流判定一律抽純函式放 `src/render/skillFx.ts` 並以測試覆蓋，`battleScene.ts` 只負責派發與繪製，禁在派發處重寫一份條件。現行防呆純函式：`resolveThrownWeapon`／`thrownStrikePlan`／`resolveSkillKind`（投擲強制）、`splitDamage`（連斬拆傷）、`shouldShowCutIn`／`shouldShowChantBanner`（Cut-in 與 chant 去重）、`mountedRecoveryPlan`（騎兵 recovery 回位）、`THROWN_LANCE_FX`（飛投槍投射物規格常數）。
-- **1–2 格投擲距 ≥2 強制投擲 Pan、禁貼臉**：通用規則以武器資料判定（`range` 含 1 且 max ≥2、非魔法、`axe`／`lance`），**禁止**維護武器 id 白名單作為唯一判定（新投擲武器加進 `data/weapons.json` 即自動生效）；普攻／反擊／追擊／必殺共用同一 `StrikeEvent` 派發（`playStrike` 強制 `isRanged`、`playSkillStrike` kind=`thrown`→`skillThrown`），Boss／專屬分支不得凌駕。距離是唯一開關：距 1 近戰、距 ≥2 投擲＋Pan 跟鏡。
-- **連斬不飄 0**：拆傷函式保證總傷 >0 時無 0 段且總和不變（小總傷合併段數）；呼叫端以段索引映射揮斬次序，合併段不跳數字。任何多段傷害演出（連斬／連射）新增時比照辦理，禁各段獨立四捨五入造成 0 段或總和漂移。
+- **1–2 格投擲距 ≥2 強制投擲 Pan、禁貼臉**：通用判定以武器資料判定（`range` 含 1 且 max ≥2、非魔法、`axe`／`lance`），**禁止**維護武器 id 白名單作為唯一判定（新投擲武器加進 `data/weapons.json` 即自動生效）；普攻／反擊／追擊／必殺共用同一 `StrikeEvent` 派發（`playStrike` 強制 `isRanged`、`playSkillStrike` kind=`thrown`→`skillThrown`），Boss／專屬分支不得凌駕。距離是唯一開關：距 1 近戰、距 ≥2 投擲＋Pan 跟鏡。
+- **連斬不飄 0**：`splitDamage` 拆傷函式保證總傷 >0 時無 0 段且總和不變（小總傷合併段數）；呼叫端以段索引映射揮斬次序，合併段不跳數字。任何多段傷害演出（連斬／連射）新增時比照辦理，禁各段獨立四捨五入造成 0 段或總和漂移。
 - **Cut-in 台詞防裁切去重**：台詞 CSS 單行 `nowrap`＋auto-fit 為最終覆寫層（`index.html` #26-A6 層，後加覆寫層不得移除）；chant 橫幅顯示與否由 `shouldShowChantBanner(def, ev.cutIn)` 決定並傳入 `skillCharge`，禁在法師分支無條件顯示。台詞文案單一來源 `ultStyle.quote`。
 - **立繪／精靈／武器統一（資料面）**：角色外觀以 `CHARACTERS_43.md`＋`STYLE_LOCK.md` 為權威、武器外觀以 `WEAPON_STYLE.md`＋`data/weapons.json`（`type`／`range`／`magic`）為權威；投射物圖形由裝備武器資料驅動（`resolveThrownWeapon` 結果決定飛槍／飛斧圖形），禁依角色寫死投射物、禁立繪持槍精靈持斧之類不一致。新增武器／角色時同步檢查立繪、戰鬥精靈、地圖小人、投射物四處。
 - **回歸測試**：上述鐵律由 `tests/stage100_26a6.test.ts` 覆蓋（純函式斷言＋實際派發接線字串斷言＋規格書關鍵句斷言）；改判定或規格時同步更新測試，`npm test`＋`npm run build` 全綠才可推送。
@@ -184,5 +184,5 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 - **Wave 2（✅ 已完成，PR #35–#44，stage127–stage132）**：Lv.40 上限＋Lv.5/12/22/32 自動五階轉職＋`statCaps` 夾限、鍛冶工坊（Ch.04）、`cavalry_hit_run` / `ally_npc_escort` / `third_party_hate` AI、異常狀態統一框架（毒／凍結／封印）、`dropTable` 掉落、`stealth` 移動類型。
 - **Wave 3A（✅ 已完成，Ch.05 封板串接主線，stage136–stage141）**：四陣營回合流與三方混戰 AI、歌姬 `song` 再行動、`hammer` 武器與複合勝敗／三將撤退、`flying` 飛行移動與 6 級體型比例。
 - **Wave 3B（✅ 已完成，PR #74–#77，stage142–stage145）**：戰場 UX（目標條／危險範圍／交換／防誤觸／3 次時光回溯）、Q2 成長／BEXP／邊境演習與 Q3 完整鍛冶經濟（`data/forge.json`）、Q5 點名簿＋宿敵命運線 UI 與 Q6 擊破星／28 組固定 3 格支援／室內騎兵懲罰、Q7 iOS `GainNode` 控音／43 SE MP3／Credits。
-- **Wave 4A（✅ 已完成，PR #79–#84，stage146–stage151）**：`healer` AI 升級、潛行警戒／鐵柵開鎖破壞／俘虜脫出、熔爐核心超載倒數、`scripts/check-sprite-metrics.mjs` L1 實圖像素量測 CI、L1.5 BFS 可達性守衛、Ch.01–06 分章無縫 BGM 與柔化打擊音效分流。
-- **Wave 4B / Wave 5（待續，Ch.07–Ch.14）**：`chapter06` 正式串接主線（待 L3 PASS）、Ch.07–14 關卡藍圖與組裝、宿敵說得 `recruit.weaponSwap`＋`boss_phase` 雙階段 Boss、武器 `tags`/`statBonuses` 與 `ice`/`halberd`、`AnimFrame` 必殺幀與 `t1/t3/t5` 形態維度。
+- **Wave 4A（✅ 已完成，Ch.06 封板串接主線，stage146–stage152）**：`healer` AI 升級、潛行警戒／鐵柵開鎖破壞／俘虜脫出、熔爐核心超載倒數、`scripts/check-sprite-metrics.mjs` L1 實圖像素量測 CI、L1.5 BFS 可達性守衛、Ch.01–06 分章無縫 BGM 與柔化打擊音效分流、favicon 消除 404 與 `844×390` 頂欄零重疊。
+- **Wave 4B / Wave 5（待續，Ch.07–Ch.14）**：Ch.07–14 關卡藍圖與組裝、宿敵說得 `recruit.weaponSwap`＋`boss_phase` 雙階段 Boss、武器 `tags`/`statBonuses` 與 `ice`/`halberd`、`AnimFrame` 必殺幀與 `t1/t3/t5` 形態維度。

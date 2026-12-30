@@ -68,7 +68,7 @@
 
 - 所有貼邊 HUD（左側頭像欄、右側指令圓鈕、頂部回合條）必須套用 `env(safe-area-inset-left / right / top / bottom)`，避免遭手機瀏海／圓角遮擋。
 - 所有可點擊按鈕（圓形指令、裝備格、商店項目、確認／取消）最小觸控熱區不小於 **44×44 CSS px**；直式旋轉時維持全屏橫放提示遮罩。
-- **已知低優先行動端間距微調**：`844×390` 橫式視口下 `#party-toggle` 與 `#turn-banner` 有輕微邊緣重疊，已登記於 `CURRENT_TASK.md` 後續修繕。
+- **行動端 `844×390` 頂欄零重疊（已於 Ch.06 封板修正，`stage152`）**：`@media (max-width:960px)` 下 `#gold-bar`、`#party-toggle`、`#turn-banner`（`transform:none!important`）與 `#sys-bar` 採緊湊橫排定位，實機量測零重疊。
 
 - **戰鬥 HUD 名稱去重（#27 ef2b4c9）**：單位名稱與職階完全相同時只顯示單一稱謂（如「帝國槍兵」），禁「帝國槍兵・帝國槍兵」重複拼接；單一來源 `battleHudName()`（`src/core/detail.ts`），攻擊與治療 HUD 共用，新增 HUD 表面須比照。
 

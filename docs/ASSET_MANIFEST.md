@@ -18,7 +18,7 @@
 | `src/assets/mapBg.ts` | Ch.01 1920×1440 地圖底圖 WebP（base64） | 現行使用中 |
 | `src/assets/audio.ts`～`audio4.ts`、`audioSe.ts` | 既有 10 首 BGM＋43 個 SE 文字源（`se_chant.ogg` 未接線，待清理） | 10 首既有 BGM 由 build 解碼；43 個 SE 已透過 `convert-se-mp3.mjs` 轉外部 `.mp3` 並於 PR #84 柔化 10 檔戰鬥打擊音效 |
 | `src/assets/battle.ts`、`src/assets/sprites/mio/*.png`（9 檔） | 階段 1.5 舊全身圖與廢棄 `mio` 孤兒 PNG | **已廢棄，待安全清理瘦身** |
-| `public/assets/` | 已入庫 **527 份外部 WebP 資產**（Ch.01–Ch.06 立繪／臉裁／3.5 頭身地圖小人〔含 `mio` 修正版〕／8 幀精靈／原生 `2560×720` 2W 戰鬥全景／過場 CG 與地圖底圖）＋ **6 首外部 4A `.mp3` BGM** ＋ **43 個 `.mp3` SE** ＋ `audio/LICENSES_AUDIO.md`（嚴守 4A 新舊分治；自動產生之 `sprites/manifest.json` 嚴禁提交） | 現行外部化管線運作中（Ch.01–Ch.05 封板、Ch.06 待 L3 PASS） |
+| `public/assets/` | 已入庫 **527 份外部 WebP 資產**（Ch.01–Ch.06 立繪／臉裁／3.5 頭身地圖小人〔含 `mio` 修正版〕／8 幀精靈／原生 `2560×720` 2W 戰鬥全景／過場 CG 與地圖底圖）＋ **6 首外部 4A `.mp3` BGM** ＋ **43 個 `.mp3` SE** ＋ `audio/LICENSES_AUDIO.md`（嚴守 4A 新舊分治；自動產生之 `sprites/manifest.json` 嚴禁提交） | 現行外部化管線運作中（Ch.01–Ch.06 封板 PASS） |
 
 ---
 

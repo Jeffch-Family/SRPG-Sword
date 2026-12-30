@@ -181,7 +181,7 @@ describe('Stage 142: W3B-01 Q4 戰場核心 UX 補完（目標條／危險範圍
     expect(html).toContain('id="trade-modal"');
     expect(html).toContain('id="confirm-modal"');
     expect(html).toContain('min-height:44px');
-    expect(html).toContain('Ch.01–05');
+    expect(html).toContain('Ch.01–06');
 
     const mainTs = readFileSync('src/main.ts', 'utf8');
     expect(mainTs).toContain('shouldHidePromotionTrack(u)');

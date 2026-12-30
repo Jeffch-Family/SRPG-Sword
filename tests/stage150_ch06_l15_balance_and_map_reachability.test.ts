@@ -190,7 +190,7 @@ describe('stage150: Ch.01–Ch.06 BFS reachability, illustrated map props, Ch.06
     const camp = buildQaChapterCampaign(data, 'chapter06');
     const st = createGame(data, 202, { party: camp.party });
     const rng = new Rng(202);
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05']);
+    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06']);
 
     for (let turn = 1; turn <= 2; turn++) {
       st.turn = turn;
