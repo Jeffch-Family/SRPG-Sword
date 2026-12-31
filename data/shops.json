@@ -158,5 +158,37 @@
       "chest_key": 1,
       "elixir": 2
     }
+  },
+  {
+    "chapterId": "chapter07",
+    "armory": [
+      "silver_sword",
+      "silver_lance",
+      "naginata",
+      "silver_axe",
+      "silver_bow",
+      "silver_thunder",
+      "killer_lance",
+      "mend_staff"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "elixir",
+      "antidote",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "silver_sword": 3,
+      "silver_lance": 3,
+      "naginata": 3,
+      "silver_axe": 3,
+      "silver_bow": 3,
+      "silver_thunder": 2,
+      "killer_lance": 1,
+      "mend_staff": 3,
+      "elixir": 5,
+      "revive_potion": 1
+    }
   }
 ]

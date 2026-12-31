@@ -74,7 +74,7 @@ export interface TerrainDef {
 }
 export interface DeployDef {
   characterId: string; x: number; y: number;
-  ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
+  ai?: string; alertAi?: string; activateTurn?: number; activateAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
   isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   inventory?: string[];
@@ -234,7 +234,7 @@ export interface Unit {
   debugTags?: string[];
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
-  alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
+  alertAi?: string; activateTurn?: number; activateAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   retreatHpPercent?: number;
   selfBurnPercent?: number;

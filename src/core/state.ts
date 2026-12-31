@@ -93,6 +93,8 @@ export function makeUnit(
     skillIds: [...def.skillIds], colorTheme: def.colorTheme,
     isLord: !!def.isLord, isBoss: !!deploy.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!deploy.isNamed || !!deploy.isBoss, ai: deploy.ai,
     ...(deploy.alertAi ? { alertAi: deploy.alertAi } : {}),
+    ...(typeof deploy.activateTurn === 'number' ? { activateTurn: deploy.activateTurn } : {}),
+    ...(deploy.activateAi ? { activateAi: deploy.activateAi } : {}),
     ...(deploy.captiveGroup ? { captiveGroup: deploy.captiveGroup } : {}),
     ...(deploy.stealthDormant ? { stealthDormant: true } : {}),
     ...(deploy.isStructure ? { isStructure: true } : {}),
@@ -1066,6 +1068,24 @@ export function performSong(state: GameState, singer: Unit, target: Unit): Perfo
   return { ok: true, targetUid: target.uid, expGained, levelUps, weaponId };
 }
 
+/** W5-03：依回合數觸發單位 AI 相位切換（含 Ch.07 瓦爾哈特 Turn 5 轉 aggressive 保底）。 */
+export function applyTurnPhaseAiSwitches(state: GameState): Unit[] {
+  const switched: Unit[] = [];
+  for (const u of state.units) {
+    if (!u.alive) continue;
+    if (typeof u.activateTurn === 'number' && state.turn >= u.activateTurn && u.activateAi && u.ai !== u.activateAi) {
+      u.ai = u.activateAi;
+      switched.push(u);
+      continue;
+    }
+    if (state.data.chapter.id === 'chapter07' && state.turn >= 5 && u.charId === 'valhart' && u.ai === 'guard') {
+      u.ai = 'aggressive';
+      switched.push(u);
+    }
+  }
+  return switched;
+}
+
 /** 啟動指定陣營階段：重設 acted 並結算該陣營回合開始異常狀態（player 走完整 startPlayerTurn）。 */
 export function startFactionTurn(state: GameState, faction: TurnPhase, opts?: { skipMinerExecution?: boolean }): void {
   if (faction === 'player') {
@@ -1073,6 +1093,7 @@ export function startFactionTurn(state: GameState, faction: TurnPhase, opts?: { 
     return;
   }
   state.phase = faction;
+  applyTurnPhaseAiSwitches(state);
   for (const u of state.units) {
     if (u.faction !== faction || !u.alive) continue;
     u.acted = false;
@@ -1108,6 +1129,7 @@ export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: 
     const mars = state.units.find((u) => u.charId === 'mars' && u.alive && u.ai === 'guard');
     if (mars) mars.ai = 'aggressive';
   }
+  applyTurnPhaseAiSwitches(state);
 }
 
 /** 敵方階段開始時結算敵軍中毒傷害與自燃扣血（皆保底 1 HP）。 */
@@ -1172,6 +1194,8 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
       ...(su.alertAi ? { alertAi: su.alertAi } : {}),
+      ...(typeof su.activateTurn === 'number' ? { activateTurn: su.activateTurn } : {}),
+      ...(su.activateAi ? { activateAi: su.activateAi } : {}),
       ...(su.captiveGroup ? { captiveGroup: su.captiveGroup } : {}),
       ...(su.stealthDormant ? { stealthDormant: true } : {}),
       ...(su.isStructure ? { isStructure: true } : {}),
