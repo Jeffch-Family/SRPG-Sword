@@ -1,6 +1,6 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.01–Ch.06 封板串接主線（副標 `Ch.01–06`｜`JS err=0`）｜Wave 5A（Step 0＋`W5-01`～`W5-04`）程式碼與 L1.5 CI 全數完成，待 Muse Ch.07 二進位美術與 PR #89 聯絡表通過後跑 L2 QA**
+- **目前階段**：Milestone — **Ch.01–Ch.06 封板串接主線（副標 `Ch.01–06`｜`JS err=0`）｜Wave 5A ＋ Muse Ch.07 美術／對話全數入庫接線（PR #89 `9dfbb9c` ＋ 36 張 WebP），待 L2 實機 QA `ch07_qa_overview.png` 終審 PASS**
 - **上一階段成果（Ch.01–Ch.06 封板串接主線＋Wave 3B/4A＋PR #70–#87 全綠合併）**：
   - **PR #70–#72**：Act 1（Ch.01–Ch.05）串接主線 `CHAPTER_ORDER`、W3B-01 完工、`mio` 戰鬥 8 幀修正受 `PUBLIC_SPRITE_OVERRIDES` 保護、`AGENTS.md` §3.5 資產真值表補齊。
   - **PR #74–#77（Wave 3B）**：`W3B-02`（成長／BEXP／演習／`data/forge.json`／經濟與 Wlv 校準）、`W3B-03`（點名簿＋宿敵命運線／擊破星／28 組固定 3 格支援／室內騎兵懲罰）、`W3B-04`（iOS `GainNode`／43 個 SE `.mp3`／切頁靜音／設定滑桿與標題 Credits）。
@@ -8,7 +8,12 @@
   - **PR #84–#85（4 項實機視聽與地圖修正＋全文件同步）**：Ch.01 要塞底圖保護與 `plainFortress` 路由、6/6 章節獨立 BGM＋雙槽無縫循環、零黑幀轉場與 `keepAtmo` 連戰防崩潰、武器打擊音效分流與 10 檔戰鬥 SE 柔化重壓製；17 份權威文件 P0–P2 全同步。
   - **Ch.06 封板與完售收尾（PR #86 `44742c0` `stage152`＋PR #87 `4492f52` `stage153`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 **`Ch.01–06`**；並補齊時光回溯還原鐵柵門／潛行警戒／地形／已觸發增援、奧蕾莉亞 `💬` 頭頂浮標與目標欄提示、Ch.06 邊境演習預設，以及根目錄 `README.md` 與 `public/manifest.json` 同步。
 - **目前待辦／低優先追蹤清單**：
-  - **本輪主線**：Wave 5A（Step 0 **#88** → `W5-01` **#90** → `W5-02` **#91** → `W5-03` **#92** → `W5-04`）主程工單已推進完成；待平行外包 **PR #89**（`feat/muse-ch07-art`，含 5 份對話 JSON 與 Ch.07 資產清單 Markdown〔尚未合入 `main`〕；需對齊對話檔名 `ch07_veterans_talk.json` vs `ch07_veterans_valhart`）補齊 36 張外部 WebP 並獲總監 3 張聯絡表 PASS 後，再續跑 Ch.07 L2 實機 QA 產出 `ch07_qa_overview.png`。**紅線：`ch07_qa_overview.png` 通過總監 L3 終審 PASS 前，嚴禁將 `chapter07` 串接進 `CHAPTER_ORDER` 或修改標題副標 `Ch.01–06`。**
+  - **本輪主線**：Wave 5A（Step 0 **#88** → `W5-01` **#90** → `W5-02` **#91** → `W5-03` **#92** → `W5-04` **#93**）與 Muse **PR #89**（`9dfbb9c`，5 份對話 JSON ＋ 資產清單）＋ 36 份外部 WebP 均已核准入庫並完成接線；正進行 Ch.07 L2 實機 QA 產出 `ch07_qa_overview.png` 送總監 L3 終審。**紅線：`ch07_qa_overview.png` 通過總監 L3 終審 PASS 前，嚴禁將 `chapter07` 串接進 `CHAPTER_ORDER` 或修改標題副標 `Ch.01–06`。**
+  - **總監拍板裁決（2026-12-31 定案，Q1–Q3 皆選項 A）**：
+    - ① `valhart` 維持騎乘版（`great_knight` / `movType: mounted` / `mov: 7` / `mapSpriteHeight: 104` / `RIDER_HEAD_HEIGHT: 292`），已同步更新 `ROSTER_ID_MASTER.md`、`CHARACTERS_43.md`、`APPEARANCE_EVOLUTION_42.md` 與 `LEVEL_DESIGN_CH02_14.md`。
+    - ② 背景檔名以 `bg_ch07_battle_plains.webp`、`bg_ch07_granary_camp.webp` 為準（已同步 `MAP_BG_SPEC.md`），並登記 4 個對話 `bg` 鍵複用（`ch07GranaryCamp`／`ch07GranaryVillage` → `bg_ch07_granary_camp.webp`；`ch07WestBridge`／`ch07SouthHill` → `bg_ch07_battle_plains.webp`）。
+    - ③ 正式解除 `imperial_cavalier -> tsukasa` 權宜別名，登記 `imperial_cavalier`（`104`）、`ayaka`（`82`）、`valhart`（`104`）並納入 `scripts/check-sprite-metrics.mjs` L1 像素 CI。
+    - ④ **Q1–Q3 選項 A 對話定案**：核可瓦爾哈特交戰台詞（`ch07_boss.json`）、`ch07_veterans_talk.json` 全播三句（巴頓／艾琳娜／瓦爾哈特，已對齊 `triggerVeteransValhartFlag` 鍵名）、5 份正式檔名落盤：`data/dialogues/ch07_opening.json`、`ch07_ayaka_arrive.json`、`ch07_veterans_talk.json`、`ch07_boss.json`、`ch07_ending.json`。
   - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
 
 ---
@@ -28,15 +33,15 @@
 - [x] **`W5-03`｜瓦爾哈特待機相位／HP≤35% 撤退、6 把新武器、Ch.07 商店與銀斧鍛冶（`feat/w5-03-valhart-phase-weapons-shop-forge`，PR #92 `2612a96`，`stage156`）**：
   - 瓦爾哈特前 4 回合 `guard` 待機、Turn 5 轉 `aggressive`（`activateTurn`/`activateAi`），HP≤35% 鎖 1 撤退保護；`guard_bridge` AI 守橋。
   - 入庫 6 把新武器（`azure_flame_tome`、`oldland_greatsword`、`silver_axe`、`silver_thunder`、`killer_lance`、`killer_axe`）；新增 `data/shops.json` `chapter07`（`naginata` 排前 3、禁 `hammer`/`whip`/`ice`）與 `data/forge.json` `upgrade_steel_to_silver_axe`。
-- [x] **`W5-04`｜Ch.07 資產登記、糧倉繪製、`chapter07.json` 組裝、`?qa=1` Lv.15 與 L1.5 BFS/平衡 CI（`feat/w5-04-ch07-assembly-l15-qa`，`stage157`）**：
-  - 登記 `ayaka`、`valhart`、`granary`、`militia`、`ch07Map`/`ch07BattlePlains`/`ch07GranaryCamp` 與 `granary-structure` 程式插畫繪製；保留 `imperial_cavalier -> tsukasa` 權宜別名（待 Muse 外部 WebP 入庫後解除）。
-  - 組裝 `data/chapters/chapter07.json`、`QA_CHAPTER_TARGET_LEVEL.chapter07 = 15`、`CHAPTER_PAR_TURNS.chapter07 = 14`、全圖 BFS 可達性與 L1.5 平衡 CI（嚴禁提前串接 `CHAPTER_ORDER`）。L2 實機 QA（`ch07_qa_overview.png`）待 Muse PR #89 36 張 WebP 入倉及聯絡表通過總監審核後執行。
+- [x] **`W5-04`｜Ch.07 資產登記、糧倉繪製、`chapter07.json` 組裝、`?qa=1` Lv.15 與 L1.5 BFS/平衡 CI（`feat/w5-04-ch07-assembly-l15-qa`，PR #93 `080b344`，`stage157`）**：
+  - 登記 `ayaka`、`valhart`、`imperial_cavalier`（已解除 `tsukasa` 別名）、`granary`、`militia`、`ch07Map`/`ch07BattlePlains`/`ch07GranaryCamp` 與 4 個對話 `bg` 鍵、`granary-structure` 程式插畫繪製。
+  - 組裝 `data/chapters/chapter07.json`、`QA_CHAPTER_TARGET_LEVEL.chapter07 = 15`、`CHAPTER_PAR_TURNS.chapter07 = 14`、5 份對話 JSON 接線、全圖 BFS 可達性與 L1.5 平衡 CI（嚴禁提前串接 `CHAPTER_ORDER`）。
 
-### 【平行外包任務】（Muse AI Agent 網頁版｜獨立分支 `feat/muse-ch07-art` PR #89 待補圖／待審）
-- [ ] **角色補繪外部 WebP 全套**：`ayaka`（C10 藤堂 綾香）、`valhart`（C26 瓦爾哈特）、`imperial_cavalier`（通用輕騎兵正式版，入庫後解除 `tsukasa` 別名）。
-- [ ] **3 張大型場景外部 WebP**：`bg_ch07_map.webp`（`3120×2160`，`26×18` 落格精準）、`bg_ch07_battle_plains.webp`（原生 `2W` `2560×720`）、`bg_ch07_granary_camp.webp`（`1280×720` 過場 CG，兼供葛雷姆 C36 卸盔過場）。
-- [ ] **4 份對話 JSON**（PR #89 已交 5 份文字檔，`ch07_veterans_talk.json` 鍵名待整合時對齊 `ch07_veterans_valhart`）：對齊 `docs/scripts/ch07_iron_cavalry.md`（`ch07_opening.json`、`ch07_ayaka_arrive.json`、`ch07_veterans_valhart.json`、`ch07_ending.json`），含 `bg`/`bgm`/`sfx` Cue。
-- [ ] **必附 3 張送審聯絡表**：`review_01_characters.png`、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`。
+### 【平行外包任務】（Muse AI Agent 網頁版｜`feat/muse-ch07-art` PR #89 `9dfbb9c`＋36 張 WebP 已通過總監 PASS 並入庫）
+- [x] **角色補繪外部 WebP 全套（33 檔）**：`ayaka`（C10 藤堂 綾香）、`valhart`（C26 瓦爾哈特，騎乘版）、`imperial_cavalier`（通用輕騎兵正式版，已解除 `tsukasa` 別名）。
+- [x] **3 張大型場景外部 WebP**：`bg_ch07_map.webp`（`3120×2160`）、`bg_ch07_battle_plains.webp`（原生 `2W` `2560×720`，`y=562` 零紅線）、`bg_ch07_granary_camp.webp`（`1280×720` 過場 CG，兼供葛雷姆 C36 卸盔過場）。
+- [x] **5 份對話 JSON（總監 Q1–Q3 皆選項 A 核可）**：`data/dialogues/ch07_opening.json`、`ch07_ayaka_arrive.json`、`ch07_veterans_talk.json`（全播三句）、`ch07_boss.json`（核可瓦爾哈特交戰台詞）、`ch07_ending.json`。
+- [x] **3 張送審聯絡表**：總監終審全數 PASS（免重繪）。
 
 ---
 

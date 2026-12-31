@@ -195,7 +195,7 @@ describe('W5-02 綾香未入隊防呆脫逃與 FLAG_RIVAL3_CH07_VETERANS 雙保�
     // 恢復存活，互斥觸發一次後不再重複觸發
     elena.alive = true;
     const t1 = triggerVeteransValhartFlag(campaign);
-    expect(t1).toEqual({ triggered: true, dialogueId: 'ch07_veterans_valhart' });
+    expect(t1).toEqual({ triggered: true, dialogueId: 'ch07_veterans_talk' });
     expect(campaign.flags?.FLAG_RIVAL3_CH07_VETERANS).toBe(true);
     expect(canTriggerVeteransValhartTalk(state, campaign, barton)).toBeNull();
     expect(canTriggerVeteransValhartBattle(state, campaign, barton, valhart)).toBe(false);

@@ -1379,7 +1379,7 @@
     "name": "瓦爾哈特",
     "fullName": "瓦爾哈特",
     "title": "舊土大將軍",
-    "classId": "lord",
+    "classId": "great_knight",
     "faction": "enemy",
     "level": 26,
     "baseStats": {
@@ -1391,7 +1391,7 @@
       "lck": 14,
       "def": 21,
       "res": 12,
-      "mov": 5,
+      "mov": 7,
       "cha": 20,
       "con": 14
     },
@@ -1409,6 +1409,7 @@
     },
     "weaponRanks": {
       "sword": "A",
+      "lance": "A",
       "axe": "B"
     },
     "skillIds": [
@@ -1428,9 +1429,13 @@
     "wlvGrowth": 55,
     "weaponTypes": [
       "sword",
+      "lance",
       "axe"
     ],
-    "traits": [],
+    "traits": [
+      "mounted",
+      "armored"
+    ],
     "promotionStage": 3,
     "promotionLine": [
       "見習劍士",
@@ -2977,9 +2982,9 @@
     "colorTheme": "#c84048",
     "isProtected": false,
     "promotionStage": 1,
-    "portrait": "assets/portraits/tsukasa.webp",
-    "mapSprite": "assets/map/tsukasa.webp",
-    "battleSprite": "assets/sprites/tsukasa/t1/",
+    "portrait": "assets/portraits/imperial_cavalier.webp",
+    "mapSprite": "assets/map/imperial_cavalier.webp",
+    "battleSprite": "assets/sprites/imperial_cavalier/t1/",
     "ultStyle": {
       "tier": "generic",
       "cutin": false,

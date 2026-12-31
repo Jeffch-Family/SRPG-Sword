@@ -9,9 +9,11 @@ const ROOT = resolve(process.cwd());
 const MAP_DIR = join(ROOT, 'public/assets/map');
 const SPRITES_DIR = join(ROOT, 'public/assets/sprites');
 const CH06_BG = join(ROOT, 'public/assets/bg/bg_ch06_battle_prison.webp');
+const CH07_BG = join(ROOT, 'public/assets/bg/bg_ch07_battle_plains.webp');
 
 const SMALL_MONSTER_IDS = new Set(['jail_spider']);
 const CH06_HUMANOID_IDS = ['kenta', 'noah', 'aurelia', 'reina', 'dominic', 'imperial_cleric'];
+const CH07_CHAR_IDS = ['ayaka', 'valhart', 'imperial_cavalier'];
 
 async function measureOpaque(filePath) {
   const { data, info } = await sharp(filePath)
@@ -63,6 +65,14 @@ if (existsSync(MAP_DIR)) {
         errors.push(`map/${file}: canvas ${m.width}x${m.height} exceeds 256x240`);
       }
     }
+    if (CH07_CHAR_IDS.includes(id)) {
+      if (m.opaqueH < 70 || m.opaqueH > 240) {
+        errors.push(`map/${file}: Ch.07 char opaqueH=${m.opaqueH}px outside [70, 240]`);
+      }
+      if (m.width > 256 || m.height > 240) {
+        errors.push(`map/${file}: canvas ${m.width}x${m.height} exceeds 256x240`);
+      }
+    }
   }
 }
 
@@ -82,10 +92,11 @@ if (existsSync(SPRITES_DIR)) {
   }
 }
 
-if (existsSync(CH06_BG)) {
-  const bg = await sharp(CH06_BG).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+for (const [label, bgPath] of [['bg_ch06_battle_prison.webp', CH06_BG], ['bg_ch07_battle_plains.webp', CH07_BG]]) {
+  if (!existsSync(bgPath)) continue;
+  const bg = await sharp(bgPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   if (bg.info.width !== 2560 || bg.info.height !== 720) {
-    errors.push(`bg_ch06_battle_prison.webp: expected 2560x720, got ${bg.info.width}x${bg.info.height}`);
+    errors.push(`${label}: expected 2560x720, got ${bg.info.width}x${bg.info.height}`);
   }
   let redAtY562 = 0;
   if (bg.info.height > 562) {
@@ -98,7 +109,7 @@ if (existsSync(CH06_BG)) {
     }
   }
   if (redAtY562 > 0) {
-    errors.push(`bg_ch06_battle_prison.webp: found ${redAtY562} saturated red pixels on y=562`);
+    errors.push(`${label}: found ${redAtY562} saturated red pixels on y=562`);
   }
 }
 

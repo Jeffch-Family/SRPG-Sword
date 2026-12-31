@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error 無 @types/node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import { CHAPTER_ORDER, nextChapterId } from '../src/core/campaign';
 import { buildQaChapterCampaign, QA_CHAPTER_TARGET_LEVEL, qaChapterIds } from '../src/core/qaMode';
 import { CHAPTER_PAR_TURNS } from '../src/core/bexp';
-import { applyReinforcements, createGame, startPlayerTurn } from '../src/core/state';
+import { applyReinforcements, createGame, startPlayerTurn, triggerVeteransValhartFlag } from '../src/core/state';
 import { decideAi } from '../src/core/ai';
 import { forecast } from '../src/core/combat';
 import { terrainAt } from '../src/core/grid';
 import { BACKGROUNDS } from '../src/assets/backgrounds';
+import { BATTLE_CHARS, SPRITE_CHAR_ALIAS } from '../src/assets/externalAssets';
 import { CHAPTER_SPRITES } from '../src/assets/spriteManifest';
 import { CHAPTER_MAP_BGM_FILE } from '../src/audio/bgmLogic';
+import { RIDER_HEAD_HEIGHT, battleCanvasHeight, isMountedVisual, mapSpriteHeight } from '../src/core/viewport';
 import type { ChapterDef, Unit } from '../src/core/types';
 
 const readText = (p: string): string => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
+const urlOf = (p: string) => new URL(`../${p}`, import.meta.url);
 
 function bfsReachable(
   data: ReturnType<typeof loadGameData>,
@@ -172,15 +175,61 @@ describe('stage157 W5-04: Ch.07《舊土的鐵騎》組裝、紅線守護、全�
     expect(totalGold).toBeLessThanOrEqual(12000);
   });
 
-  it('Ch.07 地圖繪製、糧倉結構體、背景／精靈／BGM 鍵值皆已接線', () => {
+  it('Ch.07 地圖繪製、糧倉結構體、背景／精靈／BGM／36 份 WebP／騎乘瓦爾哈特與 5 份對話皆已接線', () => {
     const mapSrc = readText('src/render/mapScene.ts');
     expect(mapSrc).toContain('drawChapter07Bg()');
     expect(mapSrc).toContain('granary-structure');
+
+    // 背景定案檔名與 4 個對話複用 bg 鍵
     expect(BACKGROUNDS.ch07Map).toBe('assets/bg/bg_ch07_map.webp');
     expect(BACKGROUNDS.ch07BattlePlains).toBe('assets/bg/bg_ch07_battle_plains.webp');
     expect(BACKGROUNDS.ch07GranaryCamp).toBe('assets/bg/bg_ch07_granary_camp.webp');
+    expect(BACKGROUNDS.ch07GranaryVillage).toBe('assets/bg/bg_ch07_granary_camp.webp');
+    expect(BACKGROUNDS.ch07WestBridge).toBe('assets/bg/bg_ch07_battle_plains.webp');
+    expect(BACKGROUNDS.ch07SouthHill).toBe('assets/bg/bg_ch07_battle_plains.webp');
+
+    // imperial_cavalier 解除 tsukasa 別名、valhart 維持騎乘版
+    expect(SPRITE_CHAR_ALIAS.imperial_cavalier).toBeUndefined();
+    expect(BATTLE_CHARS).toContain('imperial_cavalier');
     expect(CHAPTER_SPRITES.ch07).toContain('ayaka');
     expect(CHAPTER_SPRITES.ch07).toContain('valhart');
+    expect(CHAPTER_SPRITES.ch07).toContain('imperial_cavalier');
+    expect(CHAPTER_SPRITES.ch07).not.toContain('tsukasa');
     expect(CHAPTER_MAP_BGM_FILE.chapter07).toBe('bgm_map_act2.mp3');
+
+    const data = loadGameData('chapter07');
+    expect(data.characters.get('valhart')?.classId).toBe('great_knight');
+    expect(isMountedVisual('valhart', 'great_knight', 'mounted')).toBe(true);
+    expect(mapSpriteHeight('valhart', 'great_knight', true, 'mounted')).toBe(104);
+    expect(RIDER_HEAD_HEIGHT.valhart).toBe(292);
+    expect(battleCanvasHeight('valhart', true)).toBeLessThan(500);
+    expect(mapSpriteHeight('ayaka')).toBe(82);
+
+    // 36 份 Ch.07 外部 WebP 全數在倉
+    for (const bg of ['bg_ch07_map.webp', 'bg_ch07_battle_plains.webp', 'bg_ch07_granary_camp.webp']) {
+      expect(existsSync(urlOf(`public/assets/bg/${bg}`)), bg).toBe(true);
+    }
+    const frames = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'];
+    for (const cid of ['ayaka', 'valhart', 'imperial_cavalier']) {
+      expect(existsSync(urlOf(`public/assets/portraits/${cid}.webp`)), `portrait:${cid}`).toBe(true);
+      expect(existsSync(urlOf(`public/assets/face/${cid}.webp`)), `face:${cid}`).toBe(true);
+      expect(existsSync(urlOf(`public/assets/map/${cid}.webp`)), `map:${cid}`).toBe(true);
+      for (const f of frames) {
+        expect(existsSync(urlOf(`public/assets/sprites/${cid}/t1/${f}.webp`)), `sprite:${cid}/${f}`).toBe(true);
+      }
+    }
+
+    // 5 份對話 JSON 載入與接線（Q1–Q3 選項 A）
+    for (const id of ['ch07_opening', 'ch07_ayaka_arrive', 'ch07_veterans_talk', 'ch07_boss', 'ch07_ending']) {
+      expect(data.dialogues.has(id), `dialogue:${id}`).toBe(true);
+    }
+    expect(data.chapter.dialogues).toEqual({
+      opening: 'ch07_opening',
+      boss: 'ch07_boss',
+      ending: 'ch07_ending',
+    });
+    expect(data.chapter.events.find((e) => e.turn === 3)?.dialogueId).toBe('ch07_ayaka_arrive');
+    const camp = buildQaChapterCampaign(data, 'chapter07');
+    expect(triggerVeteransValhartFlag(camp)).toEqual({ triggered: true, dialogueId: 'ch07_veterans_talk' });
   });
 });
