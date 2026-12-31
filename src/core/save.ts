@@ -18,7 +18,7 @@ export interface SuspendUnit {
   isBoss: boolean; isNamed?: boolean; ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
-  selfBurnPercent?: number; nonLethalLock?: boolean;
+  selfBurnPercent?: number; nonLethalLock?: boolean; escapeBeforeRecruit?: boolean;
   statuses?: UnitStatus[]; sealCooldown?: number;
   dropTable?: DropEntry[];
 }
@@ -102,6 +102,7 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     ...(u.escaped ? { escaped: true } : {}), goldDrop: u.goldDrop,
     ...(typeof u.selfBurnPercent === 'number' && u.selfBurnPercent > 0 ? { selfBurnPercent: u.selfBurnPercent } : {}),
     ...(u.nonLethalLock ? { nonLethalLock: true } : {}),
+    ...(u.escapeBeforeRecruit ? { escapeBeforeRecruit: true } : {}),
     ...(u.statuses?.length ? { statuses: u.statuses.map((s) => ({ ...s })) } : {}),
     ...(typeof u.sealCooldown === 'number' && u.sealCooldown > 0 ? { sealCooldown: u.sealCooldown } : {}),
     ...(u.dropTable?.length ? { dropTable: u.dropTable.map((d) => ({ ...d })) } : {}),

@@ -124,6 +124,18 @@ export function chapterObjectiveStatus(state: GameState, campaign?: Campaign | n
       talks.push('月見里 澪 → 奧蕾莉亞（相鄰對話／交鋒，宿敵 #4 雙保險）');
     }
   }
+  if (ch.id === 'chapter07') {
+    if (state.units.some((u) => u.charId === 'ayaka' && u.alive && u.faction === 'ally_npc')) {
+      talks.push('神城蒼真 → 藤堂 綾香（相鄰對話入隊）');
+    }
+    const bothVeterans = state.units.some((u) => u.charId === 'barton' && u.alive && u.faction === 'player')
+      && state.units.some((u) => u.charId === 'elena' && u.alive && u.faction === 'player');
+    if (bothVeterans && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL3_CH07_VETERANS'))) {
+      if (state.units.some((u) => u.charId === 'valhart' && u.alive)) {
+        talks.push('巴頓／艾蕾娜（皆存活）→ 瓦爾哈特（相鄰對話／交鋒，宿敵 #3 雙保險）');
+      }
+    }
+  }
 
   const lead = progress[0] ? `｜${progress[0]}` : '';
   const compact = `目標：${victory.length > 22 ? `${victory.slice(0, 22)}…` : victory}${lead}`;
@@ -397,6 +409,12 @@ export function unitOverheadBadges(
     talk = true;
   } else if (chId === 'chapter06' && unit.charId === 'aurelia' && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL4_CH06_MIO_CLASH'))) {
     talk = true;
+  } else if (chId === 'chapter07' && unit.charId === 'ayaka' && unit.faction === 'ally_npc') {
+    talk = true;
+  } else if (chId === 'chapter07' && unit.charId === 'valhart' && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL3_CH07_VETERANS'))) {
+    const bothVeterans = state.units.some((u) => u.charId === 'barton' && u.alive && u.faction === 'player')
+      && state.units.some((u) => u.charId === 'elena' && u.alive && u.faction === 'player');
+    if (bothVeterans) talk = true;
   }
 
   const drop = (unit.faction === 'enemy' || unit.faction === 'enemy2')

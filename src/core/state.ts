@@ -103,6 +103,7 @@ export function makeUnit(
     retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
     ...(typeof deploy.selfBurnPercent === 'number' && deploy.selfBurnPercent > 0 ? { selfBurnPercent: deploy.selfBurnPercent } : {}),
     ...(deploy.nonLethalLock ? { nonLethalLock: true } : {}),
+    ...(deploy.escapeBeforeRecruit ? { escapeBeforeRecruit: true } : {}),
     acted: false, alive: true,
     growthRates, portrait: def.portrait,
   };
@@ -564,6 +565,7 @@ export function recruitAllyOnTalk(state: GameState, talker: Unit, target: Unit):
   target.faction = 'player';
   target.team = undefined;
   target.ai = undefined;
+  target.escapeBeforeRecruit = false;
   target.acted = false;
   void state;
   return true;
@@ -585,6 +587,45 @@ export function triggerMioAureliaClash(campaign: Campaign): { triggered: boolean
   }
   setStoryFlag(campaign, 'FLAG_RIVAL4_CH06_MIO_CLASH', true);
   return { triggered: true, dialogueId: 'ch06_mio_aurelia' };
+}
+
+/** W5-02：檢查巴頓與艾蕾娜是否皆以存活我方身分在場。 */
+export function areVeteransBothAlive(state: GameState): boolean {
+  const bartonAlive = state.units.some((u) => u.charId === 'barton' && u.faction === 'player' && u.alive);
+  const elenaAlive = state.units.some((u) => u.charId === 'elena' && u.faction === 'player' && u.alive);
+  return bartonAlive && elenaAlive;
+}
+
+/** W5-02 雙保險路徑 A：巴頓或艾蕾娜（皆存活前提下）與相鄰瓦爾哈特觸發 FLAG_RIVAL3_CH07_VETERANS。 */
+export function canTriggerVeteransValhartTalk(state: GameState, campaign: Campaign, unit: Unit): Unit | null {
+  if (state.data.chapter.id !== 'chapter07') return null;
+  if (campaign.flags?.FLAG_RIVAL3_CH07_VETERANS) return null;
+  if (!unit.alive || unit.faction !== 'player') return null;
+  if (unit.charId !== 'barton' && unit.charId !== 'elena') return null;
+  if (!areVeteransBothAlive(state)) return null;
+  const valhart = state.units.find((u) => u.charId === 'valhart' && u.alive && manhattan(unit, u) === 1);
+  return valhart ?? null;
+}
+
+/** W5-02 雙保險路徑 B：巴頓／艾蕾娜（皆存活前提下）與瓦爾哈特交鋒開戰前觸發。 */
+export function canTriggerVeteransValhartBattle(
+  state: GameState, campaign: Campaign, attacker: Unit, defender: Unit,
+): boolean {
+  if (state.data.chapter.id !== 'chapter07') return false;
+  if (campaign.flags?.FLAG_RIVAL3_CH07_VETERANS) return false;
+  if (!areVeteransBothAlive(state)) return false;
+  const isVet = (u: Unit) => (u.charId === 'barton' || u.charId === 'elena') && u.faction === 'player';
+  return (isVet(attacker) && defender.charId === 'valhart')
+    || (attacker.charId === 'valhart' && isVet(defender));
+}
+
+/** W5-02 雙保險互斥寫入 FLAG_RIVAL3_CH07_VETERANS。 */
+export function triggerVeteransValhartFlag(campaign: Campaign): { triggered: boolean; dialogueId: string } {
+  if (campaign.flags?.FLAG_RIVAL3_CH07_VETERANS) {
+    return { triggered: false, dialogueId: 'ch07_veterans_valhart' };
+  }
+  setStoryFlag(campaign, 'FLAG_RIVAL3_CH07_VETERANS', true);
+  return { triggered: true, dialogueId: 'ch07_veterans_valhart' };
 }
 
 /** 整備畫面與提示用勝利條件摘要。 */
@@ -1141,6 +1182,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       retreatHpPercent: [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && typeof e.retreatHpPercent === 'number')?.retreatHpPercent,
       ...(typeof su.selfBurnPercent === 'number' && su.selfBurnPercent > 0 ? { selfBurnPercent: su.selfBurnPercent } : {}),
       ...(su.nonLethalLock ? { nonLethalLock: true } : {}),
+      ...(su.escapeBeforeRecruit ? { escapeBeforeRecruit: true } : {}),
       acted: su.acted, alive: su.alive,
       ...(su.escaped ? { escaped: true } : {}),
       ...(su.statuses?.length ? { statuses: su.statuses.map((s) => ({ ...s })) } : {}),
