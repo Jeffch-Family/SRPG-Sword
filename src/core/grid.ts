@@ -201,7 +201,7 @@ export function targetsForWeapon(data: GameData, units: Unit[], unit: Unit, weap
     const d = manhattan(origin, u);
     if (d < min || d > max) return false;
     return weapon.type === 'staff'
-      ? !gridAreHostile(unit, u) && u.hp < u.maxHp
+      ? !gridAreHostile(unit, u) && u.hp < u.maxHp && !u.cannotHeal && !u.isStructure
       : gridAreHostile(unit, u);
   });
   void data;
@@ -267,9 +267,9 @@ export type SmartClickDecision = 'attack' | 'heal' | 'switch' | 'inspect';
 export function smartClickDecision(actor: Unit, clicked: Unit, hasHealStaff: boolean): SmartClickDecision {
   if (clicked.uid === actor.uid) return 'inspect';
   if (gridAreHostile(actor, clicked)) return 'attack';
-  if (clicked.hp < clicked.maxHp && hasHealStaff) return 'heal';
+  if (clicked.hp < clicked.maxHp && hasHealStaff && !clicked.cannotHeal && !clicked.isStructure) return 'heal';
   if (clicked.faction === actor.faction && !clicked.acted && clicked.hp >= clicked.maxHp) return 'switch';
-  if (clicked.faction === actor.faction && !clicked.acted && !hasHealStaff) return 'switch';
+  if (clicked.faction === actor.faction && !clicked.acted && (!hasHealStaff || clicked.cannotHeal || clicked.isStructure)) return 'switch';
   return 'inspect';
 }
 function approachTilesFor(
@@ -312,7 +312,7 @@ export function findBestApproachTile(
 ): SmartApproach | null {
   if (!actor.alive || !target.alive || actor.uid === target.uid) return null;
   if (kind === 'attack' && !gridAreHostile(actor, target)) return null;
-  if (kind === 'heal' && (gridAreHostile(actor, target) || target.hp >= target.maxHp)) return null;
+  if (kind === 'heal' && (gridAreHostile(actor, target) || target.hp >= target.maxHp || target.cannotHeal || target.isStructure)) return null;
   const options = legalWeaponOptions(data, actor, kind);
   if (!options.length) return null;
   const moveTiles = movementRange(data, chapter, units, actor);

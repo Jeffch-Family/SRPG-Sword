@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, chestAt, canOpenChest, openChest, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, chestAt, canOpenChest, openChest, villageAt, canVisitVillage, visitVillage, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -868,6 +868,18 @@ function showCommands(u: Unit) {
     }, false, 'cmd-item');
   } else if (chestAt(state, u.x, u.y)) {
     toast('需要寶箱鑰匙或潛行職業才可開箱', 2400);
+  }
+  if (canVisitVillage(state, u).ok) {
+    mk(cmdSvg('M3 10.5 L12 3 L21 10.5 V20 H14 V14 H10 V20 H3 Z'), '拜訪', () => {
+      const res = visitVillage(state, campaign, u);
+      if (!res.ok) { sfx.cancel(); toast(res.reason); return; }
+      sfx.coin();
+      mapScene.syncProps(state);
+      const itemName = res.itemId ? (data.weapons.get(res.itemId)?.name ?? res.itemId) : '';
+      const parts = [itemName ? `獲得 ${itemName}${res.deliveredTo === 'convoy' ? '（送入倉庫）' : ''}` : '', res.gold > 0 ? `獲得 ${res.gold} G` : ''].filter(Boolean);
+      toast(parts.join('、') || '拜訪了村莊！', 2600, 'gold');
+      finishUnit();
+    }, false, 'cmd-item');
   }
   if (canRescueMinerCage(state, u).ok) {
     mk(cmdSvg('M12 4 A4 4 0 1 0 12 12 A4 4 0 1 0 12 4 M5 20 C5 16 19 16 19 20 M16 7 L20 11 M20 7 L16 11'), '救援', () => {
@@ -1942,6 +1954,16 @@ async function afterAction(unit: Unit) {
 
 function finishUnit(unit?: Unit) {
   const u = unit ?? selected;
+  if (u && canVisitVillage(state, u).ok) {
+    const vRes = visitVillage(state, campaign, u);
+    if (vRes.ok) {
+      sfx.coin();
+      mapScene.syncProps(state);
+      const itemName = vRes.itemId ? (data.weapons.get(vRes.itemId)?.name ?? vRes.itemId) : '';
+      const parts = [itemName ? `獲得 ${itemName}${vRes.deliveredTo === 'convoy' ? '（送入倉庫）' : ''}` : '', vRes.gold > 0 ? `獲得 ${vRes.gold} G` : ''].filter(Boolean);
+      toast(parts.join('、') || '拜訪了村莊！', 2600, 'gold');
+    }
+  }
   if (u) u.acted = true;
   moveTiles = new Map(); remainingMov = 0; // #22-v10 清藍格來源，防 resize 重繪殘留
   mapScene.clearHighlights();
@@ -2009,7 +2031,15 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     const protNpc = protId ? state.units.find((u) => u.charId === protId) : undefined;
     const protectorFallen = protNpc && protNpc.faction === 'ally_npc' && !protNpc.alive && !protNpc.escaped ? protNpc.name : undefined;
     const turnLimitExceeded = typeof data.chapter.turnLimit === 'number' && data.chapter.turnLimit > 0 && state.turn > data.chapter.turnLimit;
-    const defeatReason = defeatReasonText(data.chapter, state.minerCages, flagCaptured, { escortsLost, protectorFallen, turnLimitExceeded });
+    const protectCharId = data.chapter.defeat?.protectCharId as string | undefined;
+    const protectTarget = protectCharId ? state.units.find((u) => u.charId === protectCharId) : undefined;
+    const protectedObjectFallen = protectTarget && !protectTarget.alive ? protectTarget.name : undefined;
+    const allFallenIds = data.chapter.defeat?.allFallenCharIds as string[] | undefined;
+    const allFallenPair = !!(allFallenIds && allFallenIds.length > 0 && (() => {
+      const pair = allFallenIds.map((cid) => state.units.find((u) => u.charId === cid)).filter((u): u is Unit => !!u);
+      return pair.length >= allFallenIds.length && pair.every((u) => !u.alive);
+    })());
+    const defeatReason = defeatReasonText(data.chapter, state.minerCages, flagCaptured, { escortsLost, protectorFallen, turnLimitExceeded, protectedObjectFallen, allFallenPair });
     const slots = listSlots(storage);
     const hasAnySave = slots.some(Boolean);
     const loadSlotBtns = slots.map((s, i) => `<button class="dia-btn result-slot" data-defeat-load="${i}" ${s ? '' : 'disabled'}>${slotLabel(i)}</button>`).join('');
@@ -2180,7 +2210,7 @@ async function enemyPhase() {
       if ((sfx as any).phaseDrum) (sfx as any).phaseDrum(); else sfx.turn();
       await wait(800);
     }
-    for (const actor of state.units.filter((u) => u.faction === activePhase && u.alive)) {
+    for (const actor of state.units.filter((u) => u.faction === activePhase && u.alive && !u.isStructure)) {
       if ((mode as Mode) === 'over') return;
       if (!actor.alive) continue;
       mapScene.focusTile(actor.x, actor.y); // #22-v7 行動鏡頭跟隨
@@ -2463,6 +2493,8 @@ function endDialogue() {
 function interactiveTileHint(x: number, y: number): string {
   const ch = state?.data.chapter ?? data.chapter;
   if (state && chestAt(state, x, y)) return '｜🗝 寶箱（開箱需鑰匙／潛行）';
+  if (state && villageAt(state, x, y)) return '｜🏠 村莊（拜訪免費領取獎勵）';
+  if ((ch.villages ?? []).some((v) => v.x === x && v.y === y)) return '｜🏠 村莊（已拜訪）';
   const cage = (ch.minerCages ?? []).find((c) => c.x === x && c.y === y);
   if (cage && (state?.minerCages?.[cage.id] ?? 'trapped') === 'trapped') return '｜⛓ 礦工牢籠（相鄰救援）';
   const gate = (ch.ironGates ?? []).find((g) => g.x === x && g.y === y);
@@ -3886,6 +3918,7 @@ async function init() {
       units: snapshotUnits(state.units),
       eventsDone: [...state.reinforcementsDone],
       openedChests: [...state.openedChests],
+      visitedVillages: [...state.visitedVillages],
       minerCages: { ...state.minerCages },
       factionHate: state.factionHate ? structuredClone(state.factionHate) : undefined,
       refreshedThisTurn: [...state.refreshedThisTurn],
@@ -3967,6 +4000,7 @@ function setupQaModeUi() {
       })),
       gates: state?.gates,
       openedChests: [...(state?.openedChests ?? [])],
+      visitedVillages: [...(state?.visitedVillages ?? [])],
       flags: campaign?.flags,
     }),
     moveUnit: (charId: string, x: number, y: number) => {

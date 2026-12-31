@@ -303,9 +303,11 @@ export function defeatReasonText(
   chapter: ChapterDef,
   minerCages?: Record<string, MinerCageStatus>,
   flagCaptured = false,
-  extra?: { escortsLost?: boolean; protectorFallen?: string; turnLimitExceeded?: boolean },
+  extra?: { escortsLost?: boolean; protectorFallen?: string; turnLimitExceeded?: boolean; protectedObjectFallen?: string; allFallenPair?: boolean },
 ): string {
   if (extra?.turnLimitExceeded) return '超過回合上限，熔爐核心已超載引爆！加快推進再試一次吧。';
+  if (extra?.protectedObjectFallen) return `${extra.protectedObjectFallen} 被摧毀了。重整防線守住據點再試一次吧。`;
+  if (extra?.allFallenPair) return '巴頓與艾蕾娜同時重傷撤退，戰線崩潰了。注意兩人互相掩護再試一次吧。';
   if (extra?.escortsLost) return '三台補給馬車全數遭摧毀了。調整護衛陣線再試一次吧。';
   if (extra?.protectorFallen) return `${extra.protectorFallen} 在入隊前陣亡了。搶先護駕再試一次吧。`;
   if (flagCaptured) return '敵軍佔領了中央守衛旗幟！調整防線再試一次吧。';

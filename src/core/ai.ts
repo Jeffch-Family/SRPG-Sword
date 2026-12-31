@@ -292,6 +292,7 @@ export function decideAi(
     const wounded = units
       .filter((u) => u.alive && !areFactionsHostile(unitTeam(unit), unitTeam(u)) && u.uid !== unit.uid
         && u.hp < u.maxHp * 0.8
+        && !u.cannotHeal && !u.isStructure
         && !(u.traits ?? []).some((t) => t === 'beast' || t === 'undead' || t === 'demon'))
       .sort((a, b) => Number(!!b.isBoss || !!b.isNamed) - Number(!!a.isBoss || !!a.isNamed)
         || (a.hp / a.maxHp) - (b.hp / b.maxHp)
@@ -370,6 +371,24 @@ export function decideAi(
   if (unit.ai === 'objective_hunter') {
     const objectives = collectObjectiveTargets(chapter, ctx);
     if (objectives.length > 0) {
+      let bestObjAttack: { score: number; decision: AiDecision } | null = null;
+      const origX = unit.x, origY = unit.y;
+      for (const tile of range.values()) {
+        for (const target of targetsInRange(data, units, unit, tile)) {
+          if (!areFactionsHostile(unitTeam(unit), unitTeam(target))) continue;
+          if (!target.isStructure || !objectives.some((o) => o.x === target.x && o.y === target.y)) continue;
+          unit.x = tile.x; unit.y = tile.y;
+          const f = forecast(data, chapter, unit, target);
+          unit.x = origX; unit.y = origY;
+          const total = f.attacker.damage * f.attacker.strikes;
+          const kill = total >= target.hp ? 1 : 0;
+          const score = kill * 100000 + total * 100 + f.attacker.hit - tile.cost;
+          if (!bestObjAttack || score > bestObjAttack.score) {
+            bestObjAttack = { score, decision: { moveTo: { x: tile.x, y: tile.y }, path: tile.path, targetUid: target.uid } };
+          }
+        }
+      }
+      if (bestObjAttack) return bestObjAttack.decision;
       const curDist = Math.min(...objectives.map((o) => manhattan(unit, o)));
       let bestObjTile: { dist: number; cost: number; tile: { x: number; y: number; path: Pos[] } } | null = null;
       for (const tile of range.values()) {
@@ -382,7 +401,6 @@ export function decideAi(
         return { moveTo: { x: bestObjTile.tile.x, y: bestObjTile.tile.y }, path: bestObjTile.tile.path };
       }
       let bestBlocked: { score: number; decision: AiDecision } | null = null;
-      const origX = unit.x, origY = unit.y;
       for (const tile of range.values()) {
         for (const target of targetsInRange(data, units, unit, tile)) {
           if (!areFactionsHostile(unitTeam(unit), unitTeam(target))) continue;

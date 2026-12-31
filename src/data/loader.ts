@@ -130,6 +130,17 @@ export function loadGameData(chapterId = 'chapter01'): GameData {
         throw new Error(`chapter ${ch.id}: unknown chest item ${chest.itemId}`);
       }
     }
+    const villageIds = new Set<string>();
+    for (const v of ch.villages ?? []) {
+      if (!v.id || villageIds.has(v.id)) throw new Error(`chapter ${ch.id}: invalid or duplicate village id ${v.id}`);
+      villageIds.add(v.id);
+      if (v.x < 0 || v.y < 0 || v.x >= ch.map.width || v.y >= ch.map.height) {
+        throw new Error(`chapter ${ch.id}: village ${v.id} out of bounds (${v.x},${v.y})`);
+      }
+      if (v.itemId && !weapons.has(v.itemId)) {
+        throw new Error(`chapter ${ch.id}: unknown village item ${v.itemId}`);
+      }
+    }
     const cageIds = new Set<string>();
     for (const cage of ch.minerCages ?? []) {
       if (!cage.id || cageIds.has(cage.id)) throw new Error(`chapter ${ch.id}: invalid or duplicate minerCage id ${cage.id}`);

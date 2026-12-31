@@ -28,6 +28,7 @@ function hash(x: number, y: number) { let h = (x * 374761393 + y * 668265263) ^ 
 
 export interface MapPropState {
   openedChests?: Set<string>;
+  visitedVillages?: ReadonlySet<string>;
   minerCages?: Record<string, 'trapped' | 'rescued' | 'executed'>;
   gates?: Record<string, { hp: number; maxHp: number; open: boolean }>;
 }
@@ -780,6 +781,27 @@ export class MapScene {
         const frac = Math.max(0, Math.min(1, gs.hp / Math.max(1, gs.maxHp)));
         g.rect(px + 6, py + 2, TILE - 12, 5).fill(0x09090b);
         g.rect(px + 7, py + 3, (TILE - 14) * frac, 3).fill(0xf59e0b);
+      }
+    }
+
+    // 6. W5-01 可拜訪村莊（未拜訪：金暈＋屋頂菱標＋星芒；已拜訪：暗淡灰標＋勾）
+    for (const v of ch.villages ?? []) {
+      const g = mk('prop-village');
+      const vKey = v.id || `${v.x},${v.y}`;
+      const visited = st?.visitedVillages?.has(vKey) ?? false;
+      const px = MAP_X + v.x * TILE, py = MAP_Y + v.y * TILE, cx = px + TILE / 2;
+      if (!visited) {
+        g.circle(cx, py + 22, 18).fill({ color: 0xfbbf24, alpha: .18 });
+        g.roundRect(cx - 13, py + 19, 26, 20, 2).fill(0x785a3b).stroke({ width: 1.5, color: 0x1c120a });
+        g.poly([cx, py + 7, cx + 17, py + 21, cx - 17, py + 21]).fill(0xb45309).stroke({ width: 1.5, color: 0xfde047 });
+        g.roundRect(cx - 4, py + 28, 8, 11, 1).fill(0xfef08a).stroke({ width: 1, color: 0x713f12 });
+        g.poly([cx, py + 1, cx + 2, py + 5.5, cx + 6.5, py + 7.5, cx + 2, py + 9.5, cx, py + 14, cx - 2, py + 9.5, cx - 6.5, py + 7.5, cx - 2, py + 5.5])
+          .fill({ color: 0xfef9c3, alpha: .95 });
+      } else {
+        g.roundRect(cx - 13, py + 20, 26, 19, 2).fill({ color: 0x44403c, alpha: .7 }).stroke({ width: 1.2, color: 0x1c1917 });
+        g.poly([cx, py + 9, cx + 16, py + 21, cx - 16, py + 21]).fill({ color: 0x57534e, alpha: .78 }).stroke({ width: 1.2, color: 0x78716c });
+        g.beginPath().moveTo(cx - 5, py + 30).lineTo(cx - 1, py + 35).lineTo(cx + 6, py + 25)
+          .stroke({ width: 2.5, color: 0x86efac, cap: 'round', join: 'round' });
       }
     }
   }

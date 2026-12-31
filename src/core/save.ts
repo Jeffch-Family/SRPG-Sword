@@ -16,7 +16,7 @@ export interface SuspendUnit {
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
   isBoss: boolean; isNamed?: boolean; ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
-  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean;
+  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
   selfBurnPercent?: number; nonLethalLock?: boolean;
   statuses?: UnitStatus[]; sealCooldown?: number;
@@ -33,6 +33,7 @@ export interface SuspendData {
   units: SuspendUnit[];
   eventsDone: number[];
   openedChests?: string[];
+  visitedVillages?: string[];
   minerCages?: Record<string, MinerCageStatus>;
   gates?: Record<string, GateState>;
   stealthAlerted?: boolean;
@@ -96,6 +97,7 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     ...(u.cannotCounter ? { cannotCounter: true } : {}),
     ...(u.immuneToCrit ? { immuneToCrit: true } : {}),
     ...(u.immuneToStatus ? { immuneToStatus: true } : {}),
+    ...(u.cannotHeal ? { cannotHeal: true } : {}),
     acted: u.acted, alive: u.alive,
     ...(u.escaped ? { escaped: true } : {}), goldDrop: u.goldDrop,
     ...(typeof u.selfBurnPercent === 'number' && u.selfBurnPercent > 0 ? { selfBurnPercent: u.selfBurnPercent } : {}),

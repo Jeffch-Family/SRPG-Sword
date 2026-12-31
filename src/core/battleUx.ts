@@ -94,6 +94,12 @@ export function chapterObjectiveStatus(state: GameState, campaign?: Campaign | n
     progress.push(`防衛剩餘 ${left} 回合（第 ${state.turn}/${v.turns} 回合）`);
   }
 
+  const protectCharId = ch.defeat?.protectCharId as string | undefined;
+  if (protectCharId) {
+    const prot = state.units.find((u) => u.charId === protectCharId);
+    if (prot) progress.push(`守護目標 ${prot.name} HP ${prot.hp}/${prot.maxHp}`);
+  }
+
   const hostileAlive = state.units.filter((u) => u.alive && (u.faction === 'enemy' || u.faction === 'enemy2')).length;
   progress.push(`敵軍殘存 ${hostileAlive}`);
 
@@ -130,6 +136,7 @@ function defaultDefeatSummary(ch: ChapterDef): string {
   if (ch.id === 'chapter04') return '蒼真或澪重傷撤退，或黎明堡旗幟失守';
   if (ch.id === 'chapter05') return '蒼真或澪重傷撤退、3 台馬車全滅，或琴音入隊前陣亡';
   if (ch.id === 'chapter06') return '蒼真或澪重傷撤退，或 Turn 18 敵方結束時核心仍未毀';
+  if (ch.id === 'chapter07') return '糧倉被毀、巴頓與艾蕾娜同時撤退，或蒼真／澪重傷撤退';
   return '蒼真或澪重傷撤退';
 }
 
@@ -283,6 +290,7 @@ export interface RewindSnapshot {
   units: Unit[];
   minerCages: Record<string, 'trapped' | 'rescued' | 'executed'>;
   openedChests: string[];
+  visitedVillages?: string[];
   factionHate: GameState['factionHate'];
   gates?: GameState['gates'];
   stealthAlerted?: boolean;
@@ -321,6 +329,7 @@ export function pushRewindSnapshot(
     units: cloneDeep(state.units),
     minerCages: cloneDeep(state.minerCages),
     openedChests: [...state.openedChests],
+    visitedVillages: [...(state.visitedVillages ?? [])],
     factionHate: state.factionHate ? cloneDeep(state.factionHate) : undefined,
     gates: state.gates ? cloneDeep(state.gates) : undefined,
     stealthAlerted: state.stealthAlerted,
@@ -350,6 +359,7 @@ export function applyRewind(
   state.units = cloneDeep(snap.units);
   state.minerCages = cloneDeep(snap.minerCages);
   state.openedChests = new Set(snap.openedChests);
+  if (snap.visitedVillages) state.visitedVillages = new Set(snap.visitedVillages);
   state.factionHate = snap.factionHate ? cloneDeep(snap.factionHate) : undefined;
   state.gates = snap.gates ? cloneDeep(snap.gates) : undefined;
   if ('stealthAlerted' in snap) state.stealthAlerted = snap.stealthAlerted;
