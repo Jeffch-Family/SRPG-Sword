@@ -81,6 +81,7 @@ export interface DeployDef {
   retreatHpPercent?: number;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;
+  escapeBeforeRecruit?: boolean;
   dropTable?: DropEntry[];
   [key: string]: unknown;
 }
@@ -238,6 +239,7 @@ export interface Unit {
   retreatHpPercent?: number;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;
+  escapeBeforeRecruit?: boolean;
   acted: boolean; alive: boolean; escaped?: boolean; retreated?: boolean; goldDrop: number;
   statuses?: UnitStatus[];
   sealCooldown?: number;

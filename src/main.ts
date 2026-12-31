@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, chestAt, canOpenChest, openChest, villageAt, canVisitVillage, visitVillage, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, chestAt, canOpenChest, openChest, villageAt, canVisitVillage, visitVillage, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, canTriggerVeteransValhartTalk, canTriggerVeteransValhartBattle, triggerVeteransValhartFlag, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -948,9 +948,12 @@ function showCommands(u: Unit) {
       finishUnit();
     }, false, 'cmd-attack');
   }
-  // W3-03／W4-02：我方相鄰對話招募友軍 NPC（Ch.05 kotone／Ch.06 kenta、noah 轉為 player 入隊）
+  // W3-03／W4-02／W5-02：我方相鄰對話招募友軍 NPC（Ch.05 kotone／Ch.06 kenta、noah／Ch.07 ayaka 限定 kai）
   const recruitNpcTarget = state.units.find(
-    (e) => e.faction === 'ally_npc' && e.alive && (e.charId === 'kotone' || e.charId === 'kenta' || e.charId === 'noah') && manhattan(u, e) === 1,
+    (e) => e.faction === 'ally_npc' && e.alive && manhattan(u, e) === 1 && (
+      e.charId === 'kotone' || e.charId === 'kenta' || e.charId === 'noah'
+      || (e.charId === 'ayaka' && u.charId === 'kai')
+    ),
   );
   if (recruitNpcTarget) {
     mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
@@ -959,6 +962,8 @@ function showCommands(u: Unit) {
       if (recruitAllyOnTalk(state, u, recruitNpcTarget)) {
         if (recruitNpcTarget.charId === 'kotone' && data.dialogues.has('ch05_marcus_kotone')) {
           await playDialogueById('ch05_marcus_kotone', 'story');
+        } else if (recruitNpcTarget.charId === 'ayaka' && data.dialogues.has('ch07_ayaka_arrive')) {
+          await playDialogueById('ch07_ayaka_arrive', 'story');
         }
         toast(`${recruitNpcTarget.name} 加入我方隊伍！`, 2600, 'gold');
         mapScene.syncUnits(state.units);
@@ -974,6 +979,17 @@ function showCommands(u: Unit) {
       const t = triggerMioAureliaClash(campaign);
       if (t.triggered && data.dialogues.has(t.dialogueId)) await playDialogueById(t.dialogueId, 'story');
       toast('宿敵旗標達成：月見里 澪與奧蕾莉亞正面交鋒！', 2800, 'gold');
+      finishUnit();
+    }, false, 'cmd-heal');
+  }
+  const veteransValhartTarget = canTriggerVeteransValhartTalk(state, campaign, u);
+  if (veteransValhartTarget) {
+    mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
+      sfx.confirm();
+      hideCommands();
+      const t = triggerVeteransValhartFlag(campaign);
+      if (t.triggered && data.dialogues.has(t.dialogueId)) await playDialogueById(t.dialogueId, 'story');
+      toast('宿敵旗標達成：老兵雙雄與瓦爾哈特對峙！', 2800, 'gold');
       finishUnit();
     }, false, 'cmd-heal');
   }
@@ -1645,6 +1661,14 @@ async function doBattle(attacker: Unit, defender: Unit) {
       await playDialogueById(clash.dialogueId, 'story');
     }
   }
+  // W5-02 雙保險路徑 B：barton/elena（皆存活前提下）與 valhart 交鋒前自動觸發 FLAG_RIVAL3_CH07_VETERANS
+  if (canTriggerVeteransValhartBattle(state, campaign, attacker, defender)) {
+    const vt = triggerVeteransValhartFlag(campaign);
+    if (vt.triggered && data.dialogues.has(vt.dialogueId)) {
+      await playDialogueById(vt.dialogueId, 'story');
+    }
+    if (vt.triggered) toast('宿敵旗標達成：老兵雙雄與瓦爾哈特對峙！', 2800, 'gold');
+  }
   if (attacker.faction === 'player') pushRewindSnapshot(rewindHistory, state, campaign, `Turn ${state.turn} ${attacker.name} 戰鬥前`);
   cutInCounts.clear(); // #16 每場戰鬥重置Cut-in計數
   clearToast(); // 進戰鬥前清地圖提示，金幣等回地圖才顯示
@@ -1699,6 +1723,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
     // #20 隊友陣亡回地圖哀傷曲600ms淡出恢復地圖曲；蒼真陣亡保留至敗北畫面
     if (isAllyDeathBgm() && state.units.find((u) => u.isLord)?.alive)
       playBgm(resolveMapBgm(state.phase === 'enemy' || state.phase === 'enemy2' ? 'enemy' : 'player'), ALLY_DEATH_BGM.returnMapFadeMs);
+    const escEvM = result.events.find((e) => e.escapedBeforeRecruit);
+    if (escEvM) {
+      const escUnit = escEvM.targetUid === defender.uid ? defender : attacker;
+      toast(`${escUnit.name} 重傷脫逃，暫離戰場！（不影響主線進度）`, 2800, 'gold');
+      mapScene.syncUnits(state.units);
+    }
     const retreatedBossM = [attacker, defender].find((u) => checkBossRetreat(u));
     if (retreatedBossM) {
       collectGold(attacker, defender); // W3-03 三將撤退時正常結算金幣與一般掉落（不含專武）
@@ -1793,6 +1823,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
   syncDebugBgm();
   collectGold(attacker, defender); // 回地圖後才跳金幣
   refreshHud();
+  const escEv = result.events.find((e) => e.escapedBeforeRecruit);
+  if (escEv) {
+    const escUnit = escEv.targetUid === defender.uid ? defender : attacker;
+    toast(`${escUnit.name} 重傷脫逃，暫離戰場！（不影響主線進度）`, 2800, 'gold');
+    mapScene.syncUnits(state.units);
+  }
   const retreatedBoss = [attacker, defender].find((u) => checkBossRetreat(u));
   if (retreatedBoss) {
     collectGold(attacker, defender); // W3-03 三將撤退時正常結算金幣與一般掉落（不含專武）
@@ -2132,9 +2168,9 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     const fl = awardChapterClearItem(data, campaign, state.units, 'frontier_lance', 'barton');
     if (fl.awarded) toast(`獲得巴頓專武「邊境長槍」${fl.deliveredTo === 'convoy' ? '（送入倉庫）' : ''}！`, 3000, 'gold');
   }
-  // Ch.05 琴音若過關時仍為存活 ally_npc，自動編入我方隊伍
+  // Ch.05 琴音／Ch.07 綾香若過關時仍為存活未脫逃之 ally_npc，自動編入我方隊伍
   for (const u of state.units) {
-    if (u.faction === 'ally_npc' && u.alive && u.charId === 'kotone') u.faction = 'player';
+    if (u.faction === 'ally_npc' && u.alive && !u.escaped && (u.charId === 'kotone' || u.charId === 'ayaka')) u.faction = 'player';
   }
   syncPartyFromBattle(campaign, state.units);
   recordPairSorties(campaign, campaign.chapterId, state.units);

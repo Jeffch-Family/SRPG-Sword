@@ -272,6 +272,8 @@ export interface StrikeEvent {
   guardSkillId?: string; guardSkillName?: string;
   /** #22護身符發動：致命傷留1HP、消耗飾品、跳過遺言/哀傷/退場。 */
   charmTriggered?: boolean; effective?: boolean;
+  /** W5-02：入隊前保護 NPC 遭致命傷時改判重傷脫逃（鎖 1 HP、離場不計陣亡）。 */
+  escapedBeforeRecruit?: boolean;
 }
 export interface CombatResult {
   events: StrikeEvent[]; expGained: number;
@@ -375,6 +377,7 @@ export function resolveCombat(
       let guardSkillId: string | undefined;
       let guardSkillName: string | undefined;
       let charmTriggered = false;
+      let escapedBeforeRecruit = false;
       let healed: number | undefined;
 
       if (hit) {
@@ -410,6 +413,10 @@ export function resolveCombat(
         } else if (target.nonLethalLock && damage >= target.hp && target.hp > 0) {
           // Q5 宿敵防誤殺保護：鎖定 HP=1 不死亡（待指定角色對話後以破印一擊／封刃一擊完成說得）
           damage = Math.max(0, target.hp - 1);
+        } else if (target.escapeBeforeRecruit && target.faction === 'ally_npc' && damage >= target.hp && target.hp > 0) {
+          // W5-02：入隊前防呆脫逃（如 Ch.07 綾香未入隊遭擊倒改判重傷脫逃，不陣亡不鎖主線帳本）
+          damage = Math.max(0, target.hp - 1);
+          escapedBeforeRecruit = true;
         } else if (damage >= target.hp && target.hp > 0) {
           // #22護身符（道具欄被動）：致命傷自動留1HP、碎裂消耗1個，跳過陣亡流程
           const { items } = ensureBag(data, target);
@@ -423,7 +430,12 @@ export function resolveCombat(
         }
         target.hp = Math.max(0, target.hp - damage);
         if (damage > 0) onUnitDamagedStatuses(target, damage);
-        if (target.hp <= 0) {
+        if (escapedBeforeRecruit) {
+          target.hp = 1;
+          target.alive = false;
+          target.escaped = true;
+          target.retreated = true;
+        } else if (target.hp <= 0) {
           target.alive = false;
           actor.winPoints = (actor.winPoints ?? 0) + 1; // #22 W.P.擊破+1
         } else if (weapon.inflictStatus && !target.immuneToStatus) {
@@ -446,6 +458,7 @@ export function resolveCombat(
         targetHpBefore, targetHpAfter: target.hp, actorHpAfter: actor.hp,
         attackerWeaponId: weapon.id, attackerWeaponType: weapon.type,
         healed, guardSkillId, guardSkillName, charmTriggered, effective: calc.mods.effective,
+        ...(escapedBeforeRecruit ? { escapedBeforeRecruit: true } : {}),
       });
       if (skill?.type === 'extra_strike' && !isExtra && target.alive && actor.alive) {
         const extra = Math.max(1, Math.floor(skill.value) || 1);
