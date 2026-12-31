@@ -15,11 +15,12 @@ export const BATTLE_CHARS = [
   'dark_wyvern', 'dire_wolf', 'skeleton',
   'kotone', 'marcus', 'supply_cart', 'makoto', 'onizuka', 'barto', 'evil_eye', 'ogre_beast',
   'kenta', 'noah', 'aurelia', 'reina', 'dominic', 'imperial_cleric', 'jail_spider',
+  'ayaka', 'valhart',
 ] as const;
 export const HERO_CHARS = [
   'kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise',
   'ren', 'silas', 'riku', 'suzu', 'elena',
-  'hayato', 'gareth', 'lilith', 'kotone', 'marcus', 'kenta', 'noah',
+  'hayato', 'gareth', 'lilith', 'kotone', 'marcus', 'kenta', 'noah', 'ayaka',
 ] as const;
 const BASE8: AnimFrame[] = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'];
 
@@ -43,11 +44,13 @@ export const EXTERNAL_MAP_SPRITES: Record<string, string> =
 export const EXTERNAL_HERO_MAP_SPRITES: Record<string, string> =
   Object.fromEntries(HERO_CHARS.map((c) => [c, EXTERNAL_MAP_SPRITES[c]]));
 
-/** 泛用重甲／擴充兵種共享既有精靈映射（避免 Ch.03 帝國重甲兵與 Ch.05 帝國騎兵缺精靈顯示灰色剪影）。 */
+/** 泛用重甲／擴充兵種共享既有精靈映射（避免 Ch.03 帝國重甲兵與 Ch.05/07 帝國騎兵、民兵、糧倉缺精靈顯示灰色剪影）。 */
 export const SPRITE_CHAR_ALIAS: Record<string, string> = {
   imperial_knight: 'boss_garem',
   imperial_cavalier: 'tsukasa',
   captive: 'soldier',
+  militia: 'soldier',
+  granary: 'boss_garem',
   furnace_core: 'boss_garem',
 };
 

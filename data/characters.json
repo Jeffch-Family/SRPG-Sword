@@ -1415,12 +1415,12 @@
       "valhart_general_slash"
     ],
     "inventory": [
-      "steel_sword",
-      "steel_axe"
+      "oldland_greatsword",
+      "silver_axe"
     ],
-    "portrait": "assets/portraits/graham.webp",
-    "mapSprite": "assets/sprites/boss_garem.png",
-    "battleSprite": "assets/battle/boss_garem/",
+    "portrait": "assets/portraits/valhart.webp",
+    "mapSprite": "assets/map/valhart.webp",
+    "battleSprite": "assets/sprites/valhart/t1/",
     "colorTheme": "#b03a3a",
     "isProtected": true,
     "isNamed": true,
@@ -3522,6 +3522,192 @@
       "quote": "",
       "themeColor": "#06b6d4",
       "accentColor": "#cffafe",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "ayaka",
+    "name": "綾香",
+    "fullName": "藤堂 綾香",
+    "title": "蒼炎魔導士",
+    "classId": "mage",
+    "faction": "player",
+    "level": 14,
+    "baseStats": {
+      "hp": 31,
+      "str": 3,
+      "mag": 18,
+      "skl": 14,
+      "spd": 14,
+      "lck": 9,
+      "def": 7,
+      "res": 13,
+      "cha": 11,
+      "con": 6,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 60,
+      "str": 10,
+      "mag": 70,
+      "skl": 50,
+      "spd": 50,
+      "lck": 40,
+      "def": 25,
+      "res": 55,
+      "cha": 45,
+      "con": 5
+    },
+    "wlv": 9,
+    "wlvGrowth": 55,
+    "weaponTypes": [
+      "fire",
+      "thunder",
+      "wind"
+    ],
+    "traits": [],
+    "skillIds": [
+      "ayaka_hellfire"
+    ],
+    "inventory": [
+      "azure_flame_tome",
+      "vulnerary"
+    ],
+    "colorTheme": "#ff6a1f",
+    "isProtected": false,
+    "isNamed": true,
+    "promotionStage": 2,
+    "promotionLine": [
+      "烈焰術士",
+      "蒼炎魔導士",
+      "炎魔導士",
+      "業火賢者",
+      "焚天大賢者"
+    ],
+    "promotionRoute": "ayaka",
+    "portrait": "assets/portraits/ayaka.webp",
+    "mapSprite": "assets/map/ayaka.webp",
+    "battleSprite": "assets/sprites/ayaka/t1/",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「蒼炎焚世，連同謊言一起燒成灰燼吧！」",
+      "themeColor": "#ff6a1f",
+      "accentColor": "#ffe9a8",
+      "fxPreset": "magic_fire",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "granary",
+    "name": "西境糧倉",
+    "title": "防禦據點",
+    "classId": "structure",
+    "faction": "ally_npc",
+    "level": 15,
+    "baseStats": {
+      "hp": 80,
+      "str": 0,
+      "mag": 0,
+      "skl": 0,
+      "spd": 0,
+      "lck": 0,
+      "def": 10,
+      "res": 8,
+      "cha": 0,
+      "con": 25,
+      "mov": 0
+    },
+    "growthRates": {
+      "hp": 0,
+      "str": 0,
+      "mag": 0,
+      "skl": 0,
+      "spd": 0,
+      "lck": 0,
+      "def": 0,
+      "res": 0,
+      "cha": 0,
+      "con": 0
+    },
+    "wlv": 1,
+    "wlvGrowth": 0,
+    "weaponTypes": [],
+    "traits": [],
+    "skillIds": [],
+    "inventory": [],
+    "colorTheme": "#d97706",
+    "isProtected": false,
+    "isNamed": true,
+    "portrait": "assets/bg/bg_ch07_granary_camp.webp",
+    "mapSprite": "assets/map/boss_garem.webp",
+    "battleSprite": "assets/sprites/boss_garem/t1/",
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#d97706",
+      "accentColor": "#fde68a",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "militia",
+    "name": "舊土民兵",
+    "title": "西境援軍",
+    "classId": "soldier",
+    "faction": "ally_npc",
+    "level": 12,
+    "baseStats": {
+      "hp": 32,
+      "str": 11,
+      "mag": 0,
+      "skl": 9,
+      "spd": 8,
+      "lck": 5,
+      "def": 9,
+      "res": 4,
+      "cha": 4,
+      "con": 9,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 70,
+      "str": 40,
+      "mag": 5,
+      "skl": 35,
+      "spd": 35,
+      "lck": 20,
+      "def": 35,
+      "res": 15,
+      "cha": 15,
+      "con": 5
+    },
+    "wlv": 4,
+    "wlvGrowth": 25,
+    "weaponTypes": [
+      "lance",
+      "axe"
+    ],
+    "traits": [],
+    "skillIds": [],
+    "inventory": [
+      "iron_lance"
+    ],
+    "colorTheme": "#22c55e",
+    "isProtected": false,
+    "promotionStage": 1,
+    "portrait": "assets/portraits/imperial_spearman.webp",
+    "mapSprite": "assets/map/soldier.webp",
+    "battleSprite": "assets/sprites/soldier/t1/",
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#22c55e",
+      "accentColor": "#bbf7d0",
       "fxPreset": "generic_crit",
       "cutinOffsetY": 0
     }

@@ -356,5 +356,17 @@
         "activation": {
                            "formula": "skl"
                        }
+    },
+    {
+        "id": "ayaka_hellfire",
+        "name": "蒼炎焚世",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+                           "formula": "skl"
+                       },
+        "value": 2.1,
+        "cutIn": true,
+        "description": "蒼炎業火轟擊，該擊魔法傷害×2.1"
     }
 ]
