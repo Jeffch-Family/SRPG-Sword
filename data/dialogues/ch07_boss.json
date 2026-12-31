@@ -1,0 +1,28 @@
+{
+  "id": "ch07_boss",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch07WestBridge",
+      "bgm": "battle_boss",
+      "text": "西側橋頭，舊土強硬派大將軍瓦爾哈特巨劍駐地——首次交戰（前 4 回合不主動出擊，僅反擊）。"
+    },
+    {
+      "speaker": "valhart",
+      "side": "right",
+      "expression": "angry",
+      "text": "想從我手裡奪糧，就先跨過這座橋！"
+    },
+    {
+      "speaker": null,
+      "sfx": "hoofbeat",
+      "text": "瓦爾哈特 HP 降至 35% 以下，率殘部西撤（撤退保護，Ch.11 再登場，不可擊殺）。"
+    },
+    {
+      "speaker": "valhart",
+      "side": "right",
+      "expression": "hurt",
+      "text": "西部防線見，小鬼們。別死在帝國人手裡，丟舊土的臉。"
+    }
+  ]
+}

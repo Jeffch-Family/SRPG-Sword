@@ -1,0 +1,42 @@
+{
+  "id": "ch07_opening",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch07GranaryVillage",
+      "bgm": "story_dark",
+      "text": "【軍議提示・宿敵接觸】本關務必保護巴頓與艾琳娜皆存活，並讓任一人與瓦爾哈特相鄰「對話」或發生交戰，皆自動觸發對話與 FLAG_RIVAL3_CH07_VETERANS（雙保險，開啟 Ch.11 結盟線）。"
+    },
+    {
+      "speaker": "barton",
+      "side": "left",
+      "expression": "sad",
+      "text": "西境糧倉若落入瓦爾哈特手裡，他會先餓死帝國，也會餓死我們。……那老傢伙，是我昔日的戰友。"
+    },
+    {
+      "speaker": "elena",
+      "side": "left",
+      "expression": "normal",
+      "text": "師父說過，舊土的劍只為法爾人而揮。我必須親自去問他——我們，算不算人。"
+    },
+    {
+      "speaker": "shiori",
+      "side": "right",
+      "expression": "normal",
+      "text": "記住，我們是去談判的。能不流血，就不要流血。"
+    },
+    {
+      "speaker": null,
+      "bg": "ch07WestBridge",
+      "bgm": "battle_enemy",
+      "sfx": "phaseHorn",
+      "text": "西側橋頭，舊土軍鐵騎封鎖大道——瓦爾哈特下令。"
+    },
+    {
+      "speaker": "valhart",
+      "side": "right",
+      "expression": "angry",
+      "text": "驅逐一切異界人！舊土的糧，一粒也不給帝國的狗和異鄉的賊！"
+    }
+  ]
+}
