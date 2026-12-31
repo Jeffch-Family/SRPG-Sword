@@ -231,5 +231,18 @@ describe('stage157 W5-04: Ch.07《舊土的鐵騎》組裝、紅線守護、全�
     expect(data.chapter.events.find((e) => e.turn === 3)?.dialogueId).toBe('ch07_ayaka_arrive');
     const camp = buildQaChapterCampaign(data, 'chapter07');
     expect(triggerVeteransValhartFlag(camp)).toEqual({ triggered: true, dialogueId: 'ch07_veterans_talk' });
+
+    // L2 QA 回歸守護：resolveEnd / deselectSilent / qaJumpChapter 須清場 #forecast/#unit-detail/#confirm-modal
+    const mainSrc = readText('src/main.ts');
+    const deselectIdx = mainSrc.indexOf('function deselectSilent()');
+    const deselectBody = mainSrc.slice(deselectIdx, deselectIdx + 450);
+    expect(deselectBody).toContain("$('forecast').style.display = 'none'");
+    expect(deselectBody).toContain("'in-forecast'");
+    expect(deselectBody).toContain("$('unit-detail').style.display = 'none'");
+    expect(deselectBody).toContain("$('confirm-modal').style.display = 'none'");
+    const jumpIdx = mainSrc.indexOf('const qaJumpChapter =');
+    const jumpBody = mainSrc.slice(jumpIdx, jumpIdx + 900);
+    expect(jumpBody).toContain("$('forecast').style.display = 'none'");
+    expect(jumpBody).toContain("'in-forecast'");
   });
 });
