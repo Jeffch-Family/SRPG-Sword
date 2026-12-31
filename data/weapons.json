@@ -1146,5 +1146,116 @@
     "magic": true,
     "healAmount": 30,
     "price": 1400
+  },
+  {
+    "id": "azure_flame_tome",
+    "name": "蒼炎之書",
+    "type": "fire",
+    "element": "fire",
+    "damageType": "magic",
+    "magic": true,
+    "might": 12,
+    "hit": 85,
+    "crit": 5,
+    "weight": 8,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 25,
+    "reqWlv": 8,
+    "price": 2400
+  },
+  {
+    "id": "oldland_greatsword",
+    "name": "☆舊土巨劍",
+    "type": "sword",
+    "damageType": "physical",
+    "magic": false,
+    "might": 18,
+    "hit": 85,
+    "crit": 15,
+    "weight": 12,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "reqWlv": 11,
+    "price": 0,
+    "exclusiveCharId": "valhart"
+  },
+  {
+    "id": "silver_axe",
+    "name": "銀斧",
+    "type": "axe",
+    "damageType": "physical",
+    "magic": false,
+    "might": 15,
+    "hit": 70,
+    "crit": 5,
+    "weight": 12,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "reqWlv": 8,
+    "price": 2200
+  },
+  {
+    "id": "silver_thunder",
+    "name": "銀雷之書",
+    "type": "thunder",
+    "element": "thunder",
+    "damageType": "magic",
+    "magic": true,
+    "might": 11,
+    "hit": 80,
+    "crit": 10,
+    "weight": 6,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 25,
+    "reqWlv": 8,
+    "price": 2400
+  },
+  {
+    "id": "killer_lance",
+    "name": "必殺槍",
+    "type": "lance",
+    "damageType": "physical",
+    "magic": false,
+    "might": 11,
+    "hit": 75,
+    "crit": 30,
+    "weight": 10,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "reqWlv": 6,
+    "price": 1800
+  },
+  {
+    "id": "killer_axe",
+    "name": "必殺斧",
+    "type": "axe",
+    "damageType": "physical",
+    "magic": false,
+    "might": 11,
+    "hit": 65,
+    "crit": 30,
+    "weight": 11,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "reqWlv": 6,
+    "price": 1800
   }
 ]

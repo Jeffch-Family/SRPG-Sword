@@ -15,7 +15,7 @@ export interface SuspendUnit {
   level: number; exp: number; stats: Unit['stats']; maxHp: number; hp: number;
   x: number; y: number; inventory: Unit['inventory'];
   weapons?: Unit['weapons']; items?: Unit['items']; equippedWeaponIndex?: number; wlv?: number; winPoints?: number; traits?: Unit['traits'];
-  isBoss: boolean; isNamed?: boolean; ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
+  isBoss: boolean; isNamed?: boolean; ai?: string; alertAi?: string; activateTurn?: number; activateAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   acted: boolean; alive: boolean; escaped?: boolean; goldDrop: number;
   selfBurnPercent?: number; nonLethalLock?: boolean; escapeBeforeRecruit?: boolean;
@@ -91,6 +91,8 @@ export function snapshotUnits(units: Unit[]): SuspendUnit[] {
     wlv: u.wlv, winPoints: u.winPoints, traits: [...(u.traits ?? [])],
     isBoss: u.isBoss, isNamed: u.isNamed, ai: u.ai,
     ...(u.alertAi ? { alertAi: u.alertAi } : {}),
+    ...(typeof u.activateTurn === 'number' ? { activateTurn: u.activateTurn } : {}),
+    ...(u.activateAi ? { activateAi: u.activateAi } : {}),
     ...(u.captiveGroup ? { captiveGroup: u.captiveGroup } : {}),
     ...(u.stealthDormant ? { stealthDormant: true } : {}),
     ...(u.isStructure ? { isStructure: true } : {}),

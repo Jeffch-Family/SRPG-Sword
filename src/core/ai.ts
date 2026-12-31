@@ -464,7 +464,7 @@ export function decideAi(
     }
     return best.decision;
   }
-  if (unit.ai === 'guard' || unit.ai === 'stationary') return stay;
+  if (unit.ai === 'guard' || unit.ai === 'stationary' || unit.ai === 'guard_bridge') return stay;
 
   // 追擊移動：third_party_hate 綜合仇恨權重與實際距離（使帝國與魔王軍在十字路實戰接近互打，同時威脅我方與馬車）；其餘朝最近敵人推進
   let chaseTargets = validFoes;

@@ -115,6 +115,18 @@
       "note": "主幹升級（耐久重置滿值）"
     },
     {
+      "id": "upgrade_steel_to_silver_axe",
+      "name": "鋼斧 → 銀斧",
+      "output": "silver_axe",
+      "inputs": [
+        { "itemId": "steel_axe", "count": 1 },
+        { "itemId": "silver_ingot", "count": 2 }
+      ],
+      "gold": 725,
+      "chapterReq": 6,
+      "note": "主幹升級（耐久重置滿值）"
+    },
+    {
       "id": "craft_first_sun_tachi",
       "name": "☆初陽太刀鍛成",
       "output": "first_sun_tachi",
