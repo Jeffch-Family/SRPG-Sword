@@ -1,15 +1,42 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.06《聖痕的真相》L3 ALL PASS 正式封板並串接主線 `CHAPTER_ORDER`（副標 `Ch.01–06`｜`JS err=0`｜`844×390` 頂欄零重疊已修）｜準備進入 Ch.07《舊土的鐵騎》規劃**
-- **上一階段成果（Ch.01–Ch.06 封板串接主線＋Wave 3B/4A＋PR #70–#86 全綠合併）**：
+- **目前階段**：Milestone — **Ch.01–Ch.06 封板串接主線（副標 `Ch.01–06`｜`JS err=0`）｜Ch.07《舊土的鐵騎》藍圖定案，Wave 5A（`W5-01`～`W5-04`）開發中**
+- **上一階段成果（Ch.01–Ch.06 封板串接主線＋Wave 3B/4A＋PR #70–#87 全綠合併）**：
   - **PR #70–#72**：Act 1（Ch.01–Ch.05）串接主線 `CHAPTER_ORDER`、W3B-01 完工、`mio` 戰鬥 8 幀修正受 `PUBLIC_SPRITE_OVERRIDES` 保護、`AGENTS.md` §3.5 資產真值表補齊。
   - **PR #74–#77（Wave 3B）**：`W3B-02`（成長／BEXP／演習／`data/forge.json`／經濟與 Wlv 校準）、`W3B-03`（點名簿＋宿敵命運線／擊破星／28 組固定 3 格支援／室內騎兵懲罰）、`W3B-04`（iOS `GainNode`／43 個 SE `.mp3`／切頁靜音／設定滑桿與標題 Credits）。
   - **PR #78–#83（Wave 4A＋Ch.06 L1.5/L2 QA）**：Ch.06 外部美術與對話入庫、`W4-01`–`W4-04`、`scripts/check-sprite-metrics.mjs` L1 像素 CI、L1.5 BFS 可達性修復（`stage150`）、`propLayer` 插畫互動物件與貼圖快取毒化修正，獲總監 L3 條件式 ALL PASS。
   - **PR #84–#85（4 項實機視聽與地圖修正＋全文件同步）**：Ch.01 要塞底圖保護與 `plainFortress` 路由、6/6 章節獨立 BGM＋雙槽無縫循環、零黑幀轉場與 `keepAtmo` 連戰防崩潰、武器打擊音效分流與 10 檔戰鬥 SE 柔化重壓製；17 份權威文件 P0–P2 全同步。
-  - **Ch.06 封板與完售收尾（PR #86 `44742c0` `stage152`＋`stage153`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 **`Ch.01–06`**；並補齊時光回溯還原鐵柵門／潛行警戒／地形／已觸發增援、奧蕾莉亞 `💬` 頭頂浮標與目標欄提示、Ch.06 邊境演習預設，以及根目錄 `README.md` 與 `public/manifest.json` 同步。
+  - **Ch.06 封板與完售收尾（PR #86 `44742c0` `stage152`＋PR #87 `4492f52` `stage153`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 **`Ch.01–06`**；並補齊時光回溯還原鐵柵門／潛行警戒／地形／已觸發增援、奧蕾莉亞 `💬` 頭頂浮標與目標欄提示、Ch.06 邊境演習預設，以及根目錄 `README.md` 與 `public/manifest.json` 同步。
 - **目前待辦／低優先追蹤清單**：
-  - **下一階段主線**：規劃 **Ch.07《舊土的鐵騎》** 關卡藍圖（`LEVEL_DESIGN_CH02_14.md`）、美術批次與引擎工單。
+  - **本輪主線**：執行 **Ch.07《舊土的鐵騎》Wave 5A（Step 0 → `W5-01` → `W5-02` → `W5-03` → `W5-04`）** 與平行外包 Muse Ch.07 美術／對話批次。**紅線：`ch07_qa_overview.png` 通過總監 L3 終審 PASS 前，嚴禁將 `chapter07` 串接進 `CHAPTER_ORDER` 或修改標題副標 `Ch.01–06`。**
   - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
+
+---
+
+## 【本輪工單：Ch.07《舊土的鐵騎》與 Wave 5A】
+
+### 【主程任務】（Antigravity｜逐單獨立分支 PR，CI 全綠 squash merge 進 `main`）
+- [x] **Step 0｜Ch.07 26×18 藍圖與工單落盤（`docs/ch07-blueprint-and-workorders`）**：
+  - 將總監定案之《Ch.07 舊土的鐵騎 26×18 詳細配置藍圖》附加至 `docs/LEVEL_DESIGN_CH02_14.md` §八，並同步 §二狀態、`docs/SPEC_AUTHORITY_INDEX.md`、`docs/WEAPONS_SPEC.md` 與 `docs/CURRENT_TASK.md`。
+  - SSOT 校對註記：① 第 10 列 `(14,10)` 為 `#` 牆格，Turn 9 民兵援軍 #3 對齊可通行格 `(13,10)`（佔格時 BFS 找最近空地）；② `concoction` 統一對齊 `data/items.json` 既有 `elixir`（`healAmount: 30`，×5），`silver_thunder` 為實裝鍵（原企劃名 `silver_thunder_tome`），`armory` 維持 `naginata` 排前 3 格且嚴禁 `hammer`/`whip`/`ice`。
+- [ ] **`W5-01`｜護糧複合勝敗、Turn 9 條件民兵援軍與村莊格免鑰匙領取（`feat/w5-01-granary-defend-village`，`stage154`）**：
+  - 糧倉 `granary`（HP 80 / DEF 10 / RES 8 / MOV 0，`isStructure`、`cannotCounter`、`immuneToCrit`、`immuneToStatus`、**`cannotHeal` 不可受杖治療／地形回復**）；`defeat_boss_and_protect` 複合勝利、`barton+elena` 同時撤退／糧倉歸零敗北。
+  - 支援事件條件 `unit_hp_below`（Turn 9 糧倉 HP < 40 觸發 3 名 `militia` 援軍於 `(11,10)`、`(12,11)`、`(13,10)` 含佔格空位 BFS）＋ `objective_hunter` 鎖定並攻擊敵對建築；村莊格免鑰匙一次領取（`(13,7)` `killer_axe`）與回溯還原。
+- [ ] **`W5-02`｜綾香防呆脫逃規則與 `FLAG_RIVAL3_CH07_VETERANS` 雙保險（`feat/w5-02-ayaka-escape-veterans-flag`，`stage155`）**：
+  - 綾香 Turn 3 未入隊前（`ally_npc`）遭擊倒時改判重傷脫逃（`escapeBeforeRecruit`：鎖 HP=1 離場、不 Game Over、不進經典 `deadUnits`、不鎖主線帳本），入隊後恢復正常單位規則。
+  - `FLAG_RIVAL3_CH07_VETERANS` 雙保險：`barton` 與 `elena` 皆存活下，任一人與 `valhart` 相鄰「對話」或開戰前互斥觸發；補齊綾香／瓦爾哈特頭頂 `💬` 浮標與目標欄提示。
+- [ ] **`W5-03`｜瓦爾哈特待機相位／HP≤35% 撤退、6 把新武器、Ch.07 商店與銀斧鍛冶（`feat/w5-03-valhart-phase-weapons-shop-forge`，`stage156`）**：
+  - 瓦爾哈特前 4 回合 `guard` 待機、Turn 5 轉 `aggressive`（`activateTurn`/`activateAi`），HP≤35% 鎖 1 撤退保護；`guard_bridge` AI 守橋。
+  - 入庫 6 把新武器（`azure_flame_tome`、`oldland_greatsword`、`silver_axe`、`silver_thunder`、`killer_lance`、`killer_axe`）；新增 `data/shops.json` `chapter07`（`naginata` 排前 3、禁 `hammer`/`whip`/`ice`）與 `data/forge.json` `upgrade_steel_to_silver_axe`。
+- [ ] **`W5-04`｜Ch.07 資產登記、糧倉繪製、`chapter07.json` 組裝、`?qa=1` Lv.15 與 L1.5 BFS/平衡 CI（`feat/w5-04-ch07-assembly-l15-qa`，`stage157`）**：
+  - 登記 `ayaka`、`valhart`、`granary`、`militia`、`ch07Map`/`ch07BattlePlains`/`ch07GranaryCamp` 與 `granary-structure` 程式插畫繪製；預留 `imperial_cavalier` 鍵值（待 Muse 入庫後解除 `tsukasa` 權宜別名）。
+  - 組裝 `data/chapters/chapter07.json`、`QA_CHAPTER_TARGET_LEVEL.chapter07 = 15`、`CHAPTER_PAR_TURNS.chapter07 = 14`、全圖 BFS 可達性與 L1.5 平衡 CI（嚴禁提前串接 `CHAPTER_ORDER`）。若 Muse Ch.07 美術已入庫，續跑本機 L2 實機 QA 產出 `ch07_qa_overview.png`。
+
+### 【平行外包任務】（Muse AI Agent 網頁版｜獨立分支 `feat/muse-ch07-art` 發 PR）
+- [ ] **角色補繪外部 WebP 全套**：`ayaka`（C10 藤堂 綾香）、`valhart`（C26 瓦爾哈特）、`imperial_cavalier`（通用輕騎兵正式版，入庫後解除 `tsukasa` 別名）。
+- [ ] **3 張大型場景外部 WebP**：`bg_ch07_map.webp`（`3120×2160`，`26×18` 落格精準）、`bg_ch07_battle_plains.webp`（原生 `2W` `2560×720`）、`bg_ch07_granary_camp.webp`（`1280×720` 過場 CG，兼供葛雷姆 C36 卸盔過場）。
+- [ ] **4 份對話 JSON**：對齊 `docs/scripts/ch07_iron_cavalry.md`（`ch07_opening.json`、`ch07_ayaka_arrive.json`、`ch07_veterans_valhart.json`、`ch07_ending.json`），含 `bg`/`bgm`/`sfx` Cue。
+- [ ] **必附 3 張送審聯絡表**：`review_01_characters.png`、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`。
 
 ---
 

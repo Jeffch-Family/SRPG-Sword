@@ -37,7 +37,7 @@
 | **Ch.04 黎明堡之夜** | 22×18 | 9 | 18＋7 | Lv.8–11（瑪爾斯 Lv.11） | 4000 | 2200 | 守衛中央旗幟 10 回合、雙城門堵口、2 寶箱（☆鷹眼短弓／特效藥）、Ch.04 整備開放鍛冶 | **✅ 已實裝封板 PASS** |
 | **Ch.05 斷罪的十字路** | 26×18 | 10 | 22＋6（三方） | Lv.10–14 | 4500 | 2500 | 首度四陣營三方 AI 混戰、護送琴音與 3 台補給馬車、峽谷岩壁 `cliff`（含 `evil_eye` 邪眼＋`ogre_beast` 魔獸巨人）＋星鋼寶箱 | **✅ 已實裝封板並串接主線** |
 | **Ch.06 聖痕的真相** | 24×18 | 10 | 19＋10 | Lv.12–15 | 5000 | 2800 | 前 2 回合潛行警戒、鐵柵開鎖救 6 俘虜（不鎖敗北）、熔爐核心超載倒數（Turn 18）、☆月影薙刀寶箱 | **✅ 已實裝封板並串接主線** |
-| **Ch.07 舊土的鐵騎** | 26×18 | 11 | 15＋5 | Lv.14–17 | 5500 | 3000 | 雙騎兵大道防線＋守糧倉（HP 80）、Turn 3 救援綾香、戰後葛雷姆投降回收伏筆 | 規劃定案 |
+| **Ch.07 舊土的鐵騎** | 26×18 | 11 | 15＋5 | Lv.14–17 | 5500 | 3000 | 雙騎兵大道防線＋守糧倉（HP 80）、Turn 3 救援綾香、戰後葛雷姆投降回收伏筆 | 藍圖定案（Wave 5A 開發中） |
 | **Ch.08 大平原會戰** | 30×20 | 12 | 26＋5（三方） | Lv.16–19 | 6000 | 3500 | 大型三方絞肉機＋護送 6 組難民（收割小隊威脅）、Turn 3 羅蘭飛龍馳援、雙宿敵接觸 | 規劃定案 |
 | **Ch.09 黎明堡陷落與反擊** | 26×20 | 12 | 19＋7（三方） | Lv.18–21 | 7000 | 3800 | 奪回指揮塔＋守鍛冶工坊（HP 60）、Turn 4 誠司＆凱恩馳援、重鑄☆破曉之劍與正式立國 | 規劃定案 |
 | **Ch.10 焦土的彼端** | 26×20 | 12 | 20＋9 | Lv.21–26 | 8000 | 4200 | 焦土灼傷地形、東西遺民聚落救援、霧島朔說得終局、初代魔王神無月零交出反制結界 | 規劃定案 |
@@ -395,3 +395,95 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 ### 7.5 Q5 定案：`FLAG_RIVAL4_CH06_MIO_CLASH` 雙保險
 - **路徑 A**：`mio` 與 `aurelia` 相鄰（曼哈頓距離 = 1）顯示「交談」，觸發 `ch06_mio_aurelia.json` 並設旗標為 `true`。
 - **路徑 B**：若旗標尚未為 `true`，任一方對另一方開戰時於進戰前自動播放 `ch06_mio_aurelia.json` 並設為 `true`（互斥，不重複觸發）。
+
+---
+
+## 八、Ch.07《舊土的鐵騎》26×18 詳細配置藍圖（藍圖定案・對齊 Wave 5A）
+
+> 對齊權威：`docs/scripts/ch07_iron_cavalry.md`、`docs/ROSTER_ID_MASTER.md`、`docs/CHARACTERS_43.md`、`docs/CHARACTER_STATS_43.md`、`docs/WEAPONS_SPEC.md`、`docs/SKILLS_42.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md`、`data/terrain.json`、`data/items.json`。
+
+### 8.1 關卡基本參數與勝敗條件
+- **章節 ID／標題**：`chapter07`｜`第七章 舊土的鐵騎`
+- **地圖尺寸**：**`26 × 18`**（`x: 0..25`, `y: 0..17`）｜外部底圖 `public/assets/bg/bg_ch07_map.webp`（`3120×2160`）
+- **出擊上限**：`maxDeploy: 11`
+  - **強制出擊（4 格）**：`kai`（`souma`）`(12,8)`、`mio` `(12,9)`、`barton` `(14,8)`、`elena` `(14,9)`
+  - **自由出擊（7 格）**：`(11,8)`、`(11,9)`、`(12,7)`、`(12,10)`、`(13,10)`、`(15,8)`、`(15,9)`
+- **通關獎勵**：`clearGold: 5500`（敵掉落估算約 2,670G）
+- **勝利條件（複合）**：擊退瓦爾哈特（`valhart` HP ≤ 35% 鎖 1 撤退離場）**且**守護西境糧倉 `granary` 存活（HP > 0）。
+- **敗北條件**：`kai`（`souma`）或 `mio` 重傷撤退；**或 `barton` 與 `elena` 兩人同時重傷撤退**；**或糧倉 `granary` HP 歸零**。
+- **關鍵 Flag（`FLAG_RIVAL3_CH07_VETERANS` 雙保險）**：
+  - 前提：`barton` 與 `elena` **兩人皆存活**（`faction === 'player' && alive`）。
+  - 路徑 A：任一人與 `valhart` 相鄰（曼哈頓距離 = 1）執行「對話」，觸發 `ch07_veterans_valhart.json` 並寫入 `FLAG_RIVAL3_CH07_VETERANS = true`。
+  - 路徑 B：若旗標尚未為 `true`，任一方對另一方開戰時於進戰前自動觸發（互斥不重複）。
+- **綾香（`ayaka`，C10）Turn 3 防呆脫逃規則**：
+  - Turn 3 自南側 `(13,16)` 以 `ally_npc` 登場，由 `kai` 相鄰「對話」招募入隊。
+  - 未入隊前（`ally_npc`）若遭帝國斥候弓兵擊倒，改判為「重傷脫逃」（鎖 `HP = 1` 離場、標記 `escaped`/`retreated`）：**不觸發 Game Over、不進經典 `deadUnits`、不鎖主線帳本伏筆**；入隊轉為 `player` 後恢復正常單位規則。
+- **葛雷姆（C36）卸盔過場定案**：戰後回收伏筆採 `bg_ch07_granary_camp.webp` ＋既有 `boss_garem` 頭像／旁白，不另繪單獨立繪。
+
+### 8.2 26×18 網格地形藍圖（ASCII 座標 `x=0..25, y=0..17`）
+圖例：`.` 平地（`plain`）、`=` 道路（映射 `plain`）、`~` 河流（`river`）、`B` 橋樑（`bridge`）、`T` 森林（`forest`）、`^` 丘陵（映射 `mountain`）、`F` 要塞（`fort`）、`#` 牆壁（`wall`，不可通行）、`V` 村莊（`village`）、`G` 糧倉（映射 `plain`，由 `granary` 建築單位承載數值防禦）。
+
+```text
+   01234567890123456789012345
+00 ..T...~~..^^TT...TT^^...T.
+01 .T.T..~~.^T.T.....T.T^..TT
+02 ..T...~~..T.........T....T
+03 ...F..~~......T..T........
+04 ====..BB====..............
+05 ====..BB===.=.............
+06 ......~~....=...T.........
+07 ..T...~~...#=V#...........
+08 ......~~...=..============
+09 ..F...~~...=.G============
+10 ......~~...=..#...........
+11 ..T...~~...#..#...........
+12 ====..BB====..............
+13 ====..BB====..............
+14 ...F..~~.....T....T.......
+15 ..T...~~..T........^T...T.
+16 .T.T..~~.^T..^..^..^^T..TT
+17 ..T...~~..^^^....^^^....T.
+```
+
+- **糧倉 `granary`**：`(13,9)`，`HP 80 / DEF 10 / RES 8 / MOV 0`（`isStructure`：不可移動、不可反擊、免疫暴擊與異常、**且不可受杖治療與地形回復**）。
+- **必殺斧村莊格 `V`**：`(13,7)`，我方任一單位踏上／拜訪**免鑰匙一次領取** `killer_axe`。
+
+### 8.3 初始 15 名舊土敵軍與援軍時序
+
+| 分區 | 單位類型（`characterId`） | Lv | 座標 `(x,y)` | AI | 裝備 | 金幣／掉落／備註 |
+| :--- | :--- |---:|---|---|---|---|
+| 西側橋頭 | **Boss 瓦爾哈特（`valhart`，C26）** | **17** | `(2,9)` | `guard`（Turn 5 轉 `aggressive`） | `oldland_greatsword`, `silver_lance` | 500G；前 4 回合待機，**HP≤35% 鎖 1 撤退保護** |
+| 西側橋頭 | 舊土重騎 A（`imperial_cavalier`） | 15 | `(4,4)` | `guard_bridge` | `silver_lance` | 200G；**必掉 `silver_lance`** |
+| 西側橋頭 | 舊土重騎 B（`imperial_cavalier`） | 15 | `(4,12)` | `guard_bridge` | `steel_lance` | 180G |
+| 西側橋頭 | 舊土神官（`imperial_cleric`） | 14 | `(3,8)` | `healer` | `mend_staff` | 160G |
+| 東側大道 | 舊土輕騎 A（`imperial_cavalier`） | 14 | `(21,8)` | `cavalry_hit_run` | `steel_lance` | 160G |
+| 東側大道 | 舊土輕騎 B（`imperial_cavalier`） | 14 | `(21,9)` | `cavalry_hit_run` | `steel_sword` | 160G |
+| 東側大道 | 舊土輕騎 C（`imperial_cavalier`） | 14 | `(23,8)` | `cavalry_hit_run` | `javelin` | 160G |
+| 東側大道 | 舊土重騎 C（`imperial_cavalier`） | 15 | `(23,9)` | `objective_hunter` | `steel_axe` | 180G |
+| 東側大道 | 舊土魔導師（`enemy_mage`） | 14 | `(24,9)` | `aggressive` | `silver_thunder` | 170G |
+| 北側伏擊 | 舊土斧戰士 A（`brigand`） | 14 | `(17,2)` | `objective_hunter` | `steel_axe` | 150G |
+| 北側伏擊 | 舊土弓箭手 A（`enemy_archer`） | 14 | `(19,3)` | `aggressive` | `steel_bow` | 150G |
+| 北側伏擊 | 舊土輕騎 D（`imperial_cavalier`） | 14 | `(22,4)` | `cavalry_hit_run` | `steel_lance` | 160G |
+| 南側伏擊 | 舊土斧戰士 B（`brigand`） | 14 | `(18,14)` | `objective_hunter` | `steel_axe` | 150G |
+| 南側伏擊 | 舊土弓箭手 B（`enemy_archer`） | 14 | `(20,15)` | `aggressive` | `steel_bow` | 150G |
+| 南側伏擊 | 舊土重騎 D（`imperial_cavalier`） | 15 | `(22,13)` | `cavalry_hit_run` | `steel_lance` | 180G |
+
+- **援軍時序**：
+  - **Turn 3（`player`）**：`ayaka`（`ally_npc`，Lv.14，`azure_flame_tome`，`escapeBeforeRecruit: true`）於 `(13,16)`；`enemy2` 帝國斥候弓兵 ×2（Lv.13，`steel_bow`，`aggressive`，各 120G）於 `(10,16)`、`(16,16)`。
+  - **Turn 5（`enemy`）**：舊土輕騎 ×3（Lv.14，`steel_lance`／`steel_sword`／`javelin`，`cavalry_hit_run`，各 140G）於 `(25,7)`、`(25,8)`、`(25,9)`。
+  - **Turn 9 條件援軍（`player`）**：僅當 `granary` HP `< 40` 時觸發，`ally_npc` 民兵 `militia` ×3（Lv.12，`iron_lance`／`iron_axe`／`iron_lance`，`guard` 原地守糧）於 `(11,10)`、`(12,11)`、`(13,10)`（詳見 SSOT 註記 1）。
+
+### 8.4 Ch.07 商店、鍛冶與 SSOT 實裝校對註記
+- **Ch.07 商店上架（`data/shops.json`）**：
+  - 武器屋（`armory`，`naginata` 排第 3 格 `< 3`，遵守 `stage56` 紅線，**嚴禁上架 `hammer`/`whip`/`ice`**）：`["silver_sword", "silver_lance", "naginata", "silver_axe", "silver_bow", "silver_thunder", "killer_lance", "mend_staff"]`。
+  - 道具屋（`itemShop`）：`["vulnerary", "elixir", "antidote", "chest_key", "revive_potion"]`。
+  - 限量（`stockLimits`）：`silver_sword: 3`、`silver_lance: 3`、`naginata: 3`、`silver_axe: 3`、`silver_bow: 3`、`silver_thunder: 2`、`killer_lance: 1`、`mend_staff: 3`、`elixir: 5`、`revive_potion: 1`。
+- **鍛冶新增配方（`data/forge.json`）**：`upgrade_steel_to_silver_axe`（`steel_axe`×1＋`silver_ingot`×2＋725G → `silver_axe`，`chapterReq: 6`）。
+- **SSOT 實裝校對註記**：
+  1. **Turn 9 民兵座標校正**：ASCII 第 10 列 `(14,10)` 為 `#` 牆格（不可通行），民兵 #3 實裝對齊相鄰可通行格 **`(13,10)`**（並於 `applyReinforcements` 提供佔格時 BFS 找最近空地後備），確保 `stage150` 型全圖 BFS 可達性 100% 通過。
+  2. **商店品項對齊**：原草案 `concoction` 統一對齊 `data/items.json` 既有 **`elixir`**（`healAmount: 30`，限量 ×5）；`silver_thunder`（銀雷之書，原企劃名 `silver_thunder_tome`）數值對齊 `docs/WEAPONS_SPEC.md`（威 11／命 80／必 10／重 6／射程 1–2／耐久 25／價 2400／reqWlv 8）。
+- **3 項實裝邊界定案**：
+  1. `imperial_cavalier`：Muse 平行補繪正式 WebP，程式預留鍵值並待入庫後解除 `tsukasa` 權宜別名；`militia` 共用步兵模板（`soldier`），`granary` 採程式繪製插畫物件。
+  2. 必殺斧領取：踏上／拜訪 `(13,7)` 村莊格免鑰匙一次領取 `killer_axe`。
+  3. 葛雷姆（C36）卸盔過場：採 `bg_ch07_granary_camp.webp` ＋既有 `boss_garem` 頭像／旁白，不另繪單獨立繪。
+
