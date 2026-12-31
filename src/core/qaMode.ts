@@ -13,6 +13,7 @@ export const QA_CHAPTER_TARGET_LEVEL: Record<string, number> = {
   chapter04: 9,
   chapter05: 11,
   chapter06: 13,
+  chapter07: 15,
 };
 
 /** 確定性將 PartyMember 升級至目標等級（依成長率期望值＋Lv.5/12/22/32 自動轉職保底加成並受職業上限約束）。 */

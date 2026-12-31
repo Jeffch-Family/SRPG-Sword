@@ -228,6 +228,8 @@ export const MAP_SPRITE_H: Record<string, number> = {
   kotone: 82, makoto: 84, onizuka: 90, barto: MAP_CAVALRY_H,
   // Ch.06 新角與魔物：jail_spider 68px（64–72px 紅線），dominic Boss 走 1.28x 步兵比例
   jail_spider: 68, kenta: 82, noah: 82, aurelia: 82, reina: 82, imperial_cleric: 81,
+  // Ch.07 新角：ayaka 82（valhart 採預設 81×1.28 Boss 縮放）
+  ayaka: 82,
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false, movType?: string): number {
   const isMountedOrFlyMount = (movType === 'mounted')

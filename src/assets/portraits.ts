@@ -46,6 +46,8 @@ export const NEW_PORTRAITS: Record<string, string> = {
   aurelia: 'assets/portraits/aurelia.webp', reina: 'assets/portraits/reina.webp',
   dominic: 'assets/portraits/dominic.webp', imperial_cleric: 'assets/portraits/imperial_cleric.webp',
   jail_spider: 'assets/portraits/jail_spider.webp',
+  ayaka: 'assets/portraits/ayaka.webp',
+  valhart: 'assets/portraits/valhart.webp',
   ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
@@ -122,6 +124,9 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   dominic:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
   imperial_cleric:   { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
   jail_spider:       { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  // Ch.07 新角與宿敵 #3（864×1152）
+  ayaka:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  valhart:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined =>

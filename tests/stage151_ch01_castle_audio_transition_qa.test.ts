@@ -44,7 +44,7 @@ describe('stage151: Ch.01 castle BG/map mask, gapless chapter BGM, zero-black tr
       (ch) => resolveChapterBgmFile('map_player', ch),
     );
     expect(new Set(mapFiles).size).toBe(6);
-    expect(Object.keys(CHAPTER_MAP_BGM_FILE)).toHaveLength(6);
+    expect(Object.keys(CHAPTER_MAP_BGM_FILE)).toHaveLength(7); // Ch.01–06 專屬 6 曲 + Ch.07 沿用 bgm_map_act2.mp3
 
     expect(resolveChapterBgmFile('battle_player', 'chapter01')).toBe('bgm_battle.mp3');
     expect(resolveChapterBgmFile('battle_player', 'chapter02')).toBe('bgm_battle_enemy.mp3');

@@ -1,0 +1,360 @@
+{
+  "id": "chapter07",
+  "title": "第七章 舊土的鐵騎",
+  "map": {
+    "width": 26,
+    "height": 18,
+    "terrain": [
+      "..T...~~..^^TT...TT^^...T.",
+      ".T.T..~~.^T.T.....T.T^..TT",
+      "..T...~~..T.........T....T",
+      "...F..~~......T..T........",
+      "====..BB====..............",
+      "====..BB===.=.............",
+      "......~~....=...T.........",
+      "..T...~~...#=V#...........",
+      "......~~...=..============",
+      "..F...~~...=.G============",
+      "......~~...=..#...........",
+      "..T...~~...#..#...........",
+      "====..BB====..............",
+      "====..BB====..............",
+      "...F..~~.....T....T.......",
+      "..T...~~..T........^T...T.",
+      ".T.T..~~.^T..^..^..^^T..TT",
+      "..T...~~..^^^....^^^....T."
+    ],
+    "legend": {
+      ".": "plain",
+      "=": "plain",
+      "~": "river",
+      "B": "bridge",
+      "T": "forest",
+      "^": "mountain",
+      "F": "fort",
+      "#": "wall",
+      "V": "village",
+      "G": "plain"
+    }
+  },
+  "maxDeploy": 11,
+  "clearGold": 5500,
+  "deploySlots": [
+    { "x": 12, "y": 8 },
+    { "x": 12, "y": 9 },
+    { "x": 14, "y": 8 },
+    { "x": 14, "y": 9 },
+    { "x": 11, "y": 8 },
+    { "x": 11, "y": 9 },
+    { "x": 12, "y": 7 },
+    { "x": 12, "y": 10 },
+    { "x": 13, "y": 10 },
+    { "x": 15, "y": 8 },
+    { "x": 15, "y": 9 }
+  ],
+  "playerDeploy": [
+    { "characterId": "kai", "x": 12, "y": 8 },
+    { "characterId": "mio", "x": 12, "y": 9 },
+    { "characterId": "barton", "x": 14, "y": 8 },
+    { "characterId": "elena", "x": 14, "y": 9 }
+  ],
+  "allyNpcs": [
+    {
+      "characterId": "granary",
+      "x": 13,
+      "y": 9,
+      "faction": "ally_npc",
+      "isStructure": true,
+      "cannotCounter": true,
+      "immuneToCrit": true,
+      "immuneToStatus": true,
+      "cannotHeal": true
+    }
+  ],
+  "villages": [
+    {
+      "id": "ch07_village_killer_axe",
+      "x": 13,
+      "y": 7,
+      "itemId": "killer_axe",
+      "label": "北境村莊（必殺斧）"
+    }
+  ],
+  "objectiveTiles": [
+    { "x": 13, "y": 9 }
+  ],
+  "enemies": [
+    {
+      "characterId": "valhart",
+      "x": 2,
+      "y": 9,
+      "level": 17,
+      "ai": "guard",
+      "activateTurn": 5,
+      "activateAi": "aggressive",
+      "isBoss": true,
+      "retreatHpPercent": 35,
+      "inventory": ["oldland_greatsword", "silver_lance"],
+      "gold": 500
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 4,
+      "y": 4,
+      "level": 15,
+      "ai": "guard_bridge",
+      "inventory": ["silver_lance"],
+      "gold": 200,
+      "dropTable": [{ "itemId": "silver_lance", "chance": 1 }]
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 4,
+      "y": 12,
+      "level": 15,
+      "ai": "guard_bridge",
+      "inventory": ["steel_lance"],
+      "gold": 180
+    },
+    {
+      "characterId": "imperial_cleric",
+      "x": 3,
+      "y": 8,
+      "level": 14,
+      "ai": "healer",
+      "inventory": ["mend_staff"],
+      "gold": 160
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 21,
+      "y": 8,
+      "level": 14,
+      "ai": "cavalry_hit_run",
+      "inventory": ["steel_lance"],
+      "gold": 160
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 21,
+      "y": 9,
+      "level": 14,
+      "ai": "cavalry_hit_run",
+      "inventory": ["steel_sword"],
+      "gold": 160
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 23,
+      "y": 8,
+      "level": 14,
+      "ai": "cavalry_hit_run",
+      "inventory": ["javelin"],
+      "gold": 160
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 23,
+      "y": 9,
+      "level": 15,
+      "ai": "objective_hunter",
+      "inventory": ["steel_axe"],
+      "gold": 180
+    },
+    {
+      "characterId": "enemy_mage",
+      "x": 24,
+      "y": 9,
+      "level": 14,
+      "ai": "aggressive",
+      "inventory": ["silver_thunder"],
+      "gold": 170
+    },
+    {
+      "characterId": "brigand",
+      "x": 17,
+      "y": 2,
+      "level": 14,
+      "ai": "objective_hunter",
+      "inventory": ["steel_axe"],
+      "gold": 150
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 19,
+      "y": 3,
+      "level": 14,
+      "ai": "aggressive",
+      "inventory": ["steel_bow"],
+      "gold": 150
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 22,
+      "y": 4,
+      "level": 14,
+      "ai": "cavalry_hit_run",
+      "inventory": ["steel_lance"],
+      "gold": 160
+    },
+    {
+      "characterId": "brigand",
+      "x": 18,
+      "y": 14,
+      "level": 14,
+      "ai": "objective_hunter",
+      "inventory": ["steel_axe"],
+      "gold": 150
+    },
+    {
+      "characterId": "enemy_archer",
+      "x": 20,
+      "y": 15,
+      "level": 14,
+      "ai": "aggressive",
+      "inventory": ["steel_bow"],
+      "gold": 150
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "x": 22,
+      "y": 13,
+      "level": 15,
+      "ai": "cavalry_hit_run",
+      "inventory": ["steel_lance"],
+      "gold": 180
+    }
+  ],
+  "events": [
+    {
+      "trigger": "turn_start",
+      "turn": 3,
+      "phase": "player",
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "ayaka",
+          "x": 13,
+          "y": 16,
+          "faction": "ally_npc",
+          "level": 14,
+          "ai": "ally_npc_escort",
+          "inventory": ["azure_flame_tome"],
+          "escapeBeforeRecruit": true
+        },
+        {
+          "characterId": "enemy_archer",
+          "x": 10,
+          "y": 16,
+          "faction": "enemy2",
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": ["steel_bow"],
+          "gold": 120
+        },
+        {
+          "characterId": "enemy_archer",
+          "x": 16,
+          "y": 16,
+          "faction": "enemy2",
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": ["steel_bow"],
+          "gold": 120
+        }
+      ]
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 5,
+      "phase": "enemy",
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "imperial_cavalier",
+          "x": 25,
+          "y": 7,
+          "faction": "enemy",
+          "level": 14,
+          "ai": "cavalry_hit_run",
+          "inventory": ["steel_lance"],
+          "gold": 140
+        },
+        {
+          "characterId": "imperial_cavalier",
+          "x": 25,
+          "y": 8,
+          "faction": "enemy",
+          "level": 14,
+          "ai": "cavalry_hit_run",
+          "inventory": ["steel_sword"],
+          "gold": 140
+        },
+        {
+          "characterId": "imperial_cavalier",
+          "x": 25,
+          "y": 9,
+          "faction": "enemy",
+          "level": 14,
+          "ai": "cavalry_hit_run",
+          "inventory": ["javelin"],
+          "gold": 140
+        }
+      ]
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 9,
+      "phase": "player",
+      "action": "reinforcement",
+      "condition": {
+        "type": "unit_hp_below",
+        "charId": "granary",
+        "hpBelow": 40
+      },
+      "units": [
+        {
+          "characterId": "militia",
+          "x": 11,
+          "y": 10,
+          "faction": "ally_npc",
+          "level": 12,
+          "ai": "guard",
+          "inventory": ["iron_lance"]
+        },
+        {
+          "characterId": "militia",
+          "x": 12,
+          "y": 11,
+          "faction": "ally_npc",
+          "level": 12,
+          "ai": "guard",
+          "inventory": ["iron_axe"]
+        },
+        {
+          "characterId": "militia",
+          "x": 13,
+          "y": 10,
+          "faction": "ally_npc",
+          "level": 12,
+          "ai": "guard",
+          "inventory": ["iron_lance"]
+        }
+      ]
+    }
+  ],
+  "victory": {
+    "type": "defeat_boss_and_protect",
+    "protectCharId": "granary",
+    "bossIds": ["valhart"],
+    "summary": "守護糧倉並擊退瓦爾哈特（HP≤35% 撤退）"
+  },
+  "defeat": {
+    "type": "ch07_protect",
+    "charIds": ["kai", "mio"],
+    "allFallenCharIds": ["barton", "elena"],
+    "protectCharId": "granary",
+    "summary": "糧倉被毀、巴頓與艾蕾娜同時撤退，或蒼真／澪重傷撤退"
+  },
+  "dialogues": {}
+}

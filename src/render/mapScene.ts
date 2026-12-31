@@ -920,6 +920,34 @@ export class MapScene {
     }).catch(() => { /* 維持監牢深石佔位 */ });
   }
 
+  // Ch.07 舊土的鐵騎（西境糧倉平原／雙橋戰場，外部化 assets/bg/bg_ch07_map.webp）
+  private drawChapter07Bg() {
+    const ch = this.data.chapter;
+    const token = ++this.terrainToken;
+    this.waterTiles = [];
+    const ext = new Graphics();
+    ext.rect(0, 0, W, H).fill(0x23301f);
+    ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x3a4f31);
+    const grid = new Graphics();
+    for (let x = 0; x <= ch.map.width; x++)
+      grid.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .07 });
+    for (let y = 0; y <= ch.map.height; y++)
+      grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .07 });
+    grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
+      .stroke({ width: 3, color: 0xd4af37, alpha: .62 });
+    this.terrainLayer.addChild(ext, grid);
+    this.syncProps(this.lastPropState);
+    loadTexture('assets/bg/bg_ch07_map.webp').then((tex) => {
+      if (token !== this.terrainToken || grid.destroyed) return;
+      const spr = new Sprite(tex);
+      spr.x = MAP_X; spr.y = MAP_Y;
+      spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1);
+    }).catch(() => { /* 維持西境平原草褐佔位 */ });
+  }
+
   private drawTerrain() {
     const ch = this.data.chapter;
     const chId = ch.skirmishBaseChapterId ?? ch.id;
@@ -929,6 +957,7 @@ export class MapScene {
     if (chId === 'chapter04' && ch.map.width === 22 && ch.map.height === 18) { this.drawChapter04Bg(); return; }
     if (chId === 'chapter05' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter05Bg(); return; }
     if (chId === 'chapter06' && ch.map.width === 24 && ch.map.height === 18) { this.drawChapter06Bg(); return; }
+    if (chId === 'chapter07' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter07Bg(); return; }
     this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）
@@ -1376,6 +1405,33 @@ export class MapScene {
     shadow.ellipse(0, 24, 24 * s, 7).fill({ color: 0x000000, alpha: a1 }).ellipse(0, 24, 15 * s, 4.5).fill({ color: 0x000000, alpha: a2 }); // 接觸陰影貼腳底，禁飄
     c.addChild(shadow);
     const body = new Container(); body.label = 'body';
+    if (u.charId === 'granary') {
+      const barn = new Graphics();
+      barn.label = 'granary-structure';
+      // 石造地基＋陰影
+      barn.ellipse(0, 16, 26, 9).fill({ color: 0x1c1917, alpha: .88 }).stroke({ width: 1.5, color: 0x78716c });
+      barn.rect(-23, 6, 46, 10).fill(0x57534e).stroke({ width: 1.2, color: 0x292524 });
+      // 木構穀倉牆體＋樑柱
+      barn.rect(-21, -18, 42, 24).fill(0x78502d).stroke({ width: 1.5, color: 0x27170b });
+      barn.rect(-21, -18, 5, 24).fill(0x54351c);
+      barn.rect(16, -18, 5, 24).fill(0x54351c);
+      barn.rect(-7, -8, 14, 14).fill(0x27170b).stroke({ width: 1.2, color: 0xa16207 });
+      // 堆疊糧袋
+      barn.ellipse(-13, 8, 6, 4).fill(0xd6b47c).stroke({ width: 1, color: 0x78502d });
+      barn.ellipse(13, 8, 6, 4).fill(0xd6b47c).stroke({ width: 1, color: 0x78502d });
+      // 陶瓦人字屋頂＋金色旗徽
+      barn.poly([-27, -17, 0, -37, 27, -17]).fill(0x9a3412).stroke({ width: 1.8, color: 0x431407 });
+      barn.poly([-20, -19, 0, -33, 20, -19]).fill({ color: 0xc2410c, alpha: .65 });
+      barn.rect(-1.2, -45, 2.4, 10).fill(0xfbbf24);
+      barn.poly([1.2, -45, 13, -41, 1.2, -37]).fill(0x2563eb).stroke({ width: 1, color: 0xfde047 });
+      body.addChild(barn);
+      c.addChild(body);
+      const ring = new Graphics(); ring.label = 'ring'; c.addChild(ring);
+      const hp = new Graphics(); hp.label = 'hp'; hp.position.set(0, 18); hp.scale.y = .45; c.addChild(hp);
+      const overhead = new Graphics(); overhead.label = 'overhead'; overhead.position.set(18, -48); c.addChild(overhead);
+      c.addChild(this.makeBadge(u));
+      return c;
+    }
     if (u.charId === 'furnace_core' || u.isStructure) {
       const core = new Graphics();
       core.label = 'furnace-core';
