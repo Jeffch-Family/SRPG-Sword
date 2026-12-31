@@ -1,0 +1,38 @@
+{
+  "id": "ch07_ending",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch07GranaryCamp",
+      "bgm": "victory",
+      "text": "糧倉保全，西境村民開始向反抗軍輸送糧草；綾香正式入隊，帶來帝國靈魂熔爐的內部帳目線索。"
+    },
+    {
+      "speaker": null,
+      "bgm": "story_dark",
+      "text": "戰後清點西境哨所——Ch.01 被部下拖離邊境要塞的守將葛雷姆，獨自卸下覆面盔、單膝放下鋼槍現身投降。"
+    },
+    {
+      "speaker": "boss_garem",
+      "side": "right",
+      "expression": "sad",
+      "text": "別誤會，我不是來求饒的。我在西境押運軍械時親眼看見教皇廳把孩子推進結晶車……Ch.01 邊境要塞地窖裡那座小型收魂方尖碑，正是紅衣典獄長多米尼克派人逼我親手埋下的。這份名單上寫著西境所有暗哨與方尖碑的經手人。"
+    },
+    {
+      "speaker": "barton",
+      "side": "left",
+      "expression": "sad",
+      "text": "葛雷姆……你倒是比許多帝國將領先醒悟過來。"
+    },
+    {
+      "speaker": "kai",
+      "side": "left",
+      "expression": "normal",
+      "text": "你不必入列衝鋒。若真想贖罪，就回邊境要塞守住那條路，別再讓教皇廳的收魂車踏進西境一步。"
+    },
+    {
+      "speaker": null,
+      "text": "葛雷姆領命留守邊境要塞贖罪（不入隊）。斥候急報：帝國中央軍與魔王軍主力同時向大平原集結——銜接 Ch.08 大平原會戰。"
+    }
+  ]
+}

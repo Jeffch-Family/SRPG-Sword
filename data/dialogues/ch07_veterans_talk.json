@@ -1,0 +1,29 @@
+{
+  "id": "ch07_veterans_talk",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch07WestBridge",
+      "bgm": "battle_rival",
+      "text": "巴頓／艾琳娜與瓦爾哈特相鄰「對話」或交戰——宿敵對話觸發（FLAG_RIVAL3_CH07_VETERANS，兩人皆存活為前提）。"
+    },
+    {
+      "speaker": "barton",
+      "side": "left",
+      "expression": "angry",
+      "text": "瓦爾哈特！這些小鬼也是被帝國綁來的受害者，他們流著血救了礦坑裡的兄弟！"
+    },
+    {
+      "speaker": "elena",
+      "side": "left",
+      "expression": "angry",
+      "text": "師父，我的槍是您教的。請您看清楚，我守護的是誰！"
+    },
+    {
+      "speaker": "valhart",
+      "side": "right",
+      "expression": "normal",
+      "text": "若他們真能替法爾大陸流血到最後一刻，就活著走到西部防線給我看！"
+    }
+  ]
+}

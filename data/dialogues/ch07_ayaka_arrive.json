@@ -1,0 +1,28 @@
+{
+  "id": "ch07_ayaka_arrive",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch07SouthHill",
+      "bgm": "map_urgent",
+      "sfx": "clash",
+      "text": "Turn 3，南側丘陵——帝國斥候追殺逃亡中的藤堂綾香，綾香以 NPC 友軍登場。"
+    },
+    {
+      "speaker": "ayaka",
+      "side": "left",
+      "expression": "angry",
+      "text": "讓開！靈魂熔爐的帳本我都看過了——帝國 A 級候補的待遇，就是當下一個燃料！"
+    },
+    {
+      "speaker": null,
+      "text": "蒼真與綾香相鄰「對話」後入隊；綾香未入隊前遭帝國斥候擊倒時改判「重傷脫逃」，不強制敗北。"
+    },
+    {
+      "speaker": "ayaka",
+      "side": "left",
+      "expression": "normal",
+      "text": "……你就是神城蒼真？好，我的火，借你燒穿這片假聖光。"
+    }
+  ]
+}
