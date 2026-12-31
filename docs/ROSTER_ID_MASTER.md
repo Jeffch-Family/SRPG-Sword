@@ -59,7 +59,7 @@ Ch.01 試玩版早期遺留的 4 組舊 `charId` 僅為程式過渡相容保留�
 | C23 | `lise` | 莉瑟 | 大陸民 | 經典可戰死 | Ch.01 援軍／T2名義・Lv.4 | 炎紋大賢者 | `fire`, `thunder`, `wind` | `foot` |
 | C24 | `roland` | 羅蘭 | 大陸民 | 經典可戰死 | Ch.08／T3・Lv.19 | 黑鱗龍騎將 | `axe`, `lance` | `flying` |
 | C25 | `kain` | 凱恩 | 大陸民 | 經典可戰死 | Ch.09／T3・Lv.21 | 劍聖 | `sword` | `foot` |
-| C26 | `valhart` | 瓦爾哈特 | 大陸民 | **核心保護**（宿敵#3） | Ch.11 說得／T4・Lv.26 | 舊土劍王 | `sword`, `axe` | `foot` |
+| C26 | `valhart` | 瓦爾哈特 | 大陸民 | **核心保護**（宿敵#3） | Ch.11 說得／T4・Lv.26 | 舊土劍王 | `sword`, `lance`, `axe` | `mounted`（總監 Ch.07 拍板維持騎乘版） |
 | C27 | `aurelia` | 奧蕾莉亞 | 大陸民 | **核心保護**（宿敵#4） | Ch.13 說得／T5・Lv.32 | 黎明大聖女 | `light`, `staff` | `foot` |
 
 ### 3.2 據點軍議 NPC（1 人：C28）

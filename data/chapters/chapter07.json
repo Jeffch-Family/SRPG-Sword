@@ -231,6 +231,7 @@
       "turn": 3,
       "phase": "player",
       "action": "reinforcement",
+      "dialogueId": "ch07_ayaka_arrive",
       "units": [
         {
           "characterId": "ayaka",
@@ -356,5 +357,16 @@
     "protectCharId": "granary",
     "summary": "糧倉被毀、巴頓與艾蕾娜同時撤退，或蒼真／澪重傷撤退"
   },
-  "dialogues": {}
+  "dialogues": {
+    "opening": "ch07_opening",
+    "boss": "ch07_boss",
+    "ending": "ch07_ending"
+  },
+  "bgm": {
+    "opening": "story_dark",
+    "map": "map_act2",
+    "mapEnemy": "map_enemy",
+    "battle": "battle_player",
+    "boss": "battle_boss"
+  }
 }

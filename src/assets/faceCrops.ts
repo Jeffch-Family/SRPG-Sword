@@ -49,4 +49,5 @@ export const FACE_CROPS: Record<string, string> = {
   jail_spider: 'assets/face/jail_spider.webp',
   ayaka: 'assets/face/ayaka.webp',
   valhart: 'assets/face/valhart.webp',
+  imperial_cavalier: 'assets/face/imperial_cavalier.webp',
 };

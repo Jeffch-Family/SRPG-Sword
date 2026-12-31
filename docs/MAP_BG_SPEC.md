@@ -155,7 +155,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | **Ch.04** | **`ch04BattleNight`** | **`bg_ch04_battle_night.webp`** | **2560×720** | **夜間黎明堡石造庭院（月光、燃燒火盆、城牆石柱與反抗軍旗）；供 Ch.04 夜間守城專用** | **✅ 原生 2W 完工並已接線（封板 PASS）** |
 | **Ch.05** | **`ch05BattleCanyon`** | **`bg_ch05_battle_canyon.webp`** | **2560×720** | **荒岩峽谷十字糧道、高崖隘口與揚塵** | **✅ 原生 2W 完工並已接線（封板 PASS）** |
 | **Ch.06** | **`ch06BattlePrison`**／`ch06BattleFurnace` | **`bg_ch06_battle_prison.webp`**、`bg_ch06_battle_furnace.webp` | **2560×720** | **冰冷結晶監牢走廊（已實裝）／幽紫靈魂熔爐分廠核心室** | **✅ `prison` 已完工接線（封板 PASS）** |
-| Ch.07 | `ch07BattleWestland` | `bg_ch07_battle_westland.webp` | 2560×720 | 西境黃昏平原、糧倉村落與騎兵大道 | 規劃定案（Ch.07 批次） |
+| Ch.07 | `ch07BattlePlains` | `bg_ch07_battle_plains.webp` | 2560×720 | 西境黃昏平原、糧倉村落與騎兵大道（總監拍板定案檔名；`ch07WestBridge`／`ch07SouthHill` 對話鍵複用） | ✅ 原生 2W 完工並已接線（待 L2/L3 終審） |
 | Ch.08 | `ch08BattleBloodyPlains` | `bg_ch08_battle_bloody_plains.webp` | 2560×720 | 血色殘陽大平原會戰、遍野戰旗與硝煙 | 規劃定案（Ch.08 批次） |
 | Ch.09 | `ch09BattleBurningFort` | `bg_ch09_battle_burning_fort.webp` | 2560×720 | 戰火燃燒的黎明堡城街與鍛冶工坊爐火 | 規劃定案（Ch.09 批次） |
 | Ch.10 | `ch10BattleScorchedAltar` | `bg_ch10_battle_scorched_altar.webp` | 2560×720 | 北方魔域焦黑熔岩裂隙與古老魔王祭壇 | 規劃定案（Ch.10 批次） |
@@ -177,7 +177,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | Ch.04 黎明堡之夜 | 22×18 | 2640×2160 | 夜間黎明堡／中央旗幟廣場／四面城牆與雙城門 | `bg_ch04_battle_night.webp`（夜間要塞庭院 `2W` 全景） | ✅ 已完工（封板 PASS） |
 | Ch.05 斷罪的十字路 | 26×18 | 3120×2160 | 峽谷糧道／岩壁隘口／中央十字交匯點 | `bg_ch05_battle_canyon.webp`（峽谷岩道 `2W` 全景） | ✅ 已完工（封板 PASS） |
 | Ch.06 聖痕的真相 | 24×18 | 2880×2160 | 室內監牢／結晶管線／鐵柵牢區／熔爐分廠核心室 | `bg_ch06_battle_prison.webp`（結晶監牢大廳 `2W` 全景） | ✅ 已完工（封板 PASS） |
-| Ch.07 舊土的鐵騎 | 26×18 | 3120×2160 | 西境平原／中央糧倉村落／雙騎兵大道／西側雙橋 | 西境黃昏平原 `2W` 全景 | 規劃中 |
+| Ch.07 舊土的鐵騎 | 26×18 | 3120×2160 | 西境平原／中央糧倉村落／雙騎兵大道／西側雙橋 | `bg_ch07_battle_plains.webp`（西境黃昏平原 `2W` 全景） | 已入庫（待 L2/L3 終審） |
 | Ch.08 大平原會戰 | 30×20 | 3600×2400 | 血色黃昏大平原／西側難民道／散落林地與村落 | 血色黃昏戰場 `2W` 全景 | 規劃中 |
 | Ch.09 黎明堡陷落與反擊 | 26×20 | 3120×2400 | 戰火黎明堡／中央指揮塔／東側鍛冶工坊／雙城門 | 烈焰堡壘街道 `2W` 全景 | 規劃中 |
 | Ch.10 焦土的彼端 | 26×20 | 3120×2400 | 北方魔域焦土／熔岩裂隙／東西遺民聚落／中央祭壇 | 焦土熔岩祭壇 `2W` 全景 | 規劃中 |
@@ -207,7 +207,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | 12 | `ch05CanyonCrossroads` | `bg_ch05_canyon_crossroads.webp` | Ch.04→Ch.05 過場／第二幕開幕三方混戰 | 荒岩峽谷十字糧道、兩側高崖與三方煙塵 | `epic_rival` / `map_act2` | ✅ 已有 |
 | 13 | `ch06StigmaPrison` | `bg_ch06_stigma_prison.webp` | Ch.05→Ch.06 過場／潛行滲透／聖痕監牢 | 冰冷灰白帝國監牢走廊、鐵柵與淡紫結晶管線 | `night_stealth` / `map_prison` | ✅ 已有 |
 | 14 | `ch06SoulFurnace` | `bg_ch06_soul_furnace.webp` | Ch.06 熔爐核心真相／超載脫逃 | 巨大幽紫靈魂熔爐分廠核心室、發光收魂導管 | `dark_conspiracy` / `story_dark` | ✅ 已有 |
-| 15 | `ch07WestlandPlains` | `bg_ch07_westland_plains.webp` | Ch.06→Ch.07 過場／舊土防線／葛雷姆回收 | 西境廣闊金黃黃昏草原、遠方糧倉木屋與騎兵大道 | `epic_rival` / `map_act2` | 待製 |
+| 15 | `ch07GranaryCamp`（暨 `ch07GranaryVillage` 複用；`ch07WestBridge`／`ch07SouthHill` 複用 `bg_ch07_battle_plains.webp`） | `bg_ch07_granary_camp.webp` | Ch.06→Ch.07 過場／舊土防線／葛雷姆回收（總監拍板定案） | 西境廣闊金黃黃昏草原、糧倉木屋與葛雷姆卸盔過場 | `epic_rival` / `map_act2` | ✅ 已有 |
 | 16 | `ch08BloodyPlains` | `bg_ch08_bloody_plains.webp` | Ch.07→Ch.08 過場／大平原會戰／雙宿敵／戰後低谷 | 法爾大平原血色殘陽、遍野戰旗與硝煙 | `epic_rival` / `battle_rival` | 待製 |
 | 17 | `ch09BurningDawnfort` | `bg_ch09_burning_dawnfort.webp` | Ch.08→Ch.09 過場（回援陷落黎明堡）／鍛冶重鑄 | 火海中的黎明堡城街、鍛冶工坊熾熱爐火與晨曦破雲 | `scorched_escape` / `map_urgent` | 待製 |
 | 18 | `ch10DemonScorched` | `bg_ch10_demon_scorched.webp` | Ch.09→Ch.10 過場（北伐魔域焦土）／霧島朔終局 | 焦黑熔岩裂隙與灰暗天幕、遠方古老祭壇 | `scorched_escape` / `map_act3` | 待製 |

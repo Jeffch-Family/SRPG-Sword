@@ -413,7 +413,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 - **敗北條件**：`kai`（`souma`）或 `mio` 重傷撤退；**或 `barton` 與 `elena` 兩人同時重傷撤退**；**或糧倉 `granary` HP 歸零**。
 - **關鍵 Flag（`FLAG_RIVAL3_CH07_VETERANS` 雙保險）**：
   - 前提：`barton` 與 `elena` **兩人皆存活**（`faction === 'player' && alive`）。
-  - 路徑 A：任一人與 `valhart` 相鄰（曼哈頓距離 = 1）執行「對話」，觸發 `ch07_veterans_valhart.json` 並寫入 `FLAG_RIVAL3_CH07_VETERANS = true`。
+  - 路徑 A：任一人與 `valhart` 相鄰（曼哈頓距離 = 1）執行「對話」，觸發 `ch07_veterans_talk.json`（全播三句）並寫入 `FLAG_RIVAL3_CH07_VETERANS = true`。
   - 路徑 B：若旗標尚未為 `true`，任一方對另一方開戰時於進戰前自動觸發（互斥不重複）。
 - **綾香（`ayaka`，C10）Turn 3 防呆脫逃規則**：
   - Turn 3 自南側 `(13,16)` 以 `ally_npc` 登場，由 `kai` 相鄰「對話」招募入隊。
@@ -452,7 +452,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
 
 | 分區 | 單位類型（`characterId`） | Lv | 座標 `(x,y)` | AI | 裝備 | 金幣／掉落／備註 |
 | :--- | :--- |---:|---|---|---|---|
-| 西側橋頭 | **Boss 瓦爾哈特（`valhart`，C26）** | **17** | `(2,9)` | `guard`（Turn 5 轉 `aggressive`） | `oldland_greatsword`, `silver_lance` | 500G；前 4 回合待機，**HP≤35% 鎖 1 撤退保護** |
+| 西側橋頭 | **Boss 瓦爾哈特（`valhart`，C26）** | **17** | `(2,9)` | `guard`（Turn 5 轉 `aggressive`） | `oldland_greatsword`, `silver_lance` | 500G；**騎乘版**（`great_knight`／`mounted`／`mapSpriteHeight=104`）；前 4 回合待機，**HP≤35% 鎖 1 撤退保護** |
 | 西側橋頭 | 舊土重騎 A（`imperial_cavalier`） | 15 | `(4,4)` | `guard_bridge` | `silver_lance` | 200G；**必掉 `silver_lance`** |
 | 西側橋頭 | 舊土重騎 B（`imperial_cavalier`） | 15 | `(4,12)` | `guard_bridge` | `steel_lance` | 180G |
 | 西側橋頭 | 舊土神官（`imperial_cleric`） | 14 | `(3,8)` | `healer` | `mend_staff` | 160G |
@@ -483,7 +483,7 @@ y=15: wwwwwwwwwppppppwwwwwwwww
   1. **Turn 9 民兵座標校正**：ASCII 第 10 列 `(14,10)` 為 `#` 牆格（不可通行），民兵 #3 實裝對齊相鄰可通行格 **`(13,10)`**（並於 `applyReinforcements` 提供佔格時 BFS 找最近空地後備），確保 `stage150` 型全圖 BFS 可達性 100% 通過。
   2. **商店品項對齊**：原草案 `concoction` 統一對齊 `data/items.json` 既有 **`elixir`**（`healAmount: 30`，限量 ×5）；`silver_thunder`（銀雷之書，原企劃名 `silver_thunder_tome`）數值對齊 `docs/WEAPONS_SPEC.md`（威 11／命 80／必 10／重 6／射程 1–2／耐久 25／價 2400／reqWlv 8）。
 - **3 項實裝邊界定案**：
-  1. `imperial_cavalier`：Muse 平行補繪正式 WebP，程式預留鍵值並待入庫後解除 `tsukasa` 權宜別名；`militia` 共用步兵模板（`soldier`），`granary` 採程式繪製插畫物件。
+  1. `imperial_cavalier`：正式 WebP 已由 Muse 補繪入庫並解除 `tsukasa` 權宜別名（`mapSpriteHeight=104`）；`militia` 共用步兵模板（`soldier`），`granary` 採程式繪製插畫物件。
   2. 必殺斧領取：踏上／拜訪 `(13,7)` 村莊格免鑰匙一次領取 `killer_axe`。
   3. 葛雷姆（C36）卸盔過場：採 `bg_ch07_granary_camp.webp` ＋既有 `boss_garem` 頭像／旁白，不另繪單獨立繪。
 

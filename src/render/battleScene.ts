@@ -225,6 +225,7 @@ export class BattleScene {
       BACKGROUNDS.ch04BattleNight,
       BACKGROUNDS.ch05BattleCanyon,
       BACKGROUNDS.ch06BattlePrison,
+      BACKGROUNDS.ch07BattlePlains,
     ]); // 高配 2W 戰鬥全景一併預載
     const spriteUrlSet = new Set<string>();
     for (const sheet of [...Object.values(ANIM), MIO_ANIM, ...Object.values(HERO_ANIM)]) {

@@ -39,6 +39,11 @@ import dlg6Opening from '../../data/dialogues/ch06_opening.json';
 import dlg6Boss from '../../data/dialogues/ch06_boss.json';
 import dlg6MioAurelia from '../../data/dialogues/ch06_mio_aurelia.json';
 import dlg6Ending from '../../data/dialogues/ch06_ending.json';
+import dlg7Opening from '../../data/dialogues/ch07_opening.json';
+import dlg7AyakaArrive from '../../data/dialogues/ch07_ayaka_arrive.json';
+import dlg7VeteransTalk from '../../data/dialogues/ch07_veterans_talk.json';
+import dlg7Boss from '../../data/dialogues/ch07_boss.json';
+import dlg7Ending from '../../data/dialogues/ch07_ending.json';
 import type {
   ChapterDef, CharacterDef, ClassDef, DialogueDef, ForgeConfig, GameData, ShopDef, SkillDef, SupportPairDef, TerrainDef, WeaponDef,
 } from '../core/types';
@@ -60,6 +65,7 @@ const DIALOGUE_JSON = [
   dlg4Opening, dlg4SakuRenTalk, dlg4Boss, dlg4Ending,
   dlg5Opening, dlg5MarcusKotone, dlg5BossRetreat, dlg5Ending,
   dlg6Opening, dlg6Boss, dlg6MioAurelia, dlg6Ending,
+  dlg7Opening, dlg7AyakaArrive, dlg7VeteransTalk, dlg7Boss, dlg7Ending,
 ];
 
 /** 載入 data/*.json（全部章節/商店/對話）並驗證引用；data.chapter 為 chapterId 指定章節。 */

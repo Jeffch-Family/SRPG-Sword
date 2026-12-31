@@ -624,10 +624,10 @@ export function canTriggerVeteransValhartBattle(
 /** W5-02 雙保險互斥寫入 FLAG_RIVAL3_CH07_VETERANS。 */
 export function triggerVeteransValhartFlag(campaign: Campaign): { triggered: boolean; dialogueId: string } {
   if (campaign.flags?.FLAG_RIVAL3_CH07_VETERANS) {
-    return { triggered: false, dialogueId: 'ch07_veterans_valhart' };
+    return { triggered: false, dialogueId: 'ch07_veterans_talk' };
   }
   setStoryFlag(campaign, 'FLAG_RIVAL3_CH07_VETERANS', true);
-  return { triggered: true, dialogueId: 'ch07_veterans_valhart' };
+  return { triggered: true, dialogueId: 'ch07_veterans_talk' };
 }
 
 /** 整備畫面與提示用勝利條件摘要。 */

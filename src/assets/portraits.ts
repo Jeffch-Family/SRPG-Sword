@@ -48,6 +48,7 @@ export const NEW_PORTRAITS: Record<string, string> = {
   jail_spider: 'assets/portraits/jail_spider.webp',
   ayaka: 'assets/portraits/ayaka.webp',
   valhart: 'assets/portraits/valhart.webp',
+  imperial_cavalier: 'assets/portraits/imperial_cavalier.webp',
   ...HERO_PORTRAITS, // #24-E 蒼真/澪/楓/巴頓/蕾娜/莉瑟新立繪覆寫舊圖
 };
 
@@ -127,6 +128,7 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   // Ch.07 新角與宿敵 #3（864×1152）
   ayaka:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
   valhart:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  imperial_cavalier: { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined =>
