@@ -2028,6 +2028,7 @@ async function checkEnd(): Promise<boolean> {
 
 async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   mode = 'over';
+  deselectSilent();
   hidePhaseBanner(); warAmbience.stop();
   $('stage').classList.add('in-result'); // 結算清場：隱藏地圖 HUD（CSS），全屏遮罩聚焦（#06）
   clearSuspend(storage);
@@ -2351,7 +2352,11 @@ async function enemyPhase() {
   refreshHud();
 }
 function deselectSilent() {
-  selected = null; origin = null;
+  selected = null; origin = null; pendingTarget = null; smartApproach = null;
+  $('forecast').style.display = 'none';
+  $('unit-detail').style.display = 'none';
+  $('confirm-modal').style.display = 'none';
+  $('stage').classList.remove('in-forecast', 'in-detail');
   mapScene.clearHighlights(); hideCommands(); showUnitCard(null);
 }
 
@@ -3981,11 +3986,15 @@ function setupQaModeUi() {
     checkEndBusy = false;
     unlockAudio();
     try { endDialogue(); } catch { /* ignore */ }
+    selected = null; origin = null; pendingTarget = null; smartApproach = null;
     $('title-screen').style.display = 'none';
     $('title-load-modal').style.display = 'none';
     $('prep').style.display = 'none';
     $('result').style.display = 'none';
-    $('stage').classList.remove('in-title', 'in-prep', 'in-result', 'in-dialogue');
+    $('forecast').style.display = 'none';
+    $('unit-detail').style.display = 'none';
+    $('confirm-modal').style.display = 'none';
+    $('stage').classList.remove('in-title', 'in-prep', 'in-result', 'in-dialogue', 'in-forecast', 'in-detail');
     campaign = buildQaChapterCampaign(data, chapterId, campaign?.mode ?? selectedGameMode ?? 'casual');
     sfx.confirm();
     toast(`QA 跳轉：${data.chapters.get(chapterId)?.title ?? chapterId}`, 2000);
