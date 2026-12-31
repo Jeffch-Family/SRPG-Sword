@@ -333,7 +333,9 @@ export function resolveCombat(
     if (atkW?.type === 'staff') {
       const skill = rollSkill(data, attacker, 'on_heal', rng, !!opts?.forceSkill);
       const mult = skill?.type === 'heal_multiplier' ? skill.value : 1;
-      const amount = Math.min(Math.ceil(healAmount(data, attacker) * mult), defender.maxHp - defender.hp);
+      const amount = (defender.cannotHeal || defender.isStructure)
+        ? 0
+        : Math.min(Math.ceil(healAmount(data, attacker) * mult), defender.maxHp - defender.hp);
       const targetHpBefore = defender.hp;
       defender.hp += amount;
       const staffItem = equippedItem(data, attacker);

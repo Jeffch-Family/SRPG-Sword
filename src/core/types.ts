@@ -76,7 +76,7 @@ export interface DeployDef {
   characterId: string; x: number; y: number;
   ai?: string; alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   isBoss?: boolean; isNamed?: boolean; faction?: string; level?: number; gold?: number;
-  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean;
+  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   inventory?: string[];
   retreatHpPercent?: number;
   selfBurnPercent?: number;
@@ -84,10 +84,16 @@ export interface DeployDef {
   dropTable?: DropEntry[];
   [key: string]: unknown;
 }
+export interface EventCondition {
+  type: 'unit_hp_below';
+  charId: string;
+  hpBelow: number;
+}
 export interface ChapterEvent {
   trigger: string; turn?: number; phase?: TurnPhase; action: string;
   units?: DeployDef[]; dialogueId?: string;
   alertDelay?: number;
+  condition?: EventCondition;
   [key: string]: unknown;
 }
 export interface IronGateDef {
@@ -125,6 +131,14 @@ export interface ChestDef {
   itemId?: string;
   gold?: number;
 }
+export interface VillageDef {
+  id: string;
+  x: number;
+  y: number;
+  itemId?: string;
+  gold?: number;
+  label?: string;
+}
 export interface MinerCageDef {
   id: string;
   x: number;
@@ -142,6 +156,7 @@ export interface ChapterDef {
   defeat: { type: string; [key: string]: unknown };
   events: ChapterEvent[];
   chests?: ChestDef[];
+  villages?: VillageDef[];
   minerCages?: MinerCageDef[];
   ironGates?: IronGateDef[];
   stealthConfig?: StealthConfig;
@@ -219,7 +234,7 @@ export interface Unit {
   skillIds: string[]; colorTheme: string;
   isLord: boolean; isBoss: boolean; isNamed?: boolean; ai?: string;
   alertAi?: string; captiveGroup?: string; stealthDormant?: boolean;
-  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean;
+  isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   retreatHpPercent?: number;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;

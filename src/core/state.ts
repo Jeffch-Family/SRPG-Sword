@@ -1,4 +1,4 @@
-import type { AiTeam, ChapterDef, ChestDef, DeployDef, Faction, FactionHateMap, GameData, GateState, IronGateDef, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, TurnPhase, Unit } from './types';
+import type { AiTeam, ChapterDef, ChestDef, DeployDef, EventCondition, Faction, FactionHateMap, GameData, GateState, IronGateDef, ItemInstance, MinerCageDef, MinerCageStatus, Pos, Stats, TurnPhase, Unit, VillageDef } from './types';
 import { setStoryFlag, type Campaign, type PartyMember } from './campaign';
 import type { SuspendData } from './save';
 import { addToBag, bagFullFor, consumeWeaponUse, makeItem, MAX_CONVOY, splitInventory, syncInventory } from './inventory';
@@ -19,6 +19,7 @@ export interface GameState {
   rng: Rng;
   reinforcementsDone: Set<number>; // 已觸發的 events 索引
   openedChests: Set<string>;       // 已開啟的寶箱鍵（chest.id 或 "x,y"）
+  visitedVillages: Set<string>;    // W5-01：已拜訪的村莊鍵（village.id 或 "x,y"）
   minerCages: Record<string, MinerCageStatus>; // 礦工牢籠狀態（trapped / rescued / executed）
   gates?: Record<string, GateState>;           // W4-02：可開鎖／可破壞鐵柵門狀態
   stealthAlerted?: boolean;                    // W4-02：潛行警戒是否已解除
@@ -98,6 +99,7 @@ export function makeUnit(
     ...(deploy.cannotCounter ? { cannotCounter: true } : {}),
     ...(deploy.immuneToCrit ? { immuneToCrit: true } : {}),
     ...(deploy.immuneToStatus ? { immuneToStatus: true } : {}),
+    ...(deploy.cannotHeal || deploy.isStructure ? { cannotHeal: true } : {}),
     retreatHpPercent: typeof deploy.retreatHpPercent === 'number' ? deploy.retreatHpPercent : undefined,
     ...(typeof deploy.selfBurnPercent === 'number' && deploy.selfBurnPercent > 0 ? { selfBurnPercent: deploy.selfBurnPercent } : {}),
     ...(deploy.nonLethalLock ? { nonLethalLock: true } : {}),
@@ -155,6 +157,7 @@ export function createGame(data: GameData, seed?: number, opts?: CreateGameOptio
   return {
     data: stateData, units, turn: 1, phase: 'player',
     rng: new Rng(seed), reinforcementsDone: new Set<number>(), openedChests: new Set<string>(),
+    visitedVillages: new Set<string>(),
     minerCages, gates, stealthAlerted: false,
     factionHate: {}, refreshedThisTurn: new Set<string>(), rivalTalkUnlocked: new Set<string>(),
   };
@@ -237,6 +240,58 @@ export function openChest(state: GameState, campaign: Campaign, unit: Unit): Ope
   if (gold > 0) campaign.gold += gold;
 
   return { ok: true, chest, consumedKey, itemId: chest.itemId, gold, deliveredTo };
+}
+
+/** 村莊唯一識別鍵（優先 village.id，否則 "x,y"）。 */
+export function villageKeyOf(village: Pick<VillageDef, 'id' | 'x' | 'y'>): string {
+  return village.id || `${village.x},${village.y}`;
+}
+
+/** 查詢座標上尚未拜訪的村莊。 */
+export function villageAt(state: GameState, x: number, y: number): VillageDef | null {
+  for (const v of state.data.chapter.villages ?? []) {
+    if (v.x === x && v.y === y && !state.visitedVillages.has(villageKeyOf(v))) return v;
+  }
+  return null;
+}
+
+/** W5-01：檢查單位是否位於未拜訪的村莊格上（免鑰匙一次領取）。 */
+export function canVisitVillage(
+  state: GameState, unit: Unit,
+): { ok: true; village: VillageDef } | { ok: false; reason: string } {
+  if (unit.faction !== 'player' || !unit.alive) return { ok: false, reason: '僅存活我方單位可拜訪村莊' };
+  const village = villageAt(state, unit.x, unit.y);
+  if (!village) return { ok: false, reason: '此格沒有可拜訪的村莊' };
+  return { ok: true, village };
+}
+
+export type VisitVillageResult =
+  | { ok: true; village: VillageDef; itemId?: string; gold: number; deliveredTo?: 'unit' | 'convoy' | 'full' }
+  | { ok: false; reason: string };
+
+/** W5-01：拜訪村莊免費一次領取道具或金錢（背包滿欄自動轉入倉庫）。 */
+export function visitVillage(state: GameState, campaign: Campaign, unit: Unit): VisitVillageResult {
+  const chk = canVisitVillage(state, unit);
+  if (!chk.ok) return { ok: false, reason: chk.reason };
+  const { village } = chk;
+  state.visitedVillages.add(villageKeyOf(village));
+
+  let deliveredTo: 'unit' | 'convoy' | 'full' | undefined;
+  if (village.itemId) {
+    const reward = makeItem(state.data, village.itemId);
+    if (!bagFullFor(state.data, unit, village.itemId)) {
+      addToBag(state.data, unit, reward);
+      deliveredTo = 'unit';
+    } else if (campaign.convoy.length < MAX_CONVOY) {
+      campaign.convoy.push(reward);
+      deliveredTo = 'convoy';
+    } else {
+      deliveredTo = 'full';
+    }
+  }
+  const gold = village.gold ?? 0;
+  if (gold > 0) campaign.gold += gold;
+  return { ok: true, village, itemId: village.itemId, gold, deliveredTo };
 }
 
 /** 計算牢籠距離處決尚餘回合數（0 代表本回合即處決或已處決）。 */
@@ -323,9 +378,34 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
     const npc = state.units.find((u) => u.charId === protectBeforeRecruitId);
     if (npc && npc.faction === 'ally_npc' && !npc.alive && !npc.escaped) return 'defeat';
   }
+  // W5-01：指定護衛搭檔全員撤退（如 Ch.07 barton + elena 同時撤退）或守護物件被毀（granary）即敗北（優先於勝利）
+  const allFallenIds = state.data.chapter.defeat?.allFallenCharIds as string[] | undefined;
+  if (allFallenIds && allFallenIds.length > 0) {
+    const pair = allFallenIds.map((cid) => state.units.find((u) => u.charId === cid)).filter((u): u is Unit => !!u);
+    if (pair.length >= allFallenIds.length && pair.every((u) => !u.alive)) return 'defeat';
+  }
+  const protectCharId = state.data.chapter.defeat?.protectCharId as string | undefined;
+  if (protectCharId) {
+    const protectedUnit = state.units.find((u) => u.charId === protectCharId);
+    if (protectedUnit && !protectedUnit.alive) return 'defeat';
+  }
   // W4-03：超過回合上限（如 Ch.06 Turn 18 敵方結束後熔爐核心仍未毀）即敗北
   const turnLimit = state.data.chapter.turnLimit;
   if (typeof turnLimit === 'number' && turnLimit > 0 && state.turn > turnLimit) return 'defeat';
+  // W5-01：複合勝利條件（擊退指定 Boss／全部 Boss 且守護目標存活，如 Ch.07 護糧＋擊退瓦爾哈特）
+  if (state.data.chapter.victory?.type === 'defeat_boss_and_protect') {
+    const v = state.data.chapter.victory as { protectCharId?: string; bossIds?: string[] };
+    const pId = v.protectCharId ?? protectCharId;
+    const protUnit = pId ? state.units.find((u) => u.charId === pId) : undefined;
+    if (protUnit && !protUnit.alive) return 'defeat';
+    const bossTargets = Array.isArray(v.bossIds) && v.bossIds.length > 0
+      ? state.units.filter((u) => v.bossIds!.includes(u.charId))
+      : state.units.filter((u) => u.isBoss);
+    if (bossTargets.length > 0 && bossTargets.every((u) => !u.alive) && (!pId || !!protUnit?.alive)) {
+      return 'victory';
+    }
+    return null;
+  }
   // W4-03：破壞目標物件勝利（如 Ch.06 熔爐核心 furnace_core）
   if (state.data.chapter.victory?.type === 'destroy_object') {
     const targetId = state.data.chapter.victory.targetCharId as string | undefined;
@@ -522,6 +602,11 @@ export function victorySummaryText(chapter: ChapterDef): string {
       ? `生存 ${survive} 回合，或擊退強敵（HP≤${retreatBoss.retreatHpPercent}%）`
       : `生存 ${survive} 回合或擊敗 Boss`;
   }
+  if (chapter.victory?.type === 'defeat_boss_and_protect') {
+    return typeof chapter.victory.summary === 'string' && chapter.victory.summary.trim()
+      ? chapter.victory.summary.trim()
+      : '守護糧倉並擊退敵軍主將';
+  }
   if (chapter.victory?.type === 'destroy_object') {
     return typeof chapter.victory.summary === 'string' ? chapter.victory.summary : '破壞目標核心物件';
   }
@@ -530,8 +615,51 @@ export function victorySummaryText(chapter: ChapterDef): string {
   return '擊敗 Boss';
 }
 
+/** W5-01：評估章節事件附加條件（如 Turn 9 僅在糧倉 HP < 40 時觸發民兵援軍）。 */
+export function evaluateEventCondition(state: GameState, cond: EventCondition | undefined): boolean {
+  if (!cond) return true;
+  if (cond.type === 'unit_hp_below') {
+    const target = state.units.find((u) => u.charId === cond.charId);
+    return !!target && target.alive && target.hp < cond.hpBelow;
+  }
+  return false;
+}
+
+/** W5-01：援軍出生格遭佔用或不可通行時，BFS 搜尋最近可通行空位。 */
+export function findNearestOpenTile(state: GameState, startX: number, startY: number, unit: Unit): Pos {
+  const { width, height } = state.data.chapter.map;
+  const occupied = new Set<string>();
+  for (const u of state.units) if (u.alive) occupied.add(`${u.x},${u.y}`);
+  const isPassable = (x: number, y: number): boolean => {
+    try { return moveCostOf(state.data, state.data.chapter, unit, x, y) < 99; }
+    catch { return false; }
+  };
+  const clampX = Math.max(0, Math.min(width - 1, startX));
+  const clampY = Math.max(0, Math.min(height - 1, startY));
+  if (!occupied.has(`${clampX},${clampY}`) && isPassable(clampX, clampY)) {
+    return { x: clampX, y: clampY };
+  }
+  const visited = new Set<string>([`${clampX},${clampY}`]);
+  const queue: Pos[] = [{ x: clampX, y: clampY }];
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    for (const [dx, dy] of dirs) {
+      const nx = cur.x + dx;
+      const ny = cur.y + dy;
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const k = `${nx},${ny}`;
+      if (visited.has(k)) continue;
+      visited.add(k);
+      if (!occupied.has(k) && isPassable(nx, ny)) return { x: nx, y: ny };
+      queue.push({ x: nx, y: ny });
+    }
+  }
+  return { x: clampX, y: clampY };
+}
+
 /**
- * 觸發符合目前 turn（與可選 phase）的增援事件（每個 event 只觸發一次），新單位加入 state.units。
+ * 觸發符合目前 turn（與可選 phase / condition）的增援事件（每個 event 只觸發一次），新單位加入 state.units。
  * event 未指定 phase 時預設於 player 回合開始觸發（保持 Ch.01–04 100% 相容）。
  */
 export function applyReinforcements(
@@ -550,6 +678,7 @@ export function applyReinforcements(
     if (!isTurnStartMatch && !isAlertMatch) return;
     const evPhase: TurnPhase = (ev.phase as TurnPhase | undefined) ?? 'player';
     if (evPhase !== phase) return;
+    if (!evaluateEventCondition(state, ev.condition)) return;
     state.reinforcementsDone.add(idx);
     if (dialogueId === undefined) dialogueId = ev.dialogueId;
     for (const d of ev.units ?? []) {
@@ -560,6 +689,9 @@ export function applyReinforcements(
         uid = `${d.characterId}_${n++}`;
       }
       const unit = makeUnit(state.data, uid, d, undefined, party?.find((m) => m.charId === d.characterId));
+      const openPos = findNearestOpenTile(state, d.x, d.y, unit);
+      unit.x = openPos.x;
+      unit.y = openPos.y;
       state.units.push(unit);
       added.push(unit);
     }
@@ -567,7 +699,7 @@ export function applyReinforcements(
   return { units: added, dialogueId };
 }
 
-/** 計算下一有效相位：依 player → ally_npc → enemy → enemy2 輪替，自動略過場上無存活單位的非我方陣營。 */
+/** 計算下一有效相位：依 player → ally_npc → enemy → enemy2 輪替，自動略過場上無存活（且非固定建築）單位的非我方陣營。 */
 export function nextActivePhase(state: GameState): { phase: TurnPhase; newTurn: boolean } {
   const curIdx = PHASE_ORDER.indexOf(state.phase);
   for (let offset = 1; offset <= PHASE_ORDER.length; offset++) {
@@ -575,7 +707,7 @@ export function nextActivePhase(state: GameState): { phase: TurnPhase; newTurn: 
     const nextPhase = PHASE_ORDER[nextIdx];
     const wrapped = curIdx + offset >= PHASE_ORDER.length;
     if (nextPhase === 'player') return { phase: 'player', newTurn: wrapped };
-    if (state.units.some((u) => u.faction === nextPhase && u.alive)) {
+    if (state.units.some((u) => u.faction === nextPhase && u.alive && !u.isStructure)) {
       return { phase: nextPhase, newTurn: wrapped };
     }
   }
@@ -921,7 +1053,7 @@ export function startPlayerTurn(state: GameState, opts?: { skipMinerExecution?: 
     if (u.faction !== 'player' || !u.alive) continue;
     u.acted = false;
     const terrain = terrainAt(state.data, state.data.chapter, u.x, u.y);
-    if (terrain.healPercent > 0) {
+    if (terrain.healPercent > 0 && !u.cannotHeal && !u.isStructure) {
       u.hp = Math.min(u.maxHp, u.hp + Math.floor((u.maxHp * terrain.healPercent) / 100));
     }
     // 焦土火焰地形：回合開始固定傷害（保底 1 HP，不因地形直接敗北）
@@ -998,6 +1130,14 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       ...(su.dropTable?.length ? { dropTable: su.dropTable.map((d) => ({ ...d })) } : {}),
       skillIds: [...def.skillIds], colorTheme: def.colorTheme,
       isLord: !!def.isLord, isBoss: su.isBoss, isNamed: !!(def as {isNamed?:boolean}).isNamed || !!su.isNamed || su.isBoss, ai: su.ai,
+      ...(su.alertAi ? { alertAi: su.alertAi } : {}),
+      ...(su.captiveGroup ? { captiveGroup: su.captiveGroup } : {}),
+      ...(su.stealthDormant ? { stealthDormant: true } : {}),
+      ...(su.isStructure ? { isStructure: true } : {}),
+      ...(su.cannotCounter ? { cannotCounter: true } : {}),
+      ...(su.immuneToCrit ? { immuneToCrit: true } : {}),
+      ...(su.immuneToStatus ? { immuneToStatus: true } : {}),
+      ...(su.cannotHeal || su.isStructure ? { cannotHeal: true } : {}),
       retreatHpPercent: [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.characterId === su.charId && typeof e.retreatHpPercent === 'number')?.retreatHpPercent,
       ...(typeof su.selfBurnPercent === 'number' && su.selfBurnPercent > 0 ? { selfBurnPercent: su.selfBurnPercent } : {}),
       ...(su.nonLethalLock ? { nonLethalLock: true } : {}),
@@ -1035,6 +1175,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
     data: stateData, units, turn: suspend.turn, phase: suspend.phase,
     rng: new Rng(seed), reinforcementsDone: new Set(suspend.eventsDone),
     openedChests: new Set(suspend.openedChests ?? []),
+    visitedVillages: new Set(suspend.visitedVillages ?? []),
     minerCages,
     gates,
     stealthAlerted: !!suspend.stealthAlerted,
