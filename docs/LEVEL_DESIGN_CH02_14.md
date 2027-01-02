@@ -38,7 +38,7 @@
 | **Ch.05 斷罪的十字路** | 26×18 | 10 | 22＋6（三方） | Lv.10–14 | 4500 | 2500 | 首度四陣營三方 AI 混戰、護送琴音與 3 台補給馬車、峽谷岩壁 `cliff`（含 `evil_eye` 邪眼＋`ogre_beast` 魔獸巨人）＋星鋼寶箱 | **✅ 已實裝封板並串接主線** |
 | **Ch.06 聖痕的真相** | 24×18 | 10 | 19＋10 | Lv.12–15 | 5000 | 2800 | 前 2 回合潛行警戒、鐵柵開鎖救 6 俘虜（不鎖敗北）、熔爐核心超載倒數（Turn 18）、☆月影薙刀寶箱 | **✅ 已實裝封板並串接主線** |
 | **Ch.07 舊土的鐵騎** | 26×18 | 11 | 15＋5 | Lv.14–17 | 5500 | 3000 | 雙騎兵大道防線＋守糧倉（HP 80）、Turn 3 救援綾香、戰後葛雷姆投降回收伏筆 | **✅ 已實裝封板並串接主線** |
-| **Ch.08 大平原會戰** | 30×20 | 12 | 26＋5（三方） | Lv.16–19 | 6000 | 3500 | 大型三方絞肉機＋護送 6 組難民（收割小隊威脅）、Turn 3 羅蘭飛龍馳援、雙宿敵接觸 | 規劃定案 |
+| **Ch.08 大平原會戰** | 30×20 | 12 | 26＋5（三方） | Lv.16–19 | 6000 | 3500 | 大型三方絞肉機＋護送 6 組難民（收割小隊威脅）、Turn 3 羅蘭飛龍馳援、雙宿敵接觸 | 藍圖定案（Wave 5B 實作中） |
 | **Ch.09 黎明堡陷落與反擊** | 26×20 | 12 | 19＋7（三方） | Lv.18–21 | 7000 | 3800 | 奪回指揮塔＋守鍛冶工坊（HP 60）、Turn 4 誠司＆凱恩馳援、重鑄☆破曉之劍與正式立國 | 規劃定案 |
 | **Ch.10 焦土的彼端** | 26×20 | 12 | 20＋9 | Lv.21–26 | 8000 | 4200 | 焦土灼傷地形、東西遺民聚落救援、霧島朔說得終局、初代魔王神無月零交出反制結界 | 規劃定案 |
 | **Ch.11 鐵血的誓約** | 28×20 | 13 | 27＋6（第三方舊土） | Lv.24–27 | 8500 | 4500 | 雙城門＋兩側炮台高地（射程 +1）、瓦爾哈特 HP 15% 停攻決斷、Turn 20 擊破蓋烏斯 | 規劃定案 |
@@ -487,3 +487,113 @@ y=15: wwwwwwwwwppppppwwwwwwwww
   2. 必殺斧領取：踏上／拜訪 `(13,7)` 村莊格免鑰匙一次領取 `killer_axe`。
   3. 葛雷姆（C36）卸盔過場：採 `bg_ch07_granary_camp.webp` ＋既有 `boss_garem` 頭像／旁白，不另繪單獨立繪。
 
+---
+
+## 九、Ch.08《雙星墜落・大平原會戰》30×20 詳細配置藍圖（藍圖定案・對齊 Wave 5B）
+
+> 對齊權威：`docs/scripts/ch08_great_plains.md`、`docs/ROSTER_ID_MASTER.md`、`docs/CHARACTERS_43.md`、`docs/CHARACTER_STATS_43.md`、`docs/WEAPONS_SPEC.md`、`docs/SKILLS_42.md`、`docs/STORY_FLAGS_AND_ROSTER_CHECK.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md`、`data/terrain.json`。
+
+### 9.1 關卡基本參數與勝敗條件
+- **章節 ID／標題**：`chapter08`｜`第八章 雙星墜落・大平原會戰`
+- **地圖尺寸**：**`30 × 20`**（`x: 0..29`, `y: 0..19`）｜外部底圖 `public/assets/bg/bg_ch08_map.webp`（`3600×2400`）
+- **出擊上限**：`maxDeploy: 12`
+  - **強制出擊（3 格）**：`kai`（`souma`）`(10,9)`、`mio` `(10,10)`、`ren` `(11,9)`
+  - **自由出擊（9 格）**：`(9,8)`、`(9,11)`、`(10,8)`、`(10,11)`、`(11,8)`、`(11,10)`、`(11,11)`、`(12,9)`、`(12,10)`
+- **6 組難民（`ally_npc`，`classId: "refugee"`，圖資複用 `captive`，AI `ally_npc_escort` 朝西側撤離）**：`(6,8)`、`(7,9)`、`(7,10)`、`(6,11)`、`(8,9)`、`(8,10)`
+- **西側撤離格（`escapeTiles`）**：`(0,8)`、`(0,9)`、`(0,10)`、`(0,11)`
+- **通關獎勵**：`clearGold: 6000`（敵掉落估算約 3,150G）
+- **勝利條件（複合）**：**`≥1 組難民撤離`** **AND** **`擊破／擊退任一翼主將（["tsukasa", "gaius", "saku", "homura", "barto"] 任 1 人）`**。
+- **全存活額外獎勵**：6 組難民全數存活（無任何難民陣亡）於過關結算頒發蒼真專武 **`first_sun_tachi`（☆初陽太刀）**。
+- **敗北條件**：`kai`（`souma`）或 `mio` 重傷撤退；**或 6 組難民全滅**（敗北優先於勝利）。
+- **具名敵將撤退保護與戰死定案**：
+  - **HP 歸零擊退撤退保護（`retreatOnZero: true`）**：`tsukasa`（黑羽 司）、`gaius`（蓋烏斯）、`makoto`（備註同級規則）、`tsubasa`（桐生 翼，取代原 `(24,3)` 帝國天馬）、`saku`（霧島 朔）、`homura`（真田 炎）。致命傷鎖 `HP = 1` 後離場（`retreated = true`），不戰死。
+  - **戰死定案**：**`barto`（巴爾托）不開撤退保護**，於 Ch.08 戰死並必掉 **`beast_bone_axe`（獸骨巨斧）**。
+- **雙宿敵關鍵 Flag（雙保險，互斥不重複）**：
+  - `FLAG_RIVAL1_CH08_TALK`：`kai`（蒼真）與 `tsukasa`（黑羽 司）相鄰「對話」或雙方交戰自動觸發（對應 `ch08_kai_tsukasa_talk.json`）。
+  - `FLAG_RIVAL2_CH08_REN_TALK`：`ren`（白石 蓮）與 `saku`（霧島 朔）相鄰「對話」或雙方交戰自動觸發（對應 `ch08_ren_saku_talk.json`）。
+  - **難民避讓**：`tsukasa` 與 `saku` 於全 AI 模式下強制避開 `ally`／`refugee`。
+
+### 9.2 30×20 網格地形藍圖（ASCII 座標 `x=0..29, y=0..19`）
+圖例：`.` 平地（`plain`）、`f` 森林（`forest`）、`r` 道路（映射 `plain`）、`m` 山地（`mountain`）、`F` 要塞（`fort`）、`C` 寶箱（映射 `plain`＋`chests`）、`S` 前線軍需站／村莊（映射 `village`＋`villages`）。
+
+```text
+    012345678901234567890123456789
+00: mmff........ff....FF..ff....mm
+01: mff....f..........F...f....FFm
+02: ff....ff....C............f...F
+03: ......f....ff.......ff.......f
+04: ...f...............f..f.......
+05: ..ff......F..................f
+06: ..........f....ff.............
+07: ...ff...................ff....
+08: rrrrrr........................
+09: rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+10: rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr
+11: rrrrrr........................
+12: ...ff...................ff....
+13: ..........f....ff.............
+14: ..ffS.....F..................f
+15: ...f...............f..f.......
+16: ......f....ff.......ff.......f
+17: ff....ff.....C...........f...F
+18: mff....f..........F...f....FFm
+19: mmff........ff....FF..ff....mm
+```
+
+- **寶箱（`chests`）**：`(12,2)` → **`starsteel`（星鋼）**；`(13,17)` → **`brave_bow`（勇者之弓）**。
+- **前線軍需站（`villages`，選項 A 定案）**：`(4,14)` → 免鑰匙一次領取 **`elixir`（特效藥）**，不另開戰場商店彈窗。
+
+### 9.3 初始 26 名敵軍與 5 名援軍明細表
+
+#### 初始敵軍（帝國 `enemy` 14 ＋ 魔軍 `enemy2` 12＝共 26 名，皆支援三方仇恨 `third_party_hate`）
+
+| # | `characterId` | 陣營 | Lv | `(x,y)` | 初始 AI | `activateTurn` / `activateAi` | 裝備 | `gold` / `dropTable` | 備註 |
+| :-: | :--- | :---: | :-: | :---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | `tsukasa` | `enemy` | 15 | `(26,2)` | `guard` | T9 / `aggressive` | `steel_sword`, `vulnerary` | `gold: 0` | **帝國翼主將**；HP 歸零撤退保護 |
+| 2 | `gaius` | `enemy` | 16 | `(22,1)` | `guard` | T9 / `aggressive` | `imperial_heavy_lance`, `elixir` | `gold: 0` | **帝國翼主將**（`marshal`）；HP 歸零撤退保護 |
+| 3 | `imperial_cavalier` | `enemy` | 12 | `(17,6)` | `objective_hunter` | T1 / `objective_hunter` | `steel_lance` | `gold: 150` | **★追擊難民（帝國 1/2）** |
+| 4 | `imperial_cavalier` | `enemy` | 12 | `(19,6)` | `objective_hunter` | T1 / `objective_hunter` | `steel_halberd` | `gold: 150` | **★追擊難民（帝國 2/2）** |
+| 5 | `soldier` | `enemy` | 11 | `(18,5)` | `aggressive` | T1 / `aggressive` | `steel_lance` | `gold: 100` | 前鋒 |
+| 6 | `soldier` | `enemy` | 11 | `(20,5)` | `aggressive` | T1 / `aggressive` | `steel_halberd` | `gold: 100` | 前鋒 |
+| 7 | `enemy_archer` | `enemy` | 11 | `(19,4)` | `aggressive` | T1 / `aggressive` | `steel_bow` | `gold: 100` | 前鋒 |
+| 8 | `enemy_mage` | `enemy` | 12 | `(21,5)` | `aggressive` | T1 / `aggressive` | `silver_wind_tome` | 必掉 `silver_wind_tome` | 前鋒（銀嵐之書唯一取得管道） |
+| 9 | `imperial_pegasus` | `enemy` | 12 | `(15,2)` | `guard` | T3 / `cavalry_hit_run` | `steel_lance` | `gold: 150` | 收縮第 1 波 |
+| 10 | `tsubasa` | `enemy` | 14 | `(24,3)` | `guard` | T3 / `cavalry_hit_run` | `steel_halberd`, `vulnerary` | `gold: 0` | 具名副將（取代原天馬）；HP 歸零撤退保護 |
+| 11 | `imperial_cleric` | `enemy` | 11 | `(23,2)` | `guard` | T3 / `healer` | `mend_staff`, `radiance_tome` | 必掉 `radiance_tome` | 收縮第 1 波（輝耀之書唯一取得管道） |
+| 12 | `imperial_cavalier` | `enemy` | 13 | `(25,4)` | `guard` | T6 / `cavalry_hit_run` | `steel_lance` | `gold: 150` | 收縮第 2 波 |
+| 13 | `soldier` | `enemy` | 12 | `(24,5)` | `guard` | T6 / `aggressive` | `steel_halberd` | `gold: 120` | 收縮第 2 波 |
+| 14 | `enemy_archer` | `enemy` | 12 | `(27,3)` | `guard` | T6 / `aggressive` | `steel_bow` | `gold: 120` | 收縮第 2 波 |
+| 15 | `saku` | `enemy2` | 15 | `(26,17)` | `guard` | T9 / `aggressive` | `steel_sword`, `vulnerary` | `gold: 0` | **魔軍翼主將**；HP 歸零撤退保護 |
+| 16 | `homura` | `enemy2` | 16 | `(22,18)` | `guard` | T9 / `aggressive` | `scorched_fire_chain`, `elixir` | `gold: 0` | **魔軍翼主將**；HP 歸零撤退保護 |
+| 17 | `barto` | `enemy2` | 15 | `(24,16)` | `guard` | T9 / `aggressive` | `beast_bone_axe` | 必掉 `beast_bone_axe` | **魔軍翼主將**；**Ch.08 戰死**（無撤退保護） |
+| 18 | `demon_warrior` | `enemy2` | 12 | `(17,13)` | `aggressive` | T1 / `aggressive` | `steel_axe` | `gold: 120` | 前鋒 |
+| 19 | `demon_warrior` | `enemy2` | 12 | `(19,13)` | `aggressive` | T1 / `aggressive` | `steel_axe` | `gold: 120` | 前鋒 |
+| 20 | `demon_dark_knight` | `enemy2` | 12 | `(18,14)` | `objective_hunter` | T1 / `objective_hunter` | `steel_lance` | `gold: 150` | **★追擊難民（魔軍 1/2）** |
+| 21 | `demon_archer` | `enemy2` | 11 | `(19,15)` | `aggressive` | T1 / `aggressive` | `steel_bow` | `gold: 100` | 前鋒 |
+| 22 | `demon_shaman` | `enemy2` | 12 | `(21,14)` | `aggressive` | T1 / `aggressive` | `fire_tome` | `gold: 120` | 前鋒 |
+| 23 | `dark_wyvern` | `enemy2` | 13 | `(16,17)` | `guard` | T3 / `objective_hunter` | `steel_axe` | `gold: 180` | **★追擊難民（魔軍 2/2）**；收縮第 1 波 |
+| 24 | `demon_dark_knight` | `enemy2` | 13 | `(23,15)` | `guard` | T3 / `cavalry_hit_run` | `steel_lance` | `gold: 150` | 收縮第 1 波 |
+| 25 | `demon_warrior` | `enemy2` | 13 | `(25,15)` | `guard` | T6 / `aggressive` | `steel_axe` | `gold: 130` | 收縮第 2 波 |
+| 26 | `demon_shaman` | `enemy2` | 13 | `(27,16)` | `guard` | T6 / `aggressive` | `fire_tome` | `gold: 130` | 收縮第 2 波 |
+
+#### 援軍時序（我方 1 ＋ 帝國 3 ＋ 魔軍 2＝共 6 名／敵援 5 名）
+
+| 回合 | `characterId` | 陣營 | Lv | `(x,y)` | AI | 裝備 | `gold` | 備註 |
+| :-: | :--- | :---: | :-: | :---: | :--- | :--- | :--- | :--- |
+| **Turn 3** | `roland` | `player` | 12 | `(2,3)` | — | `sky_halberd`, `vulnerary` | — | 龍騎士（`wyvern_rider`）入隊（待接 `ch08_roland_arrive.json`） |
+| **Turn 6** | `imperial_cavalier` | `enemy` | 13 | `(28,2)` | `cavalry_hit_run` | `steel_lance` | `150` | 帝國增援 1/3 |
+| **Turn 6** | `imperial_pegasus` | `enemy` | 13 | `(28,4)` | `cavalry_hit_run` | `steel_halberd` | `150` | 帝國增援 2/3 |
+| **Turn 6** | `enemy_mage` | `enemy` | 13 | `(27,1)` | `aggressive` | `fire_tome` | `150` | 帝國增援 3/3 |
+| **Turn 7** | `dark_wyvern` | `enemy2` | 13 | `(28,16)` | `aggressive` | `steel_axe` | `180` | 魔軍增援 1/2 |
+| **Turn 7** | `demon_dark_knight` | `enemy2` | 13 | `(28,18)` | `cavalry_hit_run` | `steel_lance` | `160` | 魔軍增援 2/2 |
+
+### 9.4 Ch.08 商店、鍛冶與 4 項 SSOT 拍板結論（全採選項 A）
+- **Ch.08 商店（`data/shops.json`）**：
+  - `armory`（`naginata` 排第 2 格 `< 3`，嚴禁 `hammer`/`whip`/`ice`）：`["silver_naginata", "naginata", "steel_halberd", "steel_sword", "steel_lance", "steel_axe", "steel_bow", "fire_tome", "mend_staff"]`。
+  - `itemShop`：`["vulnerary", "elixir", "chest_key", "revive_potion"]`（`revive_potion` 維持 `classicOnly`）。
+  - `stockLimits`：`silver_naginata: 2`、`naginata: 3`、`steel_halberd: 2`、`steel_sword: 3`、`steel_lance: 3`、`steel_axe: 3`、`steel_bow: 2`、`fire_tome: 2`、`mend_staff: 2`、`vulnerary: 5`、`elixir: 2`、`chest_key: 2`、`revive_potion: 1`。
+  - `silver_wind_tome` 與 `radiance_tome` 不上商店，改由本章 #8 與 #11 敵軍必掉。
+- **鍛冶配方（`data/forge.json`）**：`craft_silver_naginata`（`naginata`×1＋`silver_ingot`×2＋1200G → `silver_naginata`，`chapterReq: 8`）與 `steel_halberd` 分解（`steel_ingot`×2）。
+- **`marshal`（蓋烏斯）定案**：步行重甲大元帥（`movType: "armored"`、`baseMov: 5`、`usableWeapons: ["lance", "sword"]`、`traits: ["armored"]`、畫幅 `190×240`／`mapSpriteHeight: 84`）。
+- **`halberd`（Q2 選項 A）**：`sky_halberd` 與 `steel_halberd` 歸類 `type: "lance"`＋`tags: ["halberd"]`，保留對騎兵特效 `effectiveAgainst: ["mounted"]`；`sky_halberd` 無 `exclusiveCharId`，供羅蘭與桐生翼裝備。
+- **L3 封板紅線**：`ch08_qa_overview.png` 通過總監 L3 終審 PASS 前，**嚴禁將 `chapter08` 串接進 `CHAPTER_ORDER`，也勿更動 `index.html` 副標 `Ch.01–07`**。

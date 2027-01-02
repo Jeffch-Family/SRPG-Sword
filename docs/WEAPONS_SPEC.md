@@ -511,3 +511,10 @@ WEAPON_STYLE／DATA_SCHEMA／CHARACTERS_43／CLASSES_27／SKILLS_42／scripts Ch
 | 9 | 風／暗魔法無現行武器（既有） | 鈴（風雷）、莉瑟（火雷風）、朔（暗）職業可用武器含 wind／dark，但 weapons.json 無此二 type。本檔表一補齊全階；引擎相剋已支援，僅需資料入庫（§7 #1）。 |
 | 10 | 專武總數與劇情專武 | 表二共 **12 件**（現行 1 件☆初陽太刀＋規劃 11 件），含破曉之劍 Ch.09 重鑄；表三敵方具名 15 件＋宿敵敵方版 4 件。專武 id 與現行無重名。 |
 
+> **2027-01-02 Wave 5B（Ch.08）SSOT 實裝同步註記（Q2 選項 A）**：
+> - `halberd` 類武器（`sky_halberd`、`steel_halberd`）實裝採選項 A：歸類 `type: "lance"` 並附 `tags: ["halberd"]`（比照 `naginata` 採 `type: "lance"`＋`tags: ["naginata"]`），不動全作物理武器相剋與熟練度欄位，保留對騎兵特效 `effectiveAgainst: ["mounted"]`。
+> - `sky_halberd`（☆蒼穹戰戟）不設 `exclusiveCharId`，供 Turn 3 入隊之羅蘭（`roland`、`wyvern_rider`）裝備；`beast_bone_axe`（獸骨巨斧，不設 `exclusiveCharId`）為巴爾托 Ch.08 戰死必掉武器。
+> - `silver_wind_tome` 與 `radiance_tome` 不上 `chapter08` 商店，改由 Ch.08 敵軍（#8 魔導兵、#11 帝國修女）必掉取得。
+> - `data/forge.json` 新增 `craft_silver_naginata`（`naginata`×1＋`silver_ingot`×2＋1200G → `silver_naginata`，`chapterReq: 8`）與 `steel_halberd` 分解（`steel_ingot`×2）。
+
+
