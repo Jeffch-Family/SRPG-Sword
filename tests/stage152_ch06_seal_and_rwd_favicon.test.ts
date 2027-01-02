@@ -43,7 +43,7 @@ describe('stage152: Ch.06 L3 PASS seal, mainline CHAPTER_ORDER, favicon & 844x39
     const html = read('index.html');
     expect(html).toContain('<link rel="icon" type="image/svg+xml" href="./favicon.svg" />');
     expect(html).toContain('<link rel="icon" href="./favicon.ico" sizes="any" />');
-    expect(html).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–07</div>');
+    expect(html).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–08</div>');
   });
 
   it('applies non-overlapping mobile <=960px top HUD layout rules', () => {

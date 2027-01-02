@@ -9,8 +9,8 @@ import { mapSpriteHeight } from '../src/core/viewport';
 const read = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 
 describe('stage158: Ch.07 seal verification & global B-version art spec + CI sync', () => {
-  it('confirms Ch.07 sealed in CHAPTER_ORDER and Ch.01–07 subtitle', () => {
-    expect(CHAPTER_ORDER).toEqual([
+  it('confirms Ch.07 sealed in CHAPTER_ORDER and Ch.01–08 subtitle', () => {
+    expect(CHAPTER_ORDER.slice(0, 7)).toEqual([
       'chapter01',
       'chapter02',
       'chapter03',
@@ -20,8 +20,8 @@ describe('stage158: Ch.07 seal verification & global B-version art spec + CI syn
       'chapter07',
     ]);
     expect(nextChapterId('chapter06')).toBe('chapter07');
-    expect(nextChapterId('chapter07')).toBeNull();
-    expect(read('index.html')).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–07</div>');
+    expect(nextChapterId('chapter07')).toBe('chapter08');
+    expect(read('index.html')).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–08</div>');
   });
 
   it('locks B-version Japanese cel-painterly portraits & 2.5–3 head micro-Q map sprites across authoritative specs', () => {

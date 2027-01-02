@@ -9,7 +9,7 @@ import { NEW_PORTRAITS } from '../src/assets/portraits';
 import { CHAPTER_SPRITES } from '../src/assets/spriteManifest';
 import { CHAPTER_BATTLE_BGM_FILE, CHAPTER_MAP_BGM_FILE } from '../src/audio/bgmLogic';
 import { CHAPTER_PAR_TURNS } from '../src/core/bexp';
-import { CHAPTER_ORDER } from '../src/core/campaign';
+import { CHAPTER_ORDER, nextChapterId } from '../src/core/campaign';
 import { forecast } from '../src/core/combat';
 import { equippedWeapon, moveCostOf } from '../src/core/grid';
 import { canEquip } from '../src/core/inventory';
@@ -41,13 +41,22 @@ function footReachableSet(data: ReturnType<typeof loadGameData>, startX: number,
 }
 
 describe('stage163 W5B-04: Ch.08 assembly, red lines, BFS reachability, L1.5 balance & asset wiring', () => {
-  it('strictly obeys pre-L3 red lines: CHAPTER_ORDER stays Ch.01–07 and index.html subtitle stays Ch.01–07', () => {
+  it('confirms Ch.08 L3 PASS seal: CHAPTER_ORDER wired to Ch.01–08, subtitle Ch.01–08 & 3 JSON polish fixes', () => {
     expect(CHAPTER_ORDER).toEqual([
-      'chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06', 'chapter07',
+      'chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06', 'chapter07', 'chapter08',
     ]);
+    expect(nextChapterId('chapter07')).toBe('chapter08');
+    expect(nextChapterId('chapter08')).toBeNull();
     const html = readFileSync('index.html', 'utf8');
-    expect(html).toContain('Ch.01–07');
-    expect(html).not.toContain('Ch.01–08');
+    expect(html).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–08</div>');
+
+    const data = loadGameData('chapter08');
+    const st = createGame(data, 1);
+    const refugees = st.units.filter((u) => u.charId === 'refugee');
+    expect(refugees).toHaveLength(6);
+    expect(refugees.every((r) => r.mov === 2)).toBe(true);
+    expect(data.dialogues.get('ch08_opening')?.lines[0]?.text).not.toContain('FLAG_RIVAL');
+    expect(data.dialogues.get('ch08_roland_arrive')?.lines[0]?.text).not.toContain('Turn 3');
   });
 
   it('loads chapter08.json with exact 30x20 blueprint structure, boss flags, drops, and no missing dialogues', () => {

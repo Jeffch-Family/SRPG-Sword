@@ -81,11 +81,11 @@ describe('stage157 W5-04: Ch.07《舊土的鐵騎》組裝、紅線守護、全�
     expect(granary.cannotHeal).toBe(true);
     expect(granary.isStructure).toBe(true);
 
-    // Ch.07 L3 終審 PASS 封板：串接 CHAPTER_ORDER 與標題副標 Ch.01–07
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06', 'chapter07']);
+    // Ch.07 L3 終審 PASS 封板（後續 Ch.08 已串接主線，副標升為 Ch.01–08）
+    expect(CHAPTER_ORDER.slice(0, 7)).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06', 'chapter07']);
     expect(nextChapterId('chapter06')).toBe('chapter07');
-    expect(nextChapterId('chapter07')).toBeNull();
-    expect(readText('index.html')).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–07</div>');
+    expect(nextChapterId('chapter07')).toBe('chapter08');
+    expect(readText('index.html')).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–08</div>');
     expect(qaChapterIds(data)).toContain('chapter07');
     expect(QA_CHAPTER_TARGET_LEVEL.chapter07).toBe(15);
     expect(CHAPTER_PAR_TURNS.chapter07).toBe(14);
