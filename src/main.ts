@@ -1,7 +1,7 @@
 import { Application, Sprite, Texture } from 'pixi.js';
 declare const __BUILD_TIME__: string;
 import { loadGameData, setChapter } from './data/loader';
-import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, chestAt, canOpenChest, openChest, villageAt, canVisitVillage, visitVillage, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, canTriggerVeteransValhartTalk, canTriggerVeteransValhartBattle, triggerVeteransValhartFlag, type GameState } from './core/state';
+import { createGame, checkVictory, checkBossRetreat, victorySummaryText, applyReinforcements, startPlayerTurn, startEnemyTurnStatuses, startFactionTurn, endFactionTurnStatuses, nextActivePhase, recordFactionAttackHate, hateBonusFor, checkUnitEscaped, canSing, songTargetsInRange, performSong, settleEscortBonus, awardChapterClearItem, useStatBooster, recruitAllyOnTalk, pathCost, restoreSuspend, chestAt, canOpenChest, openChest, villageAt, canVisitVillage, visitVillage, canRescueMinerCage, rescueMinerCage, settleMinerCageFlags, isStealthActive, triggerStealthAlert, adjacentIronGates, canUnlockGate, unlockGate, attackGate, canTriggerMioAureliaTalk, triggerMioAureliaClash, canTriggerVeteransValhartTalk, canTriggerVeteransValhartBattle, triggerVeteransValhartFlag, canTriggerKaiTsukasaCh08Talk, canTriggerKaiTsukasaCh08Battle, triggerKaiTsukasaCh08Flag, canTriggerRenSakuCh08Talk, canTriggerRenSakuCh08Battle, triggerRenSakuCh08Flag, type GameState } from './core/state';
 import { canUseAntidote, useAntidoteItem, STATUS_META } from './core/status';
 import { rollEnemyDrops } from './core/drops';
 import { movementRange, threatRange, targetsInRange, equippedItem, equippedWeapon, terrainAt, manhattan, unitTraits, actionAvailability, actionPreviewTiles, legalWeaponOptions, targetsForWeapon, findBestApproachTile, smartClickDecision, restoreSmartApproach, completeCantoMove } from './core/grid';
@@ -993,6 +993,28 @@ function showCommands(u: Unit) {
       finishUnit();
     }, false, 'cmd-heal');
   }
+  const kaiTsukasaCh08Target = canTriggerKaiTsukasaCh08Talk(state, campaign, u);
+  if (kaiTsukasaCh08Target) {
+    mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
+      sfx.confirm();
+      hideCommands();
+      const t = triggerKaiTsukasaCh08Flag(campaign);
+      if (t.triggered && data.dialogues.has(t.dialogueId)) await playDialogueById(t.dialogueId, 'story');
+      toast('宿敵旗標達成：神城蒼真與黑羽 司正面對峙！', 2800, 'gold');
+      finishUnit();
+    }, false, 'cmd-heal');
+  }
+  const renSakuCh08Target = canTriggerRenSakuCh08Talk(state, campaign, u);
+  if (renSakuCh08Target) {
+    mk(cmdSvg('M4 5 H20 V16 H9 L4 20 Z'), '對話', async () => {
+      sfx.confirm();
+      hideCommands();
+      const t = triggerRenSakuCh08Flag(campaign);
+      if (t.triggered && data.dialogues.has(t.dialogueId)) await playDialogueById(t.dialogueId, 'story');
+      toast('宿敵旗標達成：白石 蓮與霧島 朔正面對峙！', 2800, 'gold');
+      finishUnit();
+    }, false, 'cmd-heal');
+  }
   const sealCmd = availableSealBreakCommand(state, campaign, u);
   if (sealCmd) {
     mk(cmdSvg('M12 2 L15 9 L22 12 L15 15 L12 22 L9 15 L2 12 L9 9 Z'), sealCmd.label, () => {
@@ -1669,6 +1691,21 @@ async function doBattle(attacker: Unit, defender: Unit) {
     }
     if (vt.triggered) toast('宿敵旗標達成：老兵雙雄與瓦爾哈特對峙！', 2800, 'gold');
   }
+  // W5B-02 雙保險路徑 B：Ch.08 蒼真×黑羽司 / 蓮×霧島朔 交鋒前自動觸發
+  if (canTriggerKaiTsukasaCh08Battle(state, campaign, attacker, defender)) {
+    const kt = triggerKaiTsukasaCh08Flag(campaign);
+    if (kt.triggered && data.dialogues.has(kt.dialogueId)) {
+      await playDialogueById(kt.dialogueId, 'story');
+    }
+    if (kt.triggered) toast('宿敵旗標達成：神城蒼真與黑羽 司正面對峙！', 2800, 'gold');
+  }
+  if (canTriggerRenSakuCh08Battle(state, campaign, attacker, defender)) {
+    const rs = triggerRenSakuCh08Flag(campaign);
+    if (rs.triggered && data.dialogues.has(rs.dialogueId)) {
+      await playDialogueById(rs.dialogueId, 'story');
+    }
+    if (rs.triggered) toast('宿敵旗標達成：白石 蓮與霧島 朔正面對峙！', 2800, 'gold');
+  }
   if (attacker.faction === 'player') pushRewindSnapshot(rewindHistory, state, campaign, `Turn ${state.turn} ${attacker.name} 戰鬥前`);
   cutInCounts.clear(); // #16 每場戰鬥重置Cut-in計數
   clearToast(); // 進戰鬥前清地圖提示，金幣等回地圖才顯示
@@ -1729,9 +1766,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
       toast(`${escUnit.name} 重傷脫逃，暫離戰場！（不影響主線進度）`, 2800, 'gold');
       mapScene.syncUnits(state.units);
     }
-    const retreatedBossM = [attacker, defender].find((u) => checkBossRetreat(u));
+    const retreatedBossM = [attacker, defender].find(
+      (u) => checkBossRetreat(u) || result.events.some((e) => e.retreatedOnZero && e.targetUid === u.uid),
+    );
     if (retreatedBossM) {
       collectGold(attacker, defender); // W3-03 三將撤退時正常結算金幣與一般掉落（不含專武）
+      mapScene.syncUnits(state.units);
       refreshHud();
       const played = await playDeathQuote(retreatedBossM, { force: true });
       if (!played && data.chapter.id === 'chapter05' && data.dialogues.has('ch05_boss_retreat')) {
@@ -1829,9 +1869,12 @@ async function doBattle(attacker: Unit, defender: Unit) {
     toast(`${escUnit.name} 重傷脫逃，暫離戰場！（不影響主線進度）`, 2800, 'gold');
     mapScene.syncUnits(state.units);
   }
-  const retreatedBoss = [attacker, defender].find((u) => checkBossRetreat(u));
+  const retreatedBoss = [attacker, defender].find(
+    (u) => checkBossRetreat(u) || result.events.some((e) => e.retreatedOnZero && e.targetUid === u.uid),
+  );
   if (retreatedBoss) {
     collectGold(attacker, defender); // W3-03 三將撤退時正常結算金幣與一般掉落（不含專武）
+    mapScene.syncUnits(state.units);
     refreshHud();
     const played = await playDeathQuote(retreatedBoss, { force: true });
     if (!played && data.chapter.id === 'chapter05' && data.dialogues.has('ch05_boss_retreat')) {

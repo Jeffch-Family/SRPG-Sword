@@ -80,6 +80,7 @@ export interface DeployDef {
   isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   inventory?: string[];
   retreatHpPercent?: number;
+  retreatOnZero?: boolean;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;
   escapeBeforeRecruit?: boolean;
@@ -238,6 +239,7 @@ export interface Unit {
   alertAi?: string; activateTurn?: number; activateAi?: string; captiveGroup?: string; stealthDormant?: boolean;
   isStructure?: boolean; cannotCounter?: boolean; immuneToCrit?: boolean; immuneToStatus?: boolean; cannotHeal?: boolean;
   retreatHpPercent?: number;
+  retreatOnZero?: boolean;
   selfBurnPercent?: number;
   nonLethalLock?: boolean;
   escapeBeforeRecruit?: boolean;

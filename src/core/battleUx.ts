@@ -136,6 +136,18 @@ export function chapterObjectiveStatus(state: GameState, campaign?: Campaign | n
       }
     }
   }
+  if (ch.id === 'chapter08') {
+    if (!(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL1_CH08_TALK'))
+      && state.units.some((u) => u.charId === 'kai' && u.alive && u.faction === 'player')
+      && state.units.some((u) => u.charId === 'tsukasa' && u.alive)) {
+      talks.push('神城蒼真 → 黑羽 司（相鄰對話／交鋒，宿敵 #1 雙保險）');
+    }
+    if (!(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL2_CH08_REN_TALK'))
+      && state.units.some((u) => u.charId === 'ren' && u.alive && u.faction === 'player')
+      && state.units.some((u) => u.charId === 'saku' && u.alive)) {
+      talks.push('白石 蓮 → 霧島 朔（相鄰對話／交鋒，宿敵 #2 雙保險）');
+    }
+  }
 
   const lead = progress[0] ? `｜${progress[0]}` : '';
   const compact = `目標：${victory.length > 22 ? `${victory.slice(0, 22)}…` : victory}${lead}`;
@@ -415,6 +427,12 @@ export function unitOverheadBadges(
     const bothVeterans = state.units.some((u) => u.charId === 'barton' && u.alive && u.faction === 'player')
       && state.units.some((u) => u.charId === 'elena' && u.alive && u.faction === 'player');
     if (bothVeterans) talk = true;
+  } else if (chId === 'chapter08' && unit.charId === 'tsukasa' && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL1_CH08_TALK'))
+    && state.units.some((u) => u.charId === 'kai' && u.alive && u.faction === 'player')) {
+    talk = true;
+  } else if (chId === 'chapter08' && unit.charId === 'saku' && !(campaign && hasStoryFlag(campaign, 'FLAG_RIVAL2_CH08_REN_TALK'))
+    && state.units.some((u) => u.charId === 'ren' && u.alive && u.faction === 'player')) {
+    talk = true;
   }
 
   const drop = (unit.faction === 'enemy' || unit.faction === 'enemy2')
@@ -478,6 +496,8 @@ export function forecastExtraInfo(
   let bossLockHint: string | null = null;
   if (typeof defender.retreatHpPercent === 'number' && defender.retreatHpPercent > 0) {
     bossLockHint = `HP ≤ ${defender.retreatHpPercent}% 鎖血撤退（鎖 1 HP）`;
+  } else if (defender.retreatOnZero) {
+    bossLockHint = 'HP 歸零擊退撤退保護（鎖 1 HP）';
   }
 
   const initiativeLabel = fc.attacker.strikes >= 2
