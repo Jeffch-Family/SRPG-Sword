@@ -84,8 +84,10 @@ describe('Stage 133 (QA P0 Hotfix): Ch.01–Ch.03 實機 7 項 P0 修復回歸�
     expect(statSync('src/assets/sprites/mio/mio_map_sprite.png').size).toBeGreaterThan(1000);
 
     const bs = read('src/render/battleScene.ts');
+    const tier = read('src/assets/tierAssets.ts');
     expect(bs).toContain("thrown === 'lance' ? 0.62 : 1");
-    expect(bs).toContain("u.charId === 'mio' ? MIO_ANIM");
+    expect(bs).toContain('resolveTierSpriteSheet(u.charId, tier)');
+    expect(tier).toContain("id === 'mio' ? MIO_ANIM : undefined");
   });
 
   it('P0-4: Ch.03 敵軍所有兵種（含 imperial_knight）皆可解析有效 Sprite 與立繪，無灰色剪影', () => {

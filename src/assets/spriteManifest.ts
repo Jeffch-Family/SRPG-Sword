@@ -2,6 +2,9 @@
 // 目錄：public/assets/sprites/{charId}/{tier}/{frame}.webp（tier=t1|t3|t5）
 // binary 無法經 snapshot push 上傳：#26-B 起 build 時由 base64 文字源解碼產生外部檔；
 // 缺檔時 chapterPreloader 降級（idle/立繪），遊戲不中斷、不破圖。
+import { promotionStageForUnit } from '../core/detail';
+import type { Unit } from '../core/types';
+
 export type SpriteTier = 't1' | 't3' | 't5';
 export const BASE_FRAMES = ['idle', 'run1', 'run2', 'windup', 'strike', 'strike_low', 'recovery', 'hurt', 'dodge'] as const;
 export const RUN_FRAMES = ['run1', 'run2', 'run3', 'run4'] as const;
@@ -47,4 +50,16 @@ export function runCycleFrames(available: ReadonlySet<string> | readonly string[
 /** tier 降級鏈：請求形態缺圖時依序回退 t5→t3→t1，永遠有圖可播。 */
 export function tierFallbackChain(tier: SpriteTier): SpriteTier[] {
   return tier === 't5' ? ['t5', 't3', 't1'] : tier === 't3' ? ['t3', 't1'] : ['t1'];
+}
+
+/** 轉職階段對應立繪／小人／戰鬥幀 tier（SSOT：Stage 0–1 → t1、Stage 2–3 → t3、Stage 4 → t5）。 */
+export function spriteTierForStage(stage: number): SpriteTier {
+  if (stage >= 4) return 't5';
+  if (stage >= 2) return 't3';
+  return 't1';
+}
+
+/** 依現行 promotionStageForUnit(unit) 推導角色素材 tier（巴頓 Lv.4 起為 Stage 2 → t3，缺檔自動降級 t1）。 */
+export function spriteTierForUnit(unit: Pick<Unit, 'charId' | 'level'>): SpriteTier {
+  return spriteTierForStage(promotionStageForUnit(unit));
 }

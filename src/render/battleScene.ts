@@ -15,6 +15,7 @@ import { starFlare, expandRing, doubleSeal, godRay, spiralFeathers, crescentSlas
   sniperReticle, trailDot, flameTrail, mageChargeFx, elementBurst, runeHalo, softSprite, softDiscTex, beamTex, shardTex } from './classFx';
 import { shouldPanPresentation, terrainBgGroup, isRangedPresentation, magicProjectileStyle, PROJECTILE_FX, PAN_BG_WIDTH_RATIO, rangedStrikeKind, CRESCENT_WAVE } from '../core/advanced';
 import { detectUltTier, runCycleFrames, ultSequence } from '../assets/spriteManifest';
+import { resolveTierAsset, resolveTierSpriteSheet, spriteTierForUnit, type SpriteTier } from '../assets/tierAssets';
 import { raceReadyGate, READY_GATE_TIMEOUT_MS } from '../assets/chapterPreloader'; // #26-A4 Ready Gate // #26-A tier/ult/run自動偵測（主線純函數，勿重複實作）
 import { BACKGROUNDS, battleBgForTerrainGroup } from '../assets/backgrounds';
 import { equippedWeapon, manhattan } from '../core/grid';
@@ -189,16 +190,24 @@ export class BattleScene {
   }
 
   /** 按章節預載該章戰鬥背景與登場角色 idle 幀，並選擇性預上傳 GPU 消滅首戰黑畫面頓卡。 */
-  async preloadChapter(chapterId: string, charIds: readonly string[], renderer?: { texture: { initSource: (s: unknown) => void } }): Promise<void> {
+  async preloadChapter(
+    chapterId: string,
+    charIds: readonly string[],
+    renderer?: { texture: { initSource: (s: unknown) => void } },
+    tiersByChar?: ReadonlyMap<string, SpriteTier>,
+  ): Promise<void> {
     const urls = new Set<string>();
     for (const tid of ['plain', 'forest', 'bridge', 'fort', 'fire', 'village', 'rail']) {
       urls.add(battleBgForTerrainGroup(terrainBgGroup(tid), chapterId));
     }
     for (const cid of charIds) {
-      const spriteKey = resolveSpriteCharId(cid);
-      const sheet = cid === 'mio' ? MIO_ANIM : (ANIM[cid] ?? ANIM[spriteKey]);
+      const tier = tiersByChar?.get(cid) ?? 't1';
+      const sheet = resolveTierSpriteSheet(cid, tier);
       if (sheet?.idle) urls.add(sheet.idle);
-      else if (SPRITES[spriteKey]) urls.add(SPRITES[spriteKey]);
+      else {
+        const mapUrl = resolveTierAsset('map', cid, tier);
+        if (mapUrl) urls.add(mapUrl);
+      }
     }
     const loaded = await Promise.all([...urls].map((u) => this.tex(u).catch(() => null)));
     if (renderer?.texture?.initSource) {
@@ -275,10 +284,13 @@ export class BattleScene {
     const perfT0 = performance.now(); // #27 進戰鬥打點：點擊->Gate->首幀
     const gateUrls = new Set<string>([this.bgUrlFor(terrainId)]);
     for (const u of [attacker, defender]) {
-      const spriteKey = resolveSpriteCharId(u.charId);
-      const sheet = u.charId === 'mio' ? MIO_ANIM : ANIM[spriteKey];
+      const tier = spriteTierForUnit(u);
+      const sheet = resolveTierSpriteSheet(u.charId, tier);
       if (sheet?.idle) gateUrls.add(sheet.idle); // #27 Gate只等背景+雙方idle，其餘幀背景補齊（舊版等全16+幀=頓卡主因）
-      else if (SPRITES[spriteKey]) gateUrls.add(SPRITES[spriteKey]);
+      else {
+        const mapUrl = resolveTierAsset('map', u.charId, tier);
+        if (mapUrl) gateUrls.add(mapUrl);
+      }
       if (sheet) for (const url of Object.values(sheet)) if (url) void this.tex(url).catch(() => null); // 背景預熱不阻塞首幀
     }
     const gateCached = [...gateUrls].every((u) => this.textures.has(u));
@@ -452,12 +464,12 @@ export class BattleScene {
       .ellipse(0, 1, mounted ? 145 : 58, mounted ? 17 : 10).fill({ color: 0x05070a, alpha: shadowAlphaInner });
     shadow.label = 'shadow'; root.addChild(shadow);
     const frames: Partial<Record<AnimFrame, Texture>> = {};
-    const spriteKey = resolveSpriteCharId(unit.charId);
-    const sheet = ANIM[unit.charId] ?? (unit.charId === 'mio' ? MIO_ANIM : undefined) ?? ANIM[spriteKey]; // #23-A-Final ANIM.mio 8幀＋兵種別名映射
+    const tier = spriteTierForUnit(unit);
+    const sheet = resolveTierSpriteSheet(unit.charId, tier);
     const idleT = sheet?.idle ? await this.texBounded(sheet.idle) : null;
     if (idleT && idleT.height > 1) frames.idle = idleT;
     if (!frames.idle) {
-      const fbUrl = (unit.charId === 'mio' ? MIO_MAP_SPRITE : SPRITES[spriteKey]) ?? portraitFor(unit.charId) ?? '';
+      const fbUrl = resolveTierAsset('map', unit.charId, tier) ?? portraitFor(unit.charId, tier) ?? '';
       frames.idle = (await this.texBounded(fbUrl)) ?? Texture.EMPTY; // 缺檔降級退地圖小人/立繪/空貼圖
     }
     const img = new Sprite(frames.idle);

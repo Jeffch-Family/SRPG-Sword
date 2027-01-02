@@ -44,58 +44,75 @@ async function measureOpaque(filePath) {
   return { width: info.width, height: info.height, opaqueW, opaqueH, minX, minY, maxX, maxY, data };
 }
 
+const PORTRAITS_DIR = join(ROOT, 'public/assets/portraits');
+const UPGRADE_TIERS = ['t3', 't5'];
 const errors = [];
 const faceWarnings = [];
 let mapChecked = 0;
 let faceChecked = 0;
+let portraitVariantsChecked = 0;
 let idleChecked = 0;
 
 if (existsSync(MAP_DIR)) {
-  const mapFiles = readdirSync(MAP_DIR).filter((f) => f.endsWith('.webp')).sort();
-  for (const file of mapFiles) {
-    const id = file.replace(/\.webp$/, '');
-    const m = await measureOpaque(join(MAP_DIR, file));
+  const mapEntries = [
+    ...readdirSync(MAP_DIR).filter((f) => f.endsWith('.webp')).sort().map((f) => ({ rel: f, full: join(MAP_DIR, f), tier: 't1' })),
+    ...UPGRADE_TIERS.flatMap((tier) => {
+      const dir = join(MAP_DIR, tier);
+      if (!existsSync(dir)) return [];
+      return readdirSync(dir).filter((f) => f.endsWith('.webp')).sort().map((f) => ({ rel: `${tier}/${f}`, full: join(dir, f), tier }));
+    }),
+  ];
+  for (const { rel, full, tier } of mapEntries) {
+    const id = rel.replace(/^(?:t3|t5)\//, '').replace(/\.webp$/, '');
+    const m = await measureOpaque(full);
     mapChecked++;
     if (m.opaqueH <= 0) {
-      errors.push(`map/${file}: empty opaque bounds (${m.width}x${m.height})`);
+      errors.push(`map/${rel}: empty opaque bounds (${m.width}x${m.height})`);
       continue;
     }
     if (m.width > 256 || m.height > 240) {
-      errors.push(`map/${file}: canvas ${m.width}x${m.height} exceeds 256x240`);
+      errors.push(`map/${rel}: canvas ${m.width}x${m.height} exceeds 256x240`);
     }
     if (m.width === 256 && (m.minX === 0 || m.maxX === m.width - 1)) {
-      console.warn(`[check:sprites] warn: map/${file} (256w) touches canvas edge (minX=${m.minX}, maxX=${m.maxX}) — verify mounted side margin on B-refresh`);
+      console.warn(`[check:sprites] warn: map/${rel} (256w) touches canvas edge (minX=${m.minX}, maxX=${m.maxX}) — verify mounted side margin on B-refresh`);
     }
-    if (SMALL_MONSTER_IDS.has(id) && (m.opaqueH < 64 || m.opaqueH > 72)) {
-      errors.push(`map/${file}: small monster opaqueH=${m.opaqueH}px outside [64, 72]`);
+    if (tier === 't1' && SMALL_MONSTER_IDS.has(id) && (m.opaqueH < 64 || m.opaqueH > 72)) {
+      errors.push(`map/${rel}: small monster opaqueH=${m.opaqueH}px outside [64, 72]`);
     }
-    if (CH06_HUMANOID_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
-      errors.push(`map/${file}: Ch.06 humanoid opaqueH=${m.opaqueH}px outside [70, 240]`);
+    if (tier === 't1' && CH06_HUMANOID_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
+      errors.push(`map/${rel}: Ch.06 humanoid opaqueH=${m.opaqueH}px outside [70, 240]`);
     }
-    if (CH07_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
-      errors.push(`map/${file}: Ch.07 char opaqueH=${m.opaqueH}px outside [70, 240]`);
+    if (tier === 't1' && CH07_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
+      errors.push(`map/${rel}: Ch.07 char opaqueH=${m.opaqueH}px outside [70, 240]`);
     }
-    if (CH08_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
-      errors.push(`map/${file}: Ch.08 char opaqueH=${m.opaqueH}px outside [70, 240]`);
+    if (tier === 't1' && CH08_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
+      errors.push(`map/${rel}: Ch.08 char opaqueH=${m.opaqueH}px outside [70, 240]`);
     }
   }
 }
 
 if (existsSync(FACE_DIR)) {
-  const faceFiles = readdirSync(FACE_DIR).filter((f) => f.endsWith('.webp')).sort();
-  for (const file of faceFiles) {
-    const m = await measureOpaque(join(FACE_DIR, file));
+  const faceEntries = [
+    ...readdirSync(FACE_DIR).filter((f) => f.endsWith('.webp')).sort().map((f) => ({ rel: f, full: join(FACE_DIR, f) })),
+    ...UPGRADE_TIERS.flatMap((tier) => {
+      const dir = join(FACE_DIR, tier);
+      if (!existsSync(dir)) return [];
+      return readdirSync(dir).filter((f) => f.endsWith('.webp')).sort().map((f) => ({ rel: `${tier}/${f}`, full: join(dir, f) }));
+    }),
+  ];
+  for (const { rel, full } of faceEntries) {
+    const m = await measureOpaque(full);
     faceChecked++;
     if (m.opaqueH <= 0) {
-      errors.push(`face/${file}: empty opaque bounds (${m.width}x${m.height})`);
+      errors.push(`face/${rel}: empty opaque bounds (${m.width}x${m.height})`);
       continue;
     }
     if (m.width !== 256 || m.height !== 256) {
-      errors.push(`face/${file}: expected 256x256, got ${m.width}x${m.height}`);
+      errors.push(`face/${rel}: expected 256x256, got ${m.width}x${m.height}`);
       continue;
     }
     if (m.maxY < 252) {
-      errors.push(`face/${file}: bottom edge not flush to y=256 (maxY=${m.maxY})`);
+      errors.push(`face/${rel}: bottom edge not flush to y=256 (maxY=${m.maxY})`);
     }
     const headLimit = Math.floor(m.height * 0.65);
     let sumX = 0;
@@ -112,7 +129,19 @@ if (existsSync(FACE_DIR)) {
     const leftGap = m.minX;
     const rightGap = m.width - 1 - m.maxX;
     if (Math.abs(headCx - 128) > 24 || Math.abs(leftGap - rightGap) > 36) {
-      faceWarnings.push(`${file}(cx=${headCx.toFixed(1)},L=${leftGap},R=${rightGap})`);
+      faceWarnings.push(`${rel}(cx=${headCx.toFixed(1)},L=${leftGap},R=${rightGap})`);
+    }
+  }
+}
+
+for (const tier of UPGRADE_TIERS) {
+  const pDir = join(PORTRAITS_DIR, tier);
+  if (!existsSync(pDir)) continue;
+  for (const file of readdirSync(pDir).filter((f) => f.endsWith('.webp')).sort()) {
+    const m = await measureOpaque(join(pDir, file));
+    portraitVariantsChecked++;
+    if (m.opaqueH <= 0) {
+      errors.push(`portraits/${tier}/${file}: empty opaque bounds (${m.width}x${m.height})`);
     }
   }
 }
@@ -123,12 +152,14 @@ if (existsSync(SPRITES_DIR)) {
     .map((d) => d.name)
     .sort();
   for (const charId of chars) {
-    const idlePath = join(SPRITES_DIR, charId, 't1', 'idle.webp');
-    if (!existsSync(idlePath)) continue;
-    const m = await measureOpaque(idlePath);
-    idleChecked++;
-    if (m.opaqueH <= 0) {
-      errors.push(`sprites/${charId}/t1/idle.webp: empty opaque bounds`);
+    for (const tier of ['t1', ...UPGRADE_TIERS]) {
+      const idlePath = join(SPRITES_DIR, charId, tier, 'idle.webp');
+      if (!existsSync(idlePath)) continue;
+      const m = await measureOpaque(idlePath);
+      idleChecked++;
+      if (m.opaqueH <= 0) {
+        errors.push(`sprites/${charId}/${tier}/idle.webp: empty opaque bounds`);
+      }
     }
   }
 }
@@ -157,7 +188,7 @@ for (const [label, bgPath] of [['bg_ch06_battle_prison.webp', CH06_BG], ['bg_ch0
 if (faceWarnings.length > 0) {
   console.warn(`[check:sprites] warn: face centering candidates (${faceWarnings.length}): ${faceWarnings.join(', ')}`);
 }
-console.log(`[check:sprites] checked map=${mapChecked} face=${faceChecked} idle=${idleChecked} errors=${errors.length} faceWarnings=${faceWarnings.length}`);
+console.log(`[check:sprites] checked map=${mapChecked} face=${faceChecked} idle=${idleChecked} variants=${portraitVariantsChecked} errors=${errors.length} faceWarnings=${faceWarnings.length}`);
 if (errors.length > 0) {
   for (const e of errors) console.error(`  FAIL: ${e}`);
   process.exit(1);

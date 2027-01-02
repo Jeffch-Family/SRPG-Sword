@@ -44,7 +44,7 @@ describe('#26-A7 卡頓/ReadyGate/葛雷姆精靈/UI收斂', () => {
     const html = read('index.html'); const main = read('src/main.ts');
     const layer = html.slice(html.indexOf('#26-A7'));
     expect(layer).toContain('#party-list .party-row img{flex:0 0 46px!important;width:46px!important;height:46px!important');
-    expect(main).toContain('faceCropFor(u.charId)'); expect(html).toContain('img.face-crop{width:64px!important;height:64px!important'); expect(html).toContain('clip-path:none!important;border-radius:10px!important;object-fit:cover!important');
+    expect(main).toContain('faceCropFor(u.charId, spriteTierForUnit(u))'); expect(html).toContain('img.face-crop{width:64px!important;height:64px!important'); expect(html).toContain('clip-path:none!important;border-radius:10px!important;object-fit:cover!important');
     expect(layer).toContain('#boss-talk{background:rgba(2,6,18,.62)!important');
     expect(layer).toContain('#boss-talk img{opacity:1!important');
     expect(layer).toContain('#result .result-panel{padding:14px 22px!important;max-height:96cqh!important');

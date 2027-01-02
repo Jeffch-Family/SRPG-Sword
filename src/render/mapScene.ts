@@ -5,6 +5,7 @@ import { sfx } from '../audio/sfx';
 import { terrainAt } from '../core/grid';
 import { mapViewportFit, clampMapPan, screenToTileCoords, mapSpriteHeight, isFloatingMapUnit } from '../core/viewport';
 import { EXTERNAL_MAP_SPRITES as SPRITES, resolveSpriteCharId } from '../assets/externalAssets'; // #26-B 外部地圖小人
+import { resolveTierAsset, spriteTierForUnit } from '../assets/tierAssets';
 import { CHAPTER01_MAP_BG } from '../assets/mapBg';
 import { MIO_MAP_SPRITE } from '../assets/mioAnim';
 
@@ -53,6 +54,7 @@ export class MapScene {
   private fxLayer = new Container();
   private cursorG = new Graphics();
   private unitSprites = new Map<string, Container>();
+  private unitSpriteUrls = new Map<string, string | undefined>();
   private floatingUids = new Set<string>();
   private overheadBadges = new Map<string, { talk: boolean; drop: boolean; statuses: string[] }>();
   private lastDangerEnemy = new Set<string>();
@@ -194,7 +196,7 @@ export class MapScene {
   pruneOrphanUnitSprites() {
     const alive = new Set(this.lastUnits.filter((u) => u.alive).map((u) => u.uid));
     for (const [uid, c] of this.unitSprites) {
-      if (!alive.has(uid)) { c.destroy({ children: true }); this.unitSprites.delete(uid); }
+      if (!alive.has(uid)) { c.destroy({ children: true }); this.unitSprites.delete(uid); this.unitSpriteUrls.delete(uid); }
     }
     // 單位層只准 unitSprites 內的容器，其餘一律移除銷毀
     const keep = new Set(this.unitSprites.values());
@@ -210,6 +212,7 @@ export class MapScene {
     for (const c of this.unitLayer.removeChildren()) c.destroy({children:true});
     for (const c of this.fxLayer.removeChildren()) c.destroy({children:true});
     this.unitSprites.clear();
+    this.unitSpriteUrls.clear();
     this.clearHighlights();
     this.setCursor(null);
     const cssW = typeof window !== 'undefined' ? window.innerWidth : W;
@@ -1366,7 +1369,17 @@ export class MapScene {
       if (!u.alive) continue;
       seen.add(u.uid);
       let c = this.unitSprites.get(u.uid);
-      if (!c) { c = this.makeUnitSprite(u); this.unitSprites.set(u.uid, c); this.unitLayer.addChild(c); }
+      const nextUrl = u.charId === 'granary' || u.charId === 'furnace_core' || u.isStructure
+        ? undefined
+        : resolveTierAsset('map', u.charId, spriteTierForUnit(u));
+      if (c && this.unitSpriteUrls.get(u.uid) !== nextUrl) {
+        c.destroy({ children: true });
+        this.unitSprites.delete(u.uid);
+        this.unitSpriteUrls.delete(u.uid);
+        this.floatingUids.delete(u.uid);
+        c = undefined;
+      }
+      if (!c) { c = this.makeUnitSprite(u); this.unitSprites.set(u.uid, c); this.unitSpriteUrls.set(u.uid, nextUrl); this.unitLayer.addChild(c); }
       c.x = MAP_X + u.x * TILE + TILE / 2;
       c.y = MAP_Y + u.y * TILE + TILE / 2;
       c.zIndex = u.y * 10 + u.x * 0.01; // row 由上而下
@@ -1416,7 +1429,7 @@ export class MapScene {
         ring.ellipse(0, 22, 19, 6).stroke({ width: 1.6, color: ringCol, alpha: .62 });
       }
     }
-    for (const [uid, c] of this.unitSprites) if (!seen.has(uid)) { c.destroy({children:true}); this.unitSprites.delete(uid); this.floatingUids.delete(uid); }
+    for (const [uid, c] of this.unitSprites) if (!seen.has(uid)) { c.destroy({children:true}); this.unitSprites.delete(uid); this.unitSpriteUrls.delete(uid); this.floatingUids.delete(uid); }
     this.redrawPathPreview();
     this.unitLayer.children.sort((a, b) => a.y - b.y);
   }
@@ -1488,8 +1501,7 @@ export class MapScene {
       c.addChild(this.makeBadge(u));
       return c;
     }
-    const spriteKey = resolveSpriteCharId(u.charId);
-    const url = SPRITES[u.charId] ?? (u.charId === 'mio' ? MIO_MAP_SPRITE : undefined) ?? SPRITES[spriteKey]; // #23-A-Final 澪地圖小人＋兵種別名映射
+    const url = resolveTierAsset('map', u.charId, spriteTierForUnit(u)); // #23-A-Final 澪地圖小人＋兵種別名映射＋T5→T3→T1 靜態降級
     if (url) {
       // PixiJS v8: Texture.from(dataURL) 只查快取、不會載入，會得到空貼圖（單位只剩影子）。
       // 必須用 Assets.load 非同步載入；載入前先顯示後備小人，避免單位消失。
