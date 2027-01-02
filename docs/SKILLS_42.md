@@ -7,8 +7,8 @@
 ## 鐵律
 
 1. **雜兵禁專屬**：soldier／brigand／enemy_archer／enemy_mage 等泛用敵軍 `ultStyle.tier=generic`，暴擊僅紅光 150ms＋頓幀 100ms，**無 Cut-in、無專屬技能、無獨立幀**（共用職業模板幀）；僅可配附錄通用被動。
-2. **42 具名每人獨立幀**：`idle／run1／run2／windup／strike／recovery／hurt／dodge` 8 幀（騎乘加 `strike_low`）＋必殺幀分級：S 級（蒼真／澪／4 宿敵／神無月 零／教皇）`ult_windup／ult_strike1／ult_strike2／ult_finish（+ult_pose）` 4–5 幀、A 級其餘具名 2–3 幀、雜魚 0 幀，512×320 透明、朝右、腳底 y=320、6–6.5 頭身（STYLE_LOCK）。禁止以他角幀換色冒充、禁止 Canvas 手繪人形。
-3. **T1／T3／T5 進化**：T1（Lv.1）初始形態、T3（Lv.12）轉職形態、T5（Lv.32）最終形態各一套幀（服裝／武器／特效規模進化，見各列「進化重點」）；T2／T4 沿用前階幀＋武器外觀升級。晚加入者以入隊階級形態入場；敵方形態依 BATTLE_ANIM_SPEC／APPEARANCE_EVOLUTION_42／ROSTER_ID_MASTER 定案：僅 C35 神無月 零、C43 教皇塞拉菲姆具初登場＋覺醒 2 形態，其餘 13 名敵方專屬僅 1 套初登場標準形態（表二B「進化重點」之再戰／最終描述為演出強化參考，不另製形態幀）。S 級 8 人必殺幀須補至 4–5 幀姿勢描述，表一B／二B 現行 2–3 幀為待補齊狀態。
+2. **42 具名每人獨立幀**：`idle／run1／run2／windup／strike／recovery／hurt／dodge` 8 幀（騎乘加 `strike_low`）＋必殺幀分級：S 級（蒼真／澪／4 宿敵／神無月 弦／教皇）`ult_windup／ult_strike1／ult_strike2／ult_finish（+ult_pose）` 4–5 幀、A 級其餘具名 2–3 幀、雜魚 0 幀，512×320 透明、朝右、腳底 y=320、6–6.5 頭身（STYLE_LOCK）。禁止以他角幀換色冒充、禁止 Canvas 手繪人形。
+3. **T1／T3／T5 進化**：T1（Lv.1）初始形態、T3（Lv.12）轉職形態、T5（Lv.32）最終形態各一套幀（服裝／武器／特效規模進化，見各列「進化重點」）；T2／T4 沿用前階幀＋武器外觀升級。晚加入者以入隊階級形態入場；敵方形態依 BATTLE_ANIM_SPEC／APPEARANCE_EVOLUTION_42／ROSTER_ID_MASTER 定案：僅 C35 神無月 弦、C43 教皇塞拉菲姆具初登場＋覺醒 2 形態，其餘 13 名敵方專屬僅 1 套初登場標準形態（表二B「進化重點」之再戰／最終描述為演出強化參考，不另製形態幀）。S 級 8 人必殺幀須補至 4–5 幀姿勢描述，表一B／二B 現行 2–3 幀為待補齊狀態。
 4. **分批製作**：Ch02 首批白石 蓮／賽拉斯／黑羽 司（敵方形態）先行，其後依加入／登場章節順序；現行 6 人（蒼真／澪／楓／巴頓／蕾娜／莉瑟＋葛雷姆）已有 8 幀，補必殺幀與 T3／T5 形態。
 5. **數值欄位對齊 DATA_SCHEMA §4**：`id／name／type／trigger／activation.formula(+bonus/rate)／value／weaponCondition／params／cutIn／description`（`weaponCondition` 技能武器條件、`params` 副效果參數，定義見【需擴充引擎】2／6 與 DATA_SCHEMA §4）；發動率公式 `skl／skl_half／level／lck／fixed`，**正式版實作回歸 ×1.0（移除舊試玩 ×1.5 通膨，見 `src/core/skills.ts`）**。現行 6 人 ID 保留；**數學平衡定案**：蒼真裂空連斬總傷 **×1.6** 三段拆分、莉瑟炎紋倍率 **×2.0**／發動 `skl`、楓鷹眼 `crit+30`（未必殺保底 ×1.25）、澪月影・一閃 `damage_multiplier`／`skl`／×2 取代 `vantage`、葛雷姆鋼鐵重壓 `damage_multiplier`／`skl`／×2。
 6. **Cut-in 分級**：hero／boss 必殺播 Cut-in（台詞見各列；現行 6 人以 `characters.json ultStyle.quote` 為準，BATTLE_QUOTES_27 長版台詞為備選，同步與否待總監裁決）；敵方 15 人台詞 10–16 字。
@@ -89,7 +89,7 @@
 | C32 | 桐生 翼 | `kiryu_sky_lance` | 蒼穹戟墜 | damage_multiplier | on_attack | skl | 2 | 空騎戰戟俯衝傷害×2 | `halberd` | 「為了黑羽大人，墜落吧！」 |
 | C33 | 鷹宮 沙耶 | `takamiya_soul_whip` | 鎖魂審判 | seal【需擴充引擎】 | on_attack | skl | 1 | 鎖魂鞭封印技能並造成傷害 | `whip` | 「異端啊，在鞭下懺悔吧！」 |
 | C34 | 真田 炎 | `sanada_ash_burst` | 焦土爆炎 | damage_multiplier | on_attack | skl_half | 2.4 | 爆炎傷害×2.4並濺射【範圍需擴充引擎】 | `fire` | 「燒吧，把帝都燒成灰燼！」 |
-| C35 | 神無月 零 | `kannazuki_dark_blade` | 暗黑劍技・終焉一閃 | combo_split | on_attack | skl | **1.5** | 暗黑巨劍3段連斬，**總傷害×1.5** 後依 30/30/40 拆分（修復原×1.0 零增傷缺陷） | `sword` | 「百年的恨，斬斷這偽神！」 |
+| C35 | 神無月 弦 | `kannazuki_dark_blade` | 暗黑劍技・終焉一閃 | combo_split | on_attack | skl | **1.5** | 暗黑巨劍3段連斬，**總傷害×1.5** 後依 30/30/40 拆分（修復原×1.0 零增傷缺陷） | `sword` | 「百年的恨，斬斷這偽神！」 |
 | C36 | 葛雷姆 | `garem_crush`（+`aegis_guard`被動） | 鋼鐵重壓 | damage_multiplier | on_attack | skl | 2 | **鋼槍**衝壓傷害**×2**（對齊 `data/characters.json` 與 `WEAPONS_SPEC` 持槍定案）；被動盾之守護受擊減傷保留，必殺演出暗紅霸氣環+踏步突刺震波 | **`lance`** | 「鋼鐵守將在此，一步不退！」 |
 | C37 | 維克托 | `viktor_iron_whip` | 鐵鞭壓榨 | heal_on_hit | on_attack | skl | 0.3 | 鐵鞭傷害並回復造成傷害30% | `whip` | 「礦坑的奴隸，不許抬頭！」 |
 | C38 | 瑪爾斯 | `mars_siege_lance` | 破城戟擊 | damage_multiplier | on_attack | skl | 2.2 | 破城戟傷害×2.2並擊退【擊退需擴充引擎】 | `halberd` | 「為朔大人，碾碎一切阻礙！」 |
@@ -109,7 +109,7 @@
 | C32 | 桐生 翼 | 亞麻金短髮金邊翼甲露破損學蘭長柄戰戟飛馬；run展翼、windup拉升、strike俯衝；必殺幀2：盤旋鎖定/戟墜貫穿 | 金邊翼光痕+俯衝速度線 | `#ffd76a/#ffffff` | 90 | whoosh+lance | 初登場翼甲露校服→再戰空騎隊長鎧→最終破翼戰損鎧，翼光逐階加長 |
 | C33 | 鷹宮 沙耶 | 暗紫及肩直髮側邊小辮、學生圓框眼鏡、黑金審判外袍罩破損校服百褶裙（同班少女、去成人化）、鎖魂鞭（whip 1–2格）；run袍角翻飛、windup揚鞭成弧、strike弧線抽擊纏繞（禁劍氣）；必殺幀2：推眼鏡審判姿/鎖魂鞭陣 | 紫金鎖鏈光紋+封印法陣 | `#8a5cff/#d8a83c` | 100 | whoosh+magicCast+guard | 初登場審判外袍罩破損校服（少女身形）→再戰神權審判官裝束（仍露校服領結）→最終鎖魂審判裝束，鎖鏈逐階增加 |
 | C34 | 真田 炎 | 焦紅刺髮焦黑校服火鎖鏈燒傷雙手；run佝僂疾行、windup鎖鏈纏臂蓄炎、strike雙手爆炎；必殺幀2：自燃蓄勢/焦土爆發 | 焦紅爆炎柱+火鎖鏈光痕+焦煙 | `#ff5a1f/#2e2a30` | 120 | chant+magicCast+elementHit | 初登場焦黑校服→再戰魔王軍爆炎鎧→最終全身焦紋魔化，炎柱逐階加粗 |
-| C35 | 神無月 零 | 雪白及腰長髮裂開百年制服雙手暗黑巨劍；run飄移無聲、windup巨劍拖地蓄勢、strike暗黑橫斬；必殺幀3：暗黑劍氣凝聚/終焉一閃/收劍背影 | 漆黑劍氣巨弧+紫黑殘影+空間裂紋光痕（暗黑劍技專屬） | `#1a0a2e/#8a5cff` | 140 | swordGlint+heavySlash+critBoom | 初登場百年殘破制服→再戰魔化黑鎧→最終初代魔王全形態黑翼，劍氣逐階巨大化 |
+| C35 | 神無月 弦 | 雪白及腰長髮裂開百年制服雙手暗黑巨劍；run飄移無聲、windup巨劍拖地蓄勢、strike暗黑橫斬；必殺幀3：暗黑劍氣凝聚/終焉一閃/收劍背影 | 漆黑劍氣巨弧+紫黑殘影+空間裂紋光痕（暗黑劍技專屬） | `#1a0a2e/#8a5cff` | 140 | swordGlint+heavySlash+critBoom | 初登場百年殘破制服→再戰魔化黑鎧→最終初代魔王全形態黑翼，劍氣逐階巨大化 |
 | C36 | 葛雷姆 | 鋼盔覆面全身鋼鎧**鋼槍**盾；run重踏、windup舉槍蓄勢、strike踏步突刺；必殺幀2：霸氣環爆發/重裝槍壓 | 暗紅壓暗0.55+赤紅霸氣環+暗紅震波碎石（BOSS_ULT_FX） | `#d81f2a/#d8a83c` | 150 | charge+lance+impact | Ch01鋼鐵守將（單形態定案，與 `APPEARANCE_EVOLUTION_42` 一致） |
 | C37 | 維克托 | 禿頂濃眉重鐵護胸帶刺鐵鞭（whip 1–2格）；run沉重踏步、windup揚鞭成弧、strike弧線抽擊（禁劍氣）；必殺幀2：獰笑揚鞭/壓榨鞭陣 | 鐵鞭光痕+火花+暗紅光粒回吸 | `#8a6a42/#d81f2a` | 90 | whoosh+impact+hit | 初登場礦坑督軍護胸→再戰重鐵全鎧→最終礦坑暴君形態，鞭痕逐階加長 |
 | C38 | 瑪爾斯 | 漆黑角盔重鎧巨型破城戟；run鐵塔踏步、windup舉戟、strike破城重擊；必殺幀2：角盔怒目姿/破城一擊 | 暗鐵戟光+地面裂紋震波+塵浪 | `#3a3f4a/#8a5cff` | 130 | heavySlash+impact+critBoom | 初登場重裝魔騎士→再戰魔紋重鎧→最終深淵守護形態，震波逐階擴大 |
@@ -260,7 +260,7 @@
 ### 9. 必殺幀派發與形態切換（鍵名對齊 `src/assets/spriteManifest.ts`）
 
 `AnimFrame` 新增 **`ult_pose／ult_windup／ult_strike1／ult_strike2／ult_finish`**（統一鍵名，**廢除舊 `ult_strike` 單數命名**；S 級 4–5 幀、A 級用 `ult_windup／ult_strike1／ult_finish` 2–3 幀，不足自動由 `detectUltTier` 5→0 降級回退），`battleScene` 必殺路徑改播專屬幀；T1／T3／T5 形態依階級切換幀組，說得切換（§5）同步切幀組與立繪。
-> 註：表一B／表二B 內 S 級角色（蒼真／澪／4 宿敵／神無月 零／教皇）規格統一為 **4–5 張必殺幀**（`ult_windup/ult_strike1/ult_strike2/ult_finish(+ult_pose)`）；表中簡寫 2–3 幀者為首批 MVP 最低交付線，補齊第 4–5 幀後引擎自動升級。
+> 註：表一B／表二B 內 S 級角色（蒼真／澪／4 宿敵／神無月 弦／教皇）規格統一為 **4–5 張必殺幀**（`ult_windup/ult_strike1/ult_strike2/ult_finish(+ult_pose)`）；表中簡寫 2–3 幀者為首批 MVP 最低交付線，補齊第 4–5 幀後引擎自動升級。
 
 ### 10. 42 人資料入庫
 
@@ -268,7 +268,7 @@
 
 ### 11. 音效新鍵（魔王魂實檔）
 
-冰結、封印鎖鏈、鞭擊破空（whip crack）、歌姬歌聲、盜取、偽神審判鐘聲——無檔時停該項回報路徑／格式，禁 Web Audio 合成替代。
+冰結、封印鎖鏈、鞭擊破空（whip crack）、歌姬歌聲、盜取、偽神審判鐘聲，以及 **Ch.14 專屬合體技 4 鍵**：`combo_array_resonance`（陣型共鳴水晶長鳴）、`barrier_zero_block`（結界彈反重鐘）、`combo_relay_whoosh`（慢放低沉破空）、`finale_dawn_shatter`（壓軸星界碎裂爆響）——無檔時停該項回報路徑／格式，禁 Web Audio 合成替代。
 
 
 ## Ch02 首批清單（分批第一批）

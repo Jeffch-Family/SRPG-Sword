@@ -13,8 +13,9 @@
 | **Ch.01 進階補完（延後）** | 月見里 澪（`mio`）現行戰鬥 8 幀已於 PR #71 修正對齊立繪並受 `PUBLIC_SPRITE_OVERRIDES` 保護；T1 薙刀部道服全套重繪與既有角色必殺幀留待後段排程 | `STYLE_LOCK.md` §5、`BATTLE_ANIM_SPEC.md` |
 | **立繪表情差分與 Ch.00 日常服** | `normal/smile/angry/sad` 正式差分（取代 CSS 濾鏡）＋ Ch.00 優先 7 人聖櫻高校完整制服 | `CHARACTERS_43.md` §四 |
 | **地圖與戰鬥全景** | Ch.01–Ch.06 地圖底圖、原生 `2560×720` `2W` 戰鬥背景與過場 CG（含 `ch05CanyonCrossroads`/`ch06StigmaPrison`/`ch06SoulFurnace`）皆已 ✅ 入庫；待補 **Ch.07–Ch.14** 地圖底圖、`2W` 戰鬥全景與過場 CG | `MAP_BG_SPEC.md` §6–§8 |
-| **新 BGM／跨平台 SE** | 43 個 SE 已 ✅ 遷移 `.mp3`（W3B-04）且 10 檔戰鬥 SE 已柔化（PR #84）；分章／宿敵 BGM 已補齊 6 首外部 4A `.mp3`（6/6 地圖獨立分曲），尚待補 Ch.00/07–14 劇情曲、4 首一般戰鬥變奏曲與 12 個新玩法 SE | `BGM_TRACKS.md` §二–§八 |
+| **新 BGM／跨平台 SE** | 43 個 SE 已 ✅ 遷移 `.mp3`（W3B-04）且 10 檔戰鬥 SE 已柔化（PR #84）；分章／宿敵 BGM 已補齊 6 首外部 4A `.mp3`（6/6 地圖獨立分曲），尚待補 Ch.00/07–14 劇情曲、Ch.14 合體技曲 `finale_dawn_resonance`、4 首一般戰鬥變奏曲、4 個合體技專屬 SFX（`combo_array_resonance`／`barrier_zero_block`／`combo_relay_whoosh`／`finale_dawn_shatter`）與 12 個新玩法 SE | `BGM_TRACKS.md` §二–§八 |
 | **UI／圖示／CG** | 剩餘 `ice`/`halberd` 武器 SVG、技能／勢力紋章 SVG、標題主視覺與三大結局 CG | `docs/UI_STYLE_GUIDE.md` |
+| **Ch.14 合體技專屬追加美術（+9 圖＋1 2W 背景）** | 專屬 Cut-in 2 張（`cutin_finale_twin.webp`、`cutin_finale_six_stars.webp`）、蒼真＆澪壓軸動作幀各 3 張共 6 張（`finale_charge`／`finale_cross`／`finale_finish`，`512×320` 透明底）、反制結界虛影 1 張（`fx_gen_barrier_spirit.webp`）、專屬 2W 戰鬥背景 1 張（`bg_ch14_battle_dawn_resonance.webp`，`2560×720`）；缺檔自動降級現有 8+5 幀／程序化符文護罩／`ch14BattleFurnaceCore` | `BATTLE_ANIM_SPEC.md`、`MAP_BG_SPEC.md` §6.1 |
 | **後續章節敵方女性普通兵與魔物（Ch.08+）** | `demon_shaman`／`harpy`／`imperial_cleric`／`jail_spider` 已上線；待補 `imperial_pegasus`（Ch.08/11）、`banshee`（Ch.10） | `ENEMY_UNITS_AND_MONSTERS.md`、`STYLE_LOCK.md` |
 | **外包基準包** | 將原作者本機 `art-src-24e`～`29` 之代表基準縮圖放入共享參考目錄，供外包畫師對齊畫風與頭部安全框 | `STYLE_LOCK.md` §6 |
 

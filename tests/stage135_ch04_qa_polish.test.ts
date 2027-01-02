@@ -137,7 +137,7 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
     expect(ext).toContain('public/assets/map/mio.webp');
   });
 
-  it('Fix 8: 全作 6 級體型比例（魔物／天馬／飛龍／覺醒魔王）、神無月零瞳色對齊與 Ch.05 邪眼＋魔獸巨人規格鎖定', () => {
+  it('Fix 8: 全作 6 級體型比例（魔物／天馬／飛龍／覺醒魔王）、神無月弦瞳色對齊與 Ch.05 邪眼＋魔獸巨人規格鎖定', () => {
     // 地圖 6 級
     expect(mapSpriteHeight('jail_spider', 'monster_beast')).toBe(MAP_QUADRUPED_H);
     expect(mapSpriteHeight('ogre_beast', 'monster_giant')).toBe(MAP_GIANT_H);

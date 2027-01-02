@@ -42,10 +42,11 @@
 1. `story_school`：Ch.00 聖櫻高校夕陽日常與「教室的殘響」回憶插播（鋼琴＋木吉他）。
 2. `story_dark`：陰謀揭露／靈魂熔爐真相／奴隸魔紋對峙（低音弦樂懸念）。
 3. `map_act3`：第三幕北伐與冬季帝都決戰（Ch.10–13）悲壯史詩地圖曲。
-4. `battle_zero`：Ch.10 初代魔王神無月 零專屬終戰曲。
-5. `battle_seraphim`：Ch.14 最終 Boss 教皇塞拉菲姆雙階段管弦合唱曲。
-6. `ending_a`／`ending_b`／`ending_c`：三大結局與後日談跑馬燈片尾曲。
-7. 額外分章一般戰鬥變奏曲（4 首，目前 Ch.01–06 已依章節分派 `bgm_battle`／`bgm_battle_enemy`／`bgm_battle_rival`）。
+4. `battle_zero`：Ch.10 初代魔王神無月 弦專屬終戰曲。
+5. `battle_seraphim`：Ch.14 最終 Boss 教皇塞拉菲姆三階段管弦合唱曲。
+6. `finale_dawn_resonance`：Ch.14 專屬合體技高昂管弦＋合唱終結曲（按下金色指令即 300ms 切入，跨 `2.2s` 全白閃屏延續至地圖教皇消散完畢才淡出）。
+7. `ending_a`／`ending_b`／`ending_c`：三大結局與後日談跑馬燈片尾曲——其中 **`ending_b` 定調為「蒼涼民謠／弦樂黃昏卸甲曲」**（對應結局 B《無王之土》舊土荒原黃昏炊煙，不再為校園風；實裝 `.mp3` 前維持 `bgmLogic.ts` fallback `'ally_death'`）。
+8. 額外分章一般戰鬥變奏曲（4 首，目前 Ch.01–06 已依章節分派 `bgm_battle`／`bgm_battle_enemy`／`bgm_battle_rival`）。
 
 ## 三、SE 跨平台格式遷移、響度標準與公倉授權合規（P0 定案）
 
@@ -59,7 +60,7 @@
 3. **Public Repo 授權再配布合規方案與 Credit 規範**：
    - 本專案 Repo 已公開（Public），而魔王魂與効果音ラボ條款明載**「禁止將素材本身再配布」**。
    - **合規處理原則**：① 遊戲內標題畫面「製作名單／Credit」按鈕與片尾明確標示 `音楽：魔王魂（森田交一）／効果音：魔王魂・効果音ラボ`；② 若專案持續維持 Public Repo，正式發布前應將受「禁止再配布」限制的第三方原始／base64 音檔移出公開版本庫（改採 **CC0／CC-BY 授權曲目**、自有原創外包音檔，或置於私有打包環境／編譯期注入），不在公開原始碼中提供第三方音源直接提取。
-4. **待補新 SE 鍵清單**：冰結（`se_ice`）、封印鎖鏈（`se_seal`）、鞭擊破空（`se_whip`）、歌姬聲波（`se_song`）、盜取（`se_steal`）、偽神審判鐘聲（`se_bell`）、步兵／重甲腳步、飛馬／飛龍振翅、轉職成功音、開箱開鎖音、武器破損警告音、復活藥水復甦音（`se_revive`）。
+4. **待補新 SE 鍵清單**：冰結（`se_ice`）、封印鎖鏈（`se_seal`）、鞭擊破空（`se_whip`）、歌姬聲波（`se_song`）、盜取（`se_steal`）、偽神審判鐘聲（`se_bell`）、步兵／重甲腳步、飛馬／飛龍振翅、轉職成功音、開箱開鎖音、武器破損警告音、復活藥水復甦音（`se_revive`），以及 **Ch.14 合體技專屬 4 鍵**：`combo_array_resonance`（陣型共鳴水晶長鳴）、`barrier_zero_block`（結界彈反重鐘）、`combo_relay_whoosh`（慢放低沉破空）、`finale_dawn_shatter`（壓軸星界碎裂爆響）。
 
 ## 四、新音樂／音效來源鐵律（2026-12-26 總監定案，Ch.02–14 強制）
 
@@ -87,11 +88,11 @@
 | **Ch.07 舊土的鐵騎** | 騎兵大道防線・舊土覺醒 | `prep` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss`（葛雷姆伏筆回收） |
 | **Ch.08 雙星墜落・大平原會戰** | 血色黃昏大型會戰・雙宿敵 | `story_dark` | `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（黑羽司＆霧島朔） |
 | **Ch.09 黎明堡陷落與反擊** | 基地陷落救援 → 立國反擊 | `map_urgent` → `victory` | `map_urgent` → `map_act2` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_boss` |
-| **Ch.10 焦土的彼端** | 第三幕北伐・霧島朔終局＋初代魔王 | `story_dark` | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（朔）→ `battle_zero`（神無月零） |
+| **Ch.10 焦土的彼端** | 第三幕北伐・霧島朔終局＋初代魔王 | `story_dark` | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（朔）→ `battle_zero`（神無月弦） |
 | **Ch.11 鐵血的誓約** | 冬季要塞炮台・宿敵 #3 決斷 | `prep` | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（瓦爾哈特）／`battle_boss`（蓋烏斯） |
 | **Ch.12 碎裂的誓言** | 白銀長橋決戰・點名簿解咒 | `story_dark` → `story_school`（栞現身） | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（黑羽司過載＆說得） |
 | **Ch.13 虛偽的聖光** | 帝都聖堂・宿敵 #4 奧蕾莉亞 | `story_dark` | `map_act3` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_rival`（奧蕾莉亞） |
-| **Ch.14 破曉之劍，抑或歸鄉之門** | 熔爐中樞終戰・三結局分歧 | `story_dark` → `ending_a/b/c` | `map_finale` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_seraphim`（教皇雙階段） |
+| **Ch.14 破曉之劍，抑或歸鄉之門** | 熔爐中樞終戰・三階段合體技・新三結局 | `story_dark` → `ending_a/b/c` | `map_finale` | `map_enemy` | `battle_player`／`battle_enemy` | `battle_seraphim`（三階段）＋`finale_dawn_resonance`（合體技處決） |
 
 > 新增 4 首特化地圖情境鍵（與 §二 原 8 組共 12 組擴充曲）：`map_urgent`（焦土撤退／倒數危機）、`map_underground`（血色礦坑地下壓迫）、`map_night`（夜戰守城／潛行滲透）、`map_finale`（終章神殿決戰）。
 
@@ -105,7 +106,7 @@
 | `night_stealth` | Ch.04 黎明堡之夜、Ch.06 前 2 回合潛行 | `map_night`（降級 `map_enemy`） | 夜風蟲鳴 | 輕步潛行（`move`）、開鎖開柵（`se_unlock`）、警戒鼓（`phaseDrum`） | 魔王魂：ダンジョン／ミステリー；効果音ラボ：金屬開鎖 |
 | `underground_mine` | Ch.03 血色礦坑、礦工處決倒數 | `map_underground`（降級 `map_enemy`） | 洞窟回音／礦車鐵軌 | 金屬撞擊（`clash`）、重步（`se_heavy_step`）、警報號角（`phaseHorn`） | 魔王魂：ダンジョン；効果音ラボ：洞窟・金屬 |
 | `epic_rival` | Ch.08 大平原、Ch.10–13 四大宿敵對決與說得 | `map_act2/3`＋`battle_rival`（降級 `battle_boss`） | `warAmbience` 戰場低噪 | 馬蹄衝鋒（`hoofbeat`）、戰鼓（`phaseDrum`）、解咒碎鏈（`se_seal`／`ding`） | 魔王魂：オーケストラ／戦闘曲（疾走・悲壯） |
-| `sacred_finale` | Ch.10 神無月零、Ch.14 教皇偽神審判、三結局 | `map_finale`＋`battle_zero/seraphim`＋`ending_a/b/c`（降級 `battle_boss`／`victory`） | 聖堂共鳴 | 聖堂巨鐘（`se_bell`）、反制結界（`heal`／`ding`）、光塵消散（`magicBurst`） | 魔王魂：オーケストラ合唱／ピアノ終曲 |
+| `sacred_finale` | Ch.10 神無月弦、Ch.14 教皇偽神審判＋合體技、新三結局 | `map_finale`＋`battle_zero/seraphim`＋`finale_dawn_resonance`＋`ending_a/b/c`（降級 `battle_boss`／`victory`） | 聖堂共鳴 | 聖堂巨鐘（`se_bell`）、`combo_array_resonance`、`barrier_zero_block`、`combo_relay_whoosh`、`finale_dawn_shatter`、光塵消散（`magicBurst`） | 魔王魂：オーケストラ合唱／ピアノ終曲／民謠弦樂（`ending_b`） |
 
 ## 七、對話行音訊 Cue 規格（`DialogueLine.bgm`／`DialogueLine.sfx`）
 

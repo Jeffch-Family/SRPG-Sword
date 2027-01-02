@@ -93,7 +93,7 @@ text, watermark, logo, deformed hands, extra fingers, duplicate character
 - 嚴禁僅存於 `public/` 且無 build 產生來源（snapshot 推送不含 public 二進位）；#26-B 音檔/精靈由 build 解碼 base64 文字源產生外部檔，例外成立。
 
 ## 召喚前日常造型（2026-12-26）
-聖櫻高校日常：男學蘭金校徽釦、女西裝外套深紅領結百褶裙，禁肩甲破損武器，社團小物可；異變角色用異變前原色，神無月零除外。詳見 `CHARACTERS_43.md` 四。
+聖櫻高校日常：男學蘭金校徽釦、女西裝外套深紅領結百褶裙，禁肩甲破損武器，社團小物可；異變角色用異變前原色，神無月弦除外。詳見 `CHARACTERS_43.md` 四。
 
 ## 7. 地圖小人比例・立繪精靈一致・三形態分級產圖（#25-DOC・2026-12-26）
 
