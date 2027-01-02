@@ -36,6 +36,7 @@ import { expBarPlan, expFillPercent } from './core/expBar';
 import { deathQuoteFor, deathQuoteLinesForMode, DEATH_DUCK_RATIO, ALLY_DEATH_BGM, allyDeathBgmFor } from './core/deathQuotes';
 import { EXTERNAL_MAP_SPRITES as SPRITES } from './assets/externalAssets'; // #26-B 外部地圖小人
 import { portraitFor, portraitStyle, dialogueFlipStyle, faceCropFor } from './assets/portraits';
+import { spriteTierForUnit, type SpriteTier } from './assets/tierAssets';
 import { BACKGROUNDS, factionBgFor, factionBgKeyFor, storyBgFor, prepBgFor } from './assets/backgrounds';
 import { shioriBriefing, prepHallAsideHtml, prepCharacterAsideHtml, promotionEntryHtml, saveSlotBadge, revivePanelHtml, type PrepAsideMode } from './core/prepHall';
 import { rosterModalHtml, ch10KannazukiKillGuard, availableSealBreakCommand, executeSealBreakStrike, type RosterModalTab } from './core/roster';
@@ -87,8 +88,14 @@ let minimapCollapsed = false; // #22-v7 小地圖可收合成 [地圖] 膠囊
 let lastFocusedUid: string | null = null;
 
 const unitAt = (x: number, y: number) => state.units.find((u) => u.alive && u.x === x && u.y === y);
-const portraitUrl = (u: Unit) => portraitFor(u.charId) ?? ''; // #23-A-Final 12人全走新版立繪 import，舊泛用 base64 已清
-const portraitUrlById = (charId: string) => portraitFor(charId);
+const tierForCharId = (charId: string): SpriteTier => {
+  const unit = (typeof state !== 'undefined' && state?.units?.find((u) => u.charId === charId && u.alive))
+    ?? (typeof state !== 'undefined' && state?.units?.find((u) => u.charId === charId))
+    ?? (typeof campaign !== 'undefined' && campaign?.party?.find((m) => m.charId === charId));
+  return unit ? spriteTierForUnit(unit) : 't1';
+};
+const portraitUrl = (u: Pick<Unit, 'charId' | 'level'>) => portraitFor(u.charId, spriteTierForUnit(u)) ?? ''; // #23-A-Final 12人全走新版立繪 import，舊泛用 base64 已清；支援 T5→T3→T1 靜態降級
+const portraitUrlById = (charId: string, tier?: SpriteTier) => portraitFor(charId, tier ?? tierForCharId(charId));
 const statNames: Record<string, string> = { hp: 'HP', str: '力量', mag: '魔力', skl: '技巧', spd: '速度', lck: '幸運', def: '防禦', res: '魔防', cha: '魅力', con: '體格' };
 
 let toastTimer = 0;
@@ -533,7 +540,7 @@ function refreshHud() {
   if (scrim) scrim.style.display = drawer.classList.contains('open') ? 'block' : 'none';
   drawer.innerHTML = partySorted.map((u) => `
     <div class="party-row ${u.acted && u.alive ? 'acted' : ''} ${!u.alive ? 'dead' : ''}" data-party-uid="${u.uid}" ${!u.alive ? 'aria-disabled="true"' : ''}>
-      <img class="face-crop" src="${faceCropFor(u.charId) ?? portraitUrl(u)}" alt="">
+      <img class="face-crop" src="${faceCropFor(u.charId, spriteTierForUnit(u)) ?? portraitUrl(u)}" alt="">
       <div class="party-main">
       <div class="party-line1"><span class="pname">${u.name}${!u.alive ? '<span class="dead-badge">陣亡</span>' : ''}</span><span class="plv">Lv.${u.level}</span></div>
       <div class="party-line2"><span class="php">HP ${Math.max(0, hpOverride?.get(u.uid) ?? u.hp)}/${u.maxHp}</span><span class="pstate">${!u.alive ? '陣亡' : u.acted ? '已行動' : '待行'}</span></div>
@@ -2727,7 +2734,10 @@ function syncChapterTitleAndTerrain() {
       ...(data.chapter.allyNpcs ?? []).map((a) => a.characterId),
       ...(data.chapter.events ?? []).flatMap((ev) => (ev.units ?? []).map((u) => u.characterId)),
     ]);
-    void battleScene.preloadChapter(chId, [...chIds], typeof app !== 'undefined' ? (app.renderer as never) : undefined);
+    const tiersByChar = new Map<string, SpriteTier>();
+    for (const m of campaign?.party ?? []) tiersByChar.set(m.charId, spriteTierForUnit(m));
+    for (const u of state?.units ?? []) tiersByChar.set(u.charId, spriteTierForUnit(u));
+    void battleScene.preloadChapter(chId, [...chIds], typeof app !== 'undefined' ? (app.renderer as never) : undefined, tiersByChar);
   }
   const focus = state?.units?.find((u) => u.faction === 'player' && u.alive && u.isLord)
     ?? state?.units?.find((u) => u.faction === 'player' && u.alive);
@@ -2915,7 +2925,7 @@ function prepAsideHtml(): string {
       name: def.fullName ?? def.name, classLabel: prepClassLabel(m), level: m.level, maxHp: m.maxHp,
       atk: Math.max(m.stats.str, m.stats.mag), def: m.stats.def, spd: m.stats.spd,
       mov: def.baseStats.mov ?? data.classes.get(def.classId)?.baseMov ?? 5,
-      portraitUrl: portraitUrlById(m.charId) ?? '',
+      portraitUrl: portraitUrl(m),
     });
   }
   return prepHallAsideHtml(portraitUrlById('shiori') ?? '', shioriBriefing(data.chapter.title, deployment.length, Math.min(data.chapter.maxDeploy ?? deployment.length, (data.chapter.deploySlots ?? []).length || deployment.length), deployment.map((d) => memberName(d.charId)), data.chapter.id), '');
@@ -3071,7 +3081,7 @@ function prepTrainingHtml(): string {
     const chk20 = canAllocateBexp(data, campaign, m.charId, 20);
     const chkLv = canAllocateBexp(data, campaign, m.charId, toNext);
     return `<div class="prep-row bexp-row">
-      <img class="face-crop" src="${faceCropFor(m.charId) ?? portraitUrlById(m.charId) ?? ''}" alt="">
+      <img class="face-crop" src="${faceCropFor(m.charId, spriteTierForUnit(m)) ?? portraitUrl(m)}" alt="">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　EXP ${m.exp}/100</div>
       <div class="prep-hpbar"><i style="width:${Math.min(100, m.exp)}%"></i></div></div>
       <div class="right bexp-actions">
@@ -3107,7 +3117,7 @@ function prepDeployHtml(): string {
     const dep = deployment.find((d) => d.charId === m.charId);
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-member-card ${dep ? '' : 'bench'} ${prepSelMember === m.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img class="face-crop" src="${faceCropFor(m.charId) ?? portraitUrlById(m.charId) ?? ''}" alt="">
+      <img class="face-crop" src="${faceCropFor(m.charId, spriteTierForUnit(m)) ?? portraitUrl(m)}" alt="">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right">${dep ? `${deploymentStatusLabel(true)}（${dep.x},${dep.y}）` : deploymentStatusLabel(false)}<br>
@@ -3135,7 +3145,7 @@ function prepItemsHtml(): string {
   const members = activeRoster.map((m) => {
     const def = data.characters.get(m.charId)!;
     return `<div class="prep-row prep-roster-card prep-items-member ${m.charId === sel.charId ? 'sel' : ''}" data-member="${m.charId}">
-      <img class="face-crop" src="${faceCropFor(m.charId) ?? portraitUrlById(m.charId) ?? ''}" alt="">
+      <img class="face-crop" src="${faceCropFor(m.charId, spriteTierForUnit(m)) ?? portraitUrl(m)}" alt="">
       <div class="prep-member-main"><b>${def.name}</b><div class="sub">${prepClassLabel(m)}　Lv.${m.level}　HP ${m.maxHp}/${m.maxHp}</div>
       <div class="prep-hpbar"><i style="width:100%"></i></div></div>
       <div class="right"><span class="prep-roster-badge">武器 ${m.weapons?.length ?? 0}/4<br>道具 ${m.items?.length ?? 0}/4</span></div></div>`;

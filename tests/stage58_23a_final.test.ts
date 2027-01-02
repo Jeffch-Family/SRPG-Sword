@@ -48,11 +48,14 @@ describe('#23-A-Final 澪8幀精靈與地圖小人', () => {
     expect(battleVisualSign('mio', 'left', true)).toBe(1);
     expect(battleCanvasHeight('mio', false)).toBe(273); // #25 正規化
     const bs = read('src/render/battleScene.ts');
-    expect(bs).toContain("unit.charId === 'mio' ? MIO_ANIM : undefined");
+    const tier = read('src/assets/tierAssets.ts');
+    expect(bs).toContain('resolveTierSpriteSheet(unit.charId, tier)');
+    expect(tier).toContain("id === 'mio' ? MIO_ANIM : undefined");
     expect(bs).toContain('澪擊殺後先退回待機位再領EXP');
     expect(bs).not.toContain('assets/images');
     const map = read('src/render/mapScene.ts');
-    expect(map).toContain("u.charId === 'mio' ? MIO_MAP_SPRITE : undefined");
+    expect(map).toContain("resolveTierAsset('map', u.charId, spriteTierForUnit(u))");
+    expect(tier).toContain("id === 'mio' ? MIO_MAP_SPRITE : undefined");
     expect(map).not.toContain('portraitsCut');
   });
   it('素材檔存在：8幀+小人+4雜兵+4背景', () => {

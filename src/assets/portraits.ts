@@ -1,47 +1,7 @@
 // #23-A 新版立繪：全作 50/50 統一走外部 WebP（public/assets/portraits/<id>.webp，零 runtime base64 立繪內嵌）。
-import { FACE_CROPS } from './faceCrops'; // #26-A7 真臉部裁切圖
 import { resolveSpriteCharId } from './externalAssets';
-
-/** charId → 新版立繪 URL（內部 id 不變：kai=蒼真、nia=楓、sister_mio=蕾娜、boss_garem=葛雷姆）。 */
-export const NEW_PORTRAITS: Record<string, string> = {
-  lise: 'assets/portraits/lise.webp',
-  soldier: 'assets/portraits/soldier.webp', // 帝國槍兵
-  enemy_archer: 'assets/portraits/enemy_archer.webp',
-  brigand: 'assets/portraits/brigand.webp',
-  enemy_mage: 'assets/portraits/enemy_mage.webp',
-  ren: 'assets/portraits/ren.webp', silas: 'assets/portraits/silas.webp', tsukasa: 'assets/portraits/tsukasa.webp',
-  riku: 'assets/portraits/riku.webp', suzu: 'assets/portraits/suzu.webp', elena: 'assets/portraits/elena.webp', viktor: 'assets/portraits/viktor.webp',
-  hayato: 'assets/portraits/hayato.webp', gareth: 'assets/portraits/gareth.webp', lilith: 'assets/portraits/lilith.webp',
-  mars: 'assets/portraits/mars.webp', saku: 'assets/portraits/saku.webp',
-  demon_shaman: 'assets/portraits/demon_shaman.webp', harpy: 'assets/portraits/harpy.webp',
-  demon_warrior: 'assets/portraits/demon_warrior.webp', demon_archer: 'assets/portraits/demon_archer.webp',
-  demon_dark_knight: 'assets/portraits/demon_dark_knight.webp', dark_wyvern: 'assets/portraits/dark_wyvern.webp',
-  dire_wolf: 'assets/portraits/dire_wolf.webp', skeleton: 'assets/portraits/skeleton.webp',
-  kotone: 'assets/portraits/kotone.webp', marcus: 'assets/portraits/marcus.webp',
-  makoto: 'assets/portraits/makoto.webp', onizuka: 'assets/portraits/onizuka.webp',
-  barto: 'assets/portraits/barto.webp', evil_eye: 'assets/portraits/evil_eye.webp',
-  ogre_beast: 'assets/portraits/ogre_beast.webp', supply_cart: 'assets/map/supply_cart.webp',
-  kenta: 'assets/portraits/kenta.webp', noah: 'assets/portraits/noah.webp',
-  aurelia: 'assets/portraits/aurelia.webp', reina: 'assets/portraits/reina.webp',
-  dominic: 'assets/portraits/dominic.webp', imperial_cleric: 'assets/portraits/imperial_cleric.webp',
-  jail_spider: 'assets/portraits/jail_spider.webp',
-  ayaka: 'assets/portraits/ayaka.webp',
-  valhart: 'assets/portraits/valhart.webp',
-  imperial_cavalier: 'assets/portraits/imperial_cavalier.webp',
-  roland: 'assets/portraits/roland.webp',
-  tsubasa: 'assets/portraits/tsubasa.webp',
-  gaius: 'assets/portraits/gaius.webp',
-  homura: 'assets/portraits/homura.webp',
-  imperial_pegasus: 'assets/portraits/imperial_pegasus.webp',
-  // 2027-01-02 全作 B 版翻新 Batch 1, 3, 4 & 5B（50/50 全統一）：全數走外部 WebP，已解除所有舊內嵌 base64 覆寫
-  kai: 'assets/portraits/kai.webp',
-  mio: 'assets/portraits/mio.webp',
-  barton: 'assets/portraits/barton.webp',
-  shiori: 'assets/portraits/shiori.webp',
-  nia: 'assets/portraits/nia.webp',
-  sister_mio: 'assets/portraits/sister_mio.webp',
-  boss_garem: 'assets/portraits/boss_garem.webp',
-};
+import { resolveTierAsset, type SpriteTier, type TierAssetRegistry } from './tierAssets';
+export { NEW_PORTRAITS } from './portraitUrls';
 
 /** #23-G 單一權威錨點表：每位角色獨立 {x,y,scale}，禁止共用水平偏移。
  * x=源圖臉部中軸（雙眼/鼻樑，逐張量測 864×1152 原圖）、y=眼線、scale=小頭像放大。
@@ -128,11 +88,11 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   imperial_pegasus:  { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
 };
 
-export const portraitFor = (charId: string): string | undefined =>
-  NEW_PORTRAITS[charId] ?? NEW_PORTRAITS[resolveSpriteCharId(charId)];
-/** #26-A7 軍議/隊伍側欄臉部特寫：實體裁切圖優先，缺圖退立繪。 */
-export const faceCropFor = (charId: string): string | undefined =>
-  FACE_CROPS[charId] ?? FACE_CROPS[resolveSpriteCharId(charId)] ?? portraitFor(charId);
+export const portraitFor = (charId: string, tier: SpriteTier = 't1', registry?: TierAssetRegistry): string | undefined =>
+  resolveTierAsset('portrait', charId, tier, registry);
+/** #26-A7 軍議/隊伍側欄臉部特寫：實體裁切圖優先，缺圖退立繪；支援 T5→T3→T1 靜態降級。 */
+export const faceCropFor = (charId: string, tier: SpriteTier = 't1', registry?: TierAssetRegistry): string | undefined =>
+  resolveTierAsset('face', charId, tier, registry);
 export const anchorFor = (charId: string): CharacterPortraitAnchor =>
   CHARACTER_PORTRAIT_ANCHOR[charId]
   ?? CHARACTER_PORTRAIT_ANCHOR[resolveSpriteCharId(charId)]
