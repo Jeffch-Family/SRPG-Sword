@@ -59,4 +59,30 @@ describe('stage159: B-version style refresh Batch 1 (10 chars, 30 WebPs)', () =>
     }
     expect(ext, 'shiori override').toContain("'shiori'");
   });
+
+  it('ships all 30 Batch 2 WebPs across portraits/, face/, and map/ with external resolution', () => {
+    const BATCH2_IDS = [
+      'marcus',
+      'kotone',
+      'hayato',
+      'kenta',
+      'noah',
+      'aurelia',
+      'reina',
+      'dominic',
+      'riku',
+      'suzu',
+    ] as const;
+    for (const id of BATCH2_IDS) {
+      for (const dir of ['portraits', 'face', 'map'] as const) {
+        const rel = `public/assets/${dir}/${id}.webp`;
+        expect(existsSync(urlOf(rel)), `missing ${rel}`).toBe(true);
+        expect(statSync(urlOf(rel)).size, `empty ${rel}`).toBeGreaterThan(1000);
+      }
+      expect(NEW_PORTRAITS[id], `NEW_PORTRAITS:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(portraitFor(id), `portraitFor:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(FACE_CROPS[id], `FACE_CROPS:${id}`).toBe(`assets/face/${id}.webp`);
+      expect(EXTERNAL_MAP_SPRITES[id], `EXTERNAL_MAP_SPRITES:${id}`).toBe(`assets/map/${id}.webp`);
+    }
+  });
 });
