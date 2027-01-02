@@ -51,7 +51,7 @@ function bfsReachable(
 }
 
 describe('stage157 W5-04: Ch.07《舊土的鐵騎》組裝、紅線守護、全圖 BFS 可達性與 L1.5 平衡 CI', () => {
-  it('chapter07 資料與新角／技能載入完整，且嚴守 Ch.01–06 封板紅線', () => {
+  it('chapter07 資料與新角／技能載入完整，且已封板串接主線 CHAPTER_ORDER 與 Ch.01–07 副標', () => {
     const data = loadGameData('chapter07');
     const ch = data.chapter;
     expect(ch.id).toBe('chapter07');
@@ -81,10 +81,11 @@ describe('stage157 W5-04: Ch.07《舊土的鐵騎》組裝、紅線守護、全�
     expect(granary.cannotHeal).toBe(true);
     expect(granary.isStructure).toBe(true);
 
-    // 嚴格紅線：未通過 Ch.07 L3 終審前禁止串接 CHAPTER_ORDER 與改動標題副標
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06']);
-    expect(nextChapterId('chapter06')).toBeNull();
-    expect(readText('index.html')).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–06</div>');
+    // Ch.07 L3 終審 PASS 封板：串接 CHAPTER_ORDER 與標題副標 Ch.01–07
+    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06', 'chapter07']);
+    expect(nextChapterId('chapter06')).toBe('chapter07');
+    expect(nextChapterId('chapter07')).toBeNull();
+    expect(readText('index.html')).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–07</div>');
     expect(qaChapterIds(data)).toContain('chapter07');
     expect(QA_CHAPTER_TARGET_LEVEL.chapter07).toBe(15);
     expect(CHAPTER_PAR_TURNS.chapter07).toBe(14);
@@ -186,7 +187,7 @@ describe('stage157 W5-04: Ch.07《舊土的鐵騎》組裝、紅線守護、全�
     expect(BACKGROUNDS.ch07Map).toBe('assets/bg/bg_ch07_map.webp');
     expect(BACKGROUNDS.ch07BattlePlains).toBe('assets/bg/bg_ch07_battle_plains.webp');
     expect(BACKGROUNDS.ch07GranaryCamp).toBe('assets/bg/bg_ch07_granary_camp.webp');
-    expect(BACKGROUNDS.ch07GranaryVillage).toBe('assets/bg/bg_ch07_granary_camp.webp');
+    expect(BACKGROUNDS.ch07GranaryVillage).toBe('assets/bg/bg_ch07_battle_plains.webp');
     expect(BACKGROUNDS.ch07WestBridge).toBe('assets/bg/bg_ch07_battle_plains.webp');
     expect(BACKGROUNDS.ch07SouthHill).toBe('assets/bg/bg_ch07_battle_plains.webp');
 

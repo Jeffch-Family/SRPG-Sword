@@ -117,7 +117,7 @@ TITLE ─▶ DIALOGUE（章前）─▶ MAP（我方階段）
 
 ## 7. 部署與階段狀態
 - **公開發布與 CI 雙綠守則**：本專案為 **Public Repo**，正式線上部署已切換至 **Cloudflare Pages**（`https://srpg-sword.pages.dev/`）；每次 PR 合併進 `main` 前**必等 GitHub Actions `verify` 與 `Cloudflare Pages` 雙綠**（舊 GitHub Pages workflow 僅作歷史保留）。`vite.config.ts` 使用 `base: './'`，同步相容本機 `npm run preview` 與日後 Capacitor Android 打包。
-- **已完成系統**：**Ch.01–Ch.06 封板 PASS 並串接主線 `CHAPTER_ORDER`**；Wave 1–2、Wave 3A（Ch.05）、Wave 3B（`W3B-01`–`W3B-04`）與 Wave 4A（`W4-01`–`W4-04`）已全數落地，核心功能細節統一收錄於 `docs/GDD.md`，本檔不再重複抄寫。
+- **已完成系統**：**Ch.01–Ch.07 封板 PASS 並串接主線 `CHAPTER_ORDER`**；Wave 1–2、Wave 3A（Ch.05）、Wave 3B（`W3B-01`–`W3B-04`）、Wave 4A（`W4-01`–`W4-04`）與 Wave 5A（`W5-01`–`W5-04`）已全數落地，核心功能細節統一收錄於 `docs/GDD.md`，本檔不再重複抄寫。
 
 ## 8. 素材載入架構演進藍圖（#25-DOC・2026-12-26）
 

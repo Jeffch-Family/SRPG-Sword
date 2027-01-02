@@ -146,7 +146,7 @@ export function applyClearGold(campaign: Campaign, clearGold: number): number {
   campaign.gold += clearGold;
   return campaign.gold;
 }
-export const CHAPTER_ORDER = ['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06'];
+export const CHAPTER_ORDER = ['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06', 'chapter07'];
 
 export function memberFromDef(data: GameData, charId: string): PartyMember {
   const def = data.characters.get(charId);

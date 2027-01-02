@@ -22,7 +22,7 @@ describe('W4-04 L1 實圖像素量測 CI 與 Ch.06《聖痕的真相》骨架', 
     expect(data.chapter.map.height).toBe(18);
     expect(data.chapter.turnLimit).toBe(18);
     expect(data.chapter.turnWarningStart).toBe(15);
-    expect(CHAPTER_ORDER).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06']);
+    expect(CHAPTER_ORDER.slice(0, 6)).toEqual(['chapter01', 'chapter02', 'chapter03', 'chapter04', 'chapter05', 'chapter06']);
     expect(qaChapterIds(data)).toContain('chapter06');
 
     for (const dlgId of ['ch06_opening', 'ch06_boss', 'ch06_mio_aurelia', 'ch06_ending']) {
