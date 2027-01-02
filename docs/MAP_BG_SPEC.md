@@ -163,6 +163,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | Ch.12 | `ch12BattleSilverBridge` | `bg_ch12_battle_silver_bridge.webp` | 2560×720 | 飛雪帝都白銀長橋、冰霧護城河與巨型城門 | 規劃定案（Ch.12 批次） |
 | Ch.13 | `ch13BattleCathedral` | `bg_ch13_battle_cathedral.webp` | 2560×720 | 大聖堂外殿彩繪高窗、大理石迴廊與破碎聖陣 | 規劃定案（Ch.13 批次） |
 | Ch.14 | `ch14BattleFurnaceCore` | `bg_ch14_battle_furnace_core.webp` | 2560×720 | 靈魂熔爐中樞、四座導魂柱與深空星界裂隙 | 規劃定案（Ch.14 批次） |
+| Ch.14 | `ch14BattleDawnResonance` | `bg_ch14_battle_dawn_resonance.webp` | 2560×720 | 星界破曉・共鳴領域（崩碎大聖堂穹頂、深靛星海、地平線破曉晨金、蒼藍星紋祭壇與上浮星屑；立足線 `y = 562 / 720`、左右 12% Pan 安全邊距；未製圖前降級 `ch14BattleFurnaceCore`） | 規劃定案（Ch.14 合體技專屬） |
 
 ## 7. 全 15 章地圖底圖規劃總表（Ch.00–Ch.14 擴充索引）
 
@@ -184,7 +185,7 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | Ch.11 鐵血的誓約 | 28×20 | 3360×2400 | 帝國西部防線／雙城門要塞牆／兩側炮台高地 | 帝國防線城牆 `2W` 全景 | 規劃中 |
 | Ch.12 碎裂的誓言 | 28×18 | 3360×2160 | 冬季帝都白銀城門／中央護城河長橋／兩翼箭塔 | 飛雪白銀長橋 `2W` 全景 | 規劃中 |
 | Ch.13 虛偽的聖光 | 26×20 | 3120×2400 | 大聖堂外殿／靈魂防禦陣×4／雙側迴廊／東側換防道 | 大聖堂外殿 `2W` 全景 | 規劃中 |
-| Ch.14 終戰 | 26×20 | 3120×2400 | 靈魂熔爐中樞／四角導魂柱／星界結晶迴廊 | 靈魂熔爐中樞 `2W` 全景 | 規劃中 |
+| Ch.14 終戰 | 26×20 | 3120×2400 | 靈魂熔爐中樞／四角導魂柱／星界結晶迴廊 | 靈魂熔爐中樞＋星界破曉・共鳴領域 `2W` 全景 | 規劃中 |
 
 ## 8. 全 15 章過場背景 CG 清冊（Ch.00–Ch.14，`DialogueLine.bg` 唯一索引）
 
@@ -211,12 +212,12 @@ python3 -c "from PIL import Image; Image.open('chapter01_bg.png').convert('RGB')
 | 16 | `ch08GreatPlainsCg` | `bg_ch08_great_plains_cg.webp` | Ch.07→Ch.08 過場／大平原會戰／雙宿敵／戰後低谷 | 法爾大平原血色殘陽、遍野戰旗與硝煙 | `epic_rival` / `battle_rival` | ✅ 已完工接線 |
 | 17 | `ch09BurningDawnfort` | `bg_ch09_burning_dawnfort.webp` | Ch.08→Ch.09 過場（回援陷落黎明堡）／鍛冶重鑄 | 火海中的黎明堡城街、鍛冶工坊熾熱爐火與晨曦破雲 | `scorched_escape` / `map_urgent` | 待製 |
 | 18 | `ch10DemonScorched` | `bg_ch10_demon_scorched.webp` | Ch.09→Ch.10 過場（北伐魔域焦土）／霧島朔終局 | 焦黑熔岩裂隙與灰暗天幕、遠方古老祭壇 | `scorched_escape` / `map_act3` | 待製 |
-| 19 | `ch10ZeroAltar` | `bg_ch10_zero_altar.webp` | Ch.10 初代魔王神無月零對峙與反制結界交付 | 崩毀百年魔王祭壇、星塵光粒與古舊破損制服殘片 | `sacred_finale` / `battle_zero` | 待製 |
+| 19 | `ch10ZeroAltar` | `bg_ch10_zero_altar.webp` | Ch.10 初代魔王神無月弦對峙與百年反制星晶交付（鍵名保留相容） | 崩毀百年魔王祭壇、星塵光粒與古舊破損制服殘片 | `sacred_finale` / `battle_zero` | 待製 |
 | 20 | `ch11WinterFortress` | `bg_ch11_winter_fortress.webp` | Ch.10→Ch.11 過場／冬季帝國西線要塞／瓦爾哈特決斷 | 飄雪黑鐵帝國雙城門要塞與高地炮台 | `epic_rival` / `map_act3` | 待製 |
 | 21 | `ch12SilverBridge` | `bg_ch12_silver_bridge.webp` | Ch.11→Ch.12 過場／白銀長橋決戰／栞舉點名簿解咒 | 飛雪中的帝都白銀長橋、護城河冰霧與宏偉城門 | `epic_rival` / `battle_rival` | 待製 |
 | 22 | `ch13CathedralOuter` | `bg_ch13_cathedral_outer.webp` | Ch.12→Ch.13 過場／大聖堂外殿／奧蕾莉亞說得 | 彩繪玻璃高窗聖堂迴廊、破碎聖光防禦陣 | `epic_rival` / `battle_rival` | 待製 |
 | 23 | `ch14FurnaceCore` | `bg_ch14_furnace_core.webp` | Ch.13→Ch.14 過場／靈魂熔爐中樞終戰／星界裂隙 | 宏偉星界結晶中樞、四座巨型導魂柱與深空星門 | `sacred_finale` / `battle_seraphim` | 待製 |
-| 24 | `ch14EndingDawn` | `bg_ch14_ending_dawn.webp` | Ch.14 結局 A（破曉新世）／結局 C（星界雙星） | 朝陽普照新王國黎明堡與花海平原（雙界光芒） | `sacred_finale` / `ending_a`／`ending_c` | 待製 |
-| 25 | `ch14EndingHome` | `bg_ch14_ending_home.webp` | Ch.14 結局 B（歸鄉的代價） | 晴朗現代聖櫻高校屋頂與空著數張座位的教室 | `school` / `ending_b` | 待製 |
+| 24 | `ch14EndingDawn` | `bg_ch14_ending_dawn.webp` | Ch.14 結局 A（破曉鐵王）／結局 C（破曉憲章） | 朝陽普照黎明堡、共治聯邦與櫻花原野（鐵王孤高背影／四方共治慶典） | `sacred_finale` / `ending_a`／`ending_c` | 待製 |
+| 25 | `ch14EndingHome` | `bg_ch14_ending_home.webp` | Ch.14 結局 B（無王之土）（保留鍵名作敘事誤導與 `stage114` 相容） | 法爾舊土荒原黃昏炊煙、卸甲旅人背影與遠方自治村落燈火 | `sacred_finale` / `ending_b` | 待製 |
 
 > 註：共用據點背景 `sortieMarch`（`bg_sortie_march.webp`）與 `campHall`（`bg_camp_hall.webp`）維持現行軍議後備；分批製作時按「登場章節前補齊該章 2–3 張過場 CG」執行，未製圖期間由 `storyBgFor()` 安全降級不破圖。

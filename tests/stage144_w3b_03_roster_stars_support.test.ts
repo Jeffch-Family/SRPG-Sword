@@ -65,7 +65,7 @@ describe('Stage 144 (W3B-03): Q5 點名簿與宿敵規則 ＋ Q6 武器擊破星
     expect(html).toContain('左頁｜1–15 號');
     expect(html).toContain('右頁｜16–29 號');
     expect(html).toContain('佐倉 栞（C28）');
-    expect(html).toContain('神無月 零（C35）');
+    expect(html).toContain('神無月 弦（C35）');
     expect(html).toContain('序章・永遠缺席');
   });
 
@@ -126,7 +126,7 @@ describe('Stage 144 (W3B-03): Q5 點名簿與宿敵規則 ＋ Q6 武器擊破星
     expect(modal).toContain('不鎖奧蕾莉亞說得與結局 C');
   });
 
-  it('4. Q5 規則對齊：Ch.09 不鎖結局 C、Ch.10 統一說得與神無月零防呆、Ch.12 自燃鎖 HP=1、Ch.11–13 破印／封刃一擊與排程', () => {
+  it('4. Q5 規則對齊：Ch.09 不鎖結局 C、Ch.10 統一說得與神無月弦防呆、Ch.12 自燃鎖 HP=1、Ch.11–13 破印／封刃一擊與排程', () => {
     const data = loadGameData('chapter05');
     const camp = newCampaign(data);
 
@@ -142,7 +142,7 @@ describe('Stage 144 (W3B-03): Q5 點名簿與宿敵規則 ＋ Q6 武器擊破星
     setStoryFlag(camp, 'FLAG_RIVAL4_CH13_BREAK_STAFF', true);
     expect(isEndingCUnlocked(camp)).toBe(true);
 
-    // Ch.10 統一說得霧島 朔 + 神無月 零防呆
+    // Ch.10 統一說得霧島 朔 + 神無月 弦防呆
     const camp10 = newCampaign(data);
     setStoryFlag(camp10, 'FLAG_RIVAL2_CH04_REN_TALK', true);
     setStoryFlag(camp10, 'FLAG_RIVAL2_CH08_REN_TALK', true);

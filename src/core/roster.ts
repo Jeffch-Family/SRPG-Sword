@@ -4,7 +4,7 @@ import { manhattan } from './grid';
 import type { GameState } from './state';
 import { currentClassLabel } from './detail';
 
-/** Q5 二年 B 班 29 名學生點名簿（20 具名＋9 序章缺席；佐倉 栞 C28 另計、神無月 零 C35 另頁紀念）。 */
+/** Q5 二年 B 班 29 名學生點名簿（20 具名＋9 序章缺席；佐倉 栞 C28 另計、神無月 弦 C35 另頁紀念）。 */
 export type StudentRosterRole = 'ally' | 'rival' | 'enemy_kia' | 'enemy_surrender' | 'prologue_absent';
 
 export interface Class2BStudentDef {
@@ -24,7 +24,7 @@ export interface Class2BStudentDef {
 }
 
 export const ROSTER_KEEPER_NOTE = '佐倉 栞（C28）｜二年 B 班導師・軍議官兼點名簿守護者（不出戰・核心保護）';
-export const KANNAZUKI_MEMORIAL_NOTE = '神無月 零（C35）｜百年前先行穿越者・非二年 B 班（另頁紀念）';
+export const KANNAZUKI_MEMORIAL_NOTE = '神無月 弦（C35）｜百年前先行穿越者・非二年 B 班（另頁紀念）';
 
 export const CLASS_2B_STUDENTS: readonly Class2BStudentDef[] = [
   { seatNo: 1, code: 'C01', charId: 'kai', canonicalId: 'souma', name: '神城 蒼真', role: 'ally', joinChapter: 'chapter01', protected: true },
@@ -321,7 +321,7 @@ export const RIVAL_DESTINY_LINES: readonly RivalDestinyLineDef[] = [
     steps: [
       { flagId: 'FLAG_RIVAL2_CH04_REN_TALK', chapterId: 'chapter04', label: 'Ch.04 夜襲呼喚', hint: '白石 蓮與霧島 朔相鄰「對話」或交戰（雙保險）' },
       { flagId: 'FLAG_RIVAL2_CH08_REN_TALK', chapterId: 'chapter08', label: 'Ch.08 大平原呼喚', hint: '白石 蓮與霧島 朔相鄰「對話」或交戰（雙保險）' },
-      { flagId: 'FLAG_RIVAL2_CH10_SPARE_MARS', chapterId: 'chapter10', label: 'Ch.10 救贖加入', hint: '瑪爾斯鎖 1 撤退後、擊破神無月 零前，蒼真與蓮皆存活下由任一人相鄰對話' },
+      { flagId: 'FLAG_RIVAL2_CH10_SPARE_MARS', chapterId: 'chapter10', label: 'Ch.10 救贖加入', hint: '瑪爾斯鎖 1 撤退後、擊破神無月 弦前，蒼真與蓮皆存活下由任一人相鄰對話' },
     ],
   },
   {
@@ -439,7 +439,7 @@ export function canRecruitSakuCh10(
   return { ok: true };
 }
 
-/** Q5：Ch.10 擊破神無月 零前若尚未說得霧島 朔，必跳防呆確認窗。 */
+/** Q5：Ch.10 擊破神無月 弦前若尚未說得霧島 朔，必跳防呆確認窗。 */
 export function ch10KannazukiKillGuard(
   state: GameState,
   campaign: Campaign,
@@ -457,7 +457,7 @@ export function ch10KannazukiKillGuard(
   return {
     shouldWarn: true,
     title: '宿敵說得防呆警告',
-    message: '尚未說得「霧島 朔」！先擊破神無月 零將無法說得霧島 朔（鎖定真結局 C），確定仍要發動致死攻擊嗎？',
+    message: '尚未說得「霧島 朔」！先擊破神無月 弦將無法說得霧島 朔（鎖定真結局 C），確定仍要發動致死攻擊嗎？',
   };
 }
 

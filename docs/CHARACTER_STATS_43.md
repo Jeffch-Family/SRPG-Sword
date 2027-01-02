@@ -75,7 +75,7 @@
 | C32 | `tsubasa` | 桐生 翼 | `pegasus_knight` | 19 / 26 | 44/19/4/20/23/14/14/16/14/9 | `sky_halberd` |
 | C33 | `saya` | 鷹宮 沙耶 | `rogue` | 21 / 31 | 44/17/10/23/24/13/13/19/12/6 | `soul_chain_whip` |
 | C34 | `homura` | 真田 炎 | `mage` | 19 / 24 | 44/5/23/17/17/8/11/16/10/7 | `scorched_fire_chain` |
-| C35 | `kannazuki` | 神無月 零 | `lord` | 26（Ch.10） | 64/25/14/23/22/14/20/18/20/13 | `dark_greatsword` |
+| C35 | `kannazuki` | 神無月 弦 | `lord` | 26（Ch.10） | 64/25/14/23/22/14/20/18/20/13 | `dark_greatsword` |
 | C36 | `graham`（`boss_garem`） | 葛雷姆 | `knight` | 6（Ch.01） | 34/12/1/7/4/3/10/8/5/13 | `steel_lance`, `vulnerary`（防 10＋城門 2＝12、魔防 8＋城門 resBonus 1＝9（2026-12-26 調整），對齊現行平衡） |
 | C37 | `viktor` | 維克托 | `knight` | 9（Ch.03） | 38/13/2/9/8/6/12/5/7/12 | `spiked_iron_whip` |
 | C38 | `mars` | 瑪爾斯 | `great_knight` | 11 / 24 | 54/22/3/17/14/11/22/10/14/15 | `siege_halberd` |
