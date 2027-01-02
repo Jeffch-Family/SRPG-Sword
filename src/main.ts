@@ -2105,7 +2105,7 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
     const defendTile = data.chapter.defeat?.defendTile as { x: number; y: number } | undefined;
     const flagCaptured = !!defendTile && state.units.some((u) => (u.faction === 'enemy' || u.faction === 'enemy2') && u.alive && u.x === defendTile.x && u.y === defendTile.y);
     const escortId = data.chapter.defeat?.escortCharId as string | undefined;
-    const escorts = escortId ? state.units.filter((u) => u.charId === escortId) : [];
+    const escorts = escortId ? state.units.filter((u) => u.charId === escortId || u.classId === escortId) : [];
     const escortsLost = escorts.length > 0 && escorts.every((u) => !u.alive && !u.escaped);
     const protId = data.chapter.defeat?.protectBeforeRecruitId as string | undefined;
     const protNpc = protId ? state.units.find((u) => u.charId === protId) : undefined;
@@ -2204,7 +2204,9 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   if (escortBonus.awarded) {
     goldEarned += escortBonus.gold;
     const itemName = escortBonus.itemId ? (data.weapons.get(escortBonus.itemId)?.name ?? escortBonus.itemId) : '';
-    toast(`全補給馬車生還獎勵：${itemName}${escortBonus.gold ? ` ＋ ${escortBonus.gold} G` : ''}！`, 3200, 'gold');
+    const bonusEscortId = (data.chapter.victory as { allEscortsBonus?: { escortCharId?: string } } | undefined)?.allEscortsBonus?.escortCharId;
+    const bonusLabel = bonusEscortId === 'refugee' ? '全難民存活獎勵' : '全補給馬車生還獎勵';
+    toast(`${bonusLabel}：${itemName}${escortBonus.gold ? ` ＋ ${escortBonus.gold} G` : ''}！`, 3200, 'gold');
     refreshHud();
   }
   // Ch.04 過關劇情贈禮：巴頓專武 frontier_lance（對齊 LEVEL_DESIGN_CH02_14 §5.1）

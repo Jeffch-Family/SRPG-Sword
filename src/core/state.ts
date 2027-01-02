@@ -374,7 +374,7 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
   // W3-03 Ch.05 敗北條件：指定護送單位（supply_cart）全滅（0 存活且 0 脫出），或入隊前保護 NPC（kotone）陣亡
   const escortCharId = state.data.chapter.defeat?.escortCharId as string | undefined;
   if (escortCharId) {
-    const escorts = state.units.filter((u) => u.charId === escortCharId);
+    const escorts = state.units.filter((u) => u.charId === escortCharId || u.classId === escortCharId);
     if (escorts.length > 0 && escorts.every((u) => !u.alive && !u.escaped)) return 'defeat';
   }
   const protectBeforeRecruitId = state.data.chapter.defeat?.protectBeforeRecruitId as string | undefined;
@@ -437,6 +437,24 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
     }
     return null;
   }
+  // W5B-03 Ch.08 複合勝利條件：>= minEscaped 組護送單位（難民）撤離 AND 擊破／擊退任一翼主將
+  if (state.data.chapter.victory?.type === 'escort_and_defeat_any_boss') {
+    const v = state.data.chapter.victory as {
+      escortCharId?: string;
+      minEscaped?: number;
+      bossIds?: string[];
+    };
+    const eId = v.escortCharId ?? 'refugee';
+    const minEscaped = Math.max(1, v.minEscaped ?? 1);
+    const escorts = state.units.filter((u) => u.charId === eId || u.classId === eId);
+    const escapedCount = escorts.filter((u) => u.escaped).length;
+    const bossIds = Array.isArray(v.bossIds) ? v.bossIds : [];
+    const anyWingBossDown = bossIds.length > 0
+      ? bossIds.some((bid) => state.units.some((u) => u.charId === bid && !u.alive))
+      : state.units.some((u) => u.isBoss && !u.alive);
+    if (escorts.length > 0 && escapedCount >= minEscaped && anyWingBossDown) return 'victory';
+    return null;
+  }
   // 2026-12-27 B組定案：rescue_escape 章（Ch.02）Boss 擊退/倒下不直接勝利，須救出指定角色全軍脫出或撐滿回合。
   if (state.data.chapter.victory?.type === 'rescue_escape') {
     const v = state.data.chapter.victory as { rescueCharId?: string; escapeMaxX?: number; surviveTurns?: number };
@@ -476,7 +494,7 @@ export function checkBossRetreat(unit: Unit): boolean {
   return false;
 }
 
-/** W3-03：3 台補給馬車全數存活（全數脫出或仍存活、無任何馬車戰毀）時發放 angelic_robe + 1500G。 */
+/** W3-03 / W5B-03：護送單位全數存活（全數脫出或仍存活、無任何戰毀）時發放獎勵道具／金幣。 */
 export function settleEscortBonus(
   state: GameState,
   campaign: Campaign,
@@ -486,28 +504,42 @@ export function settleEscortBonus(
     | undefined;
   if (!bonus) return { awarded: false, gold: 0 };
   const eId = bonus.escortCharId ?? 'supply_cart';
-  const escorts = state.units.filter((u) => u.charId === eId);
+  const escorts = state.units.filter((u) => u.charId === eId || u.classId === eId);
   if (escorts.length === 0) return { awarded: false, gold: 0 };
   const allSurvived = escorts.every((u) => u.alive || u.escaped);
   if (!allSurvived) return { awarded: false, gold: 0 };
 
   let deliveredTo: 'unit' | 'convoy' | 'full' | undefined;
+  let itemAwarded = false;
   if (bonus.itemId && state.data.weapons.has(bonus.itemId)) {
-    const item = makeItem(state.data, bonus.itemId);
-    const lord = state.units.find((u) => u.isLord && u.alive);
-    if (lord && !bagFullFor(state.data, lord, bonus.itemId)) {
-      addToBag(state.data, lord, item);
-      deliveredTo = 'unit';
-    } else if (campaign.convoy.length < MAX_CONVOY) {
-      campaign.convoy.push(item);
-      deliveredTo = 'convoy';
-    } else {
-      deliveredTo = 'full';
+    const def = state.data.weapons.get(bonus.itemId);
+    const alreadyOwnedExclusive = !!def?.exclusiveCharId && (
+      state.units.some((u) => u.faction === 'player' && u.inventory.some((i) => i.itemId === bonus.itemId))
+      || campaign.party.some((m) => m.weapons.some((i) => i.itemId === bonus.itemId) || m.items.some((i) => i.itemId === bonus.itemId))
+      || campaign.convoy.some((i) => i.itemId === bonus.itemId)
+    );
+    if (!alreadyOwnedExclusive) {
+      const item = makeItem(state.data, bonus.itemId);
+      const preferred = def?.exclusiveCharId
+        ? state.units.find((u) => u.faction === 'player' && u.alive && u.charId === def.exclusiveCharId)
+        : undefined;
+      const recipient = preferred ?? state.units.find((u) => u.isLord && u.alive);
+      if (recipient && !bagFullFor(state.data, recipient, bonus.itemId)) {
+        addToBag(state.data, recipient, item);
+        deliveredTo = 'unit';
+      } else if (campaign.convoy.length < MAX_CONVOY) {
+        campaign.convoy.push(item);
+        deliveredTo = 'convoy';
+      } else {
+        deliveredTo = 'full';
+      }
+      itemAwarded = true;
     }
   }
   const gold = bonus.gold ?? 0;
   if (gold > 0) campaign.gold += gold;
-  return { awarded: true, itemId: bonus.itemId, gold, deliveredTo };
+  if (!itemAwarded && gold <= 0) return { awarded: false, gold: 0 };
+  return { awarded: true, ...(itemAwarded ? { itemId: bonus.itemId } : {}), gold, deliveredTo };
 }
 
 /** 過關劇情武器／道具頒發（防重複入庫；如 Ch.04 過關贈送巴頓專武 frontier_lance）。 */
@@ -699,6 +731,11 @@ export function victorySummaryText(chapter: ChapterDef): string {
   const retreatBoss = [...chapter.enemies, ...chapter.events.flatMap((e) => e.units ?? [])].find((e) => e.isBoss && typeof e.retreatHpPercent === 'number');
   if (chapter.victory?.type === 'escort_or_commanders') {
     return '護送補給馬車撤至南側脫出區，或擊退帝國與魔王軍三名指揮官';
+  }
+  if (chapter.victory?.type === 'escort_and_defeat_any_boss') {
+    return typeof chapter.victory.summary === 'string' && chapter.victory.summary.trim()
+      ? chapter.victory.summary.trim()
+      : '至少 1 組難民撤離至西側撤離格，且擊破／擊退任一翼主將';
   }
   if (chapter.victory?.type === 'rescue_escape') {
     return `救出白石 蓮後全軍撤至西側脫出點，或生存 ${survive ?? 10} 回合（黑羽司勿近身）`;

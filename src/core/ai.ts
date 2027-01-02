@@ -375,8 +375,62 @@ export function decideAi(
     ? new Map([[`${unit.x},${unit.y}`, { x: unit.x, y: unit.y, cost: 0, path: [{ x: unit.x, y: unit.y }] }]])
     : movementRange(data, chapter, units, unit);
 
-  // objective_hunter AI（W1-06）
+  // objective_hunter AI（W1-06 / W5B-03：存在敵對護送目標如難民時優先追擊攔截，無目標才轉往建築／寶箱）
   if (unit.ai === 'objective_hunter') {
+    const escortId = (chapter.victory as { escortCharId?: string } | undefined)?.escortCharId
+      ?? (chapter.defeat as { escortCharId?: string } | undefined)?.escortCharId;
+    const escortTargets = escortId
+      ? foes.filter((f) => (f.charId === escortId || f.classId === escortId) && !f.isStructure)
+      : [];
+    if (escortTargets.length > 0) {
+      let bestEscAtk: { score: number; decision: AiDecision } | null = null;
+      const origX = unit.x, origY = unit.y;
+      for (const tile of range.values()) {
+        for (const target of targetsInRange(data, units, unit, tile)) {
+          if (!escortTargets.some((e) => e.uid === target.uid)) continue;
+          unit.x = tile.x; unit.y = tile.y;
+          const f = forecast(data, chapter, unit, target);
+          unit.x = origX; unit.y = origY;
+          const total = f.attacker.damage * f.attacker.strikes;
+          const kill = total >= target.hp ? 1 : 0;
+          const score = kill * 100000 + total * 100 + f.attacker.hit - tile.cost;
+          if (!bestEscAtk || score > bestEscAtk.score) {
+            bestEscAtk = { score, decision: { moveTo: { x: tile.x, y: tile.y }, path: tile.path, targetUid: target.uid } };
+          }
+        }
+      }
+      if (bestEscAtk) return bestEscAtk.decision;
+      const curDist = Math.min(...escortTargets.map((e) => manhattan(unit, e)));
+      let bestEscTile: { dist: number; cost: number; tile: { x: number; y: number; path: Pos[] } } | null = null;
+      for (const tile of range.values()) {
+        const dist = Math.min(...escortTargets.map((e) => manhattan(tile, e)));
+        if (!bestEscTile || dist < bestEscTile.dist || (dist === bestEscTile.dist && tile.cost < bestEscTile.cost)) {
+          bestEscTile = { dist, cost: tile.cost, tile };
+        }
+      }
+      if (bestEscTile && bestEscTile.dist < curDist) {
+        return { moveTo: { x: bestEscTile.tile.x, y: bestEscTile.tile.y }, path: bestEscTile.tile.path };
+      }
+      let bestBlocked: { score: number; decision: AiDecision } | null = null;
+      for (const tile of range.values()) {
+        for (const target of targetsInRange(data, units, unit, tile)) {
+          if (!areFactionsHostile(unitTeam(unit), unitTeam(target)) || isRivalAvoidTarget(unit, target)) continue;
+          unit.x = tile.x; unit.y = tile.y;
+          const f = forecast(data, chapter, unit, target);
+          unit.x = origX; unit.y = origY;
+          const total = f.attacker.damage * f.attacker.strikes;
+          const kill = total >= target.hp ? 1 : 0;
+          const score = kill * 100000 + total * 100 + f.attacker.hit - tile.cost;
+          if (!bestBlocked || score > bestBlocked.score) {
+            bestBlocked = { score, decision: { moveTo: { x: tile.x, y: tile.y }, path: tile.path, targetUid: target.uid } };
+          }
+        }
+      }
+      if (bestBlocked) return bestBlocked.decision;
+      return bestEscTile
+        ? { moveTo: { x: bestEscTile.tile.x, y: bestEscTile.tile.y }, path: bestEscTile.tile.path }
+        : stay;
+    }
     const objectives = collectObjectiveTargets(chapter, ctx);
     if (objectives.length > 0) {
       let bestObjAttack: { score: number; decision: AiDecision } | null = null;
