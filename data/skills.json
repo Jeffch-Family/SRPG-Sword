@@ -368,5 +368,53 @@
         "value": 2.1,
         "cutIn": true,
         "description": "蒼炎業火轟擊，該擊魔法傷害×2.1"
+    },
+    {
+        "id": "roland_dragon_strike",
+        "name": "龍翼重擊",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+            "formula": "skl"
+        },
+        "value": 2.2,
+        "cutIn": true,
+        "description": "飛龍重戟俯衝貫穿，該擊傷害×2.2"
+    },
+    {
+        "id": "kiryu_sky_lance",
+        "name": "蒼穹戟墜",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+            "formula": "skl"
+        },
+        "value": 2,
+        "cutIn": true,
+        "description": "空騎戰戟俯衝貫穿，該擊傷害×2"
+    },
+    {
+        "id": "sanada_ash_burst",
+        "name": "焦土爆炎",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+            "formula": "skl_half"
+        },
+        "value": 2.4,
+        "cutIn": true,
+        "description": "焦土爆炎轟擊，該擊傷害×2.4"
+    },
+    {
+        "id": "gaius_imperial_lance",
+        "name": "帝國重槍",
+        "type": "damage_multiplier",
+        "trigger": "on_attack",
+        "activation": {
+            "formula": "skl"
+        },
+        "value": 2,
+        "cutIn": true,
+        "description": "大元帥重戰槍突刺，該擊傷害×2"
     }
 ]

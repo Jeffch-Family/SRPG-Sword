@@ -1,0 +1,517 @@
+{
+  "id": "chapter08",
+  "title": "第八章 雙星墜落・大平原會戰",
+  "map": {
+    "width": 30,
+    "height": 20,
+    "terrain": [
+      "mmff........ff....FF..ff....mm",
+      "mff....f..........F...f....FFm",
+      "ff....ff....C............f...F",
+      "......f....ff.......ff.......f",
+      "...f...............f..f.......",
+      "..ff......F..................f",
+      "..........f....ff.............",
+      "...ff...................ff....",
+      "rrrrrr........................",
+      "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+      "rrrrrr........................",
+      "...ff...................ff....",
+      "..........f....ff.............",
+      "..ffS.....F..................f",
+      "...f...............f..f.......",
+      "......f....ff.......ff.......f",
+      "ff....ff.....C...........f...F",
+      "mff....f..........F...f....FFm",
+      "mmff........ff....FF..ff....mm"
+    ],
+    "legend": {
+      ".": "plain",
+      "f": "forest",
+      "r": "plain",
+      "m": "mountain",
+      "F": "fort",
+      "C": "plain",
+      "S": "village"
+    }
+  },
+  "maxDeploy": 12,
+  "clearGold": 6000,
+  "deploySlots": [
+    { "x": 10, "y": 9 },
+    { "x": 10, "y": 10 },
+    { "x": 11, "y": 9 },
+    { "x": 9, "y": 8 },
+    { "x": 9, "y": 11 },
+    { "x": 10, "y": 8 },
+    { "x": 10, "y": 11 },
+    { "x": 11, "y": 8 },
+    { "x": 11, "y": 10 },
+    { "x": 11, "y": 11 },
+    { "x": 12, "y": 9 },
+    { "x": 12, "y": 10 }
+  ],
+  "playerDeploy": [
+    { "characterId": "kai", "x": 10, "y": 9 },
+    { "characterId": "mio", "x": 10, "y": 10 },
+    { "characterId": "ren", "x": 11, "y": 9 }
+  ],
+  "allyNpcs": [
+    { "characterId": "refugee", "x": 6, "y": 8, "faction": "ally_npc", "level": 1, "ai": "ally_npc_escort" },
+    { "characterId": "refugee", "x": 7, "y": 9, "faction": "ally_npc", "level": 1, "ai": "ally_npc_escort" },
+    { "characterId": "refugee", "x": 7, "y": 10, "faction": "ally_npc", "level": 1, "ai": "ally_npc_escort" },
+    { "characterId": "refugee", "x": 6, "y": 11, "faction": "ally_npc", "level": 1, "ai": "ally_npc_escort" },
+    { "characterId": "refugee", "x": 8, "y": 9, "faction": "ally_npc", "level": 1, "ai": "ally_npc_escort" },
+    { "characterId": "refugee", "x": 8, "y": 10, "faction": "ally_npc", "level": 1, "ai": "ally_npc_escort" }
+  ],
+  "escapeTiles": [
+    { "x": 0, "y": 8 },
+    { "x": 0, "y": 9 },
+    { "x": 0, "y": 10 },
+    { "x": 0, "y": 11 }
+  ],
+  "chests": [
+    { "id": "ch08_chest_starsteel", "x": 12, "y": 2, "itemId": "starsteel" },
+    { "id": "ch08_chest_brave_bow", "x": 13, "y": 17, "itemId": "brave_bow" }
+  ],
+  "villages": [
+    { "id": "ch08_supply_station", "x": 4, "y": 14, "itemId": "elixir", "label": "前線軍需站（特效藥）" }
+  ],
+  "enemies": [
+    {
+      "characterId": "tsukasa",
+      "faction": "enemy",
+      "x": 26,
+      "y": 2,
+      "level": 15,
+      "ai": "guard",
+      "activateTurn": 9,
+      "activateAi": "aggressive",
+      "isBoss": true,
+      "retreatOnZero": true,
+      "inventory": ["steel_sword", "vulnerary"],
+      "gold": 0
+    },
+    {
+      "characterId": "gaius",
+      "faction": "enemy",
+      "x": 22,
+      "y": 1,
+      "level": 16,
+      "ai": "guard",
+      "activateTurn": 9,
+      "activateAi": "aggressive",
+      "isBoss": true,
+      "retreatOnZero": true,
+      "inventory": ["imperial_heavy_lance", "elixir"],
+      "gold": 0
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "faction": "enemy",
+      "x": 17,
+      "y": 6,
+      "level": 12,
+      "ai": "objective_hunter",
+      "activateTurn": 1,
+      "activateAi": "objective_hunter",
+      "inventory": ["steel_lance"],
+      "gold": 150
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "faction": "enemy",
+      "x": 19,
+      "y": 6,
+      "level": 12,
+      "ai": "objective_hunter",
+      "activateTurn": 1,
+      "activateAi": "objective_hunter",
+      "inventory": ["steel_halberd"],
+      "gold": 150
+    },
+    {
+      "characterId": "soldier",
+      "faction": "enemy",
+      "x": 18,
+      "y": 5,
+      "level": 11,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["steel_lance"],
+      "gold": 100
+    },
+    {
+      "characterId": "soldier",
+      "faction": "enemy",
+      "x": 20,
+      "y": 5,
+      "level": 11,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["steel_halberd"],
+      "gold": 100
+    },
+    {
+      "characterId": "enemy_archer",
+      "faction": "enemy",
+      "x": 19,
+      "y": 4,
+      "level": 11,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["steel_bow"],
+      "gold": 100
+    },
+    {
+      "characterId": "enemy_mage",
+      "faction": "enemy",
+      "x": 21,
+      "y": 5,
+      "level": 12,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["silver_wind_tome"],
+      "gold": 0,
+      "dropTable": [{ "itemId": "silver_wind_tome", "chance": 1 }]
+    },
+    {
+      "characterId": "imperial_pegasus",
+      "faction": "enemy",
+      "x": 15,
+      "y": 2,
+      "level": 12,
+      "ai": "guard",
+      "activateTurn": 3,
+      "activateAi": "cavalry_hit_run",
+      "inventory": ["steel_lance"],
+      "gold": 150
+    },
+    {
+      "characterId": "tsubasa",
+      "faction": "enemy",
+      "x": 24,
+      "y": 3,
+      "level": 14,
+      "ai": "guard",
+      "activateTurn": 3,
+      "activateAi": "cavalry_hit_run",
+      "isNamed": true,
+      "retreatOnZero": true,
+      "inventory": ["steel_halberd", "vulnerary"],
+      "gold": 0
+    },
+    {
+      "characterId": "imperial_cleric",
+      "faction": "enemy",
+      "x": 23,
+      "y": 2,
+      "level": 11,
+      "ai": "guard",
+      "activateTurn": 3,
+      "activateAi": "healer",
+      "inventory": ["mend_staff", "radiance_tome"],
+      "gold": 0,
+      "dropTable": [{ "itemId": "radiance_tome", "chance": 1 }]
+    },
+    {
+      "characterId": "imperial_cavalier",
+      "faction": "enemy",
+      "x": 25,
+      "y": 4,
+      "level": 13,
+      "ai": "guard",
+      "activateTurn": 6,
+      "activateAi": "cavalry_hit_run",
+      "inventory": ["steel_lance"],
+      "gold": 150
+    },
+    {
+      "characterId": "soldier",
+      "faction": "enemy",
+      "x": 24,
+      "y": 5,
+      "level": 12,
+      "ai": "guard",
+      "activateTurn": 6,
+      "activateAi": "aggressive",
+      "inventory": ["steel_halberd"],
+      "gold": 120
+    },
+    {
+      "characterId": "enemy_archer",
+      "faction": "enemy",
+      "x": 27,
+      "y": 3,
+      "level": 12,
+      "ai": "guard",
+      "activateTurn": 6,
+      "activateAi": "aggressive",
+      "inventory": ["steel_bow"],
+      "gold": 120
+    },
+    {
+      "characterId": "saku",
+      "faction": "enemy2",
+      "x": 26,
+      "y": 17,
+      "level": 15,
+      "ai": "guard",
+      "activateTurn": 9,
+      "activateAi": "aggressive",
+      "isBoss": true,
+      "retreatOnZero": true,
+      "inventory": ["steel_sword", "vulnerary"],
+      "gold": 0
+    },
+    {
+      "characterId": "homura",
+      "faction": "enemy2",
+      "x": 22,
+      "y": 18,
+      "level": 16,
+      "ai": "guard",
+      "activateTurn": 9,
+      "activateAi": "aggressive",
+      "isBoss": true,
+      "retreatOnZero": true,
+      "inventory": ["scorched_fire_chain", "elixir"],
+      "gold": 0
+    },
+    {
+      "characterId": "barto",
+      "faction": "enemy2",
+      "x": 24,
+      "y": 16,
+      "level": 15,
+      "ai": "guard",
+      "activateTurn": 9,
+      "activateAi": "aggressive",
+      "isBoss": true,
+      "inventory": ["beast_bone_axe"],
+      "gold": 0,
+      "dropTable": [{ "itemId": "beast_bone_axe", "chance": 1 }]
+    },
+    {
+      "characterId": "demon_warrior",
+      "faction": "enemy2",
+      "x": 17,
+      "y": 13,
+      "level": 12,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["steel_axe"],
+      "gold": 120
+    },
+    {
+      "characterId": "demon_warrior",
+      "faction": "enemy2",
+      "x": 19,
+      "y": 13,
+      "level": 12,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["steel_axe"],
+      "gold": 120
+    },
+    {
+      "characterId": "demon_dark_knight",
+      "faction": "enemy2",
+      "x": 18,
+      "y": 14,
+      "level": 12,
+      "ai": "objective_hunter",
+      "activateTurn": 1,
+      "activateAi": "objective_hunter",
+      "inventory": ["steel_lance"],
+      "gold": 150
+    },
+    {
+      "characterId": "demon_archer",
+      "faction": "enemy2",
+      "x": 19,
+      "y": 15,
+      "level": 11,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["steel_bow"],
+      "gold": 100
+    },
+    {
+      "characterId": "demon_shaman",
+      "faction": "enemy2",
+      "x": 21,
+      "y": 14,
+      "level": 12,
+      "ai": "aggressive",
+      "activateTurn": 1,
+      "activateAi": "aggressive",
+      "inventory": ["fire_tome"],
+      "gold": 120
+    },
+    {
+      "characterId": "dark_wyvern",
+      "faction": "enemy2",
+      "x": 16,
+      "y": 17,
+      "level": 13,
+      "ai": "guard",
+      "activateTurn": 3,
+      "activateAi": "objective_hunter",
+      "inventory": ["steel_axe"],
+      "gold": 180
+    },
+    {
+      "characterId": "demon_dark_knight",
+      "faction": "enemy2",
+      "x": 23,
+      "y": 15,
+      "level": 13,
+      "ai": "guard",
+      "activateTurn": 3,
+      "activateAi": "cavalry_hit_run",
+      "inventory": ["steel_lance"],
+      "gold": 150
+    },
+    {
+      "characterId": "demon_warrior",
+      "faction": "enemy2",
+      "x": 25,
+      "y": 15,
+      "level": 13,
+      "ai": "guard",
+      "activateTurn": 6,
+      "activateAi": "aggressive",
+      "inventory": ["steel_axe"],
+      "gold": 130
+    },
+    {
+      "characterId": "demon_shaman",
+      "faction": "enemy2",
+      "x": 27,
+      "y": 16,
+      "level": 13,
+      "ai": "guard",
+      "activateTurn": 6,
+      "activateAi": "aggressive",
+      "inventory": ["fire_tome"],
+      "gold": 130
+    }
+  ],
+  "events": [
+    {
+      "trigger": "turn_start",
+      "turn": 3,
+      "phase": "player",
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "roland",
+          "faction": "player",
+          "x": 2,
+          "y": 3,
+          "level": 12,
+          "inventory": ["sky_halberd", "vulnerary"]
+        }
+      ]
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 6,
+      "phase": "enemy",
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "imperial_cavalier",
+          "faction": "enemy",
+          "x": 28,
+          "y": 2,
+          "level": 13,
+          "ai": "cavalry_hit_run",
+          "inventory": ["steel_lance"],
+          "gold": 150
+        },
+        {
+          "characterId": "imperial_pegasus",
+          "faction": "enemy",
+          "x": 28,
+          "y": 4,
+          "level": 13,
+          "ai": "cavalry_hit_run",
+          "inventory": ["steel_halberd"],
+          "gold": 150
+        },
+        {
+          "characterId": "enemy_mage",
+          "faction": "enemy",
+          "x": 27,
+          "y": 1,
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": ["fire_tome"],
+          "gold": 150
+        }
+      ]
+    },
+    {
+      "trigger": "turn_start",
+      "turn": 7,
+      "phase": "enemy2",
+      "action": "reinforcement",
+      "units": [
+        {
+          "characterId": "dark_wyvern",
+          "faction": "enemy2",
+          "x": 28,
+          "y": 16,
+          "level": 13,
+          "ai": "aggressive",
+          "inventory": ["steel_axe"],
+          "gold": 180
+        },
+        {
+          "characterId": "demon_dark_knight",
+          "faction": "enemy2",
+          "x": 28,
+          "y": 18,
+          "level": 13,
+          "ai": "cavalry_hit_run",
+          "inventory": ["steel_lance"],
+          "gold": 160
+        }
+      ]
+    }
+  ],
+  "victory": {
+    "type": "escort_and_defeat_any_boss",
+    "escortCharId": "refugee",
+    "minEscaped": 1,
+    "bossIds": ["tsukasa", "gaius", "saku", "homura", "barto"],
+    "allEscortsBonus": {
+      "escortCharId": "refugee",
+      "itemId": "first_sun_tachi"
+    },
+    "summary": "≥1 組難民撤離至西側撤離格，且擊破／擊退任一翼主將（司／蓋烏斯／朔／炎／巴爾托）"
+  },
+  "defeat": {
+    "type": "ch08_escort",
+    "charIds": ["kai", "mio"],
+    "escortCharId": "refugee",
+    "summary": "蒼真／澪重傷撤退，或 6 組難民全滅"
+  },
+  "bgm": {
+    "opening": "story_dark",
+    "map": "map_act2",
+    "mapEnemy": "map_enemy",
+    "battle": "battle_player",
+    "boss": "battle_boss"
+  }
+}

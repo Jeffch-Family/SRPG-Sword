@@ -46,7 +46,7 @@ describe('stage159: B-version style refresh Batch 1 (10 chars, 30 WebPs)', () =>
     expect(NON_BATTLE_MAP_CHARS).toContain('shiori');
     expect(EXTERNAL_MAP_SPRITES.shiori).toBe('assets/map/shiori.webp');
     expect(BATTLE_CHARS).not.toContain('shiori');
-    expect(BATTLE_CHARS.length).toBe(49);
+    expect(BATTLE_CHARS.length).toBe(54);
   });
 
   it('protects Batch 1 legacy-overlapping IDs from base64 overwrite in scripts/extract-assets.mjs', () => {

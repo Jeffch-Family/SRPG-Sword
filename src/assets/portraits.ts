@@ -31,6 +31,11 @@ export const NEW_PORTRAITS: Record<string, string> = {
   ayaka: 'assets/portraits/ayaka.webp',
   valhart: 'assets/portraits/valhart.webp',
   imperial_cavalier: 'assets/portraits/imperial_cavalier.webp',
+  roland: 'assets/portraits/roland.webp',
+  tsubasa: 'assets/portraits/tsubasa.webp',
+  gaius: 'assets/portraits/gaius.webp',
+  homura: 'assets/portraits/homura.webp',
+  imperial_pegasus: 'assets/portraits/imperial_pegasus.webp',
   ...HERO_PORTRAITS, // #24-E 尚未翻新之舊核心角色（lise，待 Batch 4–5）
   // 2027-01-02 全作 B 版翻新 Batch 1 & 3：外部 WebP 優先覆寫舊內嵌 base64（解除 kai/mio/barton/shiori/nia/sister_mio/boss_garem 內嵌覆寫）
   kai: 'assets/portraits/kai.webp',
@@ -119,6 +124,12 @@ export const CHARACTER_PORTRAIT_ANCHOR: Record<string, CharacterPortraitAnchor> 
   ayaka:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
   valhart:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
   imperial_cavalier: { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  // Ch.08 新角與雙星大平原會戰單位（864×1152）
+  roland:            { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'right' },
+  tsubasa:           { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  gaius:             { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  homura:            { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
+  imperial_pegasus:  { x: 0.50, y: 0.145, scale: 0.95, detailScale: 0.64, topPad: 14, dialogueScale: 0.88, cutInWidthCqh: 180, cutInPosY: 9.5, defaultFacing: 'left' },
 };
 
 export const portraitFor = (charId: string): string | undefined =>

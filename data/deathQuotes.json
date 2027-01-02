@@ -158,5 +158,36 @@
                    "classicLines": [
                                         "……能在舊王國的黎明旗幟下戰至最後，老夫死而無憾……"
                                     ]
+               },
+    "roland": {
+                   "lines": [
+                                 "飛龍傷了翼……我先撤下高空，別戀戰！"
+                             ],
+                   "faction": "player",
+                   "name": "羅蘭",
+                   "classicLines": [
+                                        "……山脈的風在呼喚我……龍啊，替我飛完最後一程……"
+                                    ]
+               },
+    "tsubasa": {
+                    "lines": [
+                                  "空域受制，全隊拉升撤退！"
+                              ],
+                    "faction": "enemy",
+                    "name": "桐生 翼"
+                },
+    "gaius": {
+                  "lines": [
+                                "陣線收縮！帝國軍不可在此全軍覆沒！"
+                            ],
+                  "faction": "enemy",
+                  "name": "蓋烏斯"
+              },
+    "homura": {
+                   "lines": [
+                                 "還沒燒夠呢……帝都和你們，一個都別想逃！"
+                             ],
+                   "faction": "enemy",
+                   "name": "真田 炎"
                }
 }

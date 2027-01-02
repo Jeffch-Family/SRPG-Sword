@@ -16,7 +16,8 @@ describe('地圖小人敵我統一', () => {
       ren: 82, silas: 82, dire_wolf: 68, kotone: 82, makoto: 84, onizuka: 90, barto: 104,
       jail_spider: 68, kenta: 82, noah: 82, aurelia: 82, reina: 82, imperial_cleric: 81,
       ayaka: 82, valhart: 104, imperial_cavalier: 104,
-    }); // 新角細身拉高補視覺量＋Ch.05/06/07 顯示高定案
+      gaius: 84, homura: 83, roland: 104, tsubasa: 104, imperial_pegasus: 104,
+    }); // 新角細身拉高補視覺量＋Ch.05/06/07/08 顯示高定案
     expect(mapSpriteHeight('boss_garem', undefined, true)).toBeCloseTo(81 * 1.28, 5);
     for (const id of ['kai', 'mio', 'nia', 'sister_mio', 'lise'])
       expect(Math.abs(mapSpriteHeight(id) - 81), id).toBeLessThanOrEqual(5);

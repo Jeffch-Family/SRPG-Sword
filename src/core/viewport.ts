@@ -220,7 +220,7 @@ export const MAP_DRAGON_H = 92;   // 野生飛翼魔龍（dark_wyvern）
 export const MAP_QUADRUPED_H = 68; // 四足小型野獸（dire_wolf／jail_spider）
 export const MAP_BOSS_SCALE = 1.28;
 /** 已於 MAP_SPRITE_H 採專屬定高之命名指揮官（不套用步兵 Boss 1.28x 雙重放大）。 */
-export const NO_BOSS_SCALE_IDS = new Set(['makoto', 'onizuka', 'barto']);
+export const NO_BOSS_SCALE_IDS = new Set(['makoto', 'onizuka', 'barto', 'gaius', 'homura']);
 export const MAP_SPRITE_H: Record<string, number> = {
   kai: 83, mio: 82, nia: 77, sister_mio: 82, lise: 81, barton: MAP_CAVALRY_H,
   // 2026-12-28 實機比例校正：ren/silas 回歸標準步兵高（原 94px 視覺過大）；dire_wolf 四足橫幅收斂至 68px 不跨格壓人
@@ -231,6 +231,8 @@ export const MAP_SPRITE_H: Record<string, number> = {
   jail_spider: 68, kenta: 82, noah: 82, aurelia: 82, reina: 82, imperial_cleric: 81,
   // Ch.07 新角：ayaka 82、valhart／imperial_cavalier 騎乘 104（總監拍板維持騎乘版，Boss 不雙重放大）
   ayaka: 82, valhart: MAP_CAVALRY_H, imperial_cavalier: MAP_CAVALRY_H,
+  // Ch.08 新角：gaius 步行大元帥 84、homura 83（禁 Boss 1.28x 雙重放大）、飛行坐騎 104
+  gaius: 84, homura: 83, roland: MAP_CAVALRY_H, tsubasa: MAP_CAVALRY_H, imperial_pegasus: MAP_CAVALRY_H,
 };
 export function mapSpriteHeight(charId: string, classId?: string, isBoss = false, movType?: string): number {
   const isMountedOrFlyMount = (movType === 'mounted')

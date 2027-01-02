@@ -948,6 +948,34 @@ export class MapScene {
     }).catch(() => { /* 維持西境平原草褐佔位 */ });
   }
 
+  // Ch.08 雙星墜落・大平原會戰（30×20，外部化 assets/bg/bg_ch08_map.webp）
+  private drawChapter08Bg() {
+    const ch = this.data.chapter;
+    const token = ++this.terrainToken;
+    this.waterTiles = [];
+    const ext = new Graphics();
+    ext.rect(0, 0, W, H).fill(0x3b2f24);
+    ext.rect(MAP_X, MAP_Y, ch.map.width * TILE, ch.map.height * TILE).fill(0x524231);
+    const grid = new Graphics();
+    for (let x = 0; x <= ch.map.width; x++)
+      grid.moveTo(MAP_X + x * TILE, MAP_Y).lineTo(MAP_X + x * TILE, MAP_Y + ch.map.height * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .07 });
+    for (let y = 0; y <= ch.map.height; y++)
+      grid.moveTo(MAP_X, MAP_Y + y * TILE).lineTo(MAP_X + ch.map.width * TILE, MAP_Y + y * TILE)
+        .stroke({ width: 1, color: 0xffffff, alpha: .07 });
+    grid.rect(MAP_X - 2, MAP_Y - 2, ch.map.width * TILE + 4, ch.map.height * TILE + 4)
+      .stroke({ width: 3, color: 0xd4af37, alpha: .62 });
+    this.terrainLayer.addChild(ext, grid);
+    this.syncProps(this.lastPropState);
+    loadTexture('assets/bg/bg_ch08_map.webp').then((tex) => {
+      if (token !== this.terrainToken || grid.destroyed) return;
+      const spr = new Sprite(tex);
+      spr.x = MAP_X; spr.y = MAP_Y;
+      spr.width = ch.map.width * TILE; spr.height = ch.map.height * TILE;
+      this.terrainLayer.addChildAt(spr, this.terrainLayer.getChildIndex(ext) + 1);
+    }).catch(() => { /* 維持大平原黃昏塵土佔位 */ });
+  }
+
   private drawTerrain() {
     const ch = this.data.chapter;
     const chId = ch.skirmishBaseChapterId ?? ch.id;
@@ -958,6 +986,7 @@ export class MapScene {
     if (chId === 'chapter05' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter05Bg(); return; }
     if (chId === 'chapter06' && ch.map.width === 24 && ch.map.height === 18) { this.drawChapter06Bg(); return; }
     if (chId === 'chapter07' && ch.map.width === 26 && ch.map.height === 18) { this.drawChapter07Bg(); return; }
+    if (chId === 'chapter08' && ch.map.width === 30 && ch.map.height === 20) { this.drawChapter08Bg(); return; }
     this.terrainToken++;
     const g = new Graphics();          // 基底層
     const obj = new Graphics();        // 立體物件層（樹/房屋/要塞，帶陰影）

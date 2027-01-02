@@ -127,9 +127,10 @@ export const CHAPTER_MAP_BGM_FILE: Record<string, string> = {
   chapter05: 'bgm_map_act2.mp3',
   chapter06: 'bgm_ch06_prison.mp3',
   chapter07: 'bgm_map_act2.mp3',
+  chapter08: 'bgm_map_act2.mp3',
 };
 
-/** Ch.01–Ch.07 我方一般戰鬥專屬 BGM 檔名（配合章節氣氛遞進）。 */
+/** Ch.01–Ch.08 我方一般戰鬥專屬 BGM 檔名（配合章節氣氛遞進）。 */
 export const CHAPTER_BATTLE_BGM_FILE: Record<string, string> = {
   chapter01: 'bgm_battle.mp3',
   chapter02: 'bgm_battle_enemy.mp3',
@@ -138,6 +139,7 @@ export const CHAPTER_BATTLE_BGM_FILE: Record<string, string> = {
   chapter05: 'bgm_battle.mp3',
   chapter06: 'bgm_battle_enemy.mp3',
   chapter07: 'bgm_battle.mp3',
+  chapter08: 'bgm_battle.mp3',
 };
 
 /**
