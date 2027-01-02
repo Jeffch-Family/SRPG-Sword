@@ -2185,6 +2185,8 @@ async function resolveEnd(r: 'victory' | 'defeat'): Promise<boolean> {
   syncDebugBgm();
   await playDialogueById(data.chapter.dialogues?.ending, 'story');
   if (myFlowSeq !== flowSeq) return false; // 過場期間若已由 QA 跳章或重開流程，放棄顯示舊章結算浮層
+  playBgm('victory');
+  syncDebugBgm();
   const next = nextChapterId(campaign.chapterId);
   const clearedTitle = data.chapter.title;
   if (next) campaign.chapterId = next; // 存檔點推進到下一章，讀檔不重打本章
