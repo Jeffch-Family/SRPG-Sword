@@ -22,7 +22,8 @@
     - 自 Ch.08 起全面採用 **B 版規格**，立繪／頭像定案「**日系賽璐璐＋輕厚塗**」（基準：`ayaka` 與試畫 B 版 `valhart`，俐落輪廓、披風紅飽和度與鎧甲高光略壓 10%）；地圖小人全面升級為 **`2.5–3 頭身微 Q 日系戰棋比例`**（騎乘坐騎同步微 Q 化，步行 `190×240`／騎乘 `256×240`、腳底／蹄底貼齊 `y=240` 且武器不低於 `y=240`、騎乘實體居中保留左右安全邊距）；`mapSpriteHeight`（步行 `81–84`、騎乘 `104`）維持不變。
     - **Ch.01–07 既有 49 組角色分 5 批全面翻新**（僅覆蓋 `portraits/`、`face/`、`map/`，不動 8 幀戰鬥精靈與程式邏輯），與 Ch.08+ 開發雙軌並行、互不阻塞。
       - **[x] Batch 1（10 組、30 檔 WebP，總監 PASS 入庫，PR #99 `0b2a328`）**：`valhart`、`imperial_cavalier`、`kai`、`mio`、`shiori`、`barton`、`elena`、`saku`、`ren`、`tsukasa`；已於 `NEW_PORTRAITS` 解除 `kai`/`mio`/`barton`/`shiori` 舊內嵌覆寫、於 `scripts/extract-assets.mjs` 加入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES` 防 build 舊 base64 覆蓋，並於 `NON_BATTLE_MAP_CHARS` 登記 `shiori` 地圖小人。
-      - **[x] Batch 2（10 組、30 檔 WebP，總監 PASS 入庫）**：`marcus`、`kotone`、`hayato`、`kenta`、`noah`、`aurelia`、`reina`、`dominic`、`riku`、`suzu`（無 `heroPortraits.ts` 與舊 base64 重疊；累計 **Batch 1＋2 共 20 組、60 檔 WebP** 已入庫）。
+      - **[x] Batch 2（10 組、30 檔 WebP，總監 PASS 入庫，PR #100 `2349901`）**：`marcus`、`kotone`、`hayato`、`kenta`、`noah`、`aurelia`、`reina`、`dominic`、`riku`、`suzu`（無 `heroPortraits.ts` 與舊 base64 重疊；累計 **Batch 1＋2 共 20 組、60 檔 WebP** 已入庫）。
+      - **`face/*.webp`（`256×256`）硬性置中規範（2027-01-02 總監補充）**：已寫入 `STYLE_LOCK.md`／`ART_STYLE_GUIDE.md`／`QA_PLAYTEST_SPEC.md`（由 `864×1152` 立繪裁切、`x ≈ 128 ±8px`、下緣貼齊 `y=256`、禁單側留白偏邊與硬平移懸空切邊），並於 `scripts/check-sprite-metrics.mjs` 加上 `256×256`/`y=256` 檢查與非阻斷重心 warning 遙測；待 Muse 交付 Batch 1–2 補裁版 `face/*.webp` 後再覆蓋入庫。
       - **[ ] Batch 3–5**：待 Muse 交付與總監 PASS（Ch.01–02 剩餘舊角同步加白名單與外部立繪路徑）。
   - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 瓦爾哈特詳情 `☆☆舊土巨劍 E40/40` 徽章間距略緊；③ 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
 
