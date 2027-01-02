@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error 無 @types/node
 import { existsSync, readFileSync } from 'node:fs';
+import { Container, Graphics } from 'pixi.js';
 import { loadGameData } from '../src/data/loader';
+import { BattleScene } from '../src/render/battleScene';
 import { CHAPTER_ORDER, nextChapterId } from '../src/core/campaign';
 import { buildQaChapterCampaign, QA_CHAPTER_TARGET_LEVEL, qaChapterIds } from '../src/core/qaMode';
 import { CHAPTER_PAR_TURNS } from '../src/core/bexp';
@@ -244,5 +246,63 @@ describe('stage157 W5-04: Ch.07《舊土的鐵騎》組裝、紅線守護、全�
     const jumpBody = mainSrc.slice(jumpIdx, jumpIdx + 900);
     expect(jumpBody).toContain("$('forecast').style.display = 'none'");
     expect(jumpBody).toContain("'in-forecast'");
+  });
+
+  it('L2 QA 回歸：BattleScene.hide() 後 resize/relayout 不拋 destroyed Container 錯且結算恢復 victory BGM', () => {
+    const root = new Container();
+    const oldBgLayer = new Container();
+    const fx = new Container();
+    const behindFx = new Container();
+    const magicDim = new Graphics();
+    const dip = new Graphics();
+    const flash = new Graphics();
+    root.addChild(oldBgLayer, fx, behindFx, magicDim, dip, flash);
+    root.visible = true;
+
+    const scene = Object.assign(Object.create(BattleScene.prototype), {
+      root,
+      bgLayer: oldBgLayer,
+      fx,
+      behindFx,
+      magicDim,
+      dip,
+      flash,
+      fighters: new Map(),
+      atmosphere: {
+        back: new Container(),
+        mid: new Container(),
+        front: new Container(),
+        setScreenOffset: () => {},
+      },
+      camZoom: 1,
+      camFocusX: 640,
+      camFocusY: 360,
+      camX: 640,
+      shakeX: 0,
+      shakeY: 0,
+      bgRatio: 1.05,
+      panMode: false,
+      cameraMode: 'A',
+      modeBClose: false,
+      lastW: 1280,
+      busy: false,
+    }) as unknown as { bgLayer: Container; root: Container; hide(): void; relayout(): void };
+
+    scene.hide();
+    expect(oldBgLayer.destroyed).toBe(true);
+    expect(scene.bgLayer.destroyed).toBe(false);
+    expect(() => scene.relayout()).not.toThrow();
+    expect(() => scene.hide()).not.toThrow();
+    scene.root.visible = true;
+    expect(() => scene.relayout()).not.toThrow();
+
+    const mainSrc = readText('src/main.ts');
+    const endingIdx = mainSrc.indexOf("await playDialogueById(data.chapter.dialogues?.ending, 'story');");
+    expect(endingIdx).toBeGreaterThan(-1);
+    const guardIdx = mainSrc.indexOf('if (myFlowSeq !== flowSeq) return false;', endingIdx);
+    expect(guardIdx).toBeGreaterThan(endingIdx);
+    const afterGuard = mainSrc.slice(guardIdx, guardIdx + 200);
+    expect(afterGuard).toContain("playBgm('victory');");
+    expect(afterGuard).toContain('syncDebugBgm();');
   });
 });

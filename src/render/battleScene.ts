@@ -487,8 +487,8 @@ export class BattleScene {
 
   hide() {
     this.root.visible = false;
-    this.flash.alpha = 0;
-    this.dip.alpha = 0;
+    if (!this.flash.destroyed) this.flash.alpha = 0;
+    if (!this.dip.destroyed) this.dip.alpha = 0;
     this.resetCamera();
     warAmbience.stop();
     const keepAtmo = new Set<Container>([this.atmosphere.back, this.atmosphere.mid, this.atmosphere.front]);
@@ -497,9 +497,19 @@ export class BattleScene {
       try { c.destroy({ children: true, texture: false, textureSource: false }); } catch { /* ignore */ }
     }
     this.fighters.clear();
+    this.bgLayer = new Container();
+    this.fx = new Container();
+    this.behindFx = new Container();
+    this.magicDim = new Graphics();
+    this.dip = new Graphics();
+    this.flash = new Graphics();
   }
   /** resize/旋轉：背景填滿新寬度，站位回中央安全區。 */
   relayout() {
+    if (!this.root.visible || !this.bgLayer || this.bgLayer.destroyed) {
+      this.lastW = W;
+      return;
+    }
     const ratio = this.lastW > 0 ? W / this.lastW : 1; // #26-A Pan世界座標隨W等比縮放
     for (const wrap of this.bgLayer.children as Container[]) {
       for (const bg of wrap.children as Sprite[]) {
@@ -526,6 +536,7 @@ export class BattleScene {
     const layout = !this.panMode && charger && (this.cameraMode === 'B' || fighters.some((f) => f.mounted))
       ? cavalryChargeLayout(W, charger.side) : null;
     for (const f of fighters) {
+      if (f.root.destroyed) continue;
       if (this.panMode) { f.homeX = panHomeX(W, f.side); if (ratio !== 1) f.root.x *= ratio; }
       else if (this.cameraMode === 'B' && this.modeBClose) { /* 近中交戰距維持 */ }
       else if (layout && charger) {
