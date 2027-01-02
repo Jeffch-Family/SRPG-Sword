@@ -171,4 +171,30 @@ describe('stage159: B-version style refresh Batch 1 (10 chars, 30 WebPs)', () =>
       expect(EXTERNAL_MAP_SPRITES[id], `EXTERNAL_MAP_SPRITES:${id}`).toBe(`assets/map/${id}.webp`);
     }
   });
+
+  it('ships all 6 Batch 5B WebPs (lise/silas), retires legacy portrait overrides, and guards extract-assets.mjs (50/50 B-version)', () => {
+    const BATCH5B_IDS = ['lise', 'silas'] as const;
+    for (const id of BATCH5B_IDS) {
+      for (const dir of ['portraits', 'face', 'map'] as const) {
+        const rel = `public/assets/${dir}/${id}.webp`;
+        expect(existsSync(urlOf(rel)), `missing ${rel}`).toBe(true);
+        expect(statSync(urlOf(rel)).size, `empty ${rel}`).toBeGreaterThan(1000);
+      }
+      expect(NEW_PORTRAITS[id], `NEW_PORTRAITS:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(portraitFor(id), `portraitFor:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(FACE_CROPS[id], `FACE_CROPS:${id}`).toBe(`assets/face/${id}.webp`);
+      expect(EXTERNAL_MAP_SPRITES[id], `EXTERNAL_MAP_SPRITES:${id}`).toBe(`assets/map/${id}.webp`);
+    }
+    const portraitsSrc = readText('src/assets/portraits.ts');
+    expect(portraitsSrc).not.toContain('HERO_PORTRAITS');
+    expect(portraitsSrc).not.toContain("from './portraits/lise.webp'");
+    const ext = readText('scripts/extract-assets.mjs');
+    for (const setName of ['PUBLIC_MAP_OVERRIDES', 'PUBLIC_FACE_OVERRIDES', 'PUBLIC_PORTRAIT_OVERRIDES'] as const) {
+      const m = ext.match(new RegExp(`const ${setName} = new Set\\(\\[([^\\]]+)\\]\\)`));
+      expect(m, `missing ${setName}`).toBeTruthy();
+      for (const id of BATCH5B_IDS) {
+        expect(m![1], `${setName}:${id}`).toContain(`'${id}'`);
+      }
+    }
+  });
 });

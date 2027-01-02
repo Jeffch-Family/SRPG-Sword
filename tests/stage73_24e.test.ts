@@ -13,7 +13,7 @@ describe('#24-E Style Lock 6人立繪/8幀/小人統一',()=>{
   it('6人立繪內嵌覆寫+8幀+小人全綁定',()=>{
     for(const id of SIX){
       expect(HERO_PORTRAITS[id].startsWith('data:image/webp;base64,'),id).toBe(true);
-      const refreshedExternal = ['kai', 'mio', 'barton', 'nia', 'sister_mio'].includes(id);
+      const refreshedExternal = ['kai', 'mio', 'barton', 'nia', 'sister_mio', 'lise'].includes(id);
       expect(NEW_PORTRAITS[id]).toBe(refreshedExternal ? `assets/portraits/${id}.webp` : HERO_PORTRAITS[id]);
       expect(SPRITES[id]).toBe(HERO_MAP_SPRITES[id]);
       for(const f of FRAMES) expect(ANIM[id][f as keyof typeof ANIM[string]]).toBe(HERO_ANIM[id][f as keyof typeof HERO_ANIM[string]]);
