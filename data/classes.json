@@ -843,5 +843,120 @@
       "cha": 0,
       "con": 30
     }
+  },
+  {
+    "id": "wyvern_rider",
+    "name": "飛龍騎士",
+    "movType": "flying",
+    "baseMov": 7,
+    "usableWeapons": [
+      "axe",
+      "lance"
+    ],
+    "traits": [
+      "flying",
+      "dragon"
+    ],
+    "growthBonuses": {
+      "hp": 15,
+      "str": 10,
+      "def": 10,
+      "con": 5
+    },
+    "statCaps": {
+      "hp": 64,
+      "str": 30,
+      "mag": 16,
+      "skl": 25,
+      "spd": 25,
+      "lck": 26,
+      "def": 28,
+      "res": 20,
+      "cha": 24,
+      "con": 22
+    }
+  },
+  {
+    "id": "paladin",
+    "name": "聖騎士",
+    "movType": "mounted",
+    "baseMov": 7,
+    "usableWeapons": [
+      "lance",
+      "sword"
+    ],
+    "traits": [
+      "mounted"
+    ],
+    "growthBonuses": {
+      "hp": 10,
+      "str": 5,
+      "def": 10,
+      "con": 5
+    },
+    "statCaps": {
+      "hp": 62,
+      "str": 28,
+      "mag": 22,
+      "skl": 28,
+      "spd": 28,
+      "lck": 30,
+      "def": 27,
+      "res": 26,
+      "cha": 30,
+      "con": 22
+    }
+  },
+  {
+    "id": "marshal",
+    "name": "大元帥",
+    "movType": "armored",
+    "baseMov": 5,
+    "usableWeapons": [
+      "lance",
+      "sword"
+    ],
+    "traits": [
+      "armored"
+    ],
+    "growthBonuses": {
+      "hp": 15,
+      "str": 10,
+      "def": 15,
+      "con": 5
+    },
+    "statCaps": {
+      "hp": 66,
+      "str": 29,
+      "mag": 18,
+      "skl": 26,
+      "spd": 24,
+      "lck": 28,
+      "def": 30,
+      "res": 24,
+      "cha": 30,
+      "con": 24
+    }
+  },
+  {
+    "id": "refugee",
+    "name": "難民",
+    "movType": "foot",
+    "baseMov": 4,
+    "usableWeapons": [],
+    "traits": [],
+    "growthBonuses": {},
+    "statCaps": {
+      "hp": 40,
+      "str": 10,
+      "mag": 10,
+      "skl": 10,
+      "spd": 10,
+      "lck": 10,
+      "def": 10,
+      "res": 10,
+      "cha": 10,
+      "con": 10
+    }
   }
 ]
