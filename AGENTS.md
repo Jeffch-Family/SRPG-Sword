@@ -44,6 +44,7 @@
 | **場景背景／CG 與 4A 外部音訊** | `public/assets/bg/*.webp`、`public/assets/audio/*.mp3`（6 新 BGM＋43 SE `.mp3`；舊 10 BGM 仍由 build 解碼） | 音訊授權紀錄位於 `public/assets/audio/LICENSES_AUDIO.md`；改動 SE 後必跑 `node scripts/convert-se-mp3.mjs`；新 BGM 禁寫入 >8 KB base64 至 `.ts` |
 
 - **派工與查圖鐵律**：查角色現行外觀一律先看上表生效圖檔（勿依檔名猜測）；派工給 Muse 網頁版時，於指令開頭固定要求先同步遠端 `main`，並讀取 `AGENTS.md`、`docs/STYLE_LOCK.md`、`docs/CHARACTERS_43.md`、`docs/CURRENT_TASK.md` 與現行生效基準圖。
+- **Ch.01–07 舊角 5 批 B 版翻新對接規則**：Ch.03–07 直接覆蓋 `public/assets/{portraits,face,map}/` 並跑 `npm run check:sprites` 驗證即可；Ch.01–02 舊 15 角隨翻新批次入庫時，由主程同步加入 `scripts/extract-assets.mjs` 外部優先白名單並將 `src/assets/portraits.ts` 改指 `assets/portraits/<id>.webp`，嚴防舊 base64 覆蓋。
 
 ## 4. 六大開發鐵律
 
@@ -59,8 +60,8 @@
    - 嚴禁自行腦補劇情、私改核心介面或擅選一邊；必須輸出標準【規格缺漏提問單】（附檔案＋行號、影響範圍、2 個建議選項與推薦項），由總監（Gemini 網頁版）與使用者拍板後，交由主程落盤入庫。
 4. **畫風鎖定與並排對照鐵律（防畫風漂移）**
    - 正式角色／場景美術固定由單一畫師管道（Muse）產出。
-   - 生圖必同時綁定 `docs/STYLE_LOCK.md`（低飽和重度戰記厚塗、地圖小人 3.5–4 頭身）＋**已驗收原六角／Ch.02 成品圖作為風格基準（Anchor）**。
-   - Ch.03 起嚴守 **4A 素材新舊分治**（嚴禁新增 >8 KB Base64 寫入 `src/assets/*.ts`，一律外部 `public/assets/**/*.webp`）；交件 PR 必附 **3 張送審聯絡表**（`review_01_characters.png` 含新角與既定原六角〔如蒼真／澪／巴頓〕並排立繪及**地圖小人同基線合照**、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`，詳見 `docs/QA_PLAYTEST_SPEC.md` §五），供總監（Gemini 網頁版）審核畫風、比例、線條與武器無誤後方可合併。
+   - 生圖必同時綁定 `docs/STYLE_LOCK.md`（**B 版日系賽璐璐＋輕厚塗、地圖小人 `2.5–3 頭身微 Q 日系戰棋比例`**，步行 `190×240`／騎乘 `256×240`、腳底／蹄底貼齊 `y=240`）＋**`ayaka` 與試畫 B 版 `valhart`（及已翻新基準角）作為風格基準（Anchor）**。
+   - Ch.03 起嚴守 **4A 素材新舊分治**（嚴禁新增 >8 KB Base64 寫入 `src/assets/*.ts`，一律外部 `public/assets/**/*.webp`）；交件 PR 必附 **3 張送審聯絡表**（`review_01_characters.png` 含新角與既定基準角〔如 `ayaka`／B 版 `valhart`／蒼真／澪／巴頓〕並排立繪及**地圖小人同基線合照**、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`，詳見 `docs/QA_PLAYTEST_SPEC.md` §五），供總監（Gemini 網頁版）審核畫風、比例、線條與武器無誤後方可合併。
 5. **測試、素材與授權 CI 鐵律**
    - 單元測試嚴禁讀取本地 `art-src` 等未入倉二進位檔（否則會擋 GitHub Pages 部署）。
    - 新增任何 `docs/*.md` 時，**必須同步登記於 `docs/README.md` 與 `docs/SPEC_AUTHORITY_INDEX.md`**，否則 `stage115` CI 紅燈。

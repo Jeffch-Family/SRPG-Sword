@@ -19,7 +19,7 @@ describe('stage107 規格聯動防再發',()=>{
   expect(w?.type).toBe('sword');
  });
  it('地圖小人比例與焦土定案',()=>{
-  expect(read('docs/STYLE_LOCK.md')).toContain('3.5–4 頭身');
+  expect(read('docs/STYLE_LOCK.md')).toContain('2.5–3 頭身');
   expect(json('data/chapters/chapter02.json').title).toContain('焦土與叛旗');
  });
  it('角色武器ID存在於weapons.json(道具除外)',()=>{

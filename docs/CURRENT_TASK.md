@@ -18,6 +18,9 @@
     - ② 背景檔名以 `bg_ch07_battle_plains.webp`、`bg_ch07_granary_camp.webp` 為準（已同步 `MAP_BG_SPEC.md`），並登記 4 個對話 `bg` 鍵複用（`ch07GranaryCamp` → `bg_ch07_granary_camp.webp`；`ch07GranaryVillage`〔封板 PR 微調〕／`ch07WestBridge`／`ch07SouthHill` → `bg_ch07_battle_plains.webp`）。
     - ③ 正式解除 `imperial_cavalier -> tsukasa` 權宜別名，登記 `imperial_cavalier`（`104`）、`ayaka`（`82`）、`valhart`（`104`）並納入 `scripts/check-sprite-metrics.mjs` L1 像素 CI。
     - ④ **Q1–Q3 選項 A 對話定案**：核可瓦爾哈特交戰台詞（`ch07_boss.json`）、`ch07_veterans_talk.json` 全播三句（巴頓／艾琳娜／瓦爾哈特，已對齊 `triggerVeteransValhartFlag` 鍵名）、5 份正式檔名落盤：`data/dialogues/ch07_opening.json`、`ch07_ayaka_arrive.json`、`ch07_veterans_talk.json`、`ch07_boss.json`、`ch07_ending.json`。
+  - **全作 B 版日系美術規格升級（2027-01-02 總監拍板，雙軌並行）**：
+    - 自 Ch.08 起全面採用 **B 版規格**，立繪／頭像定案「**日系賽璐璐＋輕厚塗**」（基準：`ayaka` 與試畫 B 版 `valhart`，俐落輪廓、披風紅飽和度與鎧甲高光略壓 10%）；地圖小人全面升級為 **`2.5–3 頭身微 Q 日系戰棋比例`**（騎乘坐騎同步微 Q 化，步行 `190×240`／騎乘 `256×240`、腳底／蹄底貼齊 `y=240` 且武器不低於 `y=240`、騎乘實體居中保留左右安全邊距）；`mapSpriteHeight`（步行 `81–84`、騎乘 `104`）維持不變。
+    - **Ch.01–07 既有 49 組角色分 5 批全面翻新**（僅覆蓋 `portraits/`、`face/`、`map/`，不動 8 幀戰鬥精靈與程式邏輯），與 Ch.08+ 開發雙軌並行、互不阻塞。Ch.01–02 舊 15 角入庫時同步加入 `scripts/extract-assets.mjs` 白名單與 `src/assets/portraits.ts` 外部路徑防舊 base64 覆寫。
   - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 瓦爾哈特詳情 `☆☆舊土巨劍 E40/40` 徽章間距略緊；③ 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
 
 ---

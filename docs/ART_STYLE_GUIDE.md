@@ -5,8 +5,8 @@
 ## 1. 核心畫風鎖定
 
 > 唯一權威見 `docs/STYLE_LOCK.md`，本節與其一致，衝突時以 STYLE_LOCK 為準。
-- **日系經典重度戰記 2D 動畫厚塗**：清晰深色輪廓線、柔和賽璐珞＋厚塗光影、沉穩戰場色調。
-- **明確禁止**歐美無輪廓線暗黑寫實油畫、Q 版大頭萌系、暴露亮色手遊風、亮色高飽和賽璐璐平塗。
+- **日系賽璐璐＋輕厚塗（2027-01-02 全作 B 版拍板規格）**：以 **`ayaka` 與試畫 B 版 `valhart`** 為風格基準——清晰俐落深色輪廓線、柔和賽璐珞分面＋輕厚塗光影層次、**披風紅飽和度與鎧甲高光略壓 10%**、沉穩戰場色調。
+- **明確禁止**：歐美無輪廓線暗黑寫實油畫、過度萌化／賣肉暴露亮色手遊風、廉價無層次高飽和平塗。**立繪與戰鬥 8 幀不 Q 化**；僅地圖小人採 `2.5–3 頭身微 Q 日系戰棋比例`（詳見 §7.1）。
 - 角色與背景光影一致：單一主光源、邊緣輪廓光克制、暗部保留筆觸層次；金屬用低飽和鋼灰與舊金，布料用沉色（深藍、酒紅、墨綠、灰褐）。
 - 禁止程式手繪人形／小兵混入厚塗風（既有鐵律）；無法生成同水準素材時停下回報，不以程式圖形冒充。
 
@@ -66,10 +66,11 @@ decayed bone, obsidian scales, violet demonic flames, eerie glowing eyes, realis
 
 > 敵方女性普通兵（帝國女修女／女天馬騎士／魔族女暗咒師）與女性輪廓暗黑魔物（黑翼妖鳥 Harpy／哀嚎女靈 Banshee）專用英文提示詞見 `docs/ENEMY_UNITS_AND_MONSTERS.md` §四（一律追加 `no fanservice, no revealing outfit`）。
 
-### Negative Prompt
+### Negative Prompt（僅立繪／戰鬥 8 幀適用；地圖小人依 §7.1 採 2.5–3 頭身微 Q）
 ```
-flat cel-shading, bright glossy anime colors, chibi, cute mascot style, vector illustration,
-coloring book, plastic 3D render, oversaturated neon, modern streetwear (except the teacher and school uniforms),
+western lineless dark oil painting, flat unshaded vector colors, overly bright glossy moe anime,
+fanservice, revealing outfit, chibi (for portraits & battle frames only), coloring book,
+plastic 3D render, oversaturated neon, modern streetwear (except the teacher and school uniforms),
 text, watermark, logo, deformed hands, extra fingers, duplicate character
 ```
 
@@ -96,9 +97,10 @@ text, watermark, logo, deformed hands, extra fingers, duplicate character
 
 ## 7. 地圖小人比例・立繪精靈一致・三形態分級產圖（#25-DOC・2026-12-26）
 
-### 7.1 戰棋地圖小人比例鎖定
-- 統一 **3.5–4 頭身紮實比例**（對標《尤特納》，不跨格互擋、敵我同風格同體量；細節與顯示高單一來源見 `docs/STYLE_LOCK.md` §2）。
-- 騎兵單位須具備一眼可辨之**馬匹側面剪影**（馬頭／馬身／四蹄／騎士分明），不得縮成步兵加馬頭的糊團。
+### 7.1 戰棋地圖小人比例鎖定（2027-01-02 B 版升級）
+- **統一 `2.5–3 頭身微 Q 日系戰棋比例`**（騎乘坐騎同步微 Q 化，大頭短腿、不跨格互擋、敵我同風格同體量；細節單一來源見 `docs/STYLE_LOCK.md` §2）。
+- **畫布、基線與安全邊距**：步行維持 **`190×240`**、騎乘與寬體敵軍維持 **`256×240`**；**腳底／蹄底貼齊 `y=240`（且武器／劍尖不得低於 `y=240`）**；騎乘小人實體寬度須集中於畫布中央、保留左右安全邊距，避免相鄰並排時互相遮擋。
+- 騎兵單位須具備一眼可辨之**馬匹側面剪影**（微 Q 比例下仍須馬頭／馬身／四蹄／騎士分明），不得縮成步兵加馬頭的糊團。
 
 ### 7.2 立繪與戰鬥精靈一致性鐵律
 - 敵將與雜兵戰鬥精靈之**性別、盔甲色系與頭盔造型必須與立繪及 `docs/CHARACTERS_43.md`、`docs/ENEMY_UNITS_AND_MONSTERS.md` 一致**，製圖前先對表、交付時並排目視核對。
@@ -108,8 +110,8 @@ text, watermark, logo, deformed hands, extra fingers, duplicate character
 - **核心主角群（鎖定 6 人）**：僅 **神城 蒼真（C01）、月見里 澪（C02）、早乙女 楓（C03）、白石 蓮（C04）、巴頓（C15）、蕾娜（C16）** 完整獨立繪製 T1／T3／T5 三形態＋對應必殺幀（見 BATTLE_ANIM_SPEC 必殺幀分級）；四表情差分鎖定核心 10–12 人。
 - **其餘配角與敵將**：鎖定單一登場形態＋職業徽章／武器特效區分，控管 14 章總工期與資源體積。造型進化細節仍留存於 `docs/APPEARANCE_EVOLUTION_42.md` 作為敘事與立繪飾件參考。
 
-## 8. 小人分級・站位安全線・擊殺回鏡（#26-A2 定案）
-- **地圖小人分級**：步兵顯示高微縮約 **13.5%**（基準 94→**81**，我方依身高 77–83），不跨格互擋；**騎兵/Boss 1.28x 步兵（104）**，馬匹側面剪影與 Boss 輪廓一眼可辨。單一來源 `src/core/viewport.ts` `MAP_SPRITE_H/mapSpriteHeight`（`MAP_INFANTRY_H=81`、`MAP_CAVALRY_H=104`、`MAP_BOSS_SCALE=1.28`）。
+## 8. 小人分級・站位安全線・擊殺回鏡（#26-A2 定案，B 版維持顯示高不變）
+- **地圖小人分級**：**B 版升級維持顯示高不變**——步兵基準 **81–84**（我方依身高 77–83，`soldier=81`、`ayaka=82`），不跨格互擋；**騎兵/Boss 1.28x 步兵（104）**，馬匹側面剪影與 Boss 輪廓一眼可辨。單一來源 `src/core/viewport.ts` `MAP_SPRITE_H/mapSpriteHeight`（`MAP_INFANTRY_H=81`、`MAP_CAVALRY_H=104`、`MAP_BOSS_SCALE=1.28`）。
 - **groundY 安全線**：戰鬥地面線一般地形降 40px、橋/河統一 648/656（#26-A3 低視角2倍寬木橋全景，橋面68%~92%+）；Top Safe-Zone 安全線 y=132，精靈畫布頂 clamp 防 HUD 擋頭（詳 `docs/BATTLE_ANIM_SPEC.md` #26-A2 節）。
 - **擊殺回鏡**：遠程擊殺消散後 300ms 回鏡至擊殺者側再結算，構圖不留空場。
 - **素材載入（#26-B）**：音檔/戰鬥幀/地圖小人 runtime 走外部檔（`assets/audio/`、`assets/sprites/{charId}/t1/`、`assets/map/`），build 時 `scripts/extract-assets.mjs` 由 base64 文字源解碼產生；runtime 禁 import base64 源，缺檔靜默/退 idle 降級不中斷。
