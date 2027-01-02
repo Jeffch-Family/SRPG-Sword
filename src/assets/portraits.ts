@@ -1,9 +1,6 @@
 // #23-A 新版立繪：標準 Vite 靜態模組 import（assetsInlineLimit=4096，不 inline 進主 JS）。
 // 8 張皆為使用者提供的 864×1152 RGBA WebP（3:4 透明去背），原檔保留不改內容。
-import kaede from './portraits/kaede.webp';
-import rena from './portraits/rena.webp';
 import lise from './portraits/lise.webp';
-import { GRAHAM_PORTRAIT as graham } from './grahamPortrait'; // #26-A6
 import imperialSpearman from './portraits/imperial_spearman.webp';
 import imperialArcher from './portraits/imperial_archer.webp';
 import banditAxe from './portraits/bandit_axe.webp';
@@ -14,10 +11,7 @@ import { resolveSpriteCharId } from './externalAssets';
 
 /** charId → 新版立繪 URL（內部 id 不變：kai=蒼真、nia=楓、sister_mio=蕾娜、boss_garem=葛雷姆）。 */
 export const NEW_PORTRAITS: Record<string, string> = {
-  nia: kaede,
-  sister_mio: rena,
   lise,
-  boss_garem: graham,
   soldier: imperialSpearman, // 帝國槍兵
   enemy_archer: imperialArcher,
   brigand: banditAxe,
@@ -41,12 +35,15 @@ export const NEW_PORTRAITS: Record<string, string> = {
   ayaka: 'assets/portraits/ayaka.webp',
   valhart: 'assets/portraits/valhart.webp',
   imperial_cavalier: 'assets/portraits/imperial_cavalier.webp',
-  ...HERO_PORTRAITS, // #24-E 尚未翻新之舊核心角色（nia / sister_mio / lise）
-  // 2027-01-02 全作 B 版翻新 Batch 1：外部 WebP 優先覆寫舊內嵌 base64（解除 kai/mio/barton/shiori 內嵌覆寫）
+  ...HERO_PORTRAITS, // #24-E 尚未翻新之舊核心角色（lise，待 Batch 4–5）
+  // 2027-01-02 全作 B 版翻新 Batch 1 & 3：外部 WebP 優先覆寫舊內嵌 base64（解除 kai/mio/barton/shiori/nia/sister_mio/boss_garem 內嵌覆寫）
   kai: 'assets/portraits/kai.webp',
   mio: 'assets/portraits/mio.webp',
   barton: 'assets/portraits/barton.webp',
   shiori: 'assets/portraits/shiori.webp',
+  nia: 'assets/portraits/nia.webp',
+  sister_mio: 'assets/portraits/sister_mio.webp',
+  boss_garem: 'assets/portraits/boss_garem.webp',
 };
 
 /** #23-G 單一權威錨點表：每位角色獨立 {x,y,scale}，禁止共用水平偏移。
