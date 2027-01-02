@@ -1,17 +1,22 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.01–Ch.07 封板串接主線（副標 `Ch.01–07`｜`JS err=0`）｜Ch.08《雙星墜落・大平原會戰》Wave 5B 啟動中（嚴守 L3 PASS 前不串接 `CHAPTER_ORDER`）**
-- **上一階段成果（Ch.01–Ch.07 封板串接主線＋Wave 3B/4A/5A＋PR #70–#96 全綠合併）**：
+- **目前階段**：Milestone — **Ch.01–Ch.08 封板串接主線（副標 `Ch.01–08`｜`JS err=0`）｜Wave 5B 完工｜全作 50/50 B 版統一｜下一階段：Ch.09《黎明堡陷落與反擊》盤點與藍圖定案**
+- **上一階段成果（Ch.01–Ch.08 封板串接主線＋Wave 3B/4A/5A/5B＋全作 50/50 B 版統一）**：
   - **PR #70–#72**：Act 1（Ch.01–Ch.05）串接主線 `CHAPTER_ORDER`、W3B-01 完工、`mio` 戰鬥 8 幀修正受 `PUBLIC_SPRITE_OVERRIDES` 保護、`AGENTS.md` §3.5 資產真值表補齊。
   - **PR #74–#77（Wave 3B）**：`W3B-02`（成長／BEXP／演習／`data/forge.json`／經濟與 Wlv 校準）、`W3B-03`（點名簿＋宿敵命運線／擊破星／28 組固定 3 格支援／室內騎兵懲罰）、`W3B-04`（iOS `GainNode`／43 個 SE `.mp3`／切頁靜音／設定滑桿與標題 Credits）。
   - **PR #78–#83（Wave 4A＋Ch.06 L1.5/L2 QA）**：Ch.06 外部美術與對話入庫、`W4-01`–`W4-04`、`scripts/check-sprite-metrics.mjs` L1 像素 CI、L1.5 BFS 可達性修復（`stage150`）、`propLayer` 插畫互動物件與貼圖快取毒化修正，獲總監 L3 條件式 ALL PASS。
   - **PR #84–#85（4 項實機視聽與地圖修正＋全文件同步）**：Ch.01 要塞底圖保護與 `plainFortress` 路由、6/6 章節獨立 BGM＋雙槽無縫循環、零黑幀轉場與 `keepAtmo` 連戰防崩潰、武器打擊音效分流與 10 檔戰鬥 SE 柔化重壓製；17 份權威文件 P0–P2 全同步。
   - **Ch.06 封板與完售收尾（PR #86 `44742c0` `stage152`＋PR #87 `4492f52` `stage153`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 `Ch.01–06`；並補齊時光回溯還原鐵柵門／潛行警戒／地形／已觸發增援、奧蕾莉亞 `💬` 頭頂浮標與目標欄提示、Ch.06 邊境演習預設，以及根目錄 `README.md` 與 `public/manifest.json` 同步。
-  - **Ch.07 封板與 L2/L3 終審 PASS（PR #88–#96＋Ch.07 封板 PR）**：
+  - **Ch.07 封板與 L2/L3 終審 PASS（PR #88–#97）**：
     - Wave 5A（Step 0 **#88** `b4147d5` → `W5-01` **#90** `43bb714` → `W5-02` **#91** `edb49b2` → `W5-03` **#92** `2612a96` → `W5-04` **#93** `080b344`）＋ Muse **PR #89** `9dfbb9c`（5 份對話 JSON）＋ 36 份外部 WebP 接線 **PR #94** `c5b3332`。
     - L2 實機 QA 熱修：**PR #95** `536e841`（清場 `#forecast`/`#unit-detail`/`#confirm-modal` 殘留浮層）、**PR #96** `dc3bfe6`（修正 `BattleScene.hide()` 銷毀 `bgLayer` 後 `relayout()` crash，並於結算畫面恢復 `bgm_victory.mp3`）。
-    - **L2 實機 QA 指標（`?qa=1` 正式建置，A–J 全過）**：`console_errors=0`、`page_errors=0`、`HTTP>=400=0`、`broken_imgs=0`、`audio_errors=0`、`min_brightness_overall=70.8`（0 黑屏）；`__battlePerf` 近戰 `gateMs=0 / firstFrameMs=9 / gateCached=true`、遠程弓 `gateMs=0 / firstFrameMs=2 / gateCached=true`（`arrowHit=true`、`clash=false`）；**148 檔／764 測試全綠**（封板 PR 同步驗證）。
+    - **L2 實機 QA 指標（`?qa=1` 正式建置，A–J 全過）**：`console_errors=0`、`page_errors=0`、`HTTP>=400=0`、`broken_imgs=0`、`audio_errors=0`、`min_brightness_overall=70.8`（0 黑屏）；`__battlePerf` 近戰 `gateMs=0 / firstFrameMs=9 / gateCached=true`、遠程弓 `gateMs=0 / firstFrameMs=2 / gateCached=true`（`arrowHit=true`、`clash=false`）；**148 檔／764 測試全綠**（封板 PR #97 `42ba7a0` 同步驗證）。
     - **總監 L3 終審裁決（2027-01-02）：Ch.07 正式 PASS**，核准串接 `chapter07` 至 `CHAPTER_ORDER`、標題副標更新為 **`Ch.01–07`**，並順手將 `ch07GranaryVillage` 改指 `bg_ch07_battle_plains.webp`（避免 A1 開場提前露出跪地葛雷姆）。4 項次要視覺備註（A1 複用營地背景、H1 既有戴盔頭像、D 徽章間距略緊、I3 手機 `?qa=1` `DEBUG` 鈕重疊）均不擋關。
+  - **Ch.08 封板與 L2/L3 終審 PASS（PR #106–#113＋Ch.08 封板 PR）**：
+    - Wave 5B（Step 0 **#106** `9bb3c8d` → `W5B-01` **#107** `256f018` → `W5B-02` **#108** `ff9d52a` → `W5B-03` **#110** `38adb67` → `W5B-04` **#111** `8eda5a7`）＋ Muse **PR #109** `b0c2187`（5 份對話）＋ **PR #112** `d1f9a4f`（64 檔 WebP、Batch 5B 舊內嵌退場達成 **50/50 B 版統一**、5 份對話接線、L1 CI 擴充）。
+    - L2 實機 QA 熱修：**PR #113** `2d8a01b`（`gaius.wlv` `12 → 14` 合法裝備 `imperial_heavy_lance`，並於 `stage163` 新增全場非難民單位裝備合法性守衛）。
+    - **L2 實機 QA 指標（`?qa=1` 正式建置，A–J 全過）**：`console_errors=0`、`page_errors=0`、`HTTP>=400=0`、`broken_imgs=0`、`audio_errors=0`（載入 `52` 筆音訊）；`__battlePerf` 近戰 `gateMs=0 / firstFrameMs=5`、遠程弓 `gateMs=0 / firstFrameMs=3`（`arrowHit=true`、`clash=false`）、動畫 OFF `gateMs=0 / firstFrameMs=1`；亮度 `minAvg=72.56–97.76`（0 黑幀）；`FLAG_RIVAL1_CH08_TALK=true`、`visitedVillages=["ch08_supply_station"]`、Turn 3 `roland` 登場、中斷存檔重載無殘留；**154 檔／795 測試全綠**。
+    - **總監 L3 終審裁決（2027-01-02）：Ch.08 正式 PASS**，封板 PR 順修 3 項純資料細節（`ch08_opening.json` 移除變數名、`ch08_roland_arrive.json` 移除 `Turn 3 援軍事件——`、`refugee` `baseMov`／`baseStats.mov` `4 → 2` 拉高護送張力至 Turn 3–4），並正式串接 `chapter08` 至 `CHAPTER_ORDER`、標題副標更新為 **`Ch.01–08`**。
 - **目前待辦／低優先追蹤清單**：
   - **本輪總監拍板裁決（2026-12-31 定案，Q1–Q3 皆選項 A）**：
     - ① `valhart` 維持騎乘版（`great_knight` / `movType: mounted` / `mov: 7` / `mapSpriteHeight: 104` / `RIDER_HEAD_HEIGHT: 292`），已同步更新 `ROSTER_ID_MASTER.md`、`CHARACTERS_43.md`、`APPEARANCE_EVOLUTION_42.md` 與 `LEVEL_DESIGN_CH02_14.md`。
@@ -32,7 +37,7 @@
 
 ---
 
-## 【本輪工單：Ch.08《雙星墜落・大平原會戰》與 Wave 5B】
+## 【本輪工單：Ch.08《雙星墜落・大平原會戰》與 Wave 5B（已封板 PASS）】
 
 > **總監核發 4 項 SSOT 拍板（2027-01-02，全採選項 A）＋ `tsubasa (24,3)` 補充裁決**：
 > 1. **`chapter08` 商店**：`armory` 前 3 格含 `naginata`（`["silver_naginata"(2), "naginata"(3), "steel_halberd"(2), "steel_sword"(3), "steel_lance"(3), "steel_axe"(3), "steel_bow"(2), "fire_tome"(2), "mend_staff"(2)]`，嚴禁 `hammer`/`whip`/`ice`）；道具屋 `vulnerary`(5)、`elixir`(2)、`chest_key`(2)、`revive_potion`(1, `classicOnly`)；`silver_wind_tome` 與 `radiance_tome` 改由敵軍 #8、#11 必掉。
@@ -40,12 +45,12 @@
 > 3. **`marshal`（蓋烏斯）**：步行重甲大元帥（`movType: "armored"`、`baseMov: 5`、`usableWeapons: ["lance", "sword"]`、`traits: ["armored"]`、畫幅 `190×240`／`mapSpriteHeight: 84`）。
 > 4. **撤退保護與複合勝利**：`tsukasa`/`gaius`/`makoto`/`tsubasa`/`saku`/`homura` 一律開 HP 歸零擊退撤退保護；`barto` 鎖定 **Ch.08 戰死（無撤退保護，必掉 `beast_bone_axe`）**；`tsubasa (24,3)` 取代原帝國收縮第 1 波 `imperial_pegasus (24,3)`；複合勝利＝`≥1 組難民撤離 AND 擊破任一翼主將（tsukasa/gaius/saku/homura/barto）`；6 組難民全存活獎勵 `first_sun_tachi`；難民全滅敗北。
 
-### 【主程任務】（Antigravity｜逐單獨立分支 PR，CI 雙綠 squash merge 進 `main`；**L3 PASS 前嚴禁串接 `CHAPTER_ORDER` 或修改 `index.html` 副標 `Ch.01–07`**）
+### 【主程任務】（Antigravity｜逐單獨立分支 PR，CI 雙綠 squash merge 進 `main`；**已通過 L3 終審並封板串接 `CHAPTER_ORDER`／`Ch.01–08`**）
 - [x] **Step 0｜Ch.08 30×20 藍圖與工單落盤（`docs/ch08-blueprint-and-workorders`）**：寫入 `docs/LEVEL_DESIGN_CH02_14.md` §九、更新 §二狀態、`docs/SPEC_AUTHORITY_INDEX.md`、`docs/WEAPONS_SPEC.md` 與 `docs/CURRENT_TASK.md`（基準確認：150 檔／777 測試全綠、`check:sprites` PASS）。
 - [x] **`W5B-01`｜Ch.08 基礎資料（`wyvern_rider` 等 4 新職、9 把新武器／`halberd` tags、`silver_naginata` 鍛冶、`chapter08` 商店）**（PR #107 `256f018`，`stage160`）
 - [x] **`W5B-02`｜Ch.08 專屬規則（雙宿敵全 AI 避開難民、HP 歸零擊退撤退保護、`FLAG_RIVAL1_CH08_TALK`／`FLAG_RIVAL2_CH08_REN_TALK` 雙保險）**（PR #108 `ff9d52a`，`stage161`）
 - [x] **`W5B-03`｜護送 6 組難民複合勝敗、追擊難民 `objective_hunter`、Turn 3/6/9 收縮、6/6 全存活獎勵（☆初陽太刀）與 Turn 3/6/7 援軍**（PR #110 `38adb67`，`stage162`）
-- [x] **`W5B-04`｜Ch.08 角色／技能／資產登記、`data/chapters/chapter08.json` 組裝、`?qa=1` Lv.17、L1.5 BFS/平衡 CI**（PR #111 `8eda5a7`、`stage163`；**64 檔 WebP、5 份對話接線、`MAP_BG_SPEC.md` 同步與 Batch 5B 舊內嵌退場已收斂；L2 `ch08_qa_overview.png` 與 `CHAPTER_ORDER` 封板待總監 L3 PASS 後執行**）
+- [x] **`W5B-04`｜Ch.08 角色／技能／資產登記、`data/chapters/chapter08.json` 組裝、`?qa=1` Lv.17、L1.5 BFS/平衡 CI、L2/L3 終審封板**（PR #111 `8eda5a7`、`stage163`、PR #112 `d1f9a4f` 64 檔 WebP 與 5 對話接線、PR #113 `2d8a01b` `gaius.wlv=14` 熱修；**封板 PR 順修 3 項 JSON 並正式串接 `CHAPTER_ORDER` 與 `Ch.01–08` 副標**）
 
 ### 【平行外包任務】（Muse AI Agent 網頁版｜`feat/muse-ch08-art`，PR #109 `b0c2187`＋64 檔 WebP 總監終審 PASS 已入庫）
 - [x] **Batch 5B 舊主角補完（2 組、6 檔 WebP）**：`lise`、`silas`（各 `face`/`map`/`portraits`）。

@@ -31,7 +31,8 @@ describe('campaign / shop', () => {
     expect(nextChapterId('chapter04')).toBe('chapter05');
     expect(nextChapterId('chapter05')).toBe('chapter06');
     expect(nextChapterId('chapter06')).toBe('chapter07');
-    expect(nextChapterId('chapter07')).toBeNull();
+    expect(nextChapterId('chapter07')).toBe('chapter08');
+    expect(nextChapterId('chapter08')).toBeNull();
   });
   it('buy deducts gold and sends item to convoy; insufficient gold fails', () => {
     const data = loadGameData();

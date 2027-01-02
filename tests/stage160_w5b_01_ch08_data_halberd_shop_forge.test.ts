@@ -30,7 +30,7 @@ describe('W5B-01: Ch.08 基礎資料（4 新職、9 新武器／halberd tags、s
 
     const refugee = data.classes.get('refugee');
     expect(refugee?.movType).toBe('foot');
-    expect(refugee?.baseMov).toBe(4);
+    expect(refugee?.baseMov).toBe(2);
     expect(refugee?.usableWeapons).toEqual([]);
     expect(shouldHidePromotionTrack({ classId: 'refugee' })).toBe(true);
   });

@@ -942,7 +942,7 @@
     "id": "refugee",
     "name": "難民",
     "movType": "foot",
-    "baseMov": 4,
+    "baseMov": 2,
     "usableWeapons": [],
     "traits": [],
     "growthBonuses": {},
