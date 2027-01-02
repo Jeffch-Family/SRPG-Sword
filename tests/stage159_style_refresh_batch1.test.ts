@@ -149,4 +149,26 @@ describe('stage159: B-version style refresh Batch 1 (10 chars, 30 WebPs)', () =>
       }
     }
   });
+
+  it('ships all 18 Batch 5 monster WebPs across portraits/, face/, and map/ with external resolution', () => {
+    const BATCH5_IDS = [
+      'dark_wyvern',
+      'dire_wolf',
+      'evil_eye',
+      'jail_spider',
+      'ogre_beast',
+      'skeleton',
+    ] as const;
+    for (const id of BATCH5_IDS) {
+      for (const dir of ['portraits', 'face', 'map'] as const) {
+        const rel = `public/assets/${dir}/${id}.webp`;
+        expect(existsSync(urlOf(rel)), `missing ${rel}`).toBe(true);
+        expect(statSync(urlOf(rel)).size, `empty ${rel}`).toBeGreaterThan(1000);
+      }
+      expect(NEW_PORTRAITS[id], `NEW_PORTRAITS:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(portraitFor(id), `portraitFor:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(FACE_CROPS[id], `FACE_CROPS:${id}`).toBe(`assets/face/${id}.webp`);
+      expect(EXTERNAL_MAP_SPRITES[id], `EXTERNAL_MAP_SPRITES:${id}`).toBe(`assets/map/${id}.webp`);
+    }
+  });
 });
