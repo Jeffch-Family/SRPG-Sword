@@ -23,9 +23,10 @@
     - **Ch.01–07 既有 49 組角色分 5 批全面翻新**（僅覆蓋 `portraits/`、`face/`、`map/`，不動 8 幀戰鬥精靈與程式邏輯），與 Ch.08+ 開發雙軌並行、互不阻塞。
       - **[x] Batch 1（10 組、30 檔 WebP，總監 PASS 入庫，PR #99 `0b2a328`；補裁置中 `face/` 已覆蓋）**：`valhart`、`imperial_cavalier`、`kai`、`mio`、`shiori`、`barton`、`elena`、`saku`、`ren`、`tsukasa`；已於 `NEW_PORTRAITS` 解除 `kai`/`mio`/`barton`/`shiori` 舊內嵌覆寫、於 `scripts/extract-assets.mjs` 加入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES` 防 build 舊 base64 覆蓋，並於 `NON_BATTLE_MAP_CHARS` 登記 `shiori` 地圖小人。
       - **[x] Batch 2（10 組、30 檔 WebP，總監 PASS 入庫，PR #100 `2349901`；補裁置中 `face/` 已覆蓋）**：`marcus`、`kotone`、`hayato`、`kenta`、`noah`、`aurelia`、`reina`、`dominic`、`riku`、`suzu`（無 `heroPortraits.ts` 與舊 base64 重疊）。
-      - **[x] Batch 3（10 組、30 檔 WebP，總監 PASS 入庫）**：`barto`、`boss_garem`、`gareth`、`lilith`、`makoto`、`mars`、`nia`、`onizuka`、`sister_mio`、`viktor`；已解除 `nia`/`sister_mio`/`boss_garem` 舊內嵌／`grahamPortrait` 覆寫並加入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES`（累計 **Batch 1–3 共 30 組、90 檔 WebP** 已入庫；僅 `lise` 仍暫留 `HERO_PORTRAITS` 待 Batch 4–5）。
+      - **[x] Batch 3（10 組、30 檔 WebP，總監 PASS 入庫，PR #103 `d336f8a`）**：`barto`、`boss_garem`、`gareth`、`lilith`、`makoto`、`mars`、`nia`、`onizuka`、`sister_mio`、`viktor`；已解除 `nia`/`sister_mio`/`boss_garem` 舊內嵌／`grahamPortrait` 覆寫並加入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES`（累計 **Batch 1–3 共 30 組、90 檔 WebP** 已入庫；僅 `lise` 仍暫留 `HERO_PORTRAITS`）。
       - **`face/*.webp`（`256×256`）硬性置中規範（2027-01-02 總監補充，PR #102 `7af4e61`）**：已寫入 `STYLE_LOCK.md`／`ART_STYLE_GUIDE.md`／`QA_PLAYTEST_SPEC.md`（由 `864×1152` 立繪裁切、`x ≈ 128 ±8px`、下緣貼齊 `y=256`、禁單側留白偏邊與硬平移懸空切邊），並於 `scripts/check-sprite-metrics.mjs` 加上 `256×256`/`y=256` 檢查與非阻斷重心 warning 遙測；Batch 1–3 全數 30 張補裁置中 `face/*.webp` 已覆蓋入庫。
-      - **[ ] Batch 4–5**：待 Muse 交付與總監 PASS（`lise` 等剩餘舊角同步加白名單與外部立繪路徑）。
+      - **[x] Batch 4（10 組、30 檔 WebP，總監 PASS 入庫）**：`soldier`、`enemy_archer`、`enemy_mage`、`brigand`、`imperial_cleric`、`demon_warrior`、`demon_shaman`、`demon_archer`、`demon_dark_knight`、`harpy`；已將 `soldier`/`enemy_archer`/`enemy_mage`/`brigand` 由舊 Vite 靜態 import 改指外部 `assets/portraits/<id>.webp` 並加入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES`（累計 **Batch 1–4 共 40 組、120 檔 WebP** 已入庫；僅 `lise` 仍暫留 `HERO_PORTRAITS`）。
+      - **[ ] Batch 5**：待 Muse 交付與總監 PASS（剩餘 9 組舊角，含 `lise`、`silas` 等；`lise` 同步解除 `HERO_PORTRAITS` 並加白名單與外部立繪路徑）。
   - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 瓦爾哈特詳情 `☆☆舊土巨劍 E40/40` 徽章間距略緊；③ 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
 
 ---

@@ -1,10 +1,6 @@
 // #23-A 新版立繪：標準 Vite 靜態模組 import（assetsInlineLimit=4096，不 inline 進主 JS）。
 // 8 張皆為使用者提供的 864×1152 RGBA WebP（3:4 透明去背），原檔保留不改內容。
 import lise from './portraits/lise.webp';
-import imperialSpearman from './portraits/imperial_spearman.webp';
-import imperialArcher from './portraits/imperial_archer.webp';
-import banditAxe from './portraits/bandit_axe.webp';
-import imperialMage from './portraits/imperial_mage.webp';
 import { HERO_PORTRAITS } from './heroPortraits'; // #24-E Style Lock 尚未翻新之舊立繪內嵌覆寫
 import { FACE_CROPS } from './faceCrops'; // #26-A7 真臉部裁切圖
 import { resolveSpriteCharId } from './externalAssets';
@@ -12,10 +8,10 @@ import { resolveSpriteCharId } from './externalAssets';
 /** charId → 新版立繪 URL（內部 id 不變：kai=蒼真、nia=楓、sister_mio=蕾娜、boss_garem=葛雷姆）。 */
 export const NEW_PORTRAITS: Record<string, string> = {
   lise,
-  soldier: imperialSpearman, // 帝國槍兵
-  enemy_archer: imperialArcher,
-  brigand: banditAxe,
-  enemy_mage: imperialMage,
+  soldier: 'assets/portraits/soldier.webp', // 帝國槍兵
+  enemy_archer: 'assets/portraits/enemy_archer.webp',
+  brigand: 'assets/portraits/brigand.webp',
+  enemy_mage: 'assets/portraits/enemy_mage.webp',
   ren: 'assets/portraits/ren.webp', silas: 'assets/portraits/silas.webp', tsukasa: 'assets/portraits/tsukasa.webp',
   riku: 'assets/portraits/riku.webp', suzu: 'assets/portraits/suzu.webp', elena: 'assets/portraits/elena.webp', viktor: 'assets/portraits/viktor.webp',
   hayato: 'assets/portraits/hayato.webp', gareth: 'assets/portraits/gareth.webp', lilith: 'assets/portraits/lilith.webp',

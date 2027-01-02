@@ -10,10 +10,10 @@ const ALL12 = ['kai','barton','nia','mio','sister_mio','lise','soldier','brigand
 
 describe('#23-A-Final 雜兵立繪與12人半身詳細頁', () => {
   it('4雜兵 import 對映＋焦點，12人立繪齊全', () => {
-    expect(String(NEW_PORTRAITS.soldier)).toContain('imperial_spearman');
-    expect(String(NEW_PORTRAITS.enemy_archer)).toContain('imperial_archer');
-    expect(String(NEW_PORTRAITS.brigand)).toContain('bandit_axe');
-    expect(String(NEW_PORTRAITS.enemy_mage)).toContain('imperial_mage');
+    expect(NEW_PORTRAITS.soldier).toBe('assets/portraits/soldier.webp');
+    expect(NEW_PORTRAITS.enemy_archer).toBe('assets/portraits/enemy_archer.webp');
+    expect(NEW_PORTRAITS.brigand).toBe('assets/portraits/brigand.webp');
+    expect(NEW_PORTRAITS.enemy_mage).toBe('assets/portraits/enemy_mage.webp');
     for (const id of ALL12) {
       expect(portraitFor(id), id).toBeTruthy();
       expect(CHARACTER_PORTRAIT_ANCHOR[id], id).toBeTruthy();
