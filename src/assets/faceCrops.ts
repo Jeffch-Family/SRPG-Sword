@@ -50,4 +50,9 @@ export const FACE_CROPS: Record<string, string> = {
   ayaka: 'assets/face/ayaka.webp',
   valhart: 'assets/face/valhart.webp',
   imperial_cavalier: 'assets/face/imperial_cavalier.webp',
+  roland: 'assets/face/roland.webp',
+  tsubasa: 'assets/face/tsubasa.webp',
+  gaius: 'assets/face/gaius.webp',
+  homura: 'assets/face/homura.webp',
+  imperial_pegasus: 'assets/face/imperial_pegasus.webp',
 };

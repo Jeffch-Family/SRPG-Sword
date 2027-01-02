@@ -3716,5 +3716,386 @@
       "fxPreset": "generic_crit",
       "cutinOffsetY": 0
     }
+  },
+  {
+    "id": "roland",
+    "name": "羅蘭",
+    "fullName": "羅蘭",
+    "title": "孤高龍騎士",
+    "classId": "wyvern_rider",
+    "faction": "player",
+    "level": 12,
+    "baseStats": {
+      "hp": 38,
+      "str": 16,
+      "mag": 3,
+      "skl": 13,
+      "spd": 13,
+      "lck": 9,
+      "def": 14,
+      "res": 6,
+      "cha": 11,
+      "con": 13,
+      "mov": 7
+    },
+    "growthRates": {
+      "hp": 85,
+      "str": 60,
+      "mag": 10,
+      "skl": 45,
+      "spd": 45,
+      "lck": 35,
+      "def": 50,
+      "res": 20,
+      "cha": 40,
+      "con": 10
+    },
+    "wlv": 9,
+    "wlvGrowth": 35,
+    "weaponTypes": [
+      "axe",
+      "lance"
+    ],
+    "traits": [
+      "flying",
+      "dragon"
+    ],
+    "skillIds": [
+      "roland_dragon_strike"
+    ],
+    "inventory": [
+      "sky_halberd",
+      "vulnerary"
+    ],
+    "colorTheme": "#5a6a8a",
+    "isProtected": false,
+    "isNamed": true,
+    "promotionStage": 2,
+    "promotionRoute": "roland",
+    "promotionLine": [
+      "馭風見習",
+      "飛龍騎士",
+      "暗鱗龍騎",
+      "黑鱗龍騎將",
+      "蒼穹龍王"
+    ],
+    "portrait": "assets/portraits/roland.webp",
+    "mapSprite": "assets/map/roland.webp",
+    "battleSprite": "assets/sprites/roland/t1/",
+    "ultStyle": {
+      "tier": "hero",
+      "cutin": true,
+      "quote": "「龍翼重擊，山崩地裂！」",
+      "themeColor": "#5a6a8a",
+      "accentColor": "#ffb03c",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "tsubasa",
+    "name": "桐生 翼",
+    "fullName": "桐生 翼",
+    "title": "帝國空騎隊長",
+    "classId": "pegasus_knight",
+    "faction": "enemy",
+    "level": 14,
+    "baseStats": {
+      "hp": 36,
+      "str": 14,
+      "mag": 5,
+      "skl": 15,
+      "spd": 17,
+      "lck": 10,
+      "def": 10,
+      "res": 13,
+      "cha": 11,
+      "con": 8,
+      "mov": 7
+    },
+    "growthRates": {
+      "hp": 65,
+      "str": 45,
+      "mag": 15,
+      "skl": 55,
+      "spd": 60,
+      "lck": 40,
+      "def": 30,
+      "res": 45,
+      "cha": 40,
+      "con": 5
+    },
+    "wlv": 9,
+    "wlvGrowth": 30,
+    "weaponTypes": [
+      "lance",
+      "sword"
+    ],
+    "traits": [
+      "flying"
+    ],
+    "skillIds": [
+      "kiryu_sky_lance"
+    ],
+    "inventory": [
+      "steel_halberd",
+      "vulnerary"
+    ],
+    "colorTheme": "#d4a83b",
+    "isProtected": false,
+    "isNamed": true,
+    "portrait": "assets/portraits/tsubasa.webp",
+    "mapSprite": "assets/map/tsubasa.webp",
+    "battleSprite": "assets/sprites/tsubasa/t1/",
+    "ultStyle": {
+      "tier": "boss",
+      "cutin": true,
+      "quote": "「為了黑羽大人，墜落吧！」",
+      "themeColor": "#ffd76a",
+      "accentColor": "#ffffff",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "gaius",
+    "name": "蓋烏斯",
+    "fullName": "蓋烏斯",
+    "title": "帝國大元帥",
+    "classId": "marshal",
+    "faction": "enemy",
+    "level": 16,
+    "baseStats": {
+      "hp": 48,
+      "str": 18,
+      "mag": 4,
+      "skl": 15,
+      "spd": 11,
+      "lck": 11,
+      "def": 16,
+      "res": 10,
+      "cha": 16,
+      "con": 15,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 85,
+      "str": 55,
+      "mag": 10,
+      "skl": 45,
+      "spd": 30,
+      "lck": 35,
+      "def": 55,
+      "res": 30,
+      "cha": 50,
+      "con": 10
+    },
+    "wlv": 12,
+    "wlvGrowth": 30,
+    "weaponTypes": [
+      "lance",
+      "sword"
+    ],
+    "traits": [
+      "armored"
+    ],
+    "skillIds": [
+      "gaius_imperial_lance"
+    ],
+    "inventory": [
+      "imperial_heavy_lance"
+    ],
+    "colorTheme": "#2a2f3a",
+    "isProtected": false,
+    "isNamed": true,
+    "portrait": "assets/portraits/gaius.webp",
+    "mapSprite": "assets/map/gaius.webp",
+    "battleSprite": "assets/sprites/gaius/t1/",
+    "ultStyle": {
+      "tier": "boss",
+      "cutin": true,
+      "quote": "「帝國的盾，由我一人扛！」",
+      "themeColor": "#2a2f3a",
+      "accentColor": "#d8a83c",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "homura",
+    "name": "真田 炎",
+    "fullName": "真田 炎",
+    "title": "焦土爆炎魔導",
+    "classId": "mage",
+    "faction": "enemy2",
+    "level": 16,
+    "baseStats": {
+      "hp": 38,
+      "str": 4,
+      "mag": 17,
+      "skl": 14,
+      "spd": 13,
+      "lck": 8,
+      "def": 9,
+      "res": 14,
+      "cha": 10,
+      "con": 8,
+      "mov": 5
+    },
+    "growthRates": {
+      "hp": 60,
+      "str": 10,
+      "mag": 65,
+      "skl": 45,
+      "spd": 45,
+      "lck": 25,
+      "def": 25,
+      "res": 45,
+      "cha": 30,
+      "con": 5
+    },
+    "wlv": 10,
+    "wlvGrowth": 35,
+    "weaponTypes": [
+      "fire",
+      "dark"
+    ],
+    "traits": [],
+    "skillIds": [
+      "sanada_ash_burst"
+    ],
+    "inventory": [
+      "scorched_fire_chain"
+    ],
+    "colorTheme": "#ff5a1f",
+    "isProtected": false,
+    "isNamed": true,
+    "portrait": "assets/portraits/homura.webp",
+    "mapSprite": "assets/map/homura.webp",
+    "battleSprite": "assets/sprites/homura/t1/",
+    "ultStyle": {
+      "tier": "boss",
+      "cutin": true,
+      "quote": "「燒吧，把帝都燒成灰燼！」",
+      "themeColor": "#ff5a1f",
+      "accentColor": "#2e2a30",
+      "fxPreset": "magic_fire",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "imperial_pegasus",
+    "name": "帝國天馬騎",
+    "title": "帝國空軍",
+    "classId": "pegasus_knight",
+    "faction": "enemy",
+    "level": 8,
+    "baseStats": {
+      "hp": 25,
+      "str": 9,
+      "mag": 2,
+      "skl": 9,
+      "spd": 11,
+      "lck": 6,
+      "def": 6,
+      "res": 9,
+      "cha": 5,
+      "con": 7,
+      "mov": 7
+    },
+    "growthRates": {
+      "hp": 65,
+      "str": 40,
+      "mag": 10,
+      "skl": 45,
+      "spd": 55,
+      "lck": 30,
+      "def": 25,
+      "res": 40,
+      "cha": 20,
+      "con": 5
+    },
+    "wlv": 6,
+    "wlvGrowth": 25,
+    "weaponTypes": [
+      "lance",
+      "sword"
+    ],
+    "traits": [
+      "flying"
+    ],
+    "skillIds": [],
+    "inventory": [
+      "steel_lance"
+    ],
+    "colorTheme": "#c84048",
+    "isProtected": false,
+    "promotionStage": 1,
+    "portrait": "assets/portraits/imperial_pegasus.webp",
+    "mapSprite": "assets/map/imperial_pegasus.webp",
+    "battleSprite": "assets/sprites/imperial_pegasus/t1/",
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#c84048",
+      "accentColor": "#f0d090",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
+  },
+  {
+    "id": "refugee",
+    "name": "戰火難民",
+    "title": "待救平民",
+    "classId": "refugee",
+    "faction": "ally_npc",
+    "level": 1,
+    "baseStats": {
+      "hp": 22,
+      "str": 0,
+      "mag": 0,
+      "skl": 0,
+      "spd": 5,
+      "lck": 6,
+      "def": 4,
+      "res": 4,
+      "cha": 0,
+      "con": 5,
+      "mov": 4
+    },
+    "growthRates": {
+      "hp": 0,
+      "str": 0,
+      "mag": 0,
+      "skl": 0,
+      "spd": 0,
+      "lck": 0,
+      "def": 0,
+      "res": 0,
+      "cha": 0,
+      "con": 0
+    },
+    "wlv": 1,
+    "wlvGrowth": 0,
+    "weaponTypes": [],
+    "traits": [],
+    "skillIds": [],
+    "inventory": [],
+    "colorTheme": "#22c55e",
+    "isProtected": false,
+    "isNamed": false,
+    "portrait": "assets/portraits/imperial_spearman.webp",
+    "mapSprite": "assets/map/soldier.webp",
+    "battleSprite": "assets/sprites/soldier/t1/",
+    "ultStyle": {
+      "tier": "generic",
+      "cutin": false,
+      "quote": "",
+      "themeColor": "#22c55e",
+      "accentColor": "#bbf7d0",
+      "fxPreset": "generic_crit",
+      "cutinOffsetY": 0
+    }
   }
 ]

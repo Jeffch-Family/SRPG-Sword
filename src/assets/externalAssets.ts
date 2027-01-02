@@ -16,11 +16,12 @@ export const BATTLE_CHARS = [
   'kotone', 'marcus', 'supply_cart', 'makoto', 'onizuka', 'barto', 'evil_eye', 'ogre_beast',
   'kenta', 'noah', 'aurelia', 'reina', 'dominic', 'imperial_cleric', 'jail_spider',
   'ayaka', 'valhart', 'imperial_cavalier',
+  'roland', 'tsubasa', 'gaius', 'homura', 'imperial_pegasus',
 ] as const;
 export const HERO_CHARS = [
   'kai', 'mio', 'nia', 'barton', 'sister_mio', 'lise',
   'ren', 'silas', 'riku', 'suzu', 'elena',
-  'hayato', 'gareth', 'lilith', 'kotone', 'marcus', 'kenta', 'noah', 'ayaka',
+  'hayato', 'gareth', 'lilith', 'kotone', 'marcus', 'kenta', 'noah', 'ayaka', 'roland',
 ] as const;
 const BASE8: AnimFrame[] = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'];
 
@@ -52,6 +53,7 @@ export const EXTERNAL_HERO_MAP_SPRITES: Record<string, string> =
 export const SPRITE_CHAR_ALIAS: Record<string, string> = {
   imperial_knight: 'boss_garem',
   captive: 'soldier',
+  refugee: 'soldier',
   militia: 'soldier',
   granary: 'boss_garem',
   furnace_core: 'boss_garem',

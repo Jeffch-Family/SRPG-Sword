@@ -40,6 +40,9 @@ export const BACKGROUNDS = {
   ch07GranaryVillage: 'assets/bg/bg_ch07_battle_plains.webp',
   ch07WestBridge: 'assets/bg/bg_ch07_battle_plains.webp',
   ch07SouthHill: 'assets/bg/bg_ch07_battle_plains.webp',
+  ch08Map: 'assets/bg/bg_ch08_map.webp',
+  ch08BattlePlains: 'assets/bg/bg_ch08_battle_plains.webp',
+  ch08GreatPlainsCg: 'assets/bg/bg_ch08_great_plains_cg.webp',
   factionOtherworld: bgFactionOtherworld,
   factionEmpire: bgFactionEmpire,
   factionDemon: bgFactionDemon,
@@ -52,7 +55,7 @@ export type StoryBgKey = keyof typeof BACKGROUNDS;
 export function storyBgFor(chapterId: string, bgKey?: string): { primary: string; fallback: string } {
   const key: StoryBgKey = bgKey && bgKey in BACKGROUNDS
     ? (bgKey as StoryBgKey)
-    : (chapterId === 'chapter02' ? 'ch02BurningVillage' : chapterId === 'chapter04' ? 'ch04FortNight' : chapterId === 'chapter05' ? 'ch05CanyonCrossroads' : chapterId === 'chapter06' ? 'ch06FurnaceCore' : chapterId === 'chapter07' ? 'ch07GranaryCamp' : 'plainFortress');
+    : (chapterId === 'chapter02' ? 'ch02BurningVillage' : chapterId === 'chapter04' ? 'ch04FortNight' : chapterId === 'chapter05' ? 'ch05CanyonCrossroads' : chapterId === 'chapter06' ? 'ch06FurnaceCore' : chapterId === 'chapter07' ? 'ch07GranaryCamp' : chapterId === 'chapter08' ? 'ch08GreatPlainsCg' : 'plainFortress');
   const fallback = key === 'ch02MarchSmoke' ? BACKGROUNDS.sortieMarch : BACKGROUNDS.plainFortress;
   return { primary: BACKGROUNDS[key], fallback };
 }
@@ -65,11 +68,12 @@ export function prepBgFor(chapterId: string): string {
   if (chapterId === 'chapter05') return BACKGROUNDS.ch05CanyonCrossroads;
   if (chapterId === 'chapter06') return BACKGROUNDS.ch06FurnaceCore;
   if (chapterId === 'chapter07') return BACKGROUNDS.ch07GranaryCamp;
+  if (chapterId === 'chapter08') return BACKGROUNDS.ch08GreatPlainsCg;
   return BACKGROUNDS.sortieMarch;
 }
 
 const DEMON_FACTION_IDS = new Set([
-  'brigand', 'mars', 'saku', 'barto', 'evil_eye', 'ogre_beast', 'demon_shaman', 'harpy', 'demon_warrior',
+  'brigand', 'mars', 'saku', 'homura', 'barto', 'evil_eye', 'ogre_beast', 'demon_shaman', 'harpy', 'demon_warrior',
   'demon_archer', 'demon_dark_knight', 'dark_wyvern', 'dire_wolf', 'skeleton',
 ]);
 
@@ -91,6 +95,7 @@ export function factionBgFor(charId: string, faction: string): string {
  * - 未傳 chapterId 時維持相容基底（供舊版單測直接查地形組）。
  */
 export function battleBgForTerrainGroup(group: string, chapterId?: string): string {
+  if (chapterId === 'chapter08') return BACKGROUNDS.ch08BattlePlains;
   if (chapterId === 'chapter07') return BACKGROUNDS.ch07BattlePlains;
   if (chapterId === 'chapter06') return BACKGROUNDS.ch06BattlePrison;
   if (chapterId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;

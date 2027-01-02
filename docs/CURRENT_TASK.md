@@ -42,12 +42,12 @@
 
 ### 【主程任務】（Antigravity｜逐單獨立分支 PR，CI 雙綠 squash merge 進 `main`；**L3 PASS 前嚴禁串接 `CHAPTER_ORDER` 或修改 `index.html` 副標 `Ch.01–07`**）
 - [x] **Step 0｜Ch.08 30×20 藍圖與工單落盤（`docs/ch08-blueprint-and-workorders`）**：寫入 `docs/LEVEL_DESIGN_CH02_14.md` §九、更新 §二狀態、`docs/SPEC_AUTHORITY_INDEX.md`、`docs/WEAPONS_SPEC.md` 與 `docs/CURRENT_TASK.md`（基準確認：150 檔／777 測試全綠、`check:sprites` PASS）。
-- [ ] **`W5B-01`｜Ch.08 基礎資料（`wyvern_rider` 等 4 新職、9 把新武器／`halberd` tags、`silver_naginata` 鍛冶、`chapter08` 商店）**
-- [ ] **`W5B-02`｜Ch.08 專屬規則（雙宿敵全 AI 避開難民、HP 歸零擊退撤退保護、`FLAG_RIVAL1_CH08_TALK`／`FLAG_RIVAL2_CH08_REN_TALK` 雙保險）**
-- [ ] **`W5B-03`｜護送 6 組難民複合勝敗、追擊難民 `objective_hunter`、Turn 3/6/9 收縮、6/6 全存活獎勵（☆初陽太刀）與 Turn 3/6/7 援軍**
-- [ ] **`W5B-04`｜Ch.08 角色／技能／資產登記、`data/chapters/chapter08.json` 組裝、`?qa=1` Lv.17、L1.5 BFS/平衡 CI**（L2 實機 QA `ch08_qa_overview.png` 與 `CHAPTER_ORDER` 封板待 Muse 圖資與對話入庫後執行）
+- [x] **`W5B-01`｜Ch.08 基礎資料（`wyvern_rider` 等 4 新職、9 把新武器／`halberd` tags、`silver_naginata` 鍛冶、`chapter08` 商店）**（PR #107 `256f018`，`stage160`）
+- [x] **`W5B-02`｜Ch.08 專屬規則（雙宿敵全 AI 避開難民、HP 歸零擊退撤退保護、`FLAG_RIVAL1_CH08_TALK`／`FLAG_RIVAL2_CH08_REN_TALK` 雙保險）**（PR #108 `ff9d52a`，`stage161`）
+- [x] **`W5B-03`｜護送 6 組難民複合勝敗、追擊難民 `objective_hunter`、Turn 3/6/9 收縮、6/6 全存活獎勵（☆初陽太刀）與 Turn 3/6/7 援軍**（PR #110 `38adb67`，`stage162`）
+- [x] **`W5B-04`｜Ch.08 角色／技能／資產登記、`data/chapters/chapter08.json` 組裝、`?qa=1` Lv.17、L1.5 BFS/平衡 CI**（`stage163`；**L2 實機 QA `ch08_qa_overview.png`、對話接線、Batch 5B 舊內嵌退場與 `CHAPTER_ORDER` 封板待 Muse PR #109 經總監 L3 PASS 並代推 `ch08-assets.zip` 64 WebP 後執行**）
 
-### 【平行外包任務】（Muse AI Agent 網頁版｜`feat/muse-ch08-art` 發 PR）
+### 【平行外包任務】（Muse AI Agent 網頁版｜`feat/muse-ch08-art`，PR #109 已開立待總監審核與 `ch08-assets.zip` 入庫）
 - [ ] **Batch 5B 舊主角補完（2 組、6 檔 WebP）**：`lise`、`silas`（各 `face`/`map`/`portraits`）。
 - [ ] **Ch.08 新角色／單位（5 組，各含 `face`/`map`/`portraits`＋`sprites/<id>/t1/` 8 幀）**：`roland`（飛龍騎 `wyvern_rider`）、`tsubasa`（桐生 翼，天馬騎）、`gaius`（蓋烏斯，步行重甲大元帥 `marshal` `190×240`）、`homura`（真田 炎）、`imperial_pegasus`（帝國天馬騎士）；難民 `refugee` 複用 `captive` 不出圖。
 - [ ] **Ch.08 大型背景（3 檔 WebP）**：`public/assets/bg/bg_ch08_map.webp`、`bg_ch08_battle_plains.webp`、`bg_ch08_great_plains_cg.webp`。

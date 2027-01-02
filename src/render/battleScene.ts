@@ -154,6 +154,7 @@ export class BattleScene {
     const chId = this.data.chapter.skirmishBaseChapterId ?? this.data.chapter.id;
     const group = terrainBgGroup(terrainId);
     const base = battleBgForTerrainGroup(terrainBgGroup(terrainId));
+    if (chId === 'chapter08') return BACKGROUNDS.ch08BattlePlains;
     if (chId === 'chapter07') return BACKGROUNDS.ch07BattlePlains;
     if (chId === 'chapter06') return BACKGROUNDS.ch06BattlePrison;
     if (chId === 'chapter05') return BACKGROUNDS.ch05BattleCanyon;
