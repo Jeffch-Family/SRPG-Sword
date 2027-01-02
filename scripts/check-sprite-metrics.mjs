@@ -12,10 +12,12 @@ const FACE_DIR = join(ROOT, 'public/assets/face');
 const SPRITES_DIR = join(ROOT, 'public/assets/sprites');
 const CH06_BG = join(ROOT, 'public/assets/bg/bg_ch06_battle_prison.webp');
 const CH07_BG = join(ROOT, 'public/assets/bg/bg_ch07_battle_plains.webp');
+const CH08_BG = join(ROOT, 'public/assets/bg/bg_ch08_battle_plains.webp');
 
 const SMALL_MONSTER_IDS = new Set(['jail_spider']);
 const CH06_HUMANOID_IDS = ['kenta', 'noah', 'aurelia', 'reina', 'dominic', 'imperial_cleric'];
 const CH07_CHAR_IDS = ['ayaka', 'valhart', 'imperial_cavalier'];
+const CH08_CHAR_IDS = ['roland', 'tsubasa', 'gaius', 'homura', 'imperial_pegasus'];
 
 async function measureOpaque(filePath) {
   const { data, info } = await sharp(filePath)
@@ -73,6 +75,9 @@ if (existsSync(MAP_DIR)) {
     if (CH07_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
       errors.push(`map/${file}: Ch.07 char opaqueH=${m.opaqueH}px outside [70, 240]`);
     }
+    if (CH08_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
+      errors.push(`map/${file}: Ch.08 char opaqueH=${m.opaqueH}px outside [70, 240]`);
+    }
   }
 }
 
@@ -128,7 +133,7 @@ if (existsSync(SPRITES_DIR)) {
   }
 }
 
-for (const [label, bgPath] of [['bg_ch06_battle_prison.webp', CH06_BG], ['bg_ch07_battle_plains.webp', CH07_BG]]) {
+for (const [label, bgPath] of [['bg_ch06_battle_prison.webp', CH06_BG], ['bg_ch07_battle_plains.webp', CH07_BG], ['bg_ch08_battle_plains.webp', CH08_BG]]) {
   if (!existsSync(bgPath)) continue;
   const bg = await sharp(bgPath).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   if (bg.info.width !== 2560 || bg.info.height !== 720) {

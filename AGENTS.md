@@ -37,9 +37,9 @@
 
 | 資產類型 | 現行生效來源（唯一權威） | 防覆蓋／歷史舊檔備註 |
 | :--- | :--- | :--- |
-| **立繪（Portraits）** | Batch 1–5 已翻新（46 組，另加原 B 版基準 `ayaka`）及 Ch.02+ 外部角色：`public/assets/portraits/<id>.webp`（重疊 13 角由 `NEW_PORTRAITS` 與 `PUBLIC_PORTRAIT_OVERRIDES` 優先保護）；尚未翻新之 `lise`（`src/assets/heroPortraits.ts`）與 `silas`（`src/assets/ch02Art.ts`）仍待補齊 | `src/assets/portraits/mio.webp` 等為過時舊圖，**嚴禁當現行外觀參考** |
-| **頭像（Face Crops）** | `public/assets/face/<id>.webp` | Batch 1, 3 & 4 重疊 13 角（`kai`/`mio`/`shiori`/`barton`/`ren`/`tsukasa`/`boss_garem`/`nia`/`sister_mio`/`soldier`/`enemy_archer`/`enemy_mage`/`brigand`）由 `PUBLIC_FACE_OVERRIDES` 保護不被舊 `faceCropData.ts`/`ch02Art.ts` base64 覆寫；Ch.03+ 直接入倉 |
-| **地圖小人（Map Sprites）** | `public/assets/map/<id>.webp` | Batch 1, 3 & 4（12 角：`mio`/`kai`/`barton`/`ren`/`tsukasa`/`boss_garem`/`nia`/`sister_mio`/`soldier`/`enemy_archer`/`enemy_mage`/`brigand`）由 `scripts/extract-assets.mjs` 之 `PUBLIC_MAP_OVERRIDES` 保護不被舊 base64 覆寫；`shiori` 登記於 `NON_BATTLE_MAP_CHARS`；CI 由 `scripts/check-sprite-metrics.mjs` 執行 L1 實圖像素量測 |
+| **立繪（Portraits）** | **Batch 1–5B 全部 50/50 統一外部 B 版**（含基準 `ayaka`、`supply_cart`、`lise`、`silas`）及 Ch.02+ 外部角色：`public/assets/portraits/<id>.webp`（重疊 15 角由 `NEW_PORTRAITS` 與 `PUBLIC_PORTRAIT_OVERRIDES` 優先保護）；`lise`／`silas` 已解除舊 `HERO_PORTRAITS`／`ch02Art.ts` 覆寫 | `src/assets/portraits/mio.webp` 等為過時舊圖，**嚴禁當現行外觀參考** |
+| **頭像（Face Crops）** | `public/assets/face/<id>.webp` | Batch 1, 3, 4 & 5B 重疊 15 角（`kai`/`mio`/`shiori`/`barton`/`ren`/`tsukasa`/`boss_garem`/`nia`/`sister_mio`/`soldier`/`enemy_archer`/`enemy_mage`/`brigand`/`lise`/`silas`）由 `PUBLIC_FACE_OVERRIDES` 保護不被舊 `faceCropData.ts`/`ch02Art.ts` base64 覆寫；Ch.03+ 直接入倉 |
+| **地圖小人（Map Sprites）** | `public/assets/map/<id>.webp` | Batch 1, 3, 4 & 5B（14 角：`mio`/`kai`/`barton`/`ren`/`tsukasa`/`boss_garem`/`nia`/`sister_mio`/`soldier`/`enemy_archer`/`enemy_mage`/`brigand`/`lise`/`silas`）由 `scripts/extract-assets.mjs` 之 `PUBLIC_MAP_OVERRIDES` 保護不被舊 base64 覆寫；`shiori` 登記於 `NON_BATTLE_MAP_CHARS`；CI 由 `scripts/check-sprite-metrics.mjs` 執行 L1 實圖像素量測 |
 | **戰鬥精靈（Battle Sprites）** | `public/assets/sprites/<id>/t1/<frame>.webp` | `mio` 與 Ch.03+ 全外部化，由 `scripts/extract-assets.mjs` 之 `PUBLIC_SPRITE_OVERRIDES` 保護不被舊 `HERO_ANIM` base64 或 `.png` 覆寫；改圖後必跑 `npm test && npm run check:sprites && npm run build` 核對 `public/` 與 `dist/` |
 | **場景背景／CG 與 4A 外部音訊** | `public/assets/bg/*.webp`、`public/assets/audio/*.mp3`（6 新 BGM＋43 SE `.mp3`；舊 10 BGM 仍由 build 解碼） | 音訊授權紀錄位於 `public/assets/audio/LICENSES_AUDIO.md`；改動 SE 後必跑 `node scripts/convert-se-mp3.mjs`；新 BGM 禁寫入 >8 KB base64 至 `.ts` |
 

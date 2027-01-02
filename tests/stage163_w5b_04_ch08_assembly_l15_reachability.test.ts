@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 // @ts-expect-error 無 @types/node
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { loadGameData } from '../src/data/loader';
 import { BACKGROUNDS, battleBgForTerrainGroup, factionBgKeyFor, prepBgFor, storyBgFor } from '../src/assets/backgrounds';
 import { BATTLE_CHARS, HERO_CHARS, resolveSpriteCharId } from '../src/assets/externalAssets';
@@ -70,8 +70,18 @@ describe('stage163 W5B-04: Ch.08 assembly, red lines, BFS reachability, L1.5 bal
     expect(ch.villages).toEqual([
       { id: 'ch08_supply_station', x: 4, y: 14, itemId: 'elixir', label: '前線軍需站（特效藥）' },
     ]);
-    expect(ch.dialogues).toBeUndefined();
-    expect(ch.events.every((e) => !e.dialogueId)).toBe(true);
+    expect(ch.dialogues).toEqual({ opening: 'ch08_opening', ending: 'ch08_ending' });
+    expect(ch.events.find((e) => e.turn === 3 && e.phase === 'player')?.dialogueId).toBe('ch08_roland_arrive');
+    expect(ch.events.filter((e) => e.turn !== 3).every((e) => !e.dialogueId)).toBe(true);
+    for (const dlgId of [
+      'ch08_opening',
+      'ch08_roland_arrive',
+      'ch08_kai_tsukasa_talk',
+      'ch08_ren_saku_talk',
+      'ch08_ending',
+    ]) {
+      expect(data.dialogues.has(dlgId), `missing dialogue ${dlgId}`).toBe(true);
+    }
 
     expect(ch.enemies).toHaveLength(26);
     expect(ch.enemies.filter((e) => e.faction === 'enemy')).toHaveLength(14);
@@ -245,5 +255,26 @@ describe('stage163 W5B-04: Ch.08 assembly, red lines, BFS reachability, L1.5 bal
     expect(mapSrc).toContain("if (chId === 'chapter08' && ch.map.width === 30 && ch.map.height === 20)");
     const battleSrc = readFileSync('src/render/battleScene.ts', 'utf8');
     expect(battleSrc).toContain("if (chId === 'chapter08') return BACKGROUNDS.ch08BattlePlains;");
+
+    const frames = ['idle', 'run1', 'run2', 'windup', 'strike', 'recovery', 'hurt', 'dodge'] as const;
+    for (const id of ['roland', 'tsubasa', 'gaius', 'homura', 'imperial_pegasus']) {
+      for (const rel of [
+        `public/assets/portraits/${id}.webp`,
+        `public/assets/face/${id}.webp`,
+        `public/assets/map/${id}.webp`,
+        ...frames.map((f) => `public/assets/sprites/${id}/t1/${f}.webp`),
+      ]) {
+        expect(existsSync(rel), `missing ${rel}`).toBe(true);
+        expect(statSync(rel).size, `empty ${rel}`).toBeGreaterThan(1000);
+      }
+    }
+    for (const rel of [
+      'public/assets/bg/bg_ch08_map.webp',
+      'public/assets/bg/bg_ch08_battle_plains.webp',
+      'public/assets/bg/bg_ch08_great_plains_cg.webp',
+    ]) {
+      expect(existsSync(rel), `missing ${rel}`).toBe(true);
+      expect(statSync(rel).size, `empty ${rel}`).toBeGreaterThan(1000);
+    }
   });
 });

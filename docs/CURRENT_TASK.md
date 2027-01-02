@@ -27,7 +27,7 @@
       - **`face/*.webp`（`256×256`）硬性置中規範（2027-01-02 總監補充，PR #102 `7af4e61`）**：已寫入 `STYLE_LOCK.md`／`ART_STYLE_GUIDE.md`／`QA_PLAYTEST_SPEC.md`（由 `864×1152` 立繪裁切、`x ≈ 128 ±8px`、下緣貼齊 `y=256`、禁單側留白偏邊與硬平移懸空切邊），並於 `scripts/check-sprite-metrics.mjs` 加上 `256×256`/`y=256` 檢查與非阻斷重心 warning 遙測；Batch 1–3 全數 30 張補裁置中 `face/*.webp` 已覆蓋入庫。
       - **[x] Batch 4（10 組、30 檔 WebP，總監 PASS 入庫，PR #104 `ccc9ce6`）**：`soldier`、`enemy_archer`、`enemy_mage`、`brigand`、`imperial_cleric`、`demon_warrior`、`demon_shaman`、`demon_archer`、`demon_dark_knight`、`harpy`；已將 `soldier`/`enemy_archer`/`enemy_mage`/`brigand` 由舊 Vite 靜態 import 改指外部 `assets/portraits/<id>.webp` 並加入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES`（累計 **Batch 1–4 共 40 組、120 檔 WebP** 已入庫；僅 `lise` 仍暫留 `HERO_PORTRAITS`）。
       - **[x] Batch 5（6 組魔物、18 檔 WebP，總監 PASS 入庫）**：`dark_wyvern`、`dire_wolf`、`evil_eye`、`jail_spider`、`ogre_beast`、`skeleton`（無舊 base64 重疊；`evil_eye` 浮空陰影 `190×240 / opaqueH=234px`、`jail_spider` `256×240 / opaqueH=70px` 雙通過 L1 實圖量測 CI；累計 **Batch 1–5 共 46 組、138 檔 WebP**，加原 B 版基準 `ayaka` 與補給馬車物件 `supply_cart` 共 `48/50`）。
-      - **[ ] Batch 5B（待 Muse 交付 2 組、6 檔 WebP）**：`lise`（Ch.01 莉瑟，仍走 `HERO_PORTRAITS`＋舊 base64）與 `silas`（Ch.02 賽拉斯，仍走 `ch02Art.ts` 舊 base64），入庫後移除舊內嵌覆寫並補入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES`。
+      - **[x] Batch 5B（2 組、6 檔 WebP，總監 PASS 入庫；達成全作 `50/50` B 版統一）**：`lise`（Ch.01 莉瑟）與 `silas`（Ch.02 賽拉斯）；已解除 `HERO_PORTRAITS.lise`／`ch02Art.ts` 舊內嵌覆寫並補入 `PUBLIC_{MAP,FACE,PORTRAIT}_OVERRIDES`（不動 8 幀戰鬥精靈）。
   - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 瓦爾哈特詳情 `☆☆舊土巨劍 E40/40` 徽章間距略緊；③ 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
 
 ---
@@ -45,14 +45,14 @@
 - [x] **`W5B-01`｜Ch.08 基礎資料（`wyvern_rider` 等 4 新職、9 把新武器／`halberd` tags、`silver_naginata` 鍛冶、`chapter08` 商店）**（PR #107 `256f018`，`stage160`）
 - [x] **`W5B-02`｜Ch.08 專屬規則（雙宿敵全 AI 避開難民、HP 歸零擊退撤退保護、`FLAG_RIVAL1_CH08_TALK`／`FLAG_RIVAL2_CH08_REN_TALK` 雙保險）**（PR #108 `ff9d52a`，`stage161`）
 - [x] **`W5B-03`｜護送 6 組難民複合勝敗、追擊難民 `objective_hunter`、Turn 3/6/9 收縮、6/6 全存活獎勵（☆初陽太刀）與 Turn 3/6/7 援軍**（PR #110 `38adb67`，`stage162`）
-- [x] **`W5B-04`｜Ch.08 角色／技能／資產登記、`data/chapters/chapter08.json` 組裝、`?qa=1` Lv.17、L1.5 BFS/平衡 CI**（`stage163`；**L2 實機 QA `ch08_qa_overview.png`、對話接線、Batch 5B 舊內嵌退場與 `CHAPTER_ORDER` 封板待 Muse PR #109 經總監 L3 PASS 並代推 `ch08-assets.zip` 64 WebP 後執行**）
+- [x] **`W5B-04`｜Ch.08 角色／技能／資產登記、`data/chapters/chapter08.json` 組裝、`?qa=1` Lv.17、L1.5 BFS/平衡 CI**（PR #111 `8eda5a7`、`stage163`；**64 檔 WebP、5 份對話接線、`MAP_BG_SPEC.md` 同步與 Batch 5B 舊內嵌退場已收斂；L2 `ch08_qa_overview.png` 與 `CHAPTER_ORDER` 封板待總監 L3 PASS 後執行**）
 
-### 【平行外包任務】（Muse AI Agent 網頁版｜`feat/muse-ch08-art`，PR #109 已開立待總監審核與 `ch08-assets.zip` 入庫）
-- [ ] **Batch 5B 舊主角補完（2 組、6 檔 WebP）**：`lise`、`silas`（各 `face`/`map`/`portraits`）。
-- [ ] **Ch.08 新角色／單位（5 組，各含 `face`/`map`/`portraits`＋`sprites/<id>/t1/` 8 幀）**：`roland`（飛龍騎 `wyvern_rider`）、`tsubasa`（桐生 翼，天馬騎）、`gaius`（蓋烏斯，步行重甲大元帥 `marshal` `190×240`）、`homura`（真田 炎）、`imperial_pegasus`（帝國天馬騎士）；難民 `refugee` 複用 `captive` 不出圖。
-- [ ] **Ch.08 大型背景（3 檔 WebP）**：`public/assets/bg/bg_ch08_map.webp`、`bg_ch08_battle_plains.webp`、`bg_ch08_great_plains_cg.webp`。
-- [ ] **Ch.08 對話 JSON（5 檔，`data/dialogues/`）**：`ch08_opening.json`、`ch08_roland_arrive.json`、`ch08_kai_tsukasa_talk.json`（`FLAG_RIVAL1_CH08_TALK`，含 `tsubasa` 插話）、`ch08_ren_saku_talk.json`（`FLAG_RIVAL2_CH08_REN_TALK`）、`ch08_ending.json`（含難民全存活頒發 `first_sun_tachi` 分支）。
-- [ ] **3 張送審聯絡表**：`review_01_characters.png`、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`（交總監 L3 終審）。
+### 【平行外包任務】（Muse AI Agent 網頁版｜`feat/muse-ch08-art`，PR #109 `b0c2187`＋64 檔 WebP 總監終審 PASS 已入庫）
+- [x] **Batch 5B 舊主角補完（2 組、6 檔 WebP）**：`lise`、`silas`（各 `face`/`map`/`portraits`）。
+- [x] **Ch.08 新角色／單位（5 組，55 檔 WebP，各含 `face`/`map`/`portraits`＋`sprites/<id>/t1/` 8 幀）**：`roland`（飛龍騎 `wyvern_rider`）、`tsubasa`（桐生 翼，天馬騎）、`gaius`（蓋烏斯，步行重甲大元帥 `marshal` `190×240`）、`homura`（真田 炎）、`imperial_pegasus`（帝國天馬騎士）；難民 `refugee` 複用 `captive` 不出圖。
+- [x] **Ch.08 大型背景（3 檔 WebP）**：`public/assets/bg/bg_ch08_map.webp`、`bg_ch08_battle_plains.webp`、`bg_ch08_great_plains_cg.webp`。
+- [x] **Ch.08 對話 JSON（5 檔，`data/dialogues/`）**：`ch08_opening.json`（已對齊 `#106` 複合勝利摘要）、`ch08_roland_arrive.json`、`ch08_kai_tsukasa_talk.json`（`FLAG_RIVAL1_CH08_TALK`，含 `tsubasa` 插話）、`ch08_ren_saku_talk.json`（`FLAG_RIVAL2_CH08_REN_TALK`）、`ch08_ending.json`（含難民全存活頒發 `first_sun_tachi` 分支）。
+- [x] **3 張送審聯絡表**：`review_01_characters.png`、`review_02_battle_bgs.png`、`review_03_sprites_frames.png`（總監 L3 美術終審 PASS）。
 
 ---
 

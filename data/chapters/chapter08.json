@@ -412,6 +412,7 @@
       "turn": 3,
       "phase": "player",
       "action": "reinforcement",
+      "dialogueId": "ch08_roland_arrive",
       "units": [
         {
           "characterId": "roland",
@@ -506,6 +507,10 @@
     "charIds": ["kai", "mio"],
     "escortCharId": "refugee",
     "summary": "蒼真／澪重傷撤退，或 6 組難民全滅"
+  },
+  "dialogues": {
+    "opening": "ch08_opening",
+    "ending": "ch08_ending"
   },
   "bgm": {
     "opening": "story_dark",
