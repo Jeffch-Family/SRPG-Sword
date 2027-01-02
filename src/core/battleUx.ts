@@ -63,6 +63,8 @@ export function chapterObjectiveStatus(state: GameState, campaign?: Campaign | n
     turns?: number;
     escortCharId?: string;
     commanderIds?: string[];
+    bossIds?: string[];
+    minEscaped?: number;
     anyOf?: Array<{ type?: string; escortCharId?: string; bossIds?: string[]; charIds?: string[]; commanderIds?: string[] }>;
   };
 
@@ -71,16 +73,28 @@ export function chapterObjectiveStatus(state: GameState, campaign?: Campaign | n
     const carts = state.units.filter((u) => u.charId === escortId || u.classId === escortId);
     const escaped = carts.filter((u) => u.escaped).length;
     const alive = carts.filter((u) => u.alive).length;
-    progress.push(`補給馬車 脫出 ${escaped}/${carts.length}（場上 ${alive}）`);
+    const escortLabel = escortId === 'refugee' ? '難民撤離' : '補給馬車 脫出';
+    progress.push(`${escortLabel} ${escaped}/${carts.length}（場上 ${alive}）`);
   }
 
   const bossEntry = v.anyOf?.find((x) => Array.isArray(x.commanderIds) || Array.isArray(x.bossIds) || Array.isArray(x.charIds));
-  const bossIds = Array.isArray(v.commanderIds) ? v.commanderIds : (bossEntry?.commanderIds ?? bossEntry?.bossIds ?? bossEntry?.charIds);
+  const bossIds = Array.isArray(v.commanderIds)
+    ? v.commanderIds
+    : Array.isArray(v.bossIds)
+      ? v.bossIds
+      : (bossEntry?.commanderIds ?? bossEntry?.bossIds ?? bossEntry?.charIds);
   if (bossIds && bossIds.length > 0) {
-    const remainingBosses = bossIds.filter((bid) =>
-      state.units.some((u) => u.charId === bid && u.alive && !u.retreated),
-    ).length;
-    progress.push(`敵方主將 剩餘 ${remainingBosses}/${bossIds.length}`);
+    if (v.type === 'escort_and_defeat_any_boss') {
+      const defeatedCount = bossIds.filter((bid) =>
+        state.units.some((u) => u.charId === bid && !u.alive),
+      ).length;
+      progress.push('翼主將擊破 ' + defeatedCount + '/' + bossIds.length + '（需 ≥1）');
+    } else {
+      const remainingBosses = bossIds.filter((bid) =>
+        state.units.some((u) => u.charId === bid && u.alive && !u.retreated),
+      ).length;
+      progress.push(`敵方主將 剩餘 ${remainingBosses}/${bossIds.length}`);
+    }
   }
 
   if (ch.minerCages && ch.minerCages.length > 0) {
@@ -161,6 +175,7 @@ function defaultDefeatSummary(ch: ChapterDef): string {
   if (ch.id === 'chapter05') return '蒼真或澪重傷撤退、3 台馬車全滅，或琴音入隊前陣亡';
   if (ch.id === 'chapter06') return '蒼真或澪重傷撤退，或 Turn 18 敵方結束時核心仍未毀';
   if (ch.id === 'chapter07') return '糧倉被毀、巴頓與艾蕾娜同時撤退，或蒼真／澪重傷撤退';
+  if (ch.id === 'chapter08') return '蒼真／澪重傷撤退，或 6 組難民全滅';
   return '蒼真或澪重傷撤退';
 }
 
