@@ -1,6 +1,7 @@
-// L1 實圖像素量測 CI 腳本（Q8 定案 / W4-04）：
+// L1 實圖像素量測 CI 腳本（Q8 定案 / W4-04 / 2027-01-02 B 版升級）：
 // 解碼 public/assets/map/*.webp 與 public/assets/sprites/*/t1/idle.webp 非透明邊界（alpha > 10），
-// 驗證 3.5 頭身／小型魔物 64–72px 紅線與 Ch.06 2W 戰鬥背景無殘留聯絡表紅線。
+// 驗證 2.5–3 頭身微 Q 日系戰棋比例（畫布上限 190×240／256×240、基線 y=240）、小型魔物 64–72px 紅線，
+// 以及 Ch.06/Ch.07 2W 戰鬥背景無殘留聯絡表紅線。
 import { readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
@@ -54,24 +55,20 @@ if (existsSync(MAP_DIR)) {
       errors.push(`map/${file}: empty opaque bounds (${m.width}x${m.height})`);
       continue;
     }
+    if (m.width > 256 || m.height > 240) {
+      errors.push(`map/${file}: canvas ${m.width}x${m.height} exceeds 256x240`);
+    }
+    if (m.width === 256 && (m.minX === 0 || m.maxX === m.width - 1)) {
+      console.warn(`[check:sprites] warn: map/${file} (256w) touches canvas edge (minX=${m.minX}, maxX=${m.maxX}) — verify mounted side margin on B-refresh`);
+    }
     if (SMALL_MONSTER_IDS.has(id) && (m.opaqueH < 64 || m.opaqueH > 72)) {
       errors.push(`map/${file}: small monster opaqueH=${m.opaqueH}px outside [64, 72]`);
     }
-    if (CH06_HUMANOID_IDS.includes(id)) {
-      if (m.opaqueH < 70 || m.opaqueH > 240) {
-        errors.push(`map/${file}: Ch.06 humanoid opaqueH=${m.opaqueH}px outside [70, 240]`);
-      }
-      if (m.width > 256 || m.height > 240) {
-        errors.push(`map/${file}: canvas ${m.width}x${m.height} exceeds 256x240`);
-      }
+    if (CH06_HUMANOID_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
+      errors.push(`map/${file}: Ch.06 humanoid opaqueH=${m.opaqueH}px outside [70, 240]`);
     }
-    if (CH07_CHAR_IDS.includes(id)) {
-      if (m.opaqueH < 70 || m.opaqueH > 240) {
-        errors.push(`map/${file}: Ch.07 char opaqueH=${m.opaqueH}px outside [70, 240]`);
-      }
-      if (m.width > 256 || m.height > 240) {
-        errors.push(`map/${file}: canvas ${m.width}x${m.height} exceeds 256x240`);
-      }
+    if (CH07_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
+      errors.push(`map/${file}: Ch.07 char opaqueH=${m.opaqueH}px outside [70, 240]`);
     }
   }
 }
