@@ -106,6 +106,7 @@ export function makeUnit(
     ...(typeof deploy.selfBurnPercent === 'number' && deploy.selfBurnPercent > 0 ? { selfBurnPercent: deploy.selfBurnPercent } : {}),
     ...(deploy.nonLethalLock ? { nonLethalLock: true } : {}),
     ...(deploy.escapeBeforeRecruit ? { escapeBeforeRecruit: true } : {}),
+    ...(deploy.retreatOnZero ? { retreatOnZero: true } : {}),
     acted: false, alive: true,
     growthRates, portrait: def.portrait,
   };
@@ -457,6 +458,12 @@ export function checkVictory(state: GameState): 'victory' | 'defeat' | null {
 /** Boss 撤退門檻判定（W3-03 精確門檻 Math.floor(maxHp * pct / 100)，含單擊鎖 1 強制撤退退場）。 */
 export function checkBossRetreat(unit: Unit): boolean {
   if (!unit.alive) return false;
+  if (unit.retreatOnZero && unit.hp <= 0) {
+    unit.hp = 1;
+    unit.alive = false;
+    unit.retreated = true;
+    return true;
+  }
   const pct = unit.retreatHpPercent;
   if (typeof pct !== 'number' || pct <= 0) return false;
   const threshold = Math.floor((Math.max(1, unit.maxHp) * pct) / 100);
@@ -628,6 +635,62 @@ export function triggerVeteransValhartFlag(campaign: Campaign): { triggered: boo
   }
   setStoryFlag(campaign, 'FLAG_RIVAL3_CH07_VETERANS', true);
   return { triggered: true, dialogueId: 'ch07_veterans_talk' };
+}
+
+/** W5B-02 雙保險路徑 A：Ch.08 蒼真與相鄰黑羽 司觸發 FLAG_RIVAL1_CH08_TALK。 */
+export function canTriggerKaiTsukasaCh08Talk(state: GameState, campaign: Campaign, unit: Unit): Unit | null {
+  if (state.data.chapter.id !== 'chapter08') return null;
+  if (campaign.flags?.FLAG_RIVAL1_CH08_TALK) return null;
+  if (!unit.alive || unit.faction !== 'player' || unit.charId !== 'kai') return null;
+  const tsukasa = state.units.find((u) => u.charId === 'tsukasa' && u.alive && manhattan(unit, u) === 1);
+  return tsukasa ?? null;
+}
+
+/** W5B-02 雙保險路徑 B：Ch.08 蒼真與黑羽 司交鋒開戰前觸發。 */
+export function canTriggerKaiTsukasaCh08Battle(
+  state: GameState, campaign: Campaign, attacker: Unit, defender: Unit,
+): boolean {
+  if (state.data.chapter.id !== 'chapter08') return false;
+  if (campaign.flags?.FLAG_RIVAL1_CH08_TALK) return false;
+  return (attacker.charId === 'kai' && attacker.faction === 'player' && defender.charId === 'tsukasa')
+    || (attacker.charId === 'tsukasa' && defender.charId === 'kai' && defender.faction === 'player');
+}
+
+/** W5B-02 雙保險互斥寫入 FLAG_RIVAL1_CH08_TALK。 */
+export function triggerKaiTsukasaCh08Flag(campaign: Campaign): { triggered: boolean; dialogueId: string } {
+  if (campaign.flags?.FLAG_RIVAL1_CH08_TALK) {
+    return { triggered: false, dialogueId: 'ch08_kai_tsukasa_talk' };
+  }
+  setStoryFlag(campaign, 'FLAG_RIVAL1_CH08_TALK', true);
+  return { triggered: true, dialogueId: 'ch08_kai_tsukasa_talk' };
+}
+
+/** W5B-02 雙保險路徑 A：Ch.08 白石 蓮與相鄰霧島 朔觸發 FLAG_RIVAL2_CH08_REN_TALK。 */
+export function canTriggerRenSakuCh08Talk(state: GameState, campaign: Campaign, unit: Unit): Unit | null {
+  if (state.data.chapter.id !== 'chapter08') return null;
+  if (campaign.flags?.FLAG_RIVAL2_CH08_REN_TALK) return null;
+  if (!unit.alive || unit.faction !== 'player' || unit.charId !== 'ren') return null;
+  const saku = state.units.find((u) => u.charId === 'saku' && u.alive && manhattan(unit, u) === 1);
+  return saku ?? null;
+}
+
+/** W5B-02 雙保險路徑 B：Ch.08 白石 蓮與霧島 朔交鋒開戰前觸發。 */
+export function canTriggerRenSakuCh08Battle(
+  state: GameState, campaign: Campaign, attacker: Unit, defender: Unit,
+): boolean {
+  if (state.data.chapter.id !== 'chapter08') return false;
+  if (campaign.flags?.FLAG_RIVAL2_CH08_REN_TALK) return false;
+  return (attacker.charId === 'ren' && attacker.faction === 'player' && defender.charId === 'saku')
+    || (attacker.charId === 'saku' && defender.charId === 'ren' && defender.faction === 'player');
+}
+
+/** W5B-02 雙保險互斥寫入 FLAG_RIVAL2_CH08_REN_TALK。 */
+export function triggerRenSakuCh08Flag(campaign: Campaign): { triggered: boolean; dialogueId: string } {
+  if (campaign.flags?.FLAG_RIVAL2_CH08_REN_TALK) {
+    return { triggered: false, dialogueId: 'ch08_ren_saku_talk' };
+  }
+  setStoryFlag(campaign, 'FLAG_RIVAL2_CH08_REN_TALK', true);
+  return { triggered: true, dialogueId: 'ch08_ren_saku_talk' };
 }
 
 /** 整備畫面與提示用勝利條件摘要。 */
@@ -1207,6 +1270,7 @@ export function restoreSuspend(data: GameData, suspend: SuspendData, seed?: numb
       ...(typeof su.selfBurnPercent === 'number' && su.selfBurnPercent > 0 ? { selfBurnPercent: su.selfBurnPercent } : {}),
       ...(su.nonLethalLock ? { nonLethalLock: true } : {}),
       ...(su.escapeBeforeRecruit ? { escapeBeforeRecruit: true } : {}),
+      ...(su.retreatOnZero || [...data.chapter.enemies, ...data.chapter.events.flatMap((e) => e.units ?? [])].some((e) => e.characterId === su.charId && e.retreatOnZero) ? { retreatOnZero: true } : {}),
       acted: su.acted, alive: su.alive,
       ...(su.escaped ? { escaped: true } : {}),
       ...(su.statuses?.length ? { statuses: su.statuses.map((s) => ({ ...s })) } : {}),

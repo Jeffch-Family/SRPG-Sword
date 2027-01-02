@@ -274,6 +274,8 @@ export interface StrikeEvent {
   charmTriggered?: boolean; effective?: boolean;
   /** W5-02：入隊前保護 NPC 遭致命傷時改判重傷脫逃（鎖 1 HP、離場不計陣亡）。 */
   escapedBeforeRecruit?: boolean;
+  /** W5B-02：具名敵將 HP 歸零擊退撤退保護（鎖 1 HP、離場標記 retreated 不戰死）。 */
+  retreatedOnZero?: boolean;
 }
 export interface CombatResult {
   events: StrikeEvent[]; expGained: number;
@@ -378,6 +380,7 @@ export function resolveCombat(
       let guardSkillName: string | undefined;
       let charmTriggered = false;
       let escapedBeforeRecruit = false;
+      let retreatedOnZero = false;
       let healed: number | undefined;
 
       if (hit) {
@@ -410,6 +413,10 @@ export function resolveCombat(
         } else if (typeof target.retreatHpPercent === 'number' && target.retreatHpPercent > 0 && damage >= target.hp && target.hp > 0) {
           // W3-03 三將／具名撤退 Boss 防卡關：單擊或追擊致 HP 歸 0 時強制鎖 HP=1，交戰後 checkBossRetreat 播撤退台詞並離場結算掉落
           damage = Math.max(0, target.hp - 1);
+        } else if (target.retreatOnZero && damage >= target.hp && target.hp > 0) {
+          // W5B-02：具名敵將 HP 歸零擊退撤退保護（鎖 1 HP、離場標記 retreated 不戰死）
+          damage = Math.max(0, target.hp - 1);
+          retreatedOnZero = true;
         } else if (target.nonLethalLock && damage >= target.hp && target.hp > 0) {
           // Q5 宿敵防誤殺保護：鎖定 HP=1 不死亡（待指定角色對話後以破印一擊／封刃一擊完成說得）
           damage = Math.max(0, target.hp - 1);
@@ -435,6 +442,10 @@ export function resolveCombat(
           target.alive = false;
           target.escaped = true;
           target.retreated = true;
+        } else if (retreatedOnZero) {
+          target.hp = 1;
+          target.alive = false;
+          target.retreated = true;
         } else if (target.hp <= 0) {
           target.alive = false;
           actor.winPoints = (actor.winPoints ?? 0) + 1; // #22 W.P.擊破+1
@@ -459,6 +470,7 @@ export function resolveCombat(
         attackerWeaponId: weapon.id, attackerWeaponType: weapon.type,
         healed, guardSkillId, guardSkillName, charmTriggered, effective: calc.mods.effective,
         ...(escapedBeforeRecruit ? { escapedBeforeRecruit: true } : {}),
+        ...(retreatedOnZero ? { retreatedOnZero: true } : {}),
       });
       if (skill?.type === 'extra_strike' && !isExtra && target.alive && actor.alive) {
         const extra = Math.max(1, Math.floor(skill.value) || 1);

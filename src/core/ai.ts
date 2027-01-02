@@ -33,6 +33,14 @@ export interface AiContext {
 /** 宿敵避開難民格規則（LEVEL_DESIGN_CH02_14 §一）：黑羽司與霧島朔強制不攻擊友軍難民。 */
 const AVOID_REFUGEE_CHAR_IDS = new Set(['tsukasa', 'saku']);
 
+/** W5B-02：判斷攻擊者是否須避開該目標（黑羽司／霧島朔於全 AI 模式皆避開 ally／refugee）。 */
+export function isRivalAvoidTarget(
+  attacker: Pick<Unit, 'charId'>,
+  target: Pick<Unit, 'faction' | 'team' | 'charId'>,
+): boolean {
+  return AVOID_REFUGEE_CHAR_IDS.has(attacker.charId) && (unitTeam(target) === 'ally' || target.charId === 'refugee');
+}
+
 /** 取得單位所屬戰場陣營（支援 team 覆寫，並將 ally_npc→ally、enemy2→third_party）。 */
 export const unitTeam = (u: Pick<Unit, 'faction' | 'team'>): AiTeam => {
   if (u.team) return u.team;
@@ -56,13 +64,13 @@ export function areFactionsHostile(a: AiTeam, b: AiTeam): boolean {
  */
 export function thirdPartyHateWeight(
   attacker: Pick<Unit, 'charId' | 'faction' | 'team'>,
-  target: Pick<Unit, 'faction' | 'team'>,
+  target: Pick<Unit, 'faction' | 'team' | 'charId'>,
   ctx?: AiContext,
 ): number {
   const atkTeam = unitTeam(attacker);
   const tgtTeam = unitTeam(target);
   if (!areFactionsHostile(atkTeam, tgtTeam)) return 0;
-  if (tgtTeam === 'ally' && AVOID_REFUGEE_CHAR_IDS.has(attacker.charId)) return 0;
+  if (isRivalAvoidTarget(attacker, target)) return 0;
   const base = tgtTeam === 'player' ? 100 : tgtTeam === 'ally' ? 50 : 65;
   return base + (ctx?.hateBonus?.[tgtTeam] ?? 0);
 }
@@ -196,7 +204,7 @@ export function decideAi(
 ): AiDecision {
   const stay: AiDecision = { moveTo: { x: unit.x, y: unit.y }, path: [{ x: unit.x, y: unit.y }] };
   const weapon = equippedWeapon(data, unit);
-  const foes = units.filter((u) => u.alive && areFactionsHostile(unitTeam(unit), unitTeam(u)));
+  const foes = units.filter((u) => u.alive && areFactionsHostile(unitTeam(unit), unitTeam(u)) && !isRivalAvoidTarget(unit, u));
 
   // W4-02 潛行警戒期間：位於警戒線內（y <= alertLineY - 1）或標記 stealthDormant 之敵軍待機
   if (ctx?.stealthActive && unit.faction === 'enemy') {
@@ -442,7 +450,9 @@ export function decideAi(
       unit.x = origX; unit.y = origY;
       const total = f.attacker.damage * f.attacker.strikes;
       const kill = total >= target.hp ? 1 : 0;
-      const hateScore = isThirdParty ? thirdPartyHateWeight(unit, target, ctx) * 500 : 0;
+      const hateScore = isThirdParty
+        ? thirdPartyHateWeight(unit, target, ctx) * 500
+        : (ctx?.hateBonus?.[unitTeam(target)] ?? 0) * 500;
       const score = hateScore + kill * 100000 + total * 100 + f.attacker.hit - tile.cost;
       if (!best || score > best.score) {
         best = {
