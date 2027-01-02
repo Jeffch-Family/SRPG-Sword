@@ -115,4 +115,38 @@ describe('stage159: B-version style refresh Batch 1 (10 chars, 30 WebPs)', () =>
       expect(ext, `Batch 3 override:${id}`).toContain(`'${id}'`);
     }
   });
+
+  it('ships all 30 Batch 4 WebPs, switches soldier/enemy_archer/enemy_mage/brigand to external portraits, and guards extract-assets.mjs', () => {
+    const BATCH4_IDS = [
+      'soldier',
+      'enemy_archer',
+      'enemy_mage',
+      'brigand',
+      'imperial_cleric',
+      'demon_warrior',
+      'demon_shaman',
+      'demon_archer',
+      'demon_dark_knight',
+      'harpy',
+    ] as const;
+    for (const id of BATCH4_IDS) {
+      for (const dir of ['portraits', 'face', 'map'] as const) {
+        const rel = `public/assets/${dir}/${id}.webp`;
+        expect(existsSync(urlOf(rel)), `missing ${rel}`).toBe(true);
+        expect(statSync(urlOf(rel)).size, `empty ${rel}`).toBeGreaterThan(1000);
+      }
+      expect(NEW_PORTRAITS[id], `NEW_PORTRAITS:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(portraitFor(id), `portraitFor:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(FACE_CROPS[id], `FACE_CROPS:${id}`).toBe(`assets/face/${id}.webp`);
+      expect(EXTERNAL_MAP_SPRITES[id], `EXTERNAL_MAP_SPRITES:${id}`).toBe(`assets/map/${id}.webp`);
+    }
+    const ext = readText('scripts/extract-assets.mjs');
+    for (const setName of ['PUBLIC_MAP_OVERRIDES', 'PUBLIC_FACE_OVERRIDES', 'PUBLIC_PORTRAIT_OVERRIDES'] as const) {
+      const m = ext.match(new RegExp(`const ${setName} = new Set\\(\\[([^\\]]+)\\]\\)`));
+      expect(m, `missing ${setName}`).toBeTruthy();
+      for (const id of ['soldier', 'enemy_archer', 'enemy_mage', 'brigand']) {
+        expect(m![1], `${setName}:${id}`).toContain(`'${id}'`);
+      }
+    }
+  });
 });
