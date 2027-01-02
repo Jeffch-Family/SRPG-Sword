@@ -55,7 +55,7 @@ describe('stage135 Ch.04 實機 QA 4 項拋光修復回歸測試', () => {
 
   it('Fix 4: 標題畫面副標更新為 Ch.01–04，且 syncDebugBgm 同步 document.body.dataset.bgm', () => {
     const html = read('index.html');
-    expect(html).toContain('法爾塞利亞戰記　・　Ch.01–06');
+    expect(html).toContain('法爾塞利亞戰記　・　Ch.01–07');
     const mainSrc = read('src/main.ts');
     expect(mainSrc).toContain('document.body.dataset.bgm = mode');
   });

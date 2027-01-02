@@ -1,20 +1,24 @@
 # Current Task（目前工單與交接單）
 
-- **目前階段**：Milestone — **Ch.01–Ch.06 封板串接主線（副標 `Ch.01–06`｜`JS err=0`）｜Wave 5A ＋ Muse Ch.07 美術／對話全數入庫接線（PR #89 `9dfbb9c` ＋ 36 張 WebP），待 L2 實機 QA `ch07_qa_overview.png` 終審 PASS**
-- **上一階段成果（Ch.01–Ch.06 封板串接主線＋Wave 3B/4A＋PR #70–#87 全綠合併）**：
+- **目前階段**：Milestone — **Ch.01–Ch.07 封板串接主線（副標 `Ch.01–07`｜`JS err=0`）｜Ch.07 L2/L3 ALL PASS 封板完成（待啟動全作 B 版日系美術規格升級與 Ch.08 藍圖定案）**
+- **上一階段成果（Ch.01–Ch.07 封板串接主線＋Wave 3B/4A/5A＋PR #70–#96 全綠合併）**：
   - **PR #70–#72**：Act 1（Ch.01–Ch.05）串接主線 `CHAPTER_ORDER`、W3B-01 完工、`mio` 戰鬥 8 幀修正受 `PUBLIC_SPRITE_OVERRIDES` 保護、`AGENTS.md` §3.5 資產真值表補齊。
   - **PR #74–#77（Wave 3B）**：`W3B-02`（成長／BEXP／演習／`data/forge.json`／經濟與 Wlv 校準）、`W3B-03`（點名簿＋宿敵命運線／擊破星／28 組固定 3 格支援／室內騎兵懲罰）、`W3B-04`（iOS `GainNode`／43 個 SE `.mp3`／切頁靜音／設定滑桿與標題 Credits）。
   - **PR #78–#83（Wave 4A＋Ch.06 L1.5/L2 QA）**：Ch.06 外部美術與對話入庫、`W4-01`–`W4-04`、`scripts/check-sprite-metrics.mjs` L1 像素 CI、L1.5 BFS 可達性修復（`stage150`）、`propLayer` 插畫互動物件與貼圖快取毒化修正，獲總監 L3 條件式 ALL PASS。
   - **PR #84–#85（4 項實機視聽與地圖修正＋全文件同步）**：Ch.01 要塞底圖保護與 `plainFortress` 路由、6/6 章節獨立 BGM＋雙槽無縫循環、零黑幀轉場與 `keepAtmo` 連戰防崩潰、武器打擊音效分流與 10 檔戰鬥 SE 柔化重壓製；17 份權威文件 P0–P2 全同步。
-  - **Ch.06 封板與完售收尾（PR #86 `44742c0` `stage152`＋PR #87 `4492f52` `stage153`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 **`Ch.01–06`**；並補齊時光回溯還原鐵柵門／潛行警戒／地形／已觸發增援、奧蕾莉亞 `💬` 頭頂浮標與目標欄提示、Ch.06 邊境演習預設，以及根目錄 `README.md` 與 `public/manifest.json` 同步。
+  - **Ch.06 封板與完售收尾（PR #86 `44742c0` `stage152`＋PR #87 `4492f52` `stage153`）**：補齊 `public/favicon.svg`／`public/favicon.ico`（消除 3 筆 `/favicon.ico` 404 → **`JS err=0`**）、修正 `844×390` 頂欄 `#gold-bar`／`#party-toggle`／`#turn-banner` 重疊、串接 `chapter06` 至 `CHAPTER_ORDER`、補齊 `CHAPTER_PAR_TURNS.chapter06 = 14` 並將標題副標更新為 `Ch.01–06`；並補齊時光回溯還原鐵柵門／潛行警戒／地形／已觸發增援、奧蕾莉亞 `💬` 頭頂浮標與目標欄提示、Ch.06 邊境演習預設，以及根目錄 `README.md` 與 `public/manifest.json` 同步。
+  - **Ch.07 封板與 L2/L3 終審 PASS（PR #88–#96＋Ch.07 封板 PR）**：
+    - Wave 5A（Step 0 **#88** `b4147d5` → `W5-01` **#90** `43bb714` → `W5-02` **#91** `edb49b2` → `W5-03` **#92** `2612a96` → `W5-04` **#93** `080b344`）＋ Muse **PR #89** `9dfbb9c`（5 份對話 JSON）＋ 36 份外部 WebP 接線 **PR #94** `c5b3332`。
+    - L2 實機 QA 熱修：**PR #95** `536e841`（清場 `#forecast`/`#unit-detail`/`#confirm-modal` 殘留浮層）、**PR #96** `dc3bfe6`（修正 `BattleScene.hide()` 銷毀 `bgLayer` 後 `relayout()` crash，並於結算畫面恢復 `bgm_victory.mp3`）。
+    - **L2 實機 QA 指標（`?qa=1` 正式建置，A–J 全過）**：`console_errors=0`、`page_errors=0`、`HTTP>=400=0`、`broken_imgs=0`、`audio_errors=0`、`min_brightness_overall=70.8`（0 黑屏）；`__battlePerf` 近戰 `gateMs=0 / firstFrameMs=9 / gateCached=true`、遠程弓 `gateMs=0 / firstFrameMs=2 / gateCached=true`（`arrowHit=true`、`clash=false`）；**148 檔／764 測試全綠**（封板 PR 同步驗證）。
+    - **總監 L3 終審裁決（2027-01-02）：Ch.07 正式 PASS**，核准串接 `chapter07` 至 `CHAPTER_ORDER`、標題副標更新為 **`Ch.01–07`**，並順手將 `ch07GranaryVillage` 改指 `bg_ch07_battle_plains.webp`（避免 A1 開場提前露出跪地葛雷姆）。4 項次要視覺備註（A1 複用營地背景、H1 既有戴盔頭像、D 徽章間距略緊、I3 手機 `?qa=1` `DEBUG` 鈕重疊）均不擋關。
 - **目前待辦／低優先追蹤清單**：
-  - **本輪主線**：Wave 5A（Step 0 **#88** → `W5-01` **#90** → `W5-02` **#91** → `W5-03` **#92** → `W5-04` **#93**）與 Muse **PR #89**（`9dfbb9c`，5 份對話 JSON ＋ 資產清單）＋ 36 份外部 WebP 均已核准入庫並完成接線；正進行 Ch.07 L2 實機 QA 產出 `ch07_qa_overview.png` 送總監 L3 終審。**紅線：`ch07_qa_overview.png` 通過總監 L3 終審 PASS 前，嚴禁將 `chapter07` 串接進 `CHAPTER_ORDER` 或修改標題副標 `Ch.01–06`。**
-  - **總監拍板裁決（2026-12-31 定案，Q1–Q3 皆選項 A）**：
+  - **本輪總監拍板裁決（2026-12-31 定案，Q1–Q3 皆選項 A）**：
     - ① `valhart` 維持騎乘版（`great_knight` / `movType: mounted` / `mov: 7` / `mapSpriteHeight: 104` / `RIDER_HEAD_HEIGHT: 292`），已同步更新 `ROSTER_ID_MASTER.md`、`CHARACTERS_43.md`、`APPEARANCE_EVOLUTION_42.md` 與 `LEVEL_DESIGN_CH02_14.md`。
-    - ② 背景檔名以 `bg_ch07_battle_plains.webp`、`bg_ch07_granary_camp.webp` 為準（已同步 `MAP_BG_SPEC.md`），並登記 4 個對話 `bg` 鍵複用（`ch07GranaryCamp`／`ch07GranaryVillage` → `bg_ch07_granary_camp.webp`；`ch07WestBridge`／`ch07SouthHill` → `bg_ch07_battle_plains.webp`）。
+    - ② 背景檔名以 `bg_ch07_battle_plains.webp`、`bg_ch07_granary_camp.webp` 為準（已同步 `MAP_BG_SPEC.md`），並登記 4 個對話 `bg` 鍵複用（`ch07GranaryCamp` → `bg_ch07_granary_camp.webp`；`ch07GranaryVillage`〔封板 PR 微調〕／`ch07WestBridge`／`ch07SouthHill` → `bg_ch07_battle_plains.webp`）。
     - ③ 正式解除 `imperial_cavalier -> tsukasa` 權宜別名，登記 `imperial_cavalier`（`104`）、`ayaka`（`82`）、`valhart`（`104`）並納入 `scripts/check-sprite-metrics.mjs` L1 像素 CI。
     - ④ **Q1–Q3 選項 A 對話定案**：核可瓦爾哈特交戰台詞（`ch07_boss.json`）、`ch07_veterans_talk.json` 全播三句（巴頓／艾琳娜／瓦爾哈特，已對齊 `triggerVeteransValhartFlag` 鍵名）、5 份正式檔名落盤：`data/dialogues/ch07_opening.json`、`ch07_ayaka_arrive.json`、`ch07_veterans_talk.json`、`ch07_boss.json`、`ch07_ending.json`。
-  - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
+  - **已紀錄低優先修繕點（另開工單處理，不擋主線）**：① `dominic`（男祭司）詳情頁轉職線誤套女性「修女」標籤且 `☆☆鎖魂魔典 E` 徽章略擠；② 瓦爾哈特詳情 `☆☆舊土巨劍 E40/40` 徽章間距略緊；③ 5 首新 魔王魂 BGM 待製作人／總監實聽確認。
 
 ---
 

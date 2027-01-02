@@ -11,7 +11,7 @@ const urlOf = (p: string) => new URL(`../${p}`, import.meta.url);
 
 describe('stage152: Ch.06 L3 PASS seal, mainline CHAPTER_ORDER, favicon & 844x390 HUD fix', () => {
   it('wires chapter06 into CHAPTER_ORDER with nextChapterId continuity', () => {
-    expect(CHAPTER_ORDER).toEqual([
+    expect(CHAPTER_ORDER.slice(0, 6)).toEqual([
       'chapter01',
       'chapter02',
       'chapter03',
@@ -20,7 +20,7 @@ describe('stage152: Ch.06 L3 PASS seal, mainline CHAPTER_ORDER, favicon & 844x39
       'chapter06',
     ]);
     expect(nextChapterId('chapter05')).toBe('chapter06');
-    expect(nextChapterId('chapter06')).toBeNull();
+    expect(nextChapterId('chapter06')).toBe('chapter07');
   });
 
   it('registers chapter06 par turn (14) and calculates speed + captive BEXP bonuses', () => {
@@ -43,7 +43,7 @@ describe('stage152: Ch.06 L3 PASS seal, mainline CHAPTER_ORDER, favicon & 844x39
     const html = read('index.html');
     expect(html).toContain('<link rel="icon" type="image/svg+xml" href="./favicon.svg" />');
     expect(html).toContain('<link rel="icon" href="./favicon.ico" sizes="any" />');
-    expect(html).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–06</div>');
+    expect(html).toContain('<div class="sub">法爾塞利亞戰記　・　Ch.01–07</div>');
   });
 
   it('applies non-overlapping mobile <=960px top HUD layout rules', () => {
