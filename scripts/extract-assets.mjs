@@ -59,6 +59,11 @@ export function extractAssets(outDir) {
     const buf = decode(dataUrl);
     if (!existsSync(p) || !readFileSync(p).equals(buf)) { writeFileSync(p, buf); written++; }
   };
+  const putRaw = (rel, buf) => {
+    const p = join(root, outDir, rel);
+    mkdirSync(dirname(p), { recursive: true });
+    if (!existsSync(p) || !readFileSync(p).equals(buf)) { writeFileSync(p, buf); written++; }
+  };
   for (const [file, url] of Object.entries(audio)) put(`assets/audio/${file}`, url);
   const PUBLIC_SPRITE_OVERRIDES = new Set(['mio']); // 4A 外部獨立重繪戰鬥幀優先，禁被舊 heroAnim base64 覆蓋
   const manifest = {};
@@ -69,9 +74,13 @@ export function extractAssets(outDir) {
       put(`assets/sprites/${charId}/t1/${frame}.webp`, url);
     }
   }
-  const PUBLIC_MAP_OVERRIDES = new Set(['mio']); // 4A 外部 3.5 頭身重繪優先，禁被舊 base64 / mio_map_sprite.png 覆蓋
+  const PUBLIC_MAP_OVERRIDES = new Set(['mio', 'kai', 'barton', 'ren', 'tsukasa']); // 4A / B 版翻新 Batch 1 外部 WebP 優先，禁被舊 base64 / .png 覆蓋
   for (const [charId, url] of Object.entries(map)) {
-    if (PUBLIC_MAP_OVERRIDES.has(charId) && existsSync(join(root, 'public/assets/map', `${charId}.webp`))) continue;
+    const pubMapPath = join(root, 'public/assets/map', `${charId}.webp`);
+    if (PUBLIC_MAP_OVERRIDES.has(charId) && existsSync(pubMapPath)) {
+      if (outDir !== 'public') putRaw(`assets/map/${charId}.webp`, readFileSync(pubMapPath));
+      continue;
+    }
     put(`assets/map/${charId}.webp`, url);
   }
   // 澪（mio）戰鬥 8 幀與地圖小人位於 src/assets/sprites/mio/*.png，補齊同步輸出至外部目錄（同時輸出 .png 與 .webp 供相容路徑載入）
@@ -85,11 +94,6 @@ export function extractAssets(outDir) {
     ['hurt', 'mio_frame_6_hurt.png'],
     ['dodge', 'mio_frame_7_dodge.png'],
   ];
-  const putRaw = (rel, buf) => {
-    const p = join(root, outDir, rel);
-    mkdirSync(dirname(p), { recursive: true });
-    if (!existsSync(p) || !readFileSync(p).equals(buf)) { writeFileSync(p, buf); written++; }
-  };
   const mioManifest = [];
   for (const [frame, file] of mioFrames) {
     const pubWebp = join(root, 'public/assets/sprites/mio/t1', `${frame}.webp`);
@@ -117,8 +121,24 @@ export function extractAssets(outDir) {
     putRaw('assets/map/mio.webp', buf);
   }
   for (const [file, url] of Object.entries(bg)) put(`assets/bg/${file}`, url); // #26-A3
-  for (const [charId, url] of Object.entries(face)) put(`assets/face/${charId}.webp`, url); // #26-A7
-  for (const [charId, url] of Object.entries(portrait)) put(`assets/portraits/${charId}.webp`, url); // Track B
+  const PUBLIC_FACE_OVERRIDES = new Set(['kai', 'mio', 'shiori', 'barton', 'ren', 'tsukasa']); // B 版翻新 Batch 1 外部頭像優先
+  for (const [charId, url] of Object.entries(face)) {
+    const pubFacePath = join(root, 'public/assets/face', `${charId}.webp`);
+    if (PUBLIC_FACE_OVERRIDES.has(charId) && existsSync(pubFacePath)) {
+      if (outDir !== 'public') putRaw(`assets/face/${charId}.webp`, readFileSync(pubFacePath));
+      continue;
+    }
+    put(`assets/face/${charId}.webp`, url); // #26-A7
+  }
+  const PUBLIC_PORTRAIT_OVERRIDES = new Set(['kai', 'mio', 'shiori', 'barton', 'ren', 'tsukasa']); // B 版翻新 Batch 1 外部立繪優先
+  for (const [charId, url] of Object.entries(portrait)) {
+    const pubPortraitPath = join(root, 'public/assets/portraits', `${charId}.webp`);
+    if (PUBLIC_PORTRAIT_OVERRIDES.has(charId) && existsSync(pubPortraitPath)) {
+      if (outDir !== 'public') putRaw(`assets/portraits/${charId}.webp`, readFileSync(pubPortraitPath));
+      continue;
+    }
+    put(`assets/portraits/${charId}.webp`, url); // Track B
+  }
   const manifestPath = join(root, outDir, 'assets/sprites/manifest.json');
   mkdirSync(dirname(manifestPath), { recursive: true });
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 1) + '\n');

@@ -39,8 +39,12 @@ export const EXTERNAL_ANIM: Record<string, Partial<Record<AnimFrame, string>>> =
   Object.fromEntries(BATTLE_CHARS.map((c) => [c, sheet(c)]));
 export const EXTERNAL_HERO_ANIM: Record<string, Partial<Record<AnimFrame, string>>> =
   Object.fromEntries(HERO_CHARS.map((c) => [c, EXTERNAL_ANIM[c]]));
-export const EXTERNAL_MAP_SPRITES: Record<string, string> =
-  Object.fromEntries(BATTLE_CHARS.map((c) => [c, `assets/map/${c}.webp`]));
+/** 僅具地圖小人、無戰鬥 8 幀之非戰鬥角（如據點導師佐倉栞）。 */
+export const NON_BATTLE_MAP_CHARS = ['shiori'] as const;
+export const EXTERNAL_MAP_SPRITES: Record<string, string> = {
+  ...Object.fromEntries(BATTLE_CHARS.map((c) => [c, `assets/map/${c}.webp`])),
+  ...Object.fromEntries(NON_BATTLE_MAP_CHARS.map((c) => [c, `assets/map/${c}.webp`])),
+};
 export const EXTERNAL_HERO_MAP_SPRITES: Record<string, string> =
   Object.fromEntries(HERO_CHARS.map((c) => [c, EXTERNAL_MAP_SPRITES[c]]));
 
