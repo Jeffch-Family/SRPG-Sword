@@ -12,6 +12,7 @@ import { CHAPTER_PAR_TURNS } from '../src/core/bexp';
 import { CHAPTER_ORDER } from '../src/core/campaign';
 import { forecast } from '../src/core/combat';
 import { equippedWeapon, moveCostOf } from '../src/core/grid';
+import { canEquip } from '../src/core/inventory';
 import { buildQaChapterCampaign, QA_CHAPTER_TARGET_LEVEL } from '../src/core/qaMode';
 import { applyReinforcements, applyTurnPhaseAiSwitches, createGame } from '../src/core/state';
 import { MAP_CAVALRY_H, mapSpriteHeight, NO_BOSS_SCALE_IDS } from '../src/core/viewport';
@@ -204,6 +205,17 @@ describe('stage163 W5B-04: Ch.08 assembly, red lines, BFS reachability, L1.5 bal
     // Turn 7：魔軍援軍 ×2
     state.turn = 7;
     expect(applyReinforcements(state, qaCamp.party, 'enemy2').units).toHaveLength(2);
+
+    // 裝備合法性守衛：全場非難民單位（含援軍）皆可合法裝備所有武器，且 gaius 必裝備 imperial_heavy_lance
+    for (const u of state.units) {
+      if (u.charId === 'refugee') continue;
+      expect(equippedWeapon(data, u), `${u.uid} (${u.charId}) unarmed`).not.toBeNull();
+      for (const w of u.weapons ?? []) {
+        expect(canEquip(data, u, w.itemId).ok, `${u.uid} (${u.charId}) cannot equip ${w.itemId}`).toBe(true);
+      }
+    }
+    const gaiusUnit = state.units.find((u) => u.charId === 'gaius')!;
+    expect(equippedWeapon(data, gaiusUnit)?.id).toBe('imperial_heavy_lance');
 
     // Turn 9：雙翼主將啟動
     state.turn = 9;
