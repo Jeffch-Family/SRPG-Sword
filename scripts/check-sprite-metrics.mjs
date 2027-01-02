@@ -8,6 +8,7 @@ import sharp from 'sharp';
 
 const ROOT = resolve(process.cwd());
 const MAP_DIR = join(ROOT, 'public/assets/map');
+const FACE_DIR = join(ROOT, 'public/assets/face');
 const SPRITES_DIR = join(ROOT, 'public/assets/sprites');
 const CH06_BG = join(ROOT, 'public/assets/bg/bg_ch06_battle_prison.webp');
 const CH07_BG = join(ROOT, 'public/assets/bg/bg_ch07_battle_plains.webp');
@@ -42,7 +43,9 @@ async function measureOpaque(filePath) {
 }
 
 const errors = [];
+const faceWarnings = [];
 let mapChecked = 0;
+let faceChecked = 0;
 let idleChecked = 0;
 
 if (existsSync(MAP_DIR)) {
@@ -69,6 +72,42 @@ if (existsSync(MAP_DIR)) {
     }
     if (CH07_CHAR_IDS.includes(id) && (m.opaqueH < 70 || m.opaqueH > 240)) {
       errors.push(`map/${file}: Ch.07 char opaqueH=${m.opaqueH}px outside [70, 240]`);
+    }
+  }
+}
+
+if (existsSync(FACE_DIR)) {
+  const faceFiles = readdirSync(FACE_DIR).filter((f) => f.endsWith('.webp')).sort();
+  for (const file of faceFiles) {
+    const m = await measureOpaque(join(FACE_DIR, file));
+    faceChecked++;
+    if (m.opaqueH <= 0) {
+      errors.push(`face/${file}: empty opaque bounds (${m.width}x${m.height})`);
+      continue;
+    }
+    if (m.width !== 256 || m.height !== 256) {
+      errors.push(`face/${file}: expected 256x256, got ${m.width}x${m.height}`);
+      continue;
+    }
+    if (m.maxY < 252) {
+      errors.push(`face/${file}: bottom edge not flush to y=256 (maxY=${m.maxY})`);
+    }
+    const headLimit = Math.floor(m.height * 0.65);
+    let sumX = 0;
+    let cnt = 0;
+    for (let y = 0; y < headLimit; y++) {
+      for (let x = 0; x < m.width; x++) {
+        if (m.data[(y * m.width + x) * 4 + 3] > 10) {
+          sumX += x;
+          cnt++;
+        }
+      }
+    }
+    const headCx = cnt > 0 ? sumX / cnt : 128;
+    const leftGap = m.minX;
+    const rightGap = m.width - 1 - m.maxX;
+    if (Math.abs(headCx - 128) > 24 || Math.abs(leftGap - rightGap) > 36) {
+      faceWarnings.push(`${file}(cx=${headCx.toFixed(1)},L=${leftGap},R=${rightGap})`);
     }
   }
 }
@@ -110,7 +149,10 @@ for (const [label, bgPath] of [['bg_ch06_battle_prison.webp', CH06_BG], ['bg_ch0
   }
 }
 
-console.log(`[check:sprites] checked map=${mapChecked} idle=${idleChecked} errors=${errors.length}`);
+if (faceWarnings.length > 0) {
+  console.warn(`[check:sprites] warn: face centering candidates (${faceWarnings.length}): ${faceWarnings.join(', ')}`);
+}
+console.log(`[check:sprites] checked map=${mapChecked} face=${faceChecked} idle=${idleChecked} errors=${errors.length} faceWarnings=${faceWarnings.length}`);
 if (errors.length > 0) {
   for (const e of errors) console.error(`  FAIL: ${e}`);
   process.exit(1);
