@@ -11,7 +11,7 @@
 | :--- | :--- | :--- | :--- | :--- |
 | **L1 自動化回歸測試＋實圖像素量測 CI** | Antigravity PC 版（主程） | Vitest + GitHub Actions CI (`stage1XX`) + 實圖掃描腳本 | 核心數值公式、增援回合、Turn 相位、守旗／敗北／撤退、鍛冶／異常／掉落、舊存檔相容、外部資產存在性、**精靈實圖 opaque bbox／腳底／騎士頭高像素量測 CI**（取代人工手填 `viewport.ts`） | 不執行真實瀏覽器 WebGL 繪製與人眼視覺審美 |
 | **L1.5 章節數值平衡與經濟自動快檢（每章封板必跑，2026-12-28 Q8 定案）** | Antigravity PC 版（主程） | 純 `src/core/` Vitest 模擬 | 該章標準等級隊伍對全主力敵軍傷害矩陣（0 破防紅旗／0 非 Boss 一擊秒殺紅旗）、放手回合模擬（防護送目標第 2 回合自動過關或無解秒滅、驗證三方 AI 接戰節奏）、章節 EXP 預算與金幣通膨上限檢核、**全圖互動格可達性自動驗證（BFS Reachability CI，`stage150`：所有寶箱／牢籠／鐵柵／村莊／脫出格／Boss／熔爐核心均須自出擊區可達）** | 不取代真實玩家的戰術手感與節奏微調 |
-| **L2 本機帶 GPU 瀏覽器實機 QA** | **Antigravity PC 版（主程接管）** | 本機硬體加速內建瀏覽器 + `?qa=1` 隱藏模式（正式產物 `npm run build && npm run preview`） | 2W 戰鬥背景與動畫演出、動畫 OFF 快打抽測、操作邊界防連點、過場 CG、五大區域人物比例與構圖檢查、`window.__battlePerf` 效能紀錄、**進出戰逐幀亮度採樣（0 黑幀，`minAvg > 15`）**、**同章連續 ≥ 2 場戰鬥（近戰＋遠程各一，防渲染容器誤銷毀）**、手機橫式視口 `844×390`＋全螢幕鈕、中斷存檔讀檔、Turn 增援／Canto 動態、BGM 換曲網路層與 `dataset.bgmTrack` 監測、JS 報錯與 404 掃描；**發現 Bug 現場修復重拍並合成總覽圖 `chXX_qa_overview.png`** | **嚴禁自行喊終審 PASS**（須交總監獨立終審）；無聽覺混音主觀評測 |
+| **L2 本機帶 GPU 瀏覽器實機 QA** | **Antigravity PC 版（主程接管）** | 本機帶 GPU 之 Playwright 自動化腳本（`scripts/qa-playtest.py` ＋ `scripts/compose-qa-overview.mjs`，正式產物 `npm run build && npm run preview` + `?qa=1`）；**嚴禁呼叫互動式瀏覽器子代理逐張看圖點擊** | 2W 戰鬥背景與動畫演出、動畫 OFF 快打抽測、操作邊界防連點、過場 CG、五大區域人物比例與構圖檢查、`window.__battlePerf` 效能紀錄、**進出戰逐幀亮度採樣（0 黑幀，`minAvg > 15`）**、**同章連續 ≥ 2 場戰鬥（近戰＋遠程各一，防渲染容器誤銷毀）**、手機橫式視口 `844×390`＋全螢幕鈕、中斷存檔讀檔、Turn 增援／Canto 動態、BGM 換曲網路層與 `dataset.bgmTrack` 監測、JS 報錯與 404 掃描；**發現 Bug 現場修復重拍並合成總覽圖 `chXX_qa_overview.png`** | **嚴禁自行喊終審 PASS**（須交總監獨立終審）；無聽覺混音主觀評測 |
 | **L3 獨立終審與真實手感** | Gemini Neon 網頁版（總監）＋製作人本人 | 審查 `chXX_qa_overview.png`／美術 3 張聯絡表 ＋ 免 `?qa=1` 實玩 | 總監依規格書終審畫風／比例／UI／QA 總覽圖喊 **PASS**；製作人抽空實玩體驗真實關卡難度、節奏手感與耳機聽覺平衡 | 僅看精選總覽圖與數據報告，不逐張翻閱數十張散圖 |
 
 > **分工定案（2026-12-27 實測拍板）**：**Muse AI Agent 網頁版**專職「**美術資產工廠（外部 `.webp`＋3 張送審聯絡表）＋劇本對話 JSON PR**」，**不再使用 Muse 內建圖形瀏覽器跑 QA**（其圖形沙盒無法將截圖寫入 VM 硬碟且無 DevTools／DOM 讀取能力）；實機瀏覽器 QA 正式改由 **Antigravity PC 版** 接管執行，再交 **Gemini 總監** 獨立終審。
@@ -20,8 +20,8 @@
 
 - 全程優先使用 Google 第一方 Gemini 模型，避開第三方模型額度上限。
 - **L1 / L1.5（自動化回歸與平衡快檢）**：單跑 `Gemini Hydrogen`，或使用 Orchestrator（Planner: `Gemini Neon 低` ＋ Executor: `Gemini Helium 低`）。
-- **L2 跑測與合成總覽圖（不改碼）**：優先執行帶 GPU 之本機 Playwright 腳本自動跑完 A–J 並合成 `chXX_qa_overview.png`；若需手動補測則用 `Gemini Hydrogen`。
-- **L2 一般 UI／單點修復**：使用 Orchestrator 全域日常預設（Planner: `Gemini Neon 中` ＋ Executor: `Gemini Helium 低`），修完僅局部重拍受影響的單格（如圖 E、圖 I）。
+- **L2 跑測與合成總覽圖（不改碼）**：執行 `scripts/qa-playtest.py` 自動跑完 A–J 並呼叫 `scripts/compose-qa-overview.mjs` 合成 `chXX_qa_overview.png`；**零讀圖原則**：腳本跑完 A–J 後先僅讀取約 20 行 JSON 文字摘要；禁止將 `qa_a`～`qa_j` 個別散圖載入對話上下文。預設 0 張圖直交總監 L3 檢視 `chXX_qa_overview.png`（僅在遙測異常或局部熱修複核時，允許收尾呼叫最多 1 次 `view_file` 看總覽圖）。
+- **L2 一般 UI／單點修復**：使用 Orchestrator 全域日常預設（Planner: `Gemini Neon 中` ＋ Executor: `Gemini Helium 低`），修完僅用 `--only=` 局部重拍受影響的單格（如圖 E、圖 I）。
 - **L2 / P1.5 深層除錯（讀檔殘留、連點競態、跨檔狀態異常）**：單次對話臨時切換 Orchestrator（Planner: `Gemini Carbon 高` ＋ Executor: `Gemini Helium 中`），由 Carbon 抓根因寫藍圖、Helium 改檔補測試。
 
 ---
@@ -40,9 +40,13 @@
 - **真實跳章順序防呆**：點擊 `Ch.XX` 會依序經過「**開場過場對話 → 整備大廳 → 點出擊進戰場**」；**必須進入戰場我方階段**後，`立即過關`（`winChapter()`）才會生效（整備畫面點擊會被安全攔截）。
 - **禁止只拍跳章後第 1 回合靜態地圖就草草結案**，必須完整走完「過場 → 整備 → 戰場 → 動畫 ON 戰鬥 → 動態增援 → 通關過場 → 動畫 OFF 抽測／手機視口 → 中斷讀檔」閉環。
 
-### 鐵律 3｜截圖必落盤合成 `chXX_qa_overview.png`＋檔名防誤判章節號
+### 鐵律 3｜截圖必落盤合成 `chXX_qa_overview.png`＋檔名防誤判章節號＋省額度四紅線
 - **嚴禁只把截圖留在瀏覽器暫存中！** 每拍一張截圖須落盤實體 PNG，主跑（Antigravity PC）完成後須將精選關鍵畫面合成 1 張高清晰 **`chXX_qa_overview.png`** 總覽聯絡表（附各格標籤與實測數據）交付 Gemini 總監終審；若改以無頭 Playwright 腳本批量執行，則存於 `/tmp/qa/` 並於關閉瀏覽器前打包成 `qa_screenshots.zip`。
 - **檔名防誤判規範（2026-12-27 實戰教訓）**：截圖檔名優先採**英文字母序號（`qa_a_`～`qa_j_`）或明確前綴（`shot_a_`）**，避免使用 `08–13` 等容易被子瀏覽器代理誤認成「Ch.08–Ch.13」的數字區間；派工單開頭須明寫「本次只測第 X 章」，轉派子代理時**嚴禁簡寫省略步驟**。
+- **零讀圖操作紅線**：選擇器失效或卡住時僅印出 DOM 結構或遊戲狀態 JSON 除錯，禁止切換視覺代理邊看圖邊點擊。
+- **單格重拍原則**：修復後優先用 `scripts/qa-playtest.py --chapter chapterXX --only=D,E` 局部重拍並自動重合成 `chXX_qa_overview.png`，免重跑整套 A–J。
+- **工作階段拆分**：資產入庫／封板 PR 與 L2 QA 強制拆開 Session，避免大量 Diff 與日誌累積重複計費。
+- **降噪輸出**：Vitest 優先採 `npx vitest run --reporter=dot`，QA 腳本終端僅輸出約 20 行結構化摘要。
 - **切對話省額度紅線**：跑 QA 過程若僅發現 1 個明確小問題（如標籤錯字、單行 CSS 間距），可現場修復並局部重拍；若發現 2 個以上問題，或牽涉 P1 競態／P1.5 讀檔殘留，必須先輸出當前總覽圖與錯誤清單，**另開乾淨的新對話專心修復**，避免長對話累積大量截圖與 Diff 導致重複計費。
 
 ### 鐵律 4｜必測「所有新增／切換之過場 CG」與「章末過場結算」

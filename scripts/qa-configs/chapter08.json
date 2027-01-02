@@ -1,0 +1,30 @@
+{
+  "chapterId": "chapter08",
+  "title": "Ch.08 雙星墜落・大平原會戰",
+  "openingLine2Hint": ["血色黃昏", "蓋烏斯"],
+  "shopMustHave": ["銀薙刀", "鐵薙刀", "鋼戟"],
+  "shopMustForbid": ["鐵鎚", "戰鎚", "長鞭", "冰槍", "寒冰"],
+  "forgeMustHave": ["薙刀"],
+  "mapFocus": [12, 10],
+  "detailUnit": { "x": 22, "y": 1, "mustHave": ["蓋烏斯", "帝國重戰槍"], "mustNotHave": ["需Wlv"] },
+  "meleeBattle": { "attacker": "kai", "ax": 18, "ay": 6, "tx": 18, "ty": 5 },
+  "rangedCandidates": ["nia", "silas", "kenta"],
+  "talkEvent": { "actor": "kai", "ax": 26, "ay": 3, "focusX": 26, "focusY": 2, "dialogueHint": "歸鄉之門", "flagKey": "FLAG_RIVAL1_CH08_TALK" },
+  "village": { "actor": "mio", "x": 4, "y": 14, "expectedId": "ch08_supply_station" },
+  "reinforce": { "targetTurn": 3, "expectedUnitId": "roland", "focusX": 3, "focusY": 4 },
+  "mobileFocus": [11, 10],
+  "tiles": [
+    { "file": "qa_a_opening_cutscene.png", "title": "A. 開場過場 CG" },
+    { "file": "qa_b_prep_shop_forge.png", "title": "B. 整備軍需商店" },
+    { "file": "qa_c_map_overview.png", "title": "C. 30×20 地圖全景" },
+    { "file": "qa_d_unit_detail.png", "title": "D. 蓋烏斯詳情（重甲／重戰槍）" },
+    { "file": "qa_e_battle_2w_anim.png", "title": "E1. 動畫 ON 近戰 2W" },
+    { "file": "qa_e2_battle_ranged.png", "title": "E2. 動畫 ON 遠程弓連戰" },
+    { "file": "qa_f_special_event_talk.png", "title": "F. 宿敵對話（蒼真×司）" },
+    { "file": "qa_g_turn_reinforce_ai.png", "title": "G1. Turn 3 羅蘭登場對話" },
+    { "file": "qa_g2_turn3_map.png", "title": "G2. Turn 3 戰場援軍" },
+    { "file": "qa_h2_result.png", "title": "H. 通關勝利結算" },
+    { "file": "qa_i_anim_off_and_mobile.png", "title": "I. 動畫 OFF 後 → 844×390" },
+    { "file": "qa_j_suspend_reload.png", "title": "J. 中斷存檔重載" }
+  ]
+}
