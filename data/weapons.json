@@ -1257,5 +1257,209 @@
     "uses": 25,
     "reqWlv": 6,
     "price": 1800
+  },
+  {
+    "id": "sky_halberd",
+    "name": "☆蒼穹戰戟",
+    "type": "lance",
+    "tags": [
+      "halberd"
+    ],
+    "damageType": "physical",
+    "magic": false,
+    "might": 15,
+    "hit": 85,
+    "crit": 10,
+    "weight": 10,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 35,
+    "rankReq": "B",
+    "reqWlv": 8,
+    "price": 0,
+    "effectiveAgainst": [
+      "mounted"
+    ]
+  },
+  {
+    "id": "steel_halberd",
+    "name": "鋼戟",
+    "type": "lance",
+    "tags": [
+      "halberd"
+    ],
+    "damageType": "physical",
+    "magic": false,
+    "might": 14,
+    "hit": 75,
+    "crit": 5,
+    "weight": 12,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "rankReq": "B",
+    "reqWlv": 8,
+    "price": 2000,
+    "effectiveAgainst": [
+      "mounted"
+    ]
+  },
+  {
+    "id": "scorched_fire_chain",
+    "name": "☆焦土火鎖鏈",
+    "type": "fire",
+    "element": "fire",
+    "damageType": "magic",
+    "magic": true,
+    "might": 14,
+    "hit": 80,
+    "crit": 15,
+    "weight": 8,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 35,
+    "rankReq": "B",
+    "reqWlv": 8,
+    "price": 0,
+    "exclusiveCharId": "homura"
+  },
+  {
+    "id": "beast_bone_axe",
+    "name": "獸骨巨斧",
+    "type": "axe",
+    "damageType": "physical",
+    "magic": false,
+    "might": 15,
+    "hit": 65,
+    "crit": 10,
+    "weight": 13,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 25,
+    "rankReq": "B",
+    "reqWlv": 8,
+    "price": 2400
+  },
+  {
+    "id": "imperial_heavy_lance",
+    "name": "☆帝國重戰槍",
+    "type": "lance",
+    "damageType": "physical",
+    "magic": false,
+    "might": 17,
+    "hit": 85,
+    "crit": 10,
+    "weight": 12,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 40,
+    "rankReq": "A",
+    "reqWlv": 11,
+    "price": 0,
+    "exclusiveCharId": "gaius"
+  },
+  {
+    "id": "silver_wind_tome",
+    "name": "銀嵐之書",
+    "type": "wind",
+    "element": "wind",
+    "damageType": "magic",
+    "magic": true,
+    "might": 10,
+    "hit": 90,
+    "crit": 10,
+    "weight": 6,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 25,
+    "rankReq": "B",
+    "reqWlv": 8,
+    "price": 2400,
+    "effectiveAgainst": [
+      "flying"
+    ]
+  },
+  {
+    "id": "radiance_tome",
+    "name": "輝耀之書",
+    "type": "light",
+    "element": "light",
+    "damageType": "magic",
+    "magic": true,
+    "might": 12,
+    "hit": 90,
+    "crit": 10,
+    "weight": 7,
+    "range": [
+      1,
+      2
+    ],
+    "uses": 25,
+    "rankReq": "B",
+    "reqWlv": 8,
+    "price": 2400,
+    "effectiveAgainst": [
+      "undead",
+      "demon"
+    ]
+  },
+  {
+    "id": "silver_naginata",
+    "name": "銀薙刀",
+    "type": "lance",
+    "tags": [
+      "naginata"
+    ],
+    "damageType": "physical",
+    "magic": false,
+    "might": 12,
+    "hit": 85,
+    "crit": 15,
+    "weight": 6,
+    "range": [
+      1,
+      1
+    ],
+    "uses": 30,
+    "rankReq": "B",
+    "reqWlv": 8,
+    "price": 2600,
+    "effectiveAgainst": [
+      "mounted"
+    ]
+  },
+  {
+    "id": "brave_bow",
+    "name": "勇者之弓",
+    "type": "bow",
+    "damageType": "physical",
+    "magic": false,
+    "might": 10,
+    "hit": 80,
+    "crit": 20,
+    "weight": 7,
+    "range": [
+      2,
+      2
+    ],
+    "uses": 25,
+    "rankReq": "C",
+    "reqWlv": 6,
+    "price": 2200,
+    "effectiveAgainst": [
+      "flying"
+    ]
   }
 ]

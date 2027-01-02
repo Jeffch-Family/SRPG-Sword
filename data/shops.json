@@ -190,5 +190,40 @@
       "elixir": 5,
       "revive_potion": 1
     }
+  },
+  {
+    "chapterId": "chapter08",
+    "armory": [
+      "silver_naginata",
+      "naginata",
+      "steel_halberd",
+      "steel_sword",
+      "steel_lance",
+      "steel_axe",
+      "steel_bow",
+      "fire_tome",
+      "mend_staff"
+    ],
+    "itemShop": [
+      "vulnerary",
+      "elixir",
+      "chest_key",
+      "revive_potion"
+    ],
+    "stockLimits": {
+      "silver_naginata": 2,
+      "naginata": 3,
+      "steel_halberd": 2,
+      "steel_sword": 3,
+      "steel_lance": 3,
+      "steel_axe": 3,
+      "steel_bow": 2,
+      "fire_tome": 2,
+      "mend_staff": 2,
+      "vulnerary": 5,
+      "elixir": 2,
+      "chest_key": 2,
+      "revive_potion": 1
+    }
   }
 ]

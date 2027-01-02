@@ -57,6 +57,7 @@ export interface WeaponDef {
   effect?: string; prepOnly?: boolean; classicOnly?: boolean;
   statBoost?: Partial<Record<StatKey, number>>;
   inflictStatus?: { id: StatusId; turns?: number; sealScope?: SealScope };
+  tags?: string[];
   [key: string]: unknown;
 }
 export interface SkillDef {

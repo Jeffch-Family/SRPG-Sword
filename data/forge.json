@@ -142,13 +142,26 @@
       "chapterReq": 8,
       "unique": true,
       "note": "蒼真專武鍛冶（可用銀劍替代星鋼武士刀）"
+    },
+    {
+      "id": "craft_silver_naginata",
+      "name": "鐵薙刀 → 銀薙刀",
+      "output": "silver_naginata",
+      "inputs": [
+        { "itemId": "naginata", "count": 1 },
+        { "itemId": "silver_ingot", "count": 2 }
+      ],
+      "gold": 1200,
+      "chapterReq": 8,
+      "note": "澪 B 階過渡薙刀鍛冶"
     }
   ],
   "dismantle": [
     { "itemId": "iron_whip", "outputs": [{ "itemId": "iron_ore", "count": 2 }], "note": "維克托掉落鐵鞭分解" },
     { "itemId": "iron_hammer", "outputs": [{ "itemId": "iron_ore", "count": 2 }], "note": "鐵槌分解" },
     { "itemId": "bone_scimitar", "outputs": [{ "itemId": "iron_ore", "count": 1 }], "note": "骸骨彎刀分解" },
-    { "itemId": "fang_war_hammer", "outputs": [{ "itemId": "silver_ingot", "count": 2 }], "note": "鬼塚掉落狼牙戰槌分解" }
+    { "itemId": "fang_war_hammer", "outputs": [{ "itemId": "silver_ingot", "count": 2 }], "note": "鬼塚掉落狼牙戰槌分解" },
+    { "itemId": "steel_halberd", "outputs": [{ "itemId": "steel_ingot", "count": 2 }], "note": "鋼戟分解" }
   ],
   "repair": {
     "genericCostFactor": 0.5,
