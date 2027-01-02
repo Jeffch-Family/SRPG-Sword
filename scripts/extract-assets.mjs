@@ -74,7 +74,7 @@ export function extractAssets(outDir) {
       put(`assets/sprites/${charId}/t1/${frame}.webp`, url);
     }
   }
-  const PUBLIC_MAP_OVERRIDES = new Set(['mio', 'kai', 'barton', 'ren', 'tsukasa']); // 4A / B 版翻新 Batch 1 外部 WebP 優先，禁被舊 base64 / .png 覆蓋
+  const PUBLIC_MAP_OVERRIDES = new Set(['mio', 'kai', 'barton', 'ren', 'tsukasa', 'boss_garem', 'nia', 'sister_mio']); // 4A / B 版翻新 Batch 1 & 3 外部 WebP 優先，禁被舊 base64 / .png 覆蓋
   for (const [charId, url] of Object.entries(map)) {
     const pubMapPath = join(root, 'public/assets/map', `${charId}.webp`);
     if (PUBLIC_MAP_OVERRIDES.has(charId) && existsSync(pubMapPath)) {
@@ -121,7 +121,7 @@ export function extractAssets(outDir) {
     putRaw('assets/map/mio.webp', buf);
   }
   for (const [file, url] of Object.entries(bg)) put(`assets/bg/${file}`, url); // #26-A3
-  const PUBLIC_FACE_OVERRIDES = new Set(['kai', 'mio', 'shiori', 'barton', 'ren', 'tsukasa']); // B 版翻新 Batch 1 外部頭像優先
+  const PUBLIC_FACE_OVERRIDES = new Set(['kai', 'mio', 'shiori', 'barton', 'ren', 'tsukasa', 'boss_garem', 'nia', 'sister_mio']); // B 版翻新 Batch 1 & 3 外部頭像優先
   for (const [charId, url] of Object.entries(face)) {
     const pubFacePath = join(root, 'public/assets/face', `${charId}.webp`);
     if (PUBLIC_FACE_OVERRIDES.has(charId) && existsSync(pubFacePath)) {
@@ -130,7 +130,7 @@ export function extractAssets(outDir) {
     }
     put(`assets/face/${charId}.webp`, url); // #26-A7
   }
-  const PUBLIC_PORTRAIT_OVERRIDES = new Set(['kai', 'mio', 'shiori', 'barton', 'ren', 'tsukasa']); // B 版翻新 Batch 1 外部立繪優先
+  const PUBLIC_PORTRAIT_OVERRIDES = new Set(['kai', 'mio', 'shiori', 'barton', 'ren', 'tsukasa', 'boss_garem', 'nia', 'sister_mio']); // B 版翻新 Batch 1 & 3 外部立繪優先
   for (const [charId, url] of Object.entries(portrait)) {
     const pubPortraitPath = join(root, 'public/assets/portraits', `${charId}.webp`);
     if (PUBLIC_PORTRAIT_OVERRIDES.has(charId) && existsSync(pubPortraitPath)) {

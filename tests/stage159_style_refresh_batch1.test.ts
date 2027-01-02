@@ -85,4 +85,34 @@ describe('stage159: B-version style refresh Batch 1 (10 chars, 30 WebPs)', () =>
       expect(EXTERNAL_MAP_SPRITES[id], `EXTERNAL_MAP_SPRITES:${id}`).toBe(`assets/map/${id}.webp`);
     }
   });
+
+  it('ships all 30 Batch 3 WebPs, lifts nia/sister_mio/boss_garem overrides, and guards extract-assets.mjs', () => {
+    const BATCH3_IDS = [
+      'barto',
+      'boss_garem',
+      'gareth',
+      'lilith',
+      'makoto',
+      'mars',
+      'nia',
+      'onizuka',
+      'sister_mio',
+      'viktor',
+    ] as const;
+    for (const id of BATCH3_IDS) {
+      for (const dir of ['portraits', 'face', 'map'] as const) {
+        const rel = `public/assets/${dir}/${id}.webp`;
+        expect(existsSync(urlOf(rel)), `missing ${rel}`).toBe(true);
+        expect(statSync(urlOf(rel)).size, `empty ${rel}`).toBeGreaterThan(1000);
+      }
+      expect(NEW_PORTRAITS[id], `NEW_PORTRAITS:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(portraitFor(id), `portraitFor:${id}`).toBe(`assets/portraits/${id}.webp`);
+      expect(FACE_CROPS[id], `FACE_CROPS:${id}`).toBe(`assets/face/${id}.webp`);
+      expect(EXTERNAL_MAP_SPRITES[id], `EXTERNAL_MAP_SPRITES:${id}`).toBe(`assets/map/${id}.webp`);
+    }
+    const ext = readText('scripts/extract-assets.mjs');
+    for (const id of ['boss_garem', 'nia', 'sister_mio']) {
+      expect(ext, `Batch 3 override:${id}`).toContain(`'${id}'`);
+    }
+  });
 });
