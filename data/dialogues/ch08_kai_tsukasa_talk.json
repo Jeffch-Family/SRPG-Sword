@@ -1,0 +1,30 @@
+{
+  "id": "ch08_kai_tsukasa_talk",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch08BattlePlains",
+      "bgm": "battle_rival",
+      "sfx": "clash",
+      "text": "蒼真與黑羽 司相鄰「對話」或交戰——宿敵對話觸發（FLAG_RIVAL1_CH08_TALK，雙保險）。"
+    },
+    {
+      "speaker": "kai",
+      "side": "left",
+      "expression": "angry",
+      "text": "你看清楚啊司！蓋烏斯元帥身後的運輸車裡裝的不是糧草，是同班同學被抽乾的靈魂結晶！"
+    },
+    {
+      "speaker": "tsukasa",
+      "side": "right",
+      "expression": "hurt",
+      "text": "嗚……！不可能……教皇說只要贏下這場會戰，歸鄉之門就會開啟……！"
+    },
+    {
+      "speaker": "tsubasa",
+      "side": "right",
+      "expression": "angry",
+      "text": "黑羽隊長！別聽叛徒胡說，專心應敵！"
+    }
+  ]
+}

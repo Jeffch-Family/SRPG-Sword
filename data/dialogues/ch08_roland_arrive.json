@@ -1,0 +1,18 @@
+{
+  "id": "ch08_roland_arrive",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch08BattlePlains",
+      "bgm": "map_urgent",
+      "sfx": "wind",
+      "text": "Turn 3 援軍事件——孤高龍騎士羅蘭目睹蒼真不顧自身安危、堅持分兵護送平原難民撤離，駕馭雙足飛龍俯衝入陣加入我方。"
+    },
+    {
+      "speaker": "roland",
+      "side": "left",
+      "expression": "normal",
+      "text": "帝國高喊聖光卻踐踏平民，魔軍只剩復仇。唯有你們還記得『人』的模樣——我的飛龍借你一用，異鄉的將軍！"
+    }
+  ]
+}

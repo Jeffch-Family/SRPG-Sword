@@ -1,0 +1,21 @@
+{
+  "id": "ch08_ending",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch08GreatPlainsCg",
+      "bgm": "victory",
+      "text": "突破中央包圍網，成功救出平原難民——反抗軍主力卻也在三方夾擊下元氣大傷。"
+    },
+    {
+      "speaker": null,
+      "text": "【難民全員存活時】難民護送全員存活獎勵：鍛冶徹以星鋼＋晨曦紋鍛成☆初陽太刀，交付蒼真。"
+    },
+    {
+      "speaker": null,
+      "bgm": "story_dark",
+      "sfx": "phaseHorn",
+      "text": "更糟的是，斥候急報黎明堡正遭偷襲——全軍被迫火速回援，銜接第 9 章。"
+    }
+  ]
+}

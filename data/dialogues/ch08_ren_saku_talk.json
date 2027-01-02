@@ -1,0 +1,24 @@
+{
+  "id": "ch08_ren_saku_talk",
+  "lines": [
+    {
+      "speaker": null,
+      "bg": "ch08BattlePlains",
+      "bgm": "battle_rival",
+      "sfx": "magicBurst",
+      "text": "白石 蓮與霧島 朔相鄰「對話」或交戰——宿敵對話觸發（FLAG_RIVAL2_CH08_REN_TALK，雙保險）。"
+    },
+    {
+      "speaker": "ren",
+      "side": "left",
+      "expression": "angry",
+      "text": "霧島！你故意避開了難民撤離的西側道路……對吧？你根本沒變成怪物！"
+    },
+    {
+      "speaker": "saku",
+      "side": "right",
+      "expression": "angry",
+      "text": "閉嘴！我只是懶得浪費魔力在螻蟻身上！別用那種眼神看我……！"
+    }
+  ]
+}
