@@ -45,8 +45,9 @@
 4. ~~Ch.02 勝利三版~~ 已解決：rescue_escape 救蓮脫出或撐10回合，黑羽 Turn5 登場（ch02_tsukasa_arrive 警示＋aggressive 追擊），火地形實裝；脫出即時判定、火焰／脫出區標記、地形條灼傷顯示（stage109 鎖定）。
 5. 城門不回血已定案；~~Flag 存檔格式待該章~~ **已定案（2026-12-27 1A）**：`campaign.flags: Record<string, boolean>`（鍵名權威見 `docs/STORY_FLAGS_AND_ROSTER_CHECK.md`）＋ `campaign.pairSorties?: Record<string, number>`（詳見 `docs/DATA_SCHEMA.md`）；data 入庫分批計畫：每章登場前入庫該章角色/職業/技能/遺言並加一致性測試，舊 ID（kai/nia/sister_mio/boss_garem）維持別名至全章遷移完成再淘汰，禁新資產用舊 ID。
 6. LEVEL_DESIGN ~~Ch.04–14~~ ~~Ch.05–14~~ ~~Ch.06–14~~ ~~Ch.07–14~~ **Ch.08–14** 逐章藍圖缺失（Ch.03、Ch.04、Ch.05 詳細藍圖、Ch.06 詳細藍圖與 Ch.07 詳細藍圖已補齊於 `LEVEL_DESIGN_CH02_14.md` §四～八；全 15 章過場 CG 清冊已補齊於 `MAP_BG_SPEC.md` §8；全 15 章逐章 BGM 與 7 大氣氛表已補齊於 `BGM_TRACKS.md` §五～七）。
-7. **桌機網頁版多視窗適配專項（延後排程）**：已登記於 `docs/UI_STYLE_GUIDE.md` §5.2，待行動端單端主線穩定後再統一處理超寬／4:3 視窗 HUD 邊界、1366×768／1440p 斷點與滑鼠鍵盤操作。
+7. **瞳色／外觀敘述不一致（2027-01-02 Batch 2 裁決）**：`APPEARANCE_EVOLUTION_42.md` 瞳色敘述多處與 `CHARACTERS_43.md` 瞳色表不一致，採邊定案為瞳色表＋既有生效圖為準（見 `STYLE_LOCK.md` §10）；APPEARANCE 敘述待文件同步修正，修正前不得以其瞳色敘述推翻瞳色表。膚色／武器持法／服裝文件與既有圖衝突時維持既有圖並列報。
+8. **桌機網頁版多視窗適配專項（延後排程）**：已登記於 `docs/UI_STYLE_GUIDE.md` §5.2，待行動端單端主線穩定後再統一處理超寬／4:3 視窗 HUD 邊界、1366×768／1440p 斷點與滑鼠鍵盤操作。
 
 ## 四、自動化防線
 
-`tests/stage107_spec_linkage.test.ts` 與 `tests/stage115_docs_crossref_guard.test.ts` 共同鎖定：全 `docs/` 46 份文件（含 `scripts/` 15 章）交叉引用零遺漏、無斷裂 `.md` 檔名、黑羽司聖劍跨文件一致、地圖小人 3.5–4 頭身、Ch.02 焦土標題與勝利資料、角色武器 ID 存在於 `weapons.json`、廢棄地名「霧嶺」不得出現在 `data/src`。新增文件或定案時同步更新索引與斷言，衝突即 CI 紅燈擋部署。
+`tests/stage107_spec_linkage.test.ts` 與 `tests/stage115_docs_crossref_guard.test.ts` 共同鎖定：全 `docs/` 46 份文件（含 `scripts/` 15 章）交叉引用零遺漏、無斷裂 `.md` 檔名、黑羽司聖劍跨文件一致、地圖小人 2.5–3 頭身微 Q（2027-01-02 B 版定案，CI 已於 #98 同步）、Ch.02 焦土標題與勝利資料、角色武器 ID 存在於 `weapons.json`、廢棄地名「霧嶺」不得出現在 `data/src`。新增文件或定案時同步更新索引與斷言，衝突即 CI 紅燈擋部署。

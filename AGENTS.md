@@ -44,7 +44,7 @@
 | **場景背景／CG 與 4A 外部音訊** | `public/assets/bg/*.webp`、`public/assets/audio/*.mp3`（6 新 BGM＋43 SE `.mp3`；舊 10 BGM 仍由 build 解碼） | 音訊授權紀錄位於 `public/assets/audio/LICENSES_AUDIO.md`；改動 SE 後必跑 `node scripts/convert-se-mp3.mjs`；新 BGM 禁寫入 >8 KB base64 至 `.ts` |
 
 - **派工與查圖鐵律**：查角色現行外觀一律先看上表生效圖檔（勿依檔名猜測）；派工給 Muse 網頁版時，於指令開頭固定要求先同步遠端 `main`，並讀取 `AGENTS.md`、`docs/STYLE_LOCK.md`、`docs/CHARACTERS_43.md`、`docs/CURRENT_TASK.md` 與現行生效基準圖。
-- **Ch.01–07 舊角 5 批 B 版翻新對接規則**：Ch.03–07 直接覆蓋 `public/assets/{portraits,face,map}/` 並跑 `npm run check:sprites` 驗證即可；Ch.01–02 舊 15 角隨翻新批次入庫時，由主程同步加入 `scripts/extract-assets.mjs` 外部優先白名單並將 `src/assets/portraits.ts` 改指 `assets/portraits/<id>.webp`，嚴防舊 base64 覆蓋。
+- **Ch.01–07 舊角 5 批 B 版翻新對接規則**：Ch.03–07 直接覆蓋 `public/assets/{portraits,face,map}/` 並跑 `npm run check:sprites` 驗證即可；Ch.01–02 舊 15 角隨翻新批次入庫時，由主程同步加入 `scripts/extract-assets.mjs` 外部優先白名單並將 `src/assets/portraits.ts` 改指 `assets/portraits/<id>.webp`，嚴防舊 base64 覆蓋。**入庫陷阱（2027-01-02 Batch 1 經驗）**：`nia`／`sister_mio`／`lise` 等尚未翻新之 Ch.01 組立繪仍由 `src/assets/heroPortraits.ts` 內嵌版優先覆寫，只推 `public/assets/portraits/` 新圖不會生效，代推時須同步移除／更新該覆寫並依本表核實生效來源；新作 map（如 Batch 1 `shiori`）須確認 loader 登記（如 `NON_BATTLE_MAP_CHARS`）後才算入庫完成。
 
 ## 4. 六大開發鐵律
 
